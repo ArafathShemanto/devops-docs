@@ -1,0 +1,2201 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../documentation/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>রাতের ডিউটি: Kubernetes production-এর নয়টা incident | Kubernetes নোট</title>
+<meta name="description" content="“চা-ঘর”-এর অনলাইন দোকান চলে Kubernetes-এ। আজ রাতে ফোনটা তোমার কাছে। প্রতিটা কলে আগে আন্দাজ করবে, তারপর নিজের cluster-এ ভাঙবে, দেখবে, ঠিক করবে।">
+<meta name="theme-color" content="#161b26">
+<meta name="color-scheme" content="dark">
+<script>document.documentElement.classList.add('js');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../documentation/assets/docs.css">
+<link rel="stylesheet" href="../documentation/assets/offline.css">
+<style>
+@scope (.nbody) {
+:where(:not(svg, svg *)){all:revert}
+:scope{--paper:#161b26; --surface:#1c2230; --ink:#eceff4; --ink-2:#a9b2c1; --ink-3:#8a94a6; --rule:#2c3445;
+  --l1:#f2b84b; --l1-ink:#ffd27a; --l1-t:#363433;
+  --l2:#8ea2ff; --l2-t:#2a3149;
+  --l3:#3fd0a0; --l3-ink:#7fe3c2; --l3-t:#20373d;
+  --l4:#ff6b7d; --l4-ink:#ff9fab; --l4-t:#372b39;
+  --lab:#0f141d; --lab-2:#1C2636; --lab-3:#26334A; --lab-line:#34445E; --lab-ink:#E5EBF4;
+  --b1:#FFC53D; --b2:#82A9FF; --b3:#3FD6A6; --b4:#FF5E72;
+  --s1:#131B29; --s2:#1B2A47; --s3:#25406B; --s4:#33588A; --s5:#54719A; --s6:#9A9BB3; --s7:#CBA294; --s8:#EAB26F; --s9:#F7D377;
+  --font:"Anek Bangla","Noto Sans Bengali","Nirmala UI","Vrinda",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Anek Bangla","Nirmala UI",monospace;}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+:scope{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--l2);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--l2);outline-offset:2px;border-radius:4px}
+.lab :focus-visible{outline-color:var(--b1)}
+h1:focus{outline:none}
+code{font-family:var(--mono);font-size:.84em;background:#2d323f;color:#cad7ea;padding:.08em .38em;border-radius:5px;overflow-wrap:anywhere}
+.home{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:48px;align-items:start}
+.home-text{position:sticky;top:40px}
+.home h1{margin:0;font-weight:800;font-stretch:75%;font-size:clamp(58px,7vw,104px);line-height:1.12;letter-spacing:-.012em}
+.home .sub{margin:14px 0 0;font-size:24px;line-height:1.4;color:var(--ink-2);font-weight:500}
+.home .lead{margin:24px 0 26px;max-width:32em}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.cta a,.cta button{font:inherit;display:inline-block;padding:12px 20px;border-radius:12px;font-size:17px;font-weight:600;text-decoration:none;line-height:1.3;cursor:pointer;border:0}
+.cta .p{background:var(--ink);color:#0f1620}
+.cta .s{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.night{list-style:none;margin:0;padding:0;border-radius:20px;overflow:hidden}
+.night a{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:16px;align-items:center;padding:15px 22px;background:var(--sky);color:var(--skyi);text-decoration:none;line-height:1.4;min-height:78px}
+.night a:hover .tt,.night a:focus-visible .tt{text-decoration:underline;text-underline-offset:4px}
+.night a:focus-visible{outline-offset:-5px;outline-color:currentColor}
+.night .tm{font-size:21px;font-weight:700;font-stretch:80%;font-variant-numeric:tabular-nums}
+.night .tt{display:block;font-size:19px;font-weight:650}
+.night .qq{display:block;font-size:15.5px}
+.night .st{font-size:14.5px;text-align:right;max-width:7.5em}
+.night .morning{padding:15px 22px;background:#FBE7B0;color:#17202C;font-size:16px;line-height:1.5}
+@media (max-width:960px){
+.home{grid-template-columns:1fr;gap:32px}
+.home-text{position:static}
+}
+@media (max-width:560px){
+.night a{grid-template-columns:72px minmax(0,1fr);gap:6px 12px;padding:13px 16px}
+.night .tm{font-size:17px}
+.night .st{grid-column:2;text-align:left;max-width:none}
+.night .st:empty{display:none}
+}
+.call{background:var(--sky);color:var(--skyi);border-radius:20px;padding:clamp(22px,4vw,44px);margin-bottom:40px}
+.call .when{margin:0 0 6px;font-size:21px;font-weight:700;font-stretch:80%;line-height:1.3}
+.call h1{margin:0;font-weight:800;font-stretch:78%;font-size:clamp(38px,5.4vw,70px);line-height:1.04;letter-spacing:-.008em;text-wrap:balance}
+.call blockquote{margin:20px 0 0;font-size:20px;line-height:1.6;max-width:34em}
+.call cite{display:block;font-style:normal;font-size:16px}
+.col > *{max-width:720px}
+.col .wide{max-width:none}
+.col .code,.col .tblwrap{max-width:880px}
+.col .diagram{max-width:920px}
+.after > *{max-width:720px}
+.col > .after{max-width:none}
+.col h2{font-size:clamp(27px,3.2vw,34px);line-height:1.25;font-weight:750;font-stretch:88%;margin:60px 0 14px}
+.col > h2:first-child{margin-top:0}
+.col h3{font-size:21px;line-height:1.4;font-weight:650;margin:36px 0 8px}
+.col p{margin:0 0 1.05em}
+.col ul,.col ol{padding-left:1.3em;margin:0 0 1.2em}
+.col li{margin:.4em 0}
+.prev{border-left:4px solid var(--l1);background:var(--l1-t);padding:14px 18px;border-radius:0 12px 12px 0;margin:0 0 36px;font-size:17px}
+.prev strong{display:block}
+.prev p:last-child{margin:0}
+.guess{background:var(--surface);border:2px solid var(--ink);border-radius:18px;padding:22px 24px 24px;margin:28px 0}
+.guess fieldset{border:0;margin:0;padding:0;min-width:0}
+.guess legend{padding:0;font-size:23px;line-height:1.4;font-weight:700;margin-bottom:10px}
+.opt{display:flex;gap:13px;align-items:flex-start;padding:11px 14px;border-radius:11px;cursor:pointer;line-height:1.55}
+.opt:hover{background:#232a39}
+.opt input{flex:none;width:21px;height:21px;margin:4px 0 0;accent-color:var(--ink)}
+.opt:has(input:checked){background:#2b303d}
+.guess[data-locked] .opt{cursor:default}
+.guess[data-locked] .opt:hover{background:none}
+.guess[data-locked] .opt.is-right{background:var(--l3-t)}
+.guess[data-locked] .opt.is-wrong{background:var(--l1-t)}
+.opt .tag{display:block;font-size:15px;font-weight:650}
+.opt.is-right .tag{color:var(--l3-ink)}
+.opt.is-wrong .tag{color:var(--l1-ink)}
+.guess .row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:16px}
+.gbtn{font:inherit;font-size:17px;font-weight:650;line-height:1.3;padding:11px 20px;border-radius:11px;border:0;background:var(--ink);color:#0f1620;cursor:pointer}
+.gbtn:disabled{background:#373d45;color:#a9b2c1;cursor:not-allowed}
+.linkbtn{font:inherit;font-size:16px;background:none;border:0;color:var(--l2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 0}
+.verdict{margin:16px 0 0;padding-top:16px;border-top:1px solid var(--rule)}
+.verdict p:last-child{margin-bottom:0}
+.note{border-left:4px solid var(--nc,var(--ink-3));background:var(--nt,#2b303d);padding:14px 18px;border-radius:0 12px 12px 0;margin:26px 0;font-size:17px;line-height:1.7}
+.note > strong:first-child{display:block;margin-bottom:2px}
+.note p:last-child{margin-bottom:0}
+.note.tip{--nc:var(--l3);--nt:var(--l3-t)}
+.note.warn{--nc:var(--l4);--nt:var(--l4-t)}
+.note.deep{--nc:var(--l2);--nt:var(--l2-t)}
+.stop{display:flex;gap:14px;align-items:baseline;margin:48px 0 0;padding-top:20px;border-top:2px dashed #46505c;color:var(--ink-2);font-size:17px}
+.stop b{color:var(--ink);flex:none}
+.tblwrap{overflow-x:auto;margin:24px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;line-height:1.55;background:var(--surface);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.tbl thead th{background:#2d323f;font-weight:650}
+.tbl tbody th{font-weight:600;background:#212733}
+.tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
+.diagram{margin:24px 0;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 18px 14px}
+.diagram .scroll{overflow-x:auto}
+.diagram figcaption{font-size:16px;line-height:1.6;color:var(--ink-2);margin-top:10px}
+.fig{display:block;width:100%;min-width:620px;height:auto}
+.fig text{font-family:var(--font);font-size:15px;fill:var(--ink)}
+.fig .t{font-size:16px;font-weight:650}
+.fig .m{font-size:14px;fill:var(--ink-2)}
+.fig .mono{font-family:var(--mono);font-size:13px}
+.fig .box{fill:#1c2230;stroke:#5c6878;stroke-width:1.5}
+.fig .pod{fill:#2c2718;stroke:var(--l1);stroke-width:2}
+.fig .svc{fill:var(--l2-t);stroke:var(--l2);stroke-width:2}
+.fig .ok{fill:var(--l3-t);stroke:var(--l3);stroke-width:2}
+.fig .bad{fill:var(--l4-t);stroke:var(--l4);stroke-width:2}
+.fig .gone{fill:#161b26;stroke:#5c6878;stroke-width:1.5;stroke-dasharray:6 5}
+.fig .ln{stroke:var(--ink);stroke-width:2;fill:none}
+.fig .dash{stroke-dasharray:6 5}
+.fig .arr{marker-end:url(#ah)}
+.defs{position:absolute;width:0;height:0}
+.fig .tb{fill:var(--l4-ink);font-weight:650}
+.fig .tg{fill:var(--l3-ink);font-weight:650}
+.code{background:var(--lab);color:var(--lab-ink);border-radius:14px;margin:18px 0 26px;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:#1A2332;color:#B4C0D1;font-size:15px;line-height:1.4}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;tab-size:2}
+.code pre code{background:none;color:inherit;padding:0;font-size:inherit;border-radius:0;overflow-wrap:normal}
+.code.out{background:#22293A}
+.code.out .code-head{background:#2A3245}
+.copy{font:inherit;font-size:14px;flex:none;background:transparent;color:var(--lab-ink);border:1px solid #4A5C79;border-radius:7px;padding:4px 12px;cursor:pointer}
+.copy:hover{background:#26334A}
+.tok-c{color:#F2C46B}
+.tok-k{color:#8DB3FF}
+.tok-s{color:#8FE0BF}
+.tok-cmd{color:#FFFFFF;font-weight:600}
+.unv{display:inline-block;font-size:13.5px;line-height:1.4;padding:2px 10px;border-radius:999px;background:var(--b1);color:#eceff4;font-weight:650}
+.lab{color-scheme:dark;background:var(--lab);color:var(--lab-ink);border-radius:20px;padding:20px;margin:18px 0;--acc:var(--b2)}
+.lab p{margin:0}
+.actions,.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.controls{margin-top:14px;gap:12px 18px}
+.btn{font:inherit;font-size:16px;line-height:1.3;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid #4A5C79;background:var(--lab-2);color:var(--lab-ink)}
+.btn:hover{background:var(--lab-3)}
+.btn.primary{background:var(--acc);color:#0F1620;border-color:transparent;font-weight:650}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ready{background:var(--acc);color:#0F1620;border-color:transparent;font-weight:650;opacity:1}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid #4A5C79;border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:15.5px;line-height:1.3;background:transparent;color:#B4C0D1;border:0;padding:9px 13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--lab-3);color:#fff;font-weight:650}
+.switch{font:inherit;font-size:16px;display:inline-flex;align-items:center;gap:10px;background:var(--lab-2);border:1px solid #95a1b3;color:var(--lab-ink);border-radius:999px;padding:6px 16px 6px 8px;cursor:pointer}
+.switch .track{position:relative;width:50px;height:28px;border-radius:14px;background:#9ca8ba;transition:background .2s;flex:none}
+.switch .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#1c2230;transition:transform .2s}
+.switch[aria-checked="true"] .track{background:var(--b3)}
+.switch[aria-checked="true"] .knob{transform:translateX(22px)}
+.stage{background:#0E1520;border:1px solid var(--lab-line);border-radius:14px;margin-top:14px;overflow-x:auto}
+.stage svg{display:block;width:100%;min-width:700px;height:auto}
+.stage text{font-family:var(--font)}
+.stage .wire{fill:none;stroke:#3B4C68;stroke-width:2}
+.stage .node .bg{fill:var(--lab-2);stroke:#3F5170;stroke-width:1.5;transition:stroke .25s,fill .25s}
+.stage .node{transition:opacity .35s}
+.stage .node .nt{fill:var(--lab-ink);font-size:16px;font-weight:650}
+.stage .node .ns{fill:#A9B6C9;font-size:14px}
+.stage .node.hot .bg{stroke:var(--acc);stroke-width:3;fill:#22314A}
+.stage .node.ok .bg{stroke:var(--b3);stroke-width:3}
+.stage .node.bad .bg{stroke:var(--b4);stroke-width:3;fill:#3A2030}
+.stage .node.warn .bg{stroke:var(--b1);stroke-width:3}
+.stage .node.dim{opacity:.22}
+.stage .kbar{stroke:none}
+.stage .k-pod{fill:var(--b1)}
+.stage .k-svc{fill:var(--b2)}
+.stage .k-ext{fill:#8A98AE}
+.pkt rect{fill:var(--pc,#EEF3FA)}
+.pkt text{fill:#0F1620;font-size:13.5px;font-weight:700;font-family:var(--font)}
+.strip{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px;min-height:30px}
+.strip i{font-style:normal;font-size:13px;font-weight:700;line-height:1;min-width:40px;padding:8px 5px;text-align:center;border-radius:6px;background:#2B3A54;color:#DCE5F2}
+.strip i.v2{background:var(--b3);color:#e5effe}
+.strip i.f{background:var(--b4);color:#e5effe}
+.tally{margin-top:10px !important;font-size:16px;color:#353e4a}
+.ctl{display:flex;align-items:center;gap:10px;color:#404a59;font-size:15.5px}
+.chk{display:inline-flex;gap:9px;align-items:center;cursor:pointer;font-size:16px}
+.chk input{width:19px;height:19px;accent-color:var(--b1);margin:0}
+.status{margin-top:14px;background:var(--lab-2);border-radius:14px;padding:14px 16px 16px}
+.col .status h3{margin:0 0 10px;font-size:15.5px;line-height:1.4;font-weight:500;color:#B4C0D1}
+.col .log{list-style:none;margin:0;padding:0 0 8px;max-height:300px;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:9px}
+.col .log li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;color:#A9B6C9;font-size:16px;line-height:1.65;margin:0}
+.col .log li.empty{display:block;color:var(--lab-ink)}
+.log .sn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--lab-3);color:var(--lab-ink);font-size:14px;font-weight:700;line-height:1;margin-top:1px}
+.col .log li.cur{color:#fff;font-size:17.5px}
+.log li.cur .sn{background:var(--acc);color:#0F1620}
+.log li.ok .sn{background:var(--b3);color:#0F1620}
+.log li.bad .sn{background:var(--b4);color:#0F1620}
+.log li.warn .sn{background:var(--b1);color:#0F1620}
+.lab code{background:#2B3850;color:#F3F6FB}
+.nf{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:20px 22px;margin:18px 0}
+.nf label{display:block;font-weight:650;margin-top:14px}
+.nf label:first-of-type{margin-top:0}
+.nf textarea{display:block;width:100%;font:inherit;font-size:17px;line-height:1.6;color:var(--ink);background:#212733;border:1px solid #5c6878;border-radius:10px;padding:8px 12px;resize:vertical;min-height:44px}
+.nf .row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-top:16px}
+.nf .saved{font-size:15px;color:var(--ink-2);min-height:1.75em}
+.nf .donebox{display:inline-flex;gap:10px;align-items:center;margin:0;cursor:pointer}
+.donebox input{width:22px;height:22px;accent-color:var(--l3);margin:0}
+.riddle{background:var(--s1);color:#23272d;border-radius:18px;padding:24px 26px;margin:48px 0 0}
+.col .riddle h2{margin:0 0 8px;font-size:26px}
+.riddle p:last-child{margin:0}
+.riddle code{background:#2B3850;color:#F3F6FB}
+.pager{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-top:32px}
+.pager a{display:inline-block;padding:12px 18px;border-radius:12px;font-weight:600;font-size:17px;line-height:1.35;text-decoration:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.pager a.next{background:var(--ink);color:#0f1620;margin-left:auto}
+.plain h1{margin:0 0 18px;font-weight:800;font-stretch:78%;font-size:clamp(40px,5.4vw,68px);line-height:1.05}
+.notes-list{margin:24px 0}
+.notes-list article{border-top:1px solid var(--rule);padding:18px 0}
+.notes-list h2{margin:0 0 6px;font-size:22px}
+.notes-list dl{margin:0}
+.notes-list dt{font-weight:650;margin-top:8px}
+.notes-list dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{margin-top:72px;padding-top:22px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:15.5px;max-width:720px}
+@media (max-width:560px){
+:scope{font-size:17px}
+.guess{padding:18px 16px 20px}
+.opt{padding:10px 8px}
+.lab{padding:14px}
+.nf{padding:16px}
+}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{transition:none !important;animation:none !important}
+}
+@media print{
+.lab,.guess,.pager,.copy,.cta{display:none !important}
+}
+:scope{color-scheme:dark;--text:#cdd3dd;--board:#1a202c;--hair:rgb(255 255 255 / .07)}
+:scope{color:var(--text)}
+::selection{background:color-mix(in srgb,var(--l2) 32%,transparent);color:#fff}
+:is(h1,h2,h3,h4):not(:is(.call,.night,.lab,.minute,.stage,.code) *){color:var(--ink)}
+.hero .lead{color:var(--text)}
+a{color:var(--l2-ink)}
+.code,.lab{border:1px solid var(--hair)}
+.code-head{border-bottom:1px solid var(--hair)}
+.diagram,.trio > div,.duo > div,.myths li,.tbl{border-color:var(--rule)}
+.tbl{box-shadow:0 0 0 1px var(--rule)}
+.note{color:var(--text)}
+footer{border-top-color:var(--rule);color:var(--ink-3)}
+.myths .no,.myths .yes{color:var(--text)}
+.myths .no > b:first-child{color:var(--l4-ink)}
+.myths .yes > b:first-child{color:var(--l3-ink)}
+.pager a{box-shadow:inset 0 0 0 1px #3a4458}
+.pager a:hover{box-shadow:inset 0 0 0 1px var(--l2-ink)}
+:scope{--text:#c9d0db}
+:scope{font-size:17.5px;line-height:1.85}
+h1,h2,h3,h4{font-stretch:100%!important}
+svg text{letter-spacing:0!important}
+code{background:#252b38;color:#d5dbe5}
+.fig .arrow,.sv .arrow,.hfig .ar,.fig .ln,.fig .mg,.fig .phys,.fig .bin,.fig .dot,.sv .wl,.svgd .proc{stroke:#8792a6}
+.fig .ah,.sv .ah{fill:#8792a6}
+.plan .wall,.building .bwall,.building .bfloor,.building .ground{stroke:#56617a;stroke-width:2}
+.hero figure > svg{max-width:580px}
+.hero{display:block;padding:64px 0 0;max-width:880px}
+.hero > div{max-width:720px}
+.hero h1{font-size:clamp(34px,4vw,46px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.hero h1 .l2{margin-top:14px;font-size:clamp(18px,1.5vw,20px);line-height:1.55;font-weight:450;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:18px;line-height:1.85;margin:22px 0 18px;max-width:none}
+.cta{gap:8px 26px;margin-top:22px}
+.cta a,.cta button,.cta .p,.cta .s{padding:0;border-radius:0;background:none;box-shadow:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.cta a:hover,.cta button:hover,.cta .s:hover{box-shadow:none;text-decoration-color:currentColor}
+.hero figure{margin:44px 0 0;padding:28px 28px 20px;border:1px solid var(--rule);border-radius:14px;background:#191e2a}
+.hero figure > svg{max-width:640px;margin:0 auto}
+.legend{justify-content:center;margin-top:18px;font-size:14.5px}
+.legend i{width:9px;height:9px;border-radius:50%}
+.sec{padding-top:96px}
+.floor-head{position:relative;display:block;margin:0 0 30px;padding-top:28px;border-top:1px solid var(--rule);max-width:880px}
+.floor-head .tile{position:absolute;left:0;top:-1px;width:40px;height:2px;border-radius:0;padding:0;box-shadow:none;background:var(--lc)}
+.floor-head .tile > *{display:none}
+.sec h2{font-size:clamp(27px,2.6vw,33px);line-height:1.3;font-weight:680;letter-spacing:-.005em}
+.sec h3{font-size:21px;line-height:1.45;font-weight:650;margin-top:56px}
+.analog{margin:10px 0 0;font-size:16.5px;line-height:1.6;color:var(--ink-3)}
+.note{border:1px solid color-mix(in srgb,var(--nc,#8a94a6) 26%,transparent);background:color-mix(in srgb,var(--nc,#8a94a6) 6%,transparent);border-radius:12px;padding:16px 20px;font-size:16.5px;line-height:1.8}
+.note > strong:first-child{color:var(--nc,var(--ink))}
+.trio > div,.duo > div{border:1px solid var(--rule);border-radius:12px;background:#1a1f2b}
+.trio h4,.duo h4{display:flex;align-items:center;gap:10px;font-size:17.5px}
+.trio h4::before,.duo h4::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--dc,#5c6678)}
+.myths li{border-radius:10px;background:#1a1f2b}
+.tbl{background:transparent;box-shadow:none;border:1px solid var(--rule);border-collapse:separate;border-spacing:0;border-radius:12px;font-size:15.5px}
+.tbl thead th{background:#1a1f2b;color:var(--ink-2);font-size:14.5px;font-weight:600}
+.tbl tbody th{background:transparent}
+.map tr td:first-child,.map tr th:first-child{box-shadow:inset 2px 0 0 var(--rc,#3a4458);padding-left:18px}
+.steps > li{padding-left:44px}
+.steps > li::before{width:28px;height:28px;top:3px;background:transparent;border:1.5px solid var(--sc,#4a556b);color:var(--sc,var(--ink-2));font-size:14px;font-weight:650}
+.code{border-radius:12px;background:#10151e}
+.code-head{background:#151b26;font-size:13.5px;padding:8px 10px 8px 16px}
+.code-head .ch-k{font-weight:600;color:#d5dbe5}
+.code-head .ch-d{color:var(--lab-mute);margin-left:12px}
+.copy{font-size:12.5px;border-radius:6px;padding:3px 10px;color:var(--lab-mute)}
+.copy:hover{color:var(--lab-ink);background:#222a38}
+.lab{border-radius:16px}
+.labjump,.labjump:hover{padding:0;box-shadow:none;border-radius:0;background:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.labjump:hover{text-decoration-color:currentColor}
+.diagram{border-radius:14px;background:#191e2a;padding:22px 22px 16px}
+.diagram figcaption{font-size:15px;color:var(--ink-3)}
+.minute{border-top-width:1px;border-top-color:var(--rule)}
+.ek,.guess{border-width:1px;border-color:var(--rule)}
+.keep{border-left-width:2px}
+.keep > b:first-child{background:none;color:var(--ink);padding:0;margin-right:6px}
+@media (max-width:1099px){
+.hero{padding-top:40px}
+.hero figure{padding:18px 14px 14px}
+}
+.home h1{font-size:clamp(44px,5.2vw,64px);line-height:1.1;font-weight:700}
+.home .sub{font-size:20px}
+.call h1{font-size:clamp(30px,3.6vw,44px);line-height:1.2;font-weight:700}
+.night .tm,.call .when{font-stretch:100%}
+.pager a{border-radius:10px}
+.cta a,.cta .p,.cta .s{color:#b4c1ff}
+}
+</style>
+<link rel="stylesheet" href="notes.css">
+<style>
+.ncalls ol{list-style:none;margin:0;padding:0;border-inline-start:1px solid rgb(255 255 255 / .1)}
+.ncalls a{display:block;margin-inline-start:-1px;padding:6px 0 6px 16px;border-inline-start:1px solid transparent;color:#9aa3b2;text-decoration:none;transition:color .15s,border-color .15s}
+.ncalls a:hover{color:#eceff4;border-color:rgb(154 163 178 / .5)}
+.ncalls a[aria-current]{color:#eceff4;font-weight:600;border-color:var(--color-sky-400)}
+@scope (.nbody) {
+:scope{--l1:var(--n-warn);--l2:var(--n-acc);--l3:var(--n-ok);--l4:var(--n-bad)}
+.view{padding-top:0}
+.home{display:block}
+.view h1{margin:0;font-family:var(--n-sans);font-size:clamp(30px,3.4vw,36px);line-height:1.3;font-weight:500;font-stretch:100%;letter-spacing:-.015em;color:var(--n-ink)}
+.home .sub{margin-top:10px;font-size:19px;line-height:1.6;color:#aab3c2}
+.home .lead{font-size:17px;line-height:1.85;color:var(--n-text)}
+.cta :is(a,.p,.s){color:var(--n-ink);font-size:15.5px;font-weight:500;text-decoration-color:var(--n-acc)}
+.night{margin-top:36px}
+.plain .col,.col{max-width:none}
+.view h2{position:relative;font-size:24px;line-height:1.4;font-weight:600;letter-spacing:-.01em;color:var(--n-ink)}
+.guess legend{font-size:19px;font-weight:600}
+.riddle{border-radius:12px;background:color-mix(in srgb,var(--n-deep) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--n-deep) 24%,transparent);color:var(--n-text)}
+.col .riddle h2{font-size:19px;font-weight:600;color:var(--n-deep-ink)}
+.riddle code{background:rgb(255 255 255 / .08);color:var(--n-ink)}
+.prev{border:0;border-radius:12px;background:color-mix(in srgb,var(--n-deep) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--n-deep) 24%,transparent);color:var(--n-soft)}
+.prev strong{color:var(--n-deep-ink);font-weight:600}
+.pager a{font-size:15.5px;font-weight:500}
+}
+</style>
+<script src="../documentation/assets/search-index.js" defer></script>
+<script src="../documentation/assets/perfect-scrollbar.min.js" defer></script>
+<script src="../documentation/assets/docs.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="skip sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Kubernetes নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Kubernetes</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">১০টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০৬ রাতের ডিউটি: নয়টা incident</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="00-k8s-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০০</span> Kubernetes-এর নকশা</a></li><li class="-ms-px flex"><a href="01-k8s-node-components.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Worker Node-এর রান্নাঘর</a></li><li class="-ms-px flex"><a href="02-k8s-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> RBAC সহজ পথ</a></li><li class="-ms-px flex"><a href="03-k8s-workloads.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Workload আর Controller Pattern</a></li><li class="-ms-px flex"><a href="04-k8s-networking.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Kubernetes Networking</a></li><li class="-ms-px flex"><a href="05-k8s-operator.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৫</span> Operator সহজপাঠ</a></li><li class="-ms-px flex"><a href="06-k8s-incidents.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৬</span> রাতের ডিউটি: নয়টা incident</a></li><li class="-ms-px flex"><a href="07-k8s-controller-runtime.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৭</span> Controller-এর কলকবজা</a></li><li class="-ms-px flex"><a href="08-k8s-controller-patterns.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৮</span> Controller-এর উন্নত কৌশল</a></li><li class="-ms-px flex"><a href="09-k8s-controller-deploy.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৯</span> Controller-কে cluster-এ বসানো</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Kubernetes নোট ০৬</p>
+<div class="nbody">
+<svg class="defs" aria-hidden="true" focusable="false"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#eceff4"/></marker></defs></svg>
+<section class="view" id="home" data-title="রাতের ডিউটি">
+  <div class="home">
+    <div class="home-text">
+      <h1 tabindex="-1">রাতের ডিউটি</h1>
+      <p class="sub">একটা চায়ের দোকান, এক রাত, নয়টা ফোন</p>
+      <p class="nmeta">পড়তে প্রায় ৪০ মিনিট, ৯টা কল</p>
+      <p class="lead">“চা-ঘর”-এর অনলাইন দোকান চলে Kubernetes-এ। আজ রাতে ফোনটা তোমার কাছে। প্রতিটা কলে আগে আন্দাজ করবে, তারপর নিজের cluster-এ ভাঙবে, দেখবে, ঠিক করবে।</p>
+      <p class="lead">একবারে একটা কল ধরো, ২০ মিনিট যথেষ্ট। মাঝপথে থামলে ক্ষতি নেই, কোথায় ছিলে পাতাটা মনে রাখবে।</p>
+      <div class="cta">
+        <a class="p" id="resume" href="#inc-1">প্রথম কল ধরো</a>
+        <a class="s" href="#setup">আগে প্রস্তুতি</a>
+      </div>
+    </div>
+    <ol class="night" aria-label="নয়টা incident, রাত থেকে ভোর">
+      <li><a href="#inc-1" style="--sky:var(--s1);--skyi:#fff"><span class="tm">রাত ২:০৭</span><span><span class="tt">সব Pod Running, তবু সাইট বন্ধ</span><span class="qq">“দোকান খুলছে না!”</span></span><span class="st" data-st="1"></span></a></li>
+      <li><a href="#inc-2" style="--sky:var(--s2);--skyi:#fff"><span class="tm">রাত ২:৪১</span><span><span class="tt">Deploy দিলেই ২০ সেকেন্ড error</span><span class="qq">“প্রতিবার নতুন version দিলে মেনু উধাও।”</span></span><span class="st" data-st="2"></span></a></li>
+      <li><a href="#inc-3" style="--sky:var(--s3);--skyi:#fff"><span class="tm">রাত ৩:১৫</span><span><span class="tt">Pod বারবার মরে, log-এ কিছু নেই</span><span class="qq">“রিপোর্ট চালু হয়, আবার বন্ধ হয়।”</span></span><span class="st" data-st="3"></span></a></li>
+      <li><a href="#inc-4" style="--sky:var(--s4);--skyi:#fff"><span class="tm">রাত ৩:৫২</span><span><span class="tt">Pod restart, database ফাঁকা</span><span class="qq">“আজকের সব অর্ডার কোথায় গেল?”</span></span><span class="st" data-st="4"></span></a></li>
+      <li><a href="#inc-5" style="--sky:var(--s5);--skyi:#fff"><span class="tm">রাত ৪:২০</span><span><span class="tt">ভেতরে চলে, domain-এ খোলে না</span><span class="qq">“আমার ফোনে 404 দেখাচ্ছে।”</span></span><span class="st" data-st="5"></span></a></li>
+      <li><a href="#inc-6" style="--sky:var(--s6);--skyi:#17202C"><span class="tm">ভোর ৪:৪৮</span><span><span class="tt">এক Pod হ্যাক, হ্যাকার database-এ</span><span class="qq">“frontend থেকে vault-এ কে ঢুকছে?”</span></span><span class="st" data-st="6"></span></a></li>
+      <li><a href="#inc-7" style="--sky:var(--s7);--skyi:#17202C"><span class="tm">ভোর ৫:১৬</span><span><span class="tt">Traffic ১০ গুণ, তার ওপর node বন্ধ</span><span class="qq">“অফার ভাইরাল হয়ে গেছে!”</span></span><span class="st" data-st="7"></span></a></li>
+      <li><a href="#inc-8" style="--sky:var(--s8);--skyi:#17202C"><span class="tm">ভোর ৫:৪০</span><span><span class="tt">Customer আগে জানল, তুমি পরে</span><span class="qq">“আধা ঘণ্টা ধরে বন্ধ, কেউ দেখোনি?”</span></span><span class="st" data-st="8"></span></a></li>
+      <li><a href="#inc-9" style="--sky:var(--s9);--skyi:#17202C"><span class="tm">ভোর ৬:০৫</span><span><span class="tt">কার deploy-এ আটকাল, কেউ জানে না</span><span class="qq">“নতুন ফিচার আসছে না কেন?”</span></span><span class="st" data-st="9"></span></a></li>
+      <li class="morning" id="morning">সকাল হবে, আর নয়টা কলের নোট তোমার হাতে থাকবে।</li>
+    </ol>
+  </div>
+</section>
+
+<section class="view plain" id="setup" data-title="প্রস্তুতি">
+  <div class="col">
+    <h1 tabindex="-1">প্রস্তুতি</h1>
+    <p>আন্দাজ, animation আর লেখা পড়তে কিছুই লাগে না। শুধু নিজের হাতে command চালাতে চাইলে এই ধাপগুলো একবার করো। সব command PowerShell-এর জন্য।</p>
+
+    <h2>আলাদা একটা lab cluster</h2>
+    <p>Docker Desktop চালু করো, কারণ minikube Docker-এর ভেতরে চলে। তারপর <code>lab</code> নামে আলাদা cluster বানাও, যাতে তোমার আগের <code>minikube</code> cluster-এ হাত না লাগে। <code>--cni=calico</code> লাগবে ৬ নম্বর incident-এ, নইলে NetworkPolicy লেখা যাবে কিন্তু কাজ নাও করতে পারে।</p>
+    <figure class="code"><figcaption class="code-head"><span>একবারই চালাও</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>minikube start -p lab --driver=docker --cni=calico --memory=4096 --cpus=2
+kubectl config current-context          # lab দেখাতে হবে
+kubectl wait --for=condition=Ready node --all --timeout=180s
+kubectl create namespace lab
+kubectl run client -n lab --image=busybox:1.36 -- sleep 1d</code></pre></figure>
+    <p><code>client</code> হলো তোমার পরীক্ষা করার Pod। cluster-এর ভেতর থেকে request পাঠাতে এটাই ব্যবহার করব।</p>
+    <div class="note warn"><strong>প্রতিবার শুরুতে এক নজর</strong><p><code>kubectl config current-context</code> দেখে নাও। এখানে আমরা ইচ্ছা করে জিনিস ভাঙব, তাই ভুল cluster-এ চালানো চলবে না।</p></div>
+
+    <h2>দিনের শেষে, আর পরের দিন</h2>
+    <figure class="code"><figcaption class="code-head"><span>বন্ধ ও চালু</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>minikube stop -p lab                    # RAM ছেড়ে দেয়, কাজ থেকে যায়
+minikube start -p lab                   # পরের দিন
+kubectl config use-context minikube     # আগের cluster-এ ফিরতে চাইলে</code></pre></figure>
+    <p>একদম মুছে ফেলতে চাইলে <code>minikube delete -p lab</code>। এটা শুধু <code>lab</code> cluster মোছে।</p>
+
+    <h2>kubectl পুরনো হলে</h2>
+    <p>তোমার মেশিনে <code>kubectl</code> 1.34.1, আর minikube-এর cluster 1.37.0। নিয়মমতো এক version-এর বেশি তফাত রাখা ঠিক না। এই পাতার command-গুলো ওই 1.34.1 দিয়েই চালিয়ে দেখা হয়েছে এবং চলেছে। কোথাও অদ্ভুত কিছু দেখলে cluster-এর সাথে মেলানো kubectl চালাও:</p>
+    <figure class="code"><figcaption class="code-head"><span>মেলানো version</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>minikube -p lab kubectl -- get pods -n lab</code></pre></figure>
+
+    <h2>প্রতিটা কলে যা করবে</h2>
+    <ol>
+      <li><b>আন্দাজ করো।</b> ভুল হলে সমস্যা নেই। আন্দাজ করার পর উত্তরটা মাথায় বেশি দিন থাকে।</li>
+      <li><b>ভাঙো আর দেখো।</b> আগে এই পাতায়, তারপর নিজের cluster-এ।</li>
+      <li><b>তিন লাইন নোট লেখো।</b> কী দেখলে, কারণ কী, পরের বার আগে কী দেখবে। নয়টা নোট একসাথে <a href="#notes">নামিয়ে</a> GitHub-এ রাখতে পারবে।</li>
+    </ol>
+    <nav class="pager"><a href="#home">কল-লিস্ট</a><a class="next" href="#inc-1">প্রথম কল ধরো</a></nav>
+  </div>
+</section>
+
+<section class="view" id="inc-1" data-inc="1" data-title="সব Pod Running, তবু সাইট বন্ধ" style="--sky:var(--s1);--skyi:#fff">
+  <header class="call">
+    <p class="when">রাত ২:০৭</p>
+    <h1 tabindex="-1">সব Pod Running, তবু সাইট বন্ধ</h1>
+    <blockquote>“ভাই, দোকান খুলছে না! অথচ আমি তো দেখছি সব সবুজ।”<cite>চা-ঘরের ম্যানেজার</cite></blockquote>
+  </header>
+  <div class="col">
+    <h2>কী দেখা যাচ্ছে</h2>
+    <p>তিনটা <code>shop</code> Pod, তিনটাই <code>1/1 Running</code>। restart শূন্য, log পরিষ্কার। কিন্তু request পাঠালে আসছে <code>Connection refused</code>। কাল রাতে কেউ একজন “label-গুলো একটু গুছিয়ে” দিয়েছিল।</p>
+    <form class="guess" data-answer="b">
+      <fieldset><legend>তোমার আন্দাজ: দোষ কোথায়?</legend>
+        <label class="opt"><input type="radio" name="g1" value="a"><span>nginx-এর ভেতরে bug, তাই উত্তর দিচ্ছে না</span></label>
+        <label class="opt"><input type="radio" name="g1" value="b"><span>Service তার Pod-দের আর চিনতে পারছে না</span></label>
+        <label class="opt"><input type="radio" name="g1" value="c"><span>DNS নষ্ট, <code>shop</code> নামটা খুঁজে পাচ্ছে না</span></label>
+        <label class="opt"><input type="radio" name="g1" value="d"><span>Node-এর network বন্ধ</span></label>
+      </fieldset>
+      <template data-k="a"><p>nginx ঠিক আছে। Pod-এর IP-তে সরাসরি গেলে পাতা আসে। সমস্যা Pod পর্যন্ত পৌঁছানোর রাস্তায়।</p></template>
+      <template data-k="b"><p>ঠিক ধরেছ। Service-এর selector আর Pod-এর label মিলছে না, তাই Service-এর পেছনে কেউ নেই।</p></template>
+      <template data-k="c"><p>DNS নষ্ট হলে error হতো <code>bad address 'shop'</code>। এখানে <code>Connection refused</code>, মানে নামের IP পাওয়া গেছে, কিন্তু ওপাশে কেউ ধরছে না।</p></template>
+      <template data-k="d"><p>Node বন্ধ থাকলে Pod-গুলো এভাবে Running থাকত না, আর সাধারণত timeout দেখতে। <code>Connection refused</code> অন্য কথা বলে।</p></template>
+    </form>
+
+    <div class="after">
+      <h2>চোখে দেখো</h2>
+      <p>আগে একটা request পাঠাও। তারপর selector-টা ভাঙো, আবার পাঠাও।</p>
+      <div class="lab wide" id="lab1">
+        <div class="actions">
+          <button class="btn primary" type="button" data-act="req">request পাঠাও</button>
+          <button class="btn" type="button" data-act="brk">selector ভাঙো</button>
+          <button class="btn" type="button" data-act="kill">একটা Pod মেরে ফেলো</button>
+        </div>
+        <div class="stage"><svg viewBox="0 0 1000 380" role="img" aria-label="client Pod, shop Service আর তিনটা shop Pod। ধাপগুলোর বর্ণনা নিচের লিস্টে।"></svg></div>
+      </div>
+
+      <h2>আসল কারণ</h2>
+      <p>Service কোনো Pod-এর নাম জানে না। সে শুধু একটা label খোঁজে, যেমন <code>app=shop</code>। যে যে Ready Pod-এর গায়ে ওই label আছে, তাদের IP-র তালিকা বসে <b>EndpointSlice</b>-এ। কেউ selector-এ একটা বাড়তি <code>p</code> লিখেছে: <code>app=shopp</code>। ওই label কারও নেই, তাই তালিকা ফাঁকা।</p>
+      <div class="note tip"><strong>মনে রাখার লাইন</strong><p><code>Running</code> মানে container চলছে। তার মানে এই না যে কেউ তার কাছে পৌঁছাতে পারছে। সাইট বন্ধ অথচ Pod সবুজ? সবার আগে EndpointSlice দেখো।</p></div>
+
+      <h2>নিজের cluster-এ করো</h2>
+      <h3>বানাও</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl create deployment shop -n lab --image=nginx:1.29-alpine --replicas=3
+kubectl expose deployment shop -n lab --port=80
+kubectl rollout status deployment/shop -n lab
+kubectl exec -n lab client -- wget -qO- -T 3 http://shop</code></pre></figure>
+      <p>HTML এলে দোকান খোলা।</p>
+      <h3>ভাঙো</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl set selector service shop app=shopp -n lab
+Start-Sleep 3        # নিয়ম বদলাতে একটু সময় লাগে
+kubectl exec -n lab client -- wget -qO- -T 3 http://shop</code></pre></figure>
+      <figure class="code out"><figcaption class="code-head"><span>যা দেখবে</span></figcaption>
+<pre><code>wget: can't connect to remote host (10.102.223.9): Connection refused</code></pre></figure>
+      <h3>খুঁজে বের করো</h3>
+      <p>দুটো পাশাপাশি রাখো। label আর selector মেলাও।</p>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl get pods -n lab --show-labels
+kubectl get service shop -n lab -o wide
+kubectl get endpointslices -n lab -l kubernetes.io/service-name=shop</code></pre></figure>
+      <figure class="code out"><figcaption class="code-head"><span>EndpointSlice ফাঁকা</span></figcaption>
+<pre><code>NAME         ADDRESSTYPE   PORTS     ENDPOINTS   AGE
+shop-qpf4n   IPv4          &lt;unset&gt;   &lt;unset&gt;     24s</code></pre></figure>
+      <h3>ঠিক করো</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl set selector service shop app=shop -n lab
+Start-Sleep 3
+kubectl get endpointslices -n lab -l kubernetes.io/service-name=shop
+kubectl exec -n lab client -- wget -qO- -T 3 http://shop</code></pre></figure>
+      <p><code>shop</code> মুছো না, ৫ আর ৮ নম্বর কলে লাগবে।</p>
+
+      <p class="stop"><b>এখানে থামতে পারো।</b><span>নোটটা লিখে রাখলে পরের বার এখান থেকেই শুরু করতে পারবে।</span></p>
+      <h2>তোমার তিন লাইন</h2>
+      <div class="nf" data-nf="1"></div>
+      <div class="riddle"><h2>ঘুমানোর আগে একটা ধাঁধা</h2>
+        <p><code>shop</code> Service-এর একটা IP আছে, ওটা দিয়ে সাইট খোলে। কিন্তু তোমার cluster-এর কোনো মেশিনের কোনো network card-এ ওই IP বসানো নেই। তাহলে packet-টা যায় কোথায়? উত্তর পরের কলের শুরুতে।</p></div>
+      <nav class="pager"><a href="#home">কল-লিস্ট</a><a class="next" href="#inc-2">পরের কল: রাত ২:৪১</a></nav>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="inc-2" data-inc="2" data-title="Deploy দিলেই ২০ সেকেন্ড error" style="--sky:var(--s2);--skyi:#fff">
+  <header class="call">
+    <p class="when">রাত ২:৪১</p>
+    <h1 tabindex="-1">Deploy দিলেই ২০ সেকেন্ড error</h1>
+    <blockquote>“প্রতিবার নতুন version দিলে মেনু উধাও হয়ে যায়। একটু পরে নিজেই ঠিক হয়।”<cite>মেনু টিমের ডেভেলপার</cite></blockquote>
+  </header>
+  <div class="col">
+    <div class="prev"><strong>গত ধাঁধার উত্তর</strong>
+      <p>packet কোনো মেশিনে “পৌঁছায়” না, মাঝপথে তার ঠিকানা বদলে যায়। kube-proxy (iptables mode-এ) প্রতিটা Node-এর kernel-এ নিয়ম লিখে রাখে: “এই IP-র দিকে যাচ্ছ? তোমার গন্তব্য এখন এই Pod-এর IP।” এটাই DNAT। নিজে দেখো: <code>minikube ssh -p lab -- "sudo iptables-save -t nat" | Select-String "lab/shop"</code></p></div>
+    <h2>কী দেখা যাচ্ছে</h2>
+    <p><code>kubectl rollout status</code> বলছে <code>successfully rolled out</code>। ঠিক তখনই customer দেখছে error। app-টা চালু হতে ২০ সেকেন্ড নেয়, কারণ শুরুতে পুরো মেনু লোড করে।</p>
+    <form class="guess" data-answer="c">
+      <fieldset><legend>তোমার আন্দাজ: ওই ২০ সেকেন্ড কী ঘটে?</legend>
+        <label class="opt"><input type="radio" name="g2" value="a"><span>পুরনো Pod মরতে ২০ সেকেন্ড নেয়</span></label>
+        <label class="opt"><input type="radio" name="g2" value="b"><span>নতুন image ডাউনলোড হতে দেরি হয়</span></label>
+        <label class="opt"><input type="radio" name="g2" value="c"><span>Kubernetes ভাবে নতুন Pod প্রস্তুত, আসলে সে তখনো চালু হচ্ছে</span></label>
+        <label class="opt"><input type="radio" name="g2" value="d"><span>Service নতুন Pod-এর IP জানে না</span></label>
+      </fieldset>
+      <template data-k="a"><p>পুরনো Pod ধীরে মরলেও তার কাছে নতুন request আর যায় না। সমস্যা নতুন Pod-এর দিকে।</p></template>
+      <template data-k="b"><p>image ডাউনলোডের সময় পুরনো Pod-ই কাজ চালিয়ে যেত, customer টের পেত না।</p></template>
+      <template data-k="c"><p>ঠিক। container চালু হলেই Kubernetes ধরে নেয় সে Ready, যদি না তুমি বলে দাও কীভাবে যাচাই করতে হবে।</p></template>
+      <template data-k="d"><p>উল্টোটা। Service নতুন Pod-এর IP খুব তাড়াতাড়ি জেনে ফেলে। সমস্যা হলো, Pod তখনো উত্তর দিতে পারে না।</p></template>
+    </form>
+
+    <div class="after">
+      <h2>চোখে দেখো</h2>
+      <p>নিচে প্রতিটা ঘর এক সেকেন্ডের একটা request। আগে probe ছাড়া deploy করো, তারপর probe চালু করে আবার।</p>
+      <div class="lab wide" id="lab2">
+        <div class="actions">
+          <button class="switch" type="button" role="switch" aria-checked="false" data-sw="probe"><span class="track"><span class="knob"></span></span><span>readinessProbe: <b>বন্ধ</b></span></button>
+          <button class="btn primary" type="button" data-act="dep">v2 deploy করো</button>
+        </div>
+        <div class="stage"><svg viewBox="0 0 1000 300" role="img" aria-label="menu Service, দুটো পুরনো Pod আর দুটো নতুন Pod। ধাপগুলোর বর্ণনা নিচের লিস্টে।"></svg></div>
+        <div class="strip" aria-hidden="true"></div>
+        <p class="tally" role="status"></p>
+      </div>
+
+      <h2>আসল কারণ</h2>
+      <p>container-এর process শুরু হওয়া আর app-এর কাজ শুরু করা এক জিনিস না। readinessProbe না থাকলে Kubernetes প্রথমটাকেই দ্বিতীয়টা ধরে নেয়। তাই সে পুরনো Pod সরিয়ে ফেলে, আর সব request গিয়ে পড়ে এমন Pod-এ যে এখনো মেনু লোড করছে।</p>
+      <p>উল্টো দিকেও একটা ছোট ফাঁক আছে। Pod মরার সময় তার IP সব Node-এর নিয়ম থেকে মুছতে একটু সময় লাগে। <code>preStop</code>-এ কয়েক সেকেন্ড ঘুমালে পুরনো Pod ওই সময়টুকু উত্তর দিতে থাকে।</p>
+      <div class="tblwrap"><table class="tbl">
+        <thead><tr><th scope="col">Probe</th><th scope="col">প্রশ্ন</th><th scope="col">fail করলে</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">startup</th><td>চালু হওয়া শেষ?</td><td>বাকি দুটো probe অপেক্ষা করে, বেশি দেরি হলে restart</td></tr>
+          <tr><th scope="row">readiness</th><td>এখন request নিতে পারবে?</td><td>শুধু Service থেকে বাদ, restart হয় না</td></tr>
+          <tr><th scope="row">liveness</th><td>আটকে গেছে?</td><td>container restart</td></tr>
+        </tbody></table></div>
+      <div class="note warn"><strong>ফাঁদ</strong><p>liveness probe-এ database check কোরো না। database একটু ধীর হলে সব Pod একসাথে restart হবে, আর ছোট সমস্যা বড় হয়ে যাবে।</p></div>
+
+      <h2>নিজের cluster-এ করো</h2>
+      <h3>বানাও (probe ছাড়া)</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>@'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: menu
+  namespace: lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: menu
+  template:
+    metadata:
+      labels:
+        app: menu
+    spec:
+      containers:
+      - name: menu
+        image: busybox:1.36
+        env:
+        - name: VERSION
+          value: v1
+        command: ["sh", "-c", "sleep 20; mkdir /www; echo $VERSION > /www/index.html; exec httpd -f -p 8080 -h /www"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: menu
+  namespace: lab
+spec:
+  selector:
+    app: menu
+  ports:
+  - port: 80
+    targetPort: 8080
+'@ | kubectl apply -f -
+kubectl rollout status deployment/menu -n lab</code></pre></figure>
+      <h3>দুটো terminal খোলো</h3>
+      <p>প্রথমটায় customer সাজো। শুরুর ২০ সেকেন্ড <code>FAIL</code> আসবে, তারপর <code>v1</code>। <code>v1</code> আসা শুরু হলে তবেই terminal ২ চালাও। বন্ধ করতে <code>Ctrl+C</code>।</p>
+      <figure class="code"><figcaption class="code-head"><span>terminal ১</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl exec -n lab -it client -- sh -c 'while true; do wget -qO- -T 1 http://menu || echo FAIL; sleep 1; done'</code></pre></figure>
+      <figure class="code"><figcaption class="code-head"><span>terminal ২: deploy</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl set env deployment/menu VERSION=v2 -n lab
+kubectl rollout status deployment/menu -n lab</code></pre></figure>
+      <p>যাচাইয়ের সময় ১৮ থেকে ২০টা <code>FAIL</code> এসেছিল, অথচ rollout বলেছে সফল।</p>
+      <h3>ঠিক করো</h3>
+      <p>একই Deployment, শুধু শেষে probe আর preStop যোগ। terminal ১ চালু রাখো, আর সেখানে <code>v2</code> এলে তবে এটা চালাও।</p>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>@'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: menu
+  namespace: lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: menu
+  template:
+    metadata:
+      labels:
+        app: menu
+    spec:
+      containers:
+      - name: menu
+        image: busybox:1.36
+        env:
+        - name: VERSION
+          value: v2
+        command: ["sh", "-c", "sleep 20; mkdir /www; echo $VERSION > /www/index.html; exec httpd -f -p 8080 -h /www"]
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          periodSeconds: 2
+        lifecycle:
+          preStop:
+            exec:
+              command: ["sleep", "5"]
+'@ | kubectl apply -f -
+kubectl rollout status deployment/menu -n lab
+kubectl set env deployment/menu VERSION=v3 -n lab
+kubectl rollout status deployment/menu -n lab</code></pre></figure>
+      <p>এবার terminal ১-এ <code>v2</code> থেকে <code>v3</code> হবে, মাঝে একটাও <code>FAIL</code> আসার কথা না।</p>
+      <figure class="code"><figcaption class="code-head"><span>পরিষ্কার</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl delete deployment menu -n lab
+kubectl delete service menu -n lab</code></pre></figure>
+
+      <p class="stop"><b>এখানে থামতে পারো।</b><span>এই একটা জিনিস জানলেই তুমি অনেক টিমের deploy বাঁচাতে পারবে।</span></p>
+      <h2>তোমার তিন লাইন</h2>
+      <div class="nf" data-nf="2"></div>
+      <div class="riddle"><h2>ঘুমানোর আগে একটা ধাঁধা</h2>
+        <p>একটা Pod মারা গেল। code-এ কোনো bug নেই, log-এর শেষ লাইনও স্বাভাবিক, কেউ <code>kubectl delete</code> করেনি। তাহলে খুনি কে?</p></div>
+      <nav class="pager"><a href="#inc-1">আগের কল</a><a class="next" href="#inc-3">পরের কল: রাত ৩:১৫</a></nav>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="inc-3" data-inc="3" data-title="Pod বারবার মরে, log-এ কিছু নেই" style="--sky:var(--s3);--skyi:#fff">
+  <header class="call">
+    <p class="when">রাত ৩:১৫</p>
+    <h1 tabindex="-1">Pod বারবার মরে, log-এ কিছু নেই</h1>
+    <blockquote>“রিপোর্ট চালু হয়, পাঁচ সেকেন্ড পর বন্ধ। log-এ কোনো error নেই!”<cite>হিসাব বিভাগ</cite></blockquote>
+  </header>
+  <div class="col">
+    <div class="prev"><strong>গত ধাঁধার উত্তর</strong>
+      <p>খুনি হলো Linux kernel। container তার memory limit ছাড়ালে kernel-এর OOM killer তাকে <code>SIGKILL</code> দেয়। process কিছু লেখার সুযোগই পায় না, তাই log পরিষ্কার থাকে।</p></div>
+    <h2>কী দেখা যাচ্ছে</h2>
+    <p><code>report</code> Pod-এর restart সংখ্যা বাড়ছে: ১, ২, ৩। log-এর শেষ লাইন <code>loading 100MB</code>, তারপর নীরবতা।</p>
+    <form class="guess" data-answer="a">
+      <fieldset><legend>তোমার আন্দাজ: সবার আগে কী দেখবে?</legend>
+        <label class="opt"><input type="radio" name="g3" value="a"><span><code>describe pod</code>-এর <code>Last State</code>: আগেরবার কেন মরেছিল</span></label>
+        <label class="opt"><input type="radio" name="g3" value="b"><span>app-এর code</span></label>
+        <label class="opt"><input type="radio" name="g3" value="c"><span>Node restart দিয়ে দেখি</span></label>
+        <label class="opt"><input type="radio" name="g3" value="d"><span>replica বাড়িয়ে দিই</span></label>
+      </fieldset>
+      <template data-k="a"><p>ঠিক। কারণটা Kubernetes নিজেই লিখে রেখেছে, শুধু ঠিক জায়গায় তাকাতে হবে।</p></template>
+      <template data-k="b"><p>একসময় দেখতে হবে, কিন্তু আগে জানতে হবে কীভাবে মরেছে। না হলে অন্ধকারে খোঁজা।</p></template>
+      <template data-k="c"><p>Node restart দিলে প্রমাণ মুছে যায়, আর অন্য app-গুলোও ধাক্কা খায়।</p></template>
+      <template data-k="d"><p>একই রোগে এখন একটার বদলে তিনটা Pod মরবে।</p></template>
+    </form>
+
+    <div class="after">
+      <h2>চোখে দেখো</h2>
+      <figure class="diagram"><div class="scroll"><svg class="fig" viewBox="0 0 860 250" role="img" aria-labelledby="f3t">
+        <title id="f3t">app-এর লাগে ১০০ MB। limit 64Mi হলে মারা যায়, 200Mi হলে চলে।</title>
+        <text x="20" y="34" class="t">limit 64Mi</text>
+        <rect x="150" y="14" width="600" height="38" rx="6" class="box"/>
+        <rect x="150" y="14" width="192" height="38" rx="6" class="bad"/>
+        <line x1="342" y1="4" x2="342" y2="64" class="ln"/>
+        <text x="354" y="39" class="tb">64Mi-তে OOMKilled, exit code 137</text>
+        <text x="20" y="124" class="t">limit 200Mi</text>
+        <rect x="150" y="104" width="600" height="38" rx="6" class="box"/>
+        <rect x="150" y="104" width="286" height="38" rx="6" class="ok"/>
+        <line x1="750" y1="94" x2="750" y2="154" class="ln"/>
+        <text x="448" y="129" class="tg">প্রায় ১০০ MB-তে থামল, Running</text>
+        <text x="150" y="196" class="m">০</text>
+        <text x="342" y="196" class="m" text-anchor="middle">64Mi</text>
+        <text x="436" y="196" class="m" text-anchor="middle">app-এর আসল চাহিদা</text>
+        <text x="750" y="196" class="m" text-anchor="middle">200Mi</text>
+        <line x1="436" y1="146" x2="436" y2="178" class="ln dash"/>
+        <text x="20" y="236" class="m">memory limit একটা দেয়াল। CPU limit আলাদা: সেখানে app মরে না, শুধু ধীর হয় (throttle)।</text>
+      </svg></div>
+      <figcaption>limit ছাড়ালে kernel সাথে সাথে মারে। ১৩৭ মানে ১২৮ + ৯, আর ৯ হলো <code>SIGKILL</code>।</figcaption></figure>
+
+      <h2>আসল কারণ</h2>
+      <p><b>requests</b> হলো চেয়ার বুকিং: scheduler এটা দেখে Pod-কে কোন Node-এ বসাবে ঠিক করে। <b>limits</b> হলো দেয়াল: এর বেশি memory নিলে মৃত্যু। এই app-এর লাগে ১০০ MB, আর কেউ দেয়াল দিয়েছে 64Mi-তে।</p>
+      <div class="note warn"><strong>limit বাড়ানো সব সময় সমাধান না</strong><p>memory যদি একটা জায়গায় গিয়ে থামে, limit কম ছিল। আর যদি থামেই না, বাড়তেই থাকে, সেটা leak। তখন limit বাড়ালে শুধু মৃত্যুটা দেরিতে হবে। <code>kubectl top pods</code> কয়েকবার দেখে বোঝো কোনটা।</p></div>
+      <div class="tblwrap"><table class="tbl">
+        <thead><tr><th scope="col">যা দেখছ</th><th scope="col">মানে</th><th scope="col">আগে চালাও</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>OOMKilled</code></th><td>memory limit পেরিয়েছে</td><td><code>describe pod</code></td></tr>
+          <tr><th scope="row"><code>CrashLoopBackOff</code></th><td>বারবার মরছে, Kubernetes একটু থেমে থেমে চালাচ্ছে</td><td><code>logs --previous</code></td></tr>
+          <tr><th scope="row"><code>ImagePullBackOff</code></th><td>image-এর নাম, tag বা login ভুল</td><td><code>describe pod</code>-এর Events</td></tr>
+          <tr><th scope="row"><code>Pending</code></th><td>বসার জায়গা পাচ্ছে না</td><td><code>describe pod</code>-এর Events</td></tr>
+        </tbody></table></div>
+
+      <h2>নিজের cluster-এ করো</h2>
+      <h3>বানাও (ভাঙা অবস্থাতেই)</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>@'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report
+  namespace: lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: report
+  template:
+    metadata:
+      labels:
+        app: report
+    spec:
+      containers:
+      - name: report
+        image: busybox:1.36
+        command: ["sh", "-c", "echo report started; sleep 5; echo loading 100MB; head -c 100000000 /dev/zero | tail -c 100000000 | sleep 1d"]
+        resources:
+          requests:
+            memory: 32Mi
+            cpu: 10m
+          limits:
+            memory: 64Mi
+'@ | kubectl apply -f -
+kubectl get pods -n lab -l app=report -w    # Ctrl+C দিয়ে বের হও</code></pre></figure>
+      <h3>খুঁজে বের করো</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl logs -n lab deploy/report
+kubectl describe pod -n lab -l app=report | Select-String "Last State|Reason|Exit Code|Restart Count"</code></pre></figure>
+      <figure class="code out"><figcaption class="code-head"><span>যা দেখবে</span></figcaption>
+<pre><code>    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
+    Restart Count:  2</code></pre></figure>
+      <p>আগের container-এর log দেখতে <code>kubectl logs --previous</code> আছে, তবে container মুছে গেলে সেটা পাওয়া যায় না। production-এ তাই log বাইরে কোথাও জমাতে হয়।</p>
+      <h3>ঠিক করো</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl set resources deployment report -n lab --limits=memory=200Mi
+kubectl rollout status deployment/report -n lab
+kubectl get pods -n lab -l app=report</code></pre></figure>
+      <p>আধা মিনিট পরও <code>Running</code>, restart ০ থাকলে ঠিক হয়েছে।</p>
+      <figure class="code"><figcaption class="code-head"><span>পরিষ্কার</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl delete deployment report -n lab</code></pre></figure>
+
+      <p class="stop"><b>এখানে থামতে পারো।</b><span>নোট লিখে ঘুমাও।</span></p>
+      <h2>তোমার তিন লাইন</h2>
+      <div class="nf" data-nf="3"></div>
+      <div class="riddle"><h2>ঘুমানোর আগে একটা ধাঁধা</h2>
+        <p>Pod মরে গেল, Deployment সাথে সাথে হুবহু একই রকম নতুন Pod দিল। তাহলে পুরনো Pod-টা চলার সময় যে ফাইলগুলো লিখেছিল, সেগুলো এখন কোথায়?</p></div>
+      <nav class="pager"><a href="#inc-2">আগের কল</a><a class="next" href="#inc-4">পরের কল: রাত ৩:৫২</a></nav>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="inc-4" data-inc="4" data-title="Pod restart, database ফাঁকা" style="--sky:var(--s4);--skyi:#fff">
+  <header class="call">
+    <p class="when">রাত ৩:৫২</p>
+    <h1 tabindex="-1">Pod restart, database ফাঁকা</h1>
+    <blockquote>“আজকের সব অর্ডার কোথায় গেল? table-ই তো নেই!”<cite>দোকানের মালিক</cite></blockquote>
+  </header>
+  <div class="col">
+    <div class="prev"><strong>গত ধাঁধার উত্তর</strong>
+      <p>কোথাও নেই। container-এর ফাইল লেখা হয় তার নিজের একটা অস্থায়ী layer-এ। container গেলে layer-ও যায়। নতুন Pod শুরু হয় একদম পরিষ্কার image থেকে।</p></div>
+    <h2>কী দেখা যাচ্ছে</h2>
+    <p>রাতে <code>db</code> Pod একবার মুছে নতুন হয়েছে। Pod এখন সুস্থ, PostgreSQL চলছে। কিন্তু query দিলে: <code>relation "orders" does not exist</code>।</p>
+    <form class="guess" data-answer="b">
+      <fieldset><legend>তোমার আন্দাজ: ডেটা বাঁচাতে কোনটা দরকার ছিল?</legend>
+        <label class="opt"><input type="radio" name="g4" value="a"><span><code>replicas: 3</code>, একটা মরলে বাকি দুটোয় ডেটা থাকত</span></label>
+        <label class="opt"><input type="radio" name="g4" value="b"><span>Pod-এর বাইরে থাকা disk, আর আলাদা backup</span></label>
+        <label class="opt"><input type="radio" name="g4" value="c"><span>বড় memory limit, যাতে Pod না মরে</span></label>
+        <label class="opt"><input type="radio" name="g4" value="d"><span>শুধু PVC, ওটা থাকলে backup লাগে না</span></label>
+      </fieldset>
+      <template data-k="a"><p>তিনটা PostgreSQL Pod নিজে থেকে ডেটা ভাগ করে না। প্রতিটা আলাদা ফাঁকা database হতো। replication আলাদাভাবে বসাতে হয়।</p></template>
+      <template data-k="b"><p>ঠিক। disk বাঁচায় Pod-এর মৃত্যু থেকে, backup বাঁচায় মানুষের ভুল আর disk নষ্ট হওয়া থেকে।</p></template>
+      <template data-k="c"><p>Pod একদিন মরবেই: update, node বন্ধ, ভুল। ডেটার নিরাপত্তা Pod বেঁচে থাকার ওপর ছাড়া যায় না।</p></template>
+      <template data-k="d"><p>কাছাকাছি। PVC ডেটা ধরে রাখে, কিন্তু কেউ ভুলে <code>DROP TABLE</code> দিলে PVC ওই ভুলটাও যত্ন করে রেখে দেয়।</p></template>
+    </form>
+
+    <div class="after">
+      <h2>চোখে দেখো</h2>
+      <figure class="diagram"><div class="scroll"><svg class="fig" viewBox="0 0 880 300" role="img" aria-labelledby="f4t">
+        <title id="f4t">PVC ছাড়া Pod মরলে ডেটা যায়। PVC থাকলে নতুন Pod একই disk পায়। backup থাকে cluster-এর বাইরে।</title>
+        <text x="20" y="28" class="t">PVC ছাড়া</text>
+        <rect x="20" y="44" width="150" height="96" rx="10" class="gone"/>
+        <text x="95" y="74" text-anchor="middle">পুরনো db Pod</text><text x="95" y="112" text-anchor="middle" class="tb">ডেটা ভেতরে</text>
+        <path d="M176 92 H226" class="ln dash arr"/>
+        <rect x="232" y="44" width="150" height="96" rx="10" class="pod"/>
+        <text x="307" y="74" text-anchor="middle">নতুন db Pod</text><text x="307" y="112" text-anchor="middle" class="tb">ফাঁকা</text>
+        <text x="470" y="28" class="t">PVC দিয়ে</text>
+        <rect x="470" y="44" width="150" height="70" rx="10" class="gone"/><text x="545" y="84" text-anchor="middle">পুরনো db Pod</text>
+        <rect x="700" y="44" width="150" height="70" rx="10" class="pod"/><text x="775" y="84" text-anchor="middle">নতুন db Pod</text>
+        <path d="M545 114 V150" class="ln dash"/><path d="M775 114 V150" class="ln"/>
+        <rect x="470" y="152" width="380" height="50" rx="10" class="ok"/><text x="660" y="183" text-anchor="middle" class="tg">db-data (PVC): ৩টা অর্ডার, অক্ষত</text>
+        <path d="M660 202 V234" class="ln arr"/>
+        <rect x="470" y="236" width="380" height="50" rx="10" class="box"/><text x="660" y="267" text-anchor="middle">backup.sql, cluster-এর বাইরে</text>
+        <text x="20" y="190" class="m">disk বাঁচায় Pod-এর মৃত্যু থেকে।</text>
+        <text x="20" y="216" class="m">backup বাঁচায় ভুল হাত থেকে।</text>
+      </svg></div></figure>
+
+      <h2>আসল কারণ</h2>
+      <p><b>PersistentVolume</b> হলো আসল disk, <b>PersistentVolumeClaim</b> হলো “আমার এতটুকু disk লাগবে” এই আবেদন। Pod মরলেও claim থাকে, নতুন Pod একই claim ধরে আগের disk ফিরে পায়।</p>
+      <p>আর backup তখনই backup, যখন তুমি ওটা থেকে একবার ফিরিয়ে এনে দেখেছ। না হলে সেটা শুধু একটা ফাইল।</p>
+      <div class="note deep"><strong>production-এ</strong><p>একটা database-এর জন্য এখানে Deployment আর <code>Recreate</code> চলে। একাধিক Pod হলে StatefulSet লাগে, যাতে প্রতিটার নিজের নাম আর নিজের disk থাকে। অনেক টিম database cluster-এর বাইরে managed service-এ রাখে, সেটাও ভালো সিদ্ধান্ত।</p></div>
+
+      <h2>নিজের cluster-এ করো</h2>
+      <h3>বানাও (PVC ছাড়া)</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl create secret generic db-pass -n lab --from-literal=POSTGRES_PASSWORD=lab-only
+@'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: lab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+      - name: db
+        image: postgres:17-alpine
+        envFrom:
+        - secretRef:
+            name: db-pass
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+          periodSeconds: 3
+'@ | kubectl apply -f -
+kubectl rollout status deployment/db -n lab
+kubectl exec -n lab deploy/db -- psql -U postgres -c "create table orders (id int)"
+kubectl exec -n lab deploy/db -- psql -U postgres -c "insert into orders values (1),(2),(3)"</code></pre></figure>
+      <h3>ভাঙো</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl delete pod -n lab -l app=db
+kubectl rollout status deployment/db -n lab
+kubectl exec -n lab deploy/db -- psql -U postgres -c "select count(*) from orders"</code></pre></figure>
+      <figure class="code out"><figcaption class="code-head"><span>যা দেখবে</span></figcaption>
+<pre><code>ERROR:  relation "orders" does not exist</code></pre></figure>
+      <h3>ঠিক করো</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>@'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  namespace: lab
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: lab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+      - name: db
+        image: postgres:17-alpine
+        envFrom:
+        - secretRef:
+            name: db-pass
+        env:
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+          periodSeconds: 3
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: db-data
+'@ | kubectl apply -f -
+kubectl rollout status deployment/db -n lab
+kubectl exec -n lab deploy/db -- psql -U postgres -c "create table orders (id int)"
+kubectl exec -n lab deploy/db -- psql -U postgres -c "insert into orders values (1),(2),(3)"
+kubectl delete pod -n lab -l app=db
+kubectl rollout status deployment/db -n lab
+kubectl exec -n lab deploy/db -- psql -U postgres -c "select count(*) from orders"</code></pre></figure>
+      <p>এবার Pod মরার পরও <code>3</code>।</p>
+      <h3>backup নাও, তারপর ফিরিয়ে এনে দেখো</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl exec -n lab deploy/db -- pg_dump -U postgres -f /tmp/backup.sql postgres
+$pod = kubectl get pod -n lab -l app=db -o jsonpath='{.items[0].metadata.name}'
+kubectl cp "lab/${pod}:/tmp/backup.sql" ./backup.sql
+kubectl exec -n lab deploy/db -- createdb -U postgres restore_test
+kubectl exec -n lab deploy/db -- psql -U postgres -d restore_test -f /tmp/backup.sql
+kubectl exec -n lab deploy/db -- psql -U postgres -d restore_test -c "select count(*) from orders"</code></pre></figure>
+      <figure class="code"><figcaption class="code-head"><span>পরিষ্কার</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl delete deployment db -n lab
+kubectl delete pvc db-data -n lab
+kubectl delete secret db-pass -n lab</code></pre></figure>
+
+      <p class="stop"><b>এখানে থামতে পারো।</b><span>চারটা কল শেষ, সবচেয়ে অন্ধকার সময়টা পার।</span></p>
+      <h2>তোমার তিন লাইন</h2>
+      <div class="nf" data-nf="4"></div>
+      <div class="riddle"><h2>ঘুমানোর আগে একটা ধাঁধা</h2>
+        <p>cluster-এর ভেতর থেকে <code>http://shop</code> দারুণ চলে। তোমার ল্যাপটপের browser-এ ওই একই ঠিকানা দিলে কিছুই হয় না। দরজাটা কে খুলবে?</p></div>
+      <nav class="pager"><a href="#inc-3">আগের কল</a><a class="next" href="#inc-5">পরের কল: রাত ৪:২০</a></nav>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="inc-5" data-inc="5" data-title="ভেতরে চলে, domain-এ খোলে না" style="--sky:var(--s5);--skyi:#fff">
+  <header class="call">
+    <p class="when">রাত ৪:২০</p>
+    <h1 tabindex="-1">ভেতরে চলে, domain-এ খোলে না</h1>
+    <blockquote>“আমার ফোনে 404 দেখাচ্ছে। তোমরা বলছ সব ঠিক আছে?”<cite>একজন customer</cite></blockquote>
+  </header>
+  <div class="col">
+    <div class="prev"><strong>গত ধাঁধার উত্তর</strong>
+      <p>ClusterIP শুধু cluster-এর ভেতরে চলে। দরজা খোলে <b>Ingress controller</b>: cluster-এর ভেতরে চলা একটা reverse proxy, যে domain আর path দেখে ঠিক Service-এ পাঠায়।</p></div>
+    <h2>কী দেখা যাচ্ছে</h2>
+    <p><code>client</code> Pod থেকে <code>http://shop</code> খোলে। <code>kubectl describe ingress</code>-এ backend-এর Pod IP-ও দেখা যাচ্ছে। তবু <code>shop.local</code>-এ 404।</p>
+    <form class="guess" data-answer="d">
+      <fieldset><legend>তোমার আন্দাজ: 404-টা কে পাঠাচ্ছে?</legend>
+        <label class="opt"><input type="radio" name="g5" value="a"><span>nginx Pod, পাতাটা নেই বলে</span></label>
+        <label class="opt"><input type="radio" name="g5" value="b"><span>Service, port ভুল বলে</span></label>
+        <label class="opt"><input type="radio" name="g5" value="c"><span>DNS server</span></label>
+        <label class="opt"><input type="radio" name="g5" value="d"><span>Ingress controller, কারণ তার কাছে কোনো চালু route নেই</span></label>
+      </fieldset>
+      <template data-k="a"><p>request nginx পর্যন্ত পৌঁছায়ইনি। <code>kubectl logs deploy/shop</code>-এ এই request-এর কোনো লাইন পাবে না।</p></template>
+      <template data-k="b"><p>port ভুল, এটা ঠিক। কিন্তু Service HTTP বোঝে না, সে 404 পাঠাতে পারে না। 404 পাঠায় যে HTTP পড়তে পারে।</p></template>
+      <template data-k="c"><p>DNS শুধু নাম থেকে IP দেয়। 404 একটা HTTP উত্তর, মানে কোনো HTTP server ধরেছে।</p></template>
+      <template data-k="d"><p>ঠিক। “কে উত্তর দিল” এই প্রশ্নটাই অর্ধেক সমাধান। route বানানো যায়নি বলে controller নিজেই 404 দিচ্ছে।</p></template>
+    </form>
+
+    <div class="after">
+      <h2>চোখে দেখো</h2>
+      <figure class="diagram"><div class="scroll"><svg class="fig" viewBox="0 0 900 250" role="img" aria-labelledby="f5t">
+        <title id="f5t">browser থেকে Ingress controller, Service হয়ে Pod। চারটা জায়গায় আটকাতে পারে।</title>
+        <rect x="10" y="60" width="120" height="70" rx="10" class="box"/><text x="70" y="100" text-anchor="middle">browser</text>
+        <path d="M130 95 H196" class="ln arr"/>
+        <rect x="200" y="44" width="250" height="102" rx="10" class="ok"/><text x="325" y="72" text-anchor="middle" class="t">Ingress controller</text>
+        <text x="325" y="100" text-anchor="middle">১. class আমার?  ২. host মেলে?</text><text x="325" y="126" text-anchor="middle">৩. Service-এ ওই port আছে?</text>
+        <path d="M450 95 H516" class="ln arr"/>
+        <rect x="520" y="60" width="160" height="70" rx="10" class="svc"/><text x="600" y="90" text-anchor="middle" class="t">shop Service</text><text x="600" y="114" text-anchor="middle">৪. endpoint আছে?</text>
+        <path d="M680 95 H746" class="ln arr"/>
+        <rect x="750" y="60" width="130" height="70" rx="10" class="pod"/><text x="815" y="100" text-anchor="middle">shop Pod</text>
+        <text x="325" y="184" text-anchor="middle" class="tb">১, ২ বা ৩ না মিললে: 404</text>
+        <text x="600" y="184" text-anchor="middle" class="tb">৪ ফাঁকা হলে: 503</text>
+        <text x="450" y="232" text-anchor="middle" class="m">এই code-গুলো Traefik 3-এ পরীক্ষা করা। অন্য controller-এ আলাদা হতে পারে।</text>
+      </svg></div></figure>
+
+      <h2>আসল কারণ</h2>
+      <p>Ingress YAML-এ backend port লেখা <code>8080</code>, অথচ Service-এর port <code>80</code>। controller ওই port খুঁজে পায়নি, তাই route-ই বানায়নি। <code>describe</code>-এ সব সুন্দর দেখালেও সত্যিটা লেখা controller-এর log-এ।</p>
+      <div class="tblwrap"><table class="tbl">
+        <thead><tr><th scope="col">দেখছ</th><th scope="col">সম্ভাব্য কারণ</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">404</th><td>host, path, <code>ingressClassName</code> বা Service port মেলেনি</td></tr>
+          <tr><th scope="row">503</th><td>Service-এর পেছনে কোনো Ready Pod নেই (১ নম্বর কল!)</td></tr>
+          <tr><th scope="row">502</th><td>সাধারণত Pod-এর সাথে কথা বলতে পারেনি: <code>targetPort</code> ভুল বা app বন্ধ</td></tr>
+          <tr><th scope="row">timeout</th><td>controller পর্যন্তই পৌঁছায়নি: DNS, firewall, LoadBalancer</td></tr>
+        </tbody></table></div>
+      <div class="note warn"><strong>ingress-nginx আর না</strong><p>অনেক পুরনো টিউটোরিয়াল <code>ingress-nginx</code> বসাতে বলে। project-টা ২০২৬-এর মার্চে retire হয়েছে, আর security fix আসে না। minikube নিজেই এখন <code>traefik</code> addon নিতে বলে। Kubernetes নতুন কাজে Gateway API নিতে বলে, আর CKA-তেও সেটা আছে।</p></div>
+
+      <h2>নিজের cluster-এ করো</h2>
+      <h3>বানাও (ভাঙা অবস্থাতেই)</h3>
+      <p><code>shop</code> মুছে ফেলে থাকলে আগে <a href="#inc-1">১ নম্বর কলের</a> “বানাও” অংশটা চালাও।</p>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>minikube addons enable traefik -p lab
+kubectl rollout status deployment -n kube-system -l app.kubernetes.io/name=traefik
+kubectl get ingressclass
+@'
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+  namespace: lab
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: shop.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: shop
+            port:
+              number: 8080
+'@ | kubectl apply -f -</code></pre></figure>
+      <h3>বাইরে থেকে ডাকো</h3>
+      <p>প্রথম terminal খোলা রাখো। <code>Host</code> header দিয়ে domain-এর ভান করছি, তাই hosts ফাইলে হাত দিতে হবে না।</p>
+      <figure class="code"><figcaption class="code-head"><span>terminal ১</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl port-forward -n kube-system svc/traefik 8088:80</code></pre></figure>
+      <figure class="code"><figcaption class="code-head"><span>terminal ২</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>curl.exe -i -H "Host: shop.local" http://localhost:8088/
+kubectl describe ingress shop -n lab
+kubectl logs -n kube-system deploy/traefik --tail=5</code></pre></figure>
+      <figure class="code out"><figcaption class="code-head"><span>log-এ আসল কথা</span></figcaption>
+<pre><code>ERR Cannot create service error="service port not found" ingress=shop ... Number:8080</code></pre></figure>
+      <h3>ঠিক করো</h3>
+      <figure class="code"><figcaption class="code-head"><span>terminal ২</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>@'
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+  namespace: lab
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: shop.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: shop
+            port:
+              number: 80
+'@ | kubectl apply -f -
+Start-Sleep 4
+curl.exe -i -H "Host: shop.local" http://localhost:8088/
+curl.exe -i http://localhost:8088/        # host নেই, তাই 404</code></pre></figure>
+      <p>আরেকটা খেলা: <code>kubectl set selector service shop app=shopp -n lab</code> দিয়ে আবার ডাকো। এবার 503। তারপর <code>app=shop</code> করে ফিরিয়ে দাও।</p>
+      <figure class="code"><figcaption class="code-head"><span>পরিষ্কার</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl set selector service shop app=shop -n lab
+kubectl delete ingress shop -n lab</code></pre></figure>
+      <div class="note deep"><strong>HTTPS কোথায়?</strong><p>certificate থাকে একটা Secret-এ, Ingress-এর <code>tls</code> অংশ সেটা দেখায়। production-এ cert-manager সাধারণত Let's Encrypt থেকে নিজে certificate আনে আর নবায়ন করে।</p></div>
+
+      <p class="stop"><b>এখানে থামতে পারো।</b><span>অর্ধেক রাত পার, আকাশ হালকা হচ্ছে।</span></p>
+      <h2>তোমার তিন লাইন</h2>
+      <div class="nf" data-nf="5"></div>
+      <div class="riddle"><h2>ঘুমানোর আগে একটা ধাঁধা</h2>
+        <p>দরজা এখন খোলা। ধরো frontend-এর একটা পুরনো library-র ফুটো দিয়ে হ্যাকার একটা Pod-এ ঢুকে পড়ল। ওই এক Pod থেকে সে cluster-এর কয়টা Pod-এর সাথে কথা বলতে পারবে?</p></div>
+      <nav class="pager"><a href="#inc-4">আগের কল</a><a class="next" href="#inc-6">পরের কল: ভোর ৪:৪৮</a></nav>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="inc-6" data-inc="6" data-title="এক Pod হ্যাক, হ্যাকার database-এ" style="--sky:var(--s6);--skyi:#17202C">
+  <header class="call">
+    <p class="when">ভোর ৪:৪৮</p>
+    <h1 tabindex="-1">এক Pod হ্যাক, হ্যাকার database-এ</h1>
+    <blockquote>“frontend থেকে vault-এ এত request কেন? frontend-এর তো ওখানে কাজই নেই।”<cite>security টিম</cite></blockquote>
+  </header>
+  <div class="col">
+    <div class="prev"><strong>গত ধাঁধার উত্তর</strong>
+      <p>সবগুলোর সাথে। ডিফল্টে Kubernetes-এ সব Pod সব Pod-এর সাথে কথা বলতে পারে, namespace আলাদা হলেও। দেয়াল তোমাকেই তুলতে হয়।</p></div>
+    <h2>কী দেখা যাচ্ছে</h2>
+    <p><code>vault</code>-এ payment-এর তথ্য। শুধু <code>backend</code>-এর ঢোকার কথা। তুমি তাড়াহুড়ো করে সব বন্ধ করার একটা policy দিলে। হ্যাকার আটকাল, কিন্তু backend-ও বলছে <code>wget: bad address 'vault'</code>।</p>
+    <form class="guess" data-answer="b">
+      <fieldset><legend>তোমার আন্দাজ: backend-এর এই error কেন?</legend>
+        <label class="opt"><input type="radio" name="g6" value="a"><span>vault Service মুছে গেছে</span></label>
+        <label class="opt"><input type="radio" name="g6" value="b"><span>policy DNS-এর রাস্তাও বন্ধ করে দিয়েছে</span></label>
+        <label class="opt"><input type="radio" name="g6" value="c"><span>vault Pod backend-কে আটকাচ্ছে</span></label>
+        <label class="opt"><input type="radio" name="g6" value="d"><span>policy কাজ করতে Pod restart লাগে</span></label>
+      </fieldset>
+      <template data-k="a"><p>policy কোনো Service মোছে না। <code>kubectl get service -n lab</code> দিলে vault এখনো আছে।</p></template>
+      <template data-k="b"><p>ঠিক। <code>bad address</code> মানে নামটাই IP-তে বদলাতে পারেনি। Egress বন্ধ করলে CoreDNS-এর রাস্তাও বন্ধ হয়।</p></template>
+      <template data-k="c"><p>vault আটকালে error হতো <code>download timed out</code>। <code>bad address</code> তার আগের ধাপ।</p></template>
+      <template data-k="d"><p>restart লাগে না, policy সাথে সাথে কাজ করে।</p></template>
+    </form>
+
+    <div class="after">
+      <h2>চোখে দেখো</h2>
+      <p>এক ধাপ করে policy বাড়াও, প্রতিবার দুজনের থেকেই request পাঠাও। error-এর লেখাটা খেয়াল করো, ওটাই বলে দেয় কোন দেয়ালে আটকেছে।</p>
+      <div class="lab wide" id="lab6">
+        <div class="actions">
+          <div class="seg" role="group" aria-label="কতটুকু policy">
+            <button type="button" data-lv="0" aria-pressed="true">policy নেই</button>
+            <button type="button" data-lv="1" aria-pressed="false">সব বন্ধ</button>
+            <button type="button" data-lv="2" aria-pressed="false">+ DNS</button>
+            <button type="button" data-lv="3" aria-pressed="false">+ backend → vault</button>
+          </div>
+          <button class="btn primary" type="button" data-act="be">backend থেকে পাঠাও</button>
+          <button class="btn primary" type="button" data-act="fe">frontend (হ্যাক) থেকে পাঠাও</button>
+        </div>
+        <div class="stage"><svg viewBox="0 0 1000 380" role="img" aria-label="frontend ও backend Pod, CoreDNS আর vault। ধাপগুলোর বর্ণনা নিচের লিস্টে।"></svg></div>
+      </div>
+
+      <h2>আসল কারণ</h2>
+      <p>NetworkPolicy হলো Pod-এর দরজার তালিকা: কে ঢুকতে পারবে (Ingress), কোথায় যেতে পারবে (Egress)। কোনো policy কোনো Pod-কে ধরলে, তালিকায় যা লেখা নেই সব বন্ধ। নিয়ম শুধু যোগ হয়, “deny” নিয়ম বলে কিছু নেই।</p>
+      <p>দুই দিকই খুলতে হয়: backend-এর বের হওয়া, <b>আর</b> vault-এর ঢুকতে দেওয়া। উত্তর ফেরার জন্য আলাদা নিয়ম লাগে না।</p>
+      <div class="tblwrap"><table class="tbl">
+        <thead><tr><th scope="col">error</th><th scope="col">কোথায় আটকাল</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>bad address</code></th><td>DNS পর্যন্ত যেতে পারেনি, বা নামটাই নেই</td></tr>
+          <tr><th scope="row"><code>timed out</code></th><td>নাম পেয়েছে, কিন্তু packet কেউ চুপচাপ ফেলে দিচ্ছে (policy বা firewall)</td></tr>
+          <tr><th scope="row"><code>Connection refused</code></th><td>পৌঁছেছে, কিন্তু ওখানে কেউ শুনছে না (১ নম্বর কল)</td></tr>
+        </tbody></table></div>
+
+      <h2>নিজের cluster-এ করো</h2>
+      <p>এই অংশে Calico লাগবে। <a href="#setup">প্রস্তুতির</a> command দিয়ে বানালে আছে।</p>
+      <h3>বানাও</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl run vault -n lab --image=nginx:1.29-alpine --labels=app=vault --port=80
+kubectl expose pod vault -n lab --port=80
+kubectl run frontend -n lab --image=busybox:1.36 --labels=app=frontend -- sleep 1d
+kubectl run backend -n lab --image=busybox:1.36 --labels=app=backend -- sleep 1d
+kubectl wait -n lab --for=condition=Ready pod/vault pod/frontend pod/backend --timeout=90s
+kubectl exec -n lab frontend -- wget -qO- -T 3 http://vault</code></pre></figure>
+      <p>হ্যাকারের Pod থেকে HTML এসে গেল। এটাই বিপদ।</p>
+      <h3>ধাপ ১: সব বন্ধ</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>@'
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: lab
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+'@ | kubectl apply -f -
+Start-Sleep 3
+kubectl exec -n lab backend -- wget -qO- -T 3 http://vault     # bad address</code></pre></figure>
+      <h3>ধাপ ২: DNS খোলো</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>@'
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: lab
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+'@ | kubectl apply -f -
+Start-Sleep 3
+kubectl exec -n lab backend -- wget -qO- -T 3 http://vault     # timed out</code></pre></figure>
+      <h3>ধাপ ৩: শুধু backend</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>@'
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vault-in
+  namespace: lab
+spec:
+  podSelector:
+    matchLabels:
+      app: vault
+  policyTypes: ["Ingress"]
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: backend
+    ports:
+    - protocol: TCP
+      port: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-out
+  namespace: lab
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes: ["Egress"]
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: vault
+    ports:
+    - protocol: TCP
+      port: 80
+'@ | kubectl apply -f -
+Start-Sleep 3
+kubectl exec -n lab backend -- wget -qO- -T 3 http://vault     # HTML
+kubectl exec -n lab frontend -- wget -qO- -T 3 http://vault    # timed out</code></pre></figure>
+      <h3>আরেকটা দরজা: Kubernetes API</h3>
+      <p>হ্যাকার Pod-এর ServiceAccount দিয়ে API-কেও ডাকতে পারে। দেখো সে Secret পড়তে পারে কি না। উত্তর <code>no</code> হওয়া চাই।</p>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl auth can-i list secrets -n lab --as=system:serviceaccount:lab:default</code></pre></figure>
+      <figure class="code"><figcaption class="code-head"><span>পরিষ্কার (policy মুছতে ভুলো না)</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl delete networkpolicy --all -n lab
+kubectl delete pod vault frontend backend -n lab --grace-period=1
+kubectl delete service vault -n lab</code></pre></figure>
+
+      <p class="stop"><b>এখানে থামতে পারো।</b><span>তুমি এখন error পড়েই বলতে পারো packet কোথায় আটকেছে। এটা বড় দক্ষতা।</span></p>
+      <h2>তোমার তিন লাইন</h2>
+      <div class="nf" data-nf="6"></div>
+      <div class="riddle"><h2>ঘুমানোর আগে একটা ধাঁধা</h2>
+        <p>Node-এর CPU-র বেশিরভাগ ফাঁকা পড়ে আছে, কেউ ব্যবহার করছে না। তবু একটা নতুন Pod <code>Pending</code>, বলছে <code>Insufficient cpu</code>। কীভাবে সম্ভব?</p></div>
+      <nav class="pager"><a href="#inc-5">আগের কল</a><a class="next" href="#inc-7">পরের কল: ভোর ৫:১৬</a></nav>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="inc-7" data-inc="7" data-title="Traffic ১০ গুণ, তার ওপর node বন্ধ" style="--sky:var(--s7);--skyi:#17202C">
+  <header class="call">
+    <p class="when">ভোর ৫:১৬</p>
+    <h1 tabindex="-1">Traffic ১০ গুণ, তার ওপর node বন্ধ</h1>
+    <blockquote>“অফার ভাইরাল হয়ে গেছে! আর infra টিম বলছে এখনই একটা node খালি করতে হবে।”<cite>মার্কেটিং, ফোনের ওপাশে চিৎকার</cite></blockquote>
+  </header>
+  <div class="col">
+    <div class="prev"><strong>গত ধাঁধার উত্তর</strong>
+      <p>scheduler <b>ব্যবহার</b> দেখে না, দেখে <b>বুকিং</b> (<code>requests</code>)। সব চেয়ার বুক করা থাকলে, কেউ না বসলেও নতুন কাউকে বসতে দেয় না।</p></div>
+    <h2>কী দেখা যাচ্ছে</h2>
+    <p><code>web</code>-এর একটা Pod, CPU চাহিদার অনেক ওপরে। HPA চালু আছে, লক্ষ্য ৫০%। পরীক্ষায় মাপা গেছে ৪৭৯%।</p>
+    <form class="guess" data-answer="c">
+      <fieldset><legend>তোমার আন্দাজ: ১টা Pod, মাপ ৪৭৯%, লক্ষ্য ৫০%, সর্বোচ্চ ৮। HPA কয়টা Pod চাইবে?</legend>
+        <label class="opt"><input type="radio" name="g7" value="a"><span>২টা, একটা করে বাড়ায়</span></label>
+        <label class="opt"><input type="radio" name="g7" value="b"><span>৫টা, ৪৭৯% মানে প্রায় ৫ গুণ</span></label>
+        <label class="opt"><input type="radio" name="g7" value="c"><span>হিসাবে ১০টা, কিন্তু সীমা ৮</span></label>
+        <label class="opt"><input type="radio" name="g7" value="d"><span>একটাও না, CPU limit বাড়াবে</span></label>
+      </fieldset>
+      <template data-k="a"><p>HPA একটা করে গোনে না, একবারে হিসাব করে লাফ দেয়।</p></template>
+      <template data-k="b"><p>কাছাকাছি চিন্তা, কিন্তু লক্ষ্য ১০০% না, ৫০%। তাই গুণটা ৪৭৯ ÷ ৫০।</p></template>
+      <template data-k="c"><p>ঠিক। ১ × ৪৭৯ ÷ ৫০ = ৯.৫৮, ওপরের পূর্ণসংখ্যা ১০। কিন্তু <code>--max=8</code>, তাই ৮।</p></template>
+      <template data-k="d"><p>HPA মানে horizontal: Pod-এর সংখ্যা বাড়ে। এক Pod-এর আকার বাড়ানো আলাদা জিনিস (vertical)।</p></template>
+    </form>
+
+    <div class="after">
+      <h2>চোখে দেখো</h2>
+      <figure class="diagram"><div class="scroll"><svg class="fig" viewBox="0 0 880 290" role="img" aria-labelledby="f7t">
+        <title id="f7t">১টা Pod-এ ৪৭৯ শতাংশ, HPA ৮টা Pod করার পর ১০৭ শতাংশ, লক্ষ্য ৫০ শতাংশ।</title>
+        <text x="20" y="30" class="t">১টা Pod</text>
+        <rect x="150" y="10" width="680" height="30" rx="6" class="bad"/><text x="164" y="31" class="tb">৪৭৯%</text>
+        <text x="20" y="90" class="t">৮টা Pod</text>
+        <rect x="150" y="70" width="152" height="30" rx="6" class="pod"/><text x="164" y="91">১০৭%</text>
+        <text x="20" y="150" class="t">লক্ষ্য</text>
+        <rect x="150" y="130" width="71" height="30" rx="6" class="ok"/><text x="232" y="151" class="tg">৫০%</text>
+        <line x1="221" y1="4" x2="221" y2="170" class="ln dash"/>
+        <text x="20" y="206" class="m">৮-এ আটকে যাওয়ায় লক্ষ্যে পৌঁছায়নি। max ঠিক করার আগে হিসাবটা কষে নাও।</text>
+        <text x="20" y="246" class="m">পরীক্ষায় metrics আসতে প্রায় দেড় মিনিট লেগেছে। traffic তার আগেই ধাক্কা দেয়,</text>
+        <text x="20" y="270" class="m">তাই বড় অফারের আগে হাতে করে <tspan class="mono">min</tspan> বাড়িয়ে রাখা ভালো।</text>
+      </svg></div></figure>
+
+      <h2>আসল কারণ</h2>
+      <p>HPA-র চোখ হলো metrics-server, আর মাপের একক হলো <code>requests</code>। <code>requests.cpu</code> না লিখলে CPU শতাংশ হিসাবই করা যায় না, HPA <code>&lt;unknown&gt;</code> দেখিয়ে বসে থাকে।</p>
+      <p>আর node খালি করা (<code>drain</code>) মানে তার সব Pod তাড়ানো। <b>PodDisruptionBudget</b> একটা কথা দেয়: “ইচ্ছা করে সরানোর সময় অন্তত এতগুলো Pod বেঁচে থাকবে।” তবে node হঠাৎ মরে গেলে PDB কিছু করতে পারে না। সেটার জন্য Pod আলাদা node-এ ছড়িয়ে রাখতে হয় (topology spread)।</p>
+      <div class="note warn"><strong>ফাঁদ</strong><p>২টা replica আর <code>min-available=2</code> দিলে drain কোনোদিন শেষ হবে না। নিচে নিজেই দেখবে।</p></div>
+
+      <h2>নিজের cluster-এ করো</h2>
+      <h3>বানাও</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>minikube addons enable metrics-server -p lab
+kubectl create deployment web -n lab --image=registry.k8s.io/hpa-example
+kubectl set resources deployment web -n lab --requests=cpu=200m
+kubectl expose deployment web -n lab --port=80
+kubectl rollout status deployment/web -n lab
+kubectl autoscale deployment web -n lab --cpu=50% --min=1 --max=8</code></pre></figure>
+      <h3>ভিড় লাগাও</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl run load -n lab --image=busybox:1.36 -- sh -c 'while true; do wget -qO- http://web > /dev/null; done'
+kubectl get hpa web -n lab -w        # ২-৩ মিনিট দেখো, Ctrl+C</code></pre></figure>
+      <figure class="code out"><figcaption class="code-head"><span>যা দেখবে (সংখ্যা তোমার আলাদা হবে)</span></figcaption>
+<pre><code>web   Deployment/web   cpu: &lt;unknown&gt;/50%   1   8   1   81s
+web   Deployment/web   cpu: 479%/50%        1   8   1   101s
+web   Deployment/web   cpu: 479%/50%        1   8   8   2m1s
+web   Deployment/web   cpu: 107%/50%        1   8   8   2m41s</code></pre></figure>
+      <h3>ভিড় থামাও, Pending বানাও</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl delete pod load -n lab --grace-period=1
+kubectl delete hpa web -n lab
+kubectl create deployment big -n lab --image=nginx:1.29-alpine
+kubectl rollout status deployment/big -n lab
+kubectl set resources deployment big -n lab --requests=cpu=100
+Start-Sleep 3
+kubectl get pods -n lab -l app=big
+kubectl get events -n lab --field-selector reason=FailedScheduling
+kubectl delete deployment big -n lab</code></pre></figure>
+      <p>১০০টা CPU বুক করতে চেয়েছ, তাই <code>Insufficient cpu</code>। খেয়াল করো, পুরনো Pod কিন্তু তখনো চলছে।</p>
+      <h3>node খালি করো, PDB-র ফাঁদ দেখো</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl scale deployment web -n lab --replicas=2
+kubectl rollout status deployment/web -n lab
+kubectl create pdb web -n lab --selector=app=web --min-available=2
+kubectl get pdb -n lab
+kubectl drain lab --ignore-daemonsets --delete-emptydir-data --pod-selector=app=web --timeout=20s</code></pre></figure>
+      <figure class="code out"><figcaption class="code-head"><span>যা দেখবে</span></figcaption>
+<pre><code>Cannot evict pod as it would violate the pod's disruption budget.</code></pre></figure>
+      <figure class="code"><figcaption class="code-head"><span>ফেরাও আর পরিষ্কার (uncordon ভুলো না)</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl uncordon lab
+kubectl delete pdb web -n lab
+kubectl delete deployment web -n lab
+kubectl delete service web -n lab</code></pre></figure>
+
+      <p class="stop"><b>এখানে থামতে পারো।</b><span>ভোরের আলো ফুটছে।</span></p>
+      <h2>তোমার তিন লাইন</h2>
+      <div class="nf" data-nf="7"></div>
+      <div class="riddle"><h2>ঘুমানোর আগে একটা ধাঁধা</h2>
+        <p>Kubernetes নিজেই মরা Pod বদলায়, নিজেই scale করে। সব নিজে নিজে সেরে গেলে, তুমি জানবে কীভাবে যে কিছু একটা অসুস্থ ছিল?</p></div>
+      <nav class="pager"><a href="#inc-6">আগের কল</a><a class="next" href="#inc-8">পরের কল: ভোর ৫:৪০</a></nav>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="inc-8" data-inc="8" data-title="Customer আগে জানল, তুমি পরে" style="--sky:var(--s8);--skyi:#17202C">
+  <header class="call">
+    <p class="when">ভোর ৫:৪০</p>
+    <h1 tabindex="-1">Customer আগে জানল, তুমি পরে</h1>
+    <blockquote>“আধা ঘণ্টা ধরে দোকান বন্ধ, তোমরা কেউ দেখোনি?”<cite>মালিক, এবার সত্যিই রেগে</cite></blockquote>
+  </header>
+  <div class="col">
+    <div class="prev"><strong>গত ধাঁধার উত্তর</strong>
+      <p>নিজে নিজে সেরে যাওয়া অসুখ লুকিয়েও ফেলে। তাই restart সংখ্যা, event আর বাইরে থেকে মাপা ফলাফল জমিয়ে রাখতে হয়, আর সীমা পেরোলে কাউকে ডাকতে হয়।</p></div>
+    <h2>কী দেখা যাচ্ছে</h2>
+    <p>dashboard-এ সব Pod সবুজ, CPU কম, memory কম। customer-এর কাছে দোকান বন্ধ। তোমার কাছে কোনো alert আসেনি।</p>
+    <form class="guess" data-answer="d">
+      <fieldset><legend>তোমার আন্দাজ: কোন alert-টা থাকলে আগে জানতে?</legend>
+        <label class="opt"><input type="radio" name="g8" value="a"><span>CPU ৮০% পেরোলে</span></label>
+        <label class="opt"><input type="radio" name="g8" value="b"><span>কোনো Pod Running না থাকলে</span></label>
+        <label class="opt"><input type="radio" name="g8" value="c"><span>memory ৯০% পেরোলে</span></label>
+        <label class="opt"><input type="radio" name="g8" value="d"><span>বাইরে থেকে দোকান খুলতে না পারলে</span></label>
+      </fieldset>
+      <template data-k="a"><p>দোকান বন্ধ থাকলে CPU বরং কমে। এই alert চুপ করে থাকত।</p></template>
+      <template data-k="b"><p>এখানে সব Pod Running। ১ নম্বর কলটা মনে আছে?</p></template>
+      <template data-k="c"><p>memory ঠিকই ছিল। এটা কাজের alert, কিন্তু এই ঘটনায় না।</p></template>
+      <template data-k="d"><p>ঠিক। customer যা দেখে, সেটাই আগে মাপো। কারণ পরে খুঁজবে।</p></template>
+    </form>
+
+    <div class="after">
+      <h2>চোখে দেখো</h2>
+      <figure class="diagram"><div class="scroll"><svg class="fig" viewBox="0 0 880 250" role="img" aria-labelledby="f8t">
+        <title id="f8t">ভেতরের মাপে সব সবুজ, বাইরে থেকে মাপলে বন্ধ।</title>
+        <rect x="10" y="14" width="410" height="166" rx="14" class="ok"/><text x="30" y="44" class="t">ভেতর থেকে দেখা</text>
+        <text x="30" y="78">Pod: ৩/৩ Running</text><text x="30" y="108">restart: ০</text><text x="30" y="138">CPU: কম, memory: কম</text><text x="30" y="166" class="tg">“সব ঠিক আছে”</text>
+        <rect x="460" y="14" width="410" height="166" rx="14" class="bad"/><text x="480" y="44" class="t">বাইরে থেকে মাপা</text>
+        <text x="480" y="78">প্রতি মিনিটে একবার দোকান খোলার চেষ্টা</text><text x="480" y="108" class="mono">Connection refused</text><text x="480" y="138" class="mono">Connection refused</text><text x="480" y="166" class="tb">“দোকান বন্ধ”</text>
+        <text x="10" y="224" class="m">দুটোই সত্যি। কিন্তু customer থাকে ডান দিকে।</text>
+      </svg></div></figure>
+
+      <h2>আসল কারণ</h2>
+      <p>সবাই মাপছিল যন্ত্র, কেউ মাপছিল না অভিজ্ঞতা। চারটা প্রশ্ন দিয়ে শুরু করো (এদের বলে golden signals):</p>
+      <div class="tblwrap"><table class="tbl">
+        <thead><tr><th scope="col">Signal</th><th scope="col">প্রশ্ন</th><th scope="col">দোকানে উদাহরণ</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Latency</th><td>কত দেরি হচ্ছে?</td><td>মেনু খুলতে ২ সেকেন্ডের বেশি</td></tr>
+          <tr><th scope="row">Traffic</th><td>কত চাপ?</td><td>মিনিটে কত অর্ডার (হঠাৎ ০ হলেও alert)</td></tr>
+          <tr><th scope="row">Errors</th><td>কত ভাগ fail?</td><td>৫xx ১%-এর বেশি</td></tr>
+          <tr><th scope="row">Saturation</th><td>কতটা ভরে গেছে?</td><td>disk ৮৫%, memory limit-এর কাছাকাছি</td></tr>
+        </tbody></table></div>
+      <div class="note tip"><strong>ভালো alert চেনার উপায়</strong><p>রাত ৩টায় ফোন বাজলে কি তোমাকে এখনই কিছু করতে হবে? উত্তর “না” হলে ওটা alert না, সকালের রিপোর্ট।</p></div>
+
+      <h2>নিজের cluster-এ করো</h2>
+      <p>কোনো বড় tool ছাড়াই একটা ছোট পাহারাদার বানাই: প্রতি মিনিটে দোকানে ঢোকার চেষ্টা। <code>shop</code> না থাকলে <a href="#inc-1">১ নম্বর কলের</a> “বানাও” চালাও।</p>
+      <h3>পাহারাদার বসাও</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl create cronjob probe -n lab --image=busybox:1.36 --schedule="* * * * *" -- wget -qO- -T 3 http://shop
+kubectl get jobs -n lab -w        # একটা Complete হওয়া পর্যন্ত, তারপর Ctrl+C</code></pre></figure>
+      <h3>দোকান ভাঙো, চুপচাপ</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl set selector service shop app=shopp -n lab
+Start-Sleep 100
+kubectl get pods -n lab -l app=shop      # এখনো সব Running
+kubectl get jobs -n lab                  # কিন্তু পাহারাদার আর Complete হচ্ছে না
+kubectl logs -n lab -l batch.kubernetes.io/job-name --tail=1 --prefix
+kubectl get events -n lab --sort-by=.lastTimestamp | Select-Object -Last 8</code></pre></figure>
+      <figure class="code out"><figcaption class="code-head"><span>পাহারাদারের কথা</span></figcaption>
+<pre><code>wget: can't connect to remote host (10.102.223.9): Connection refused</code></pre></figure>
+      <figure class="code"><figcaption class="code-head"><span>ঠিক করো ও পরিষ্কার</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl set selector service shop app=shop -n lab
+kubectl delete cronjob probe -n lab</code></pre></figure>
+      <h3>শক্তি থাকলে: Prometheus আর Grafana <span class="unv">যাচাই করা হয়নি</span></h3>
+      <p>এই অংশ এই পাতা বানানোর সময় চালানো হয়নি, কারণ <code>helm</code> ইনস্টল ছিল না। ৪ GB cluster-এ ধীরও হতে পারে।</p>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell, ঐচ্ছিক</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>winget install Helm.Helm        # তারপর নতুন terminal খোলো
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm install mon prometheus-community/kube-prometheus-stack -n monitoring --create-namespace
+kubectl port-forward -n monitoring svc/mon-grafana 3000:80</code></pre></figure>
+
+      <p class="stop"><b>এখানে থামতে পারো।</b><span>আর একটা কল বাকি।</span></p>
+      <h2>তোমার তিন লাইন</h2>
+      <div class="nf" data-nf="8"></div>
+      <div class="riddle"><h2>ঘুমানোর আগে একটা ধাঁধা</h2>
+        <p>তোমার নতুন alert বাজল ভোর ৫:৫২-তে। কেউ একজন ৫:৫০-এ কিছু একটা বদলেছিল। কে, আর কী বদলেছিল? Kubernetes কতটুকু মনে রাখে?</p></div>
+      <nav class="pager"><a href="#inc-7">আগের কল</a><a class="next" href="#inc-9">শেষ কল: ভোর ৬:০৫</a></nav>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="inc-9" data-inc="9" data-title="কার deploy-এ আটকাল, কেউ জানে না" style="--sky:var(--s9);--skyi:#17202C">
+  <header class="call">
+    <p class="when">ভোর ৬:০৫</p>
+    <h1 tabindex="-1">কার deploy-এ আটকাল, কেউ জানে না</h1>
+    <blockquote>“নতুন ফিচার আসছে না কেন? পুরনোটাই দেখাচ্ছে।”<cite>product টিম</cite></blockquote>
+  </header>
+  <div class="col">
+    <div class="prev"><strong>গত ধাঁধার উত্তর</strong>
+      <p>Kubernetes মনে রাখে <b>কী</b> বদলেছে (কয়েকটা revision পর্যন্ত), কিন্তু সাধারণত <b>কে</b> আর <b>কেন</b> জানে না। সেটা জানে Git, যদি সব বদল Git দিয়েই যায়।</p></div>
+    <h2>কী দেখা যাচ্ছে</h2>
+    <p><code>api</code>-র তিনটা পুরনো Pod চলছে, একটা নতুন Pod <code>ImagePullBackOff</code>। image-এর নামে একটা অক্ষর কম। অথচ সাইট একবারও বন্ধ হয়নি!</p>
+    <form class="guess" data-answer="b">
+      <fieldset><legend>তোমার আন্দাজ: ভুল deploy-এও সাইট বেঁচে গেল কেন?</legend>
+        <label class="opt"><input type="radio" name="g9" value="a"><span>Kubernetes নিজেই rollback করেছে</span></label>
+        <label class="opt"><input type="radio" name="g9" value="b"><span>নতুন Pod Ready না হলে পুরনোগুলো সরায় না</span></label>
+        <label class="opt"><input type="radio" name="g9" value="c"><span>Service ভুল image চিনতে পেরেছে</span></label>
+        <label class="opt"><input type="radio" name="g9" value="d"><span>browser-এর cache</span></label>
+      </fieldset>
+      <template data-k="a"><p>Deployment নিজে rollback করে না, আটকে থাকে আর অপেক্ষা করে। ফেরানোর সিদ্ধান্ত তোমার (বা তোমার CI-এর)।</p></template>
+      <template data-k="b"><p>ঠিক। rolling update-এর নিয়ম: আগে নতুনটা Ready হোক, তারপর পুরনো যাবে। ২ নম্বর কলের readiness এখানে তোমাকে বাঁচাল।</p></template>
+      <template data-k="c"><p>Service image চেনে না, শুধু label আর readiness।</p></template>
+      <template data-k="d"><p>পুরনো Pod-গুলো সত্যিই চলছে, cache-এর কিছু না।</p></template>
+    </form>
+
+    <div class="after">
+      <h2>চোখে দেখো</h2>
+      <figure class="diagram"><div class="scroll"><svg class="fig" viewBox="0 0 880 260" role="img" aria-labelledby="f9t">
+        <title id="f9t">revision ১ চলছে, revision ২ ভুল image, undo দিলে revision ৩, যেটা আসলে ১-এর কপি।</title>
+        <rect x="10" y="20" width="230" height="96" rx="12" class="ok"/><text x="30" y="50" class="t">revision ১</text><text x="30" y="78" class="mono">nginx:1.29-alpine</text><text x="30" y="102" class="tg">৩টা Pod চলছে</text>
+        <path d="M244 68 H314" class="ln arr"/><text x="279" y="56" text-anchor="middle" class="m">set image</text>
+        <rect x="320" y="20" width="230" height="96" rx="12" class="bad"/><text x="340" y="50" class="t">revision ২</text><text x="340" y="78" class="mono">nginx:1.29-alpin</text><text x="340" y="102" class="tb">১টা Pod, ImagePullBackOff</text>
+        <path d="M554 68 H624" class="ln arr"/><text x="589" y="56" text-anchor="middle" class="m">undo</text>
+        <rect x="630" y="20" width="230" height="96" rx="12" class="ok"/><text x="650" y="50" class="t">revision ৩ (১-এর কপি)</text><text x="650" y="78" class="mono">nginx:1.29-alpine</text><text x="650" y="102" class="tg">সেই ৩টা Pod-ই</text>
+        <rect x="10" y="160" width="850" height="34" rx="8" class="ok"/><text x="30" y="183">পুরনো ৩টা Pod পুরো সময় customer-কে সেবা দিয়েছে</text>
+        <text x="10" y="236" class="m">undo ইতিহাস মোছে না, নতুন একটা পাতা যোগ করে। তাই revision ১ হয়ে যায় ৩।</text>
+      </svg></div></figure>
+
+      <h2>আসল কারণ</h2>
+      <p>কেউ হাতে <code>set image</code> চালিয়েছে, review ছাড়া, ইতিহাস ছাড়া। আর কেউ <code>rollout status</code>-এর ফল দেখেনি, তাই deploy যে আটকে আছে কেউ জানত না।</p>
+      <p>টিমে এর সমাধান: <b>Git-ই সত্য</b>। YAML থাকে Git-এ, বদল যায় pull request দিয়ে, আর cluster-কে Git-এর সাথে মিলিয়ে রাখে CI বা ArgoCD। ফেরাতে চাইলে <code>git revert</code>।</p>
+
+      <h2>নিজের cluster-এ করো</h2>
+      <h3>বানাও, তারপর ভুল deploy</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl create deployment api -n lab --image=nginx:1.29-alpine --replicas=3
+kubectl rollout status deployment/api -n lab
+kubectl annotate deployment api -n lab kubernetes.io/change-cause="first release"
+kubectl set image deployment/api -n lab nginx=nginx:1.29-alpin
+kubectl annotate deployment api -n lab kubernetes.io/change-cause="typo release" --overwrite
+kubectl rollout status deployment/api -n lab --timeout=30s</code></pre></figure>
+      <p>শেষ লাইনটা error দিয়ে থামবে: <code>timed out waiting for the condition</code>। এটাই ভালো। CI-তে ঠিক এই লাইনটাই ভুল deploy ধরে ফেলে।</p>
+      <h3>খুঁজে বের করো, ফেরাও</h3>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl get pods -n lab -l app=api
+kubectl rollout history deployment/api -n lab
+kubectl rollout undo deployment/api -n lab
+kubectl rollout status deployment/api -n lab
+kubectl rollout history deployment/api -n lab
+kubectl delete deployment api -n lab</code></pre></figure>
+      <h3>হাতের বদল ধরো (drift)</h3>
+      <p>ফাইলে লেখা ৩টা, কেউ হাতে করে দিল ১টা। <code>--dry-run=server</code> কিছু না বদলে বলে দেয় ফাইলের সাথে মিলছে কি না।</p>
+      <figure class="code"><figcaption class="code-head"><span>PowerShell</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>@'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: lab
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.29-alpine
+'@ | Set-Content -Encoding ascii api.yaml
+kubectl apply -f api.yaml
+kubectl apply -f api.yaml --dry-run=server      # unchanged
+kubectl scale deployment api -n lab --replicas=1
+kubectl apply -f api.yaml --dry-run=server      # configured = কেউ হাত দিয়েছে
+kubectl apply -f api.yaml                       # ফাইলের অবস্থায় ফেরাও
+kubectl rollout status deployment/api -n lab
+kubectl get deployment api -n lab</code></pre></figure>
+      <p>ArgoCD ঠিক এই তুলনাটাই সারাক্ষণ করে। পরের ধাপ হিসেবে Helm (একই YAML-এর অনেক রূপ) আর ArgoCD শেখো, তোমার roadmap-এর ৩৫ আর ৩৭ নম্বর।</p>
+      <figure class="code"><figcaption class="code-head"><span>পরিষ্কার</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code>kubectl delete deployment api -n lab
+Remove-Item api.yaml</code></pre></figure>
+
+      <p class="stop"><b>রাত শেষ।</b><span>নোটটা লিখে ফেলো, তারপর সবগুলো একসাথে দেখো।</span></p>
+      <h2>তোমার তিন লাইন</h2>
+      <div class="nf" data-nf="9"></div>
+      <div class="riddle"><h2>শেষ ধাঁধা</h2>
+        <p>নয়টা কলের মধ্যে একটা জিনিস বারবার এসেছে। selector, replica, revision, probe: সবখানে Kubernetes একই কাজ করছে। কাজটা কী? উত্তর <a href="#notes" style="color:#F7D377">সকালের পাতায়</a>।</p></div>
+      <nav class="pager"><a href="#inc-8">আগের কল</a><a class="next" href="#notes">সকাল: আমার নোট</a></nav>
+    </div>
+  </div>
+</section>
+
+<section class="view plain" id="notes" data-title="আমার নোট">
+  <div class="col">
+    <h1 tabindex="-1">আমার নোট</h1>
+    <p id="notesIntro"></p>
+    <div class="cta">
+      <button class="p" type="button" id="dl">সব নোট .md হিসেবে নামাও</button>
+      <button class="s" type="button" id="wipeAll">সব মুছে শুরু থেকে</button>
+    </div>
+    <p id="notesMsg" role="status"></p>
+    <div class="notes-list" id="notesList"></div>
+    <details class="note tip" id="finalAnswer"><summary><b>শেষ ধাঁধার উত্তর</b></summary>
+      <p>তুমি লেখো কী চাই (desired), Kubernetes দেখে কী আছে (actual), আর তফাত কমাতে থাকে। থামে না। এই লুপটাই Kubernetes। incident মানে প্রায় সব সময় দুটোর একটা: তুমি ভুল জিনিস চেয়েছ, অথবা সে চেষ্টা করেও পারছে না। কোনটা, সেটা খুঁজে বের করাই তোমার কাজ।</p>
+      <p>এই লুপ নিজে লেখা যায়, তাকে বলে Operator। তোমার <a href="05-k8s-operator.html">Operator-এর পাতাটা</a> এবার পড়ার সময়।</p></details>
+    <p>একই জিনিস আরও গভীরে: <a href="04-k8s-networking.html">networking</a> (১, ৫, ৬) আর <a href="01-k8s-node-components.html">Node-এর ভেতর</a> (২, ৩, ৭)।</p>
+    <footer>নোট শুধু তোমার এই browser-এ থাকে, কোথাও পাঠানো হয় না। browser-এর data মুছলে নোটও যাবে, তাই মাঝে মাঝে নামিয়ে রেখো। এই পাতার command-গুলো ১ ডিসেম্বর ২০২৬-এ minikube 1.39, Kubernetes 1.37.0, Calico, Traefik addon আর kubectl 1.34.1 দিয়ে Windows PowerShell-এ চালিয়ে দেখা হয়েছে, “যাচাই করা হয়নি” লেখা অংশ আর প্রস্তুতির stop/start, delete ও “মেলানো version” লাইনগুলো বাদে। পরীক্ষার cluster-এর নাম <code>lab</code> ছিল না, বাকি সব একই।</footer>
+  </div>
+</section>
+
+
+</div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Operator সহজপাঠ" href="05-k8s-operator.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৫ Operator সহজপাঠ</span></a><a rel="next" aria-label="পরের নোট: Controller-এর কলকবজা" href="07-k8s-controller-runtime.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৭ Controller-এর কলকবজা</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="রাতের কল-লিস্ট" class="ncalls text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রাতের কল-লিস্ট</p><ol id="dirList"><li><a href="#home">শুরু</a></li><li><a href="#setup">প্রস্তুতি</a></li><li><a href="#inc-1">Service</a></li><li><a href="#inc-2">Readiness</a></li><li><a href="#inc-3">Memory</a></li><li><a href="#inc-4">Volume ও backup</a></li><li><a href="#inc-5">Ingress</a></li><li><a href="#inc-6">NetworkPolicy</a></li><li><a href="#inc-7">Scaling</a></li><li><a href="#inc-8">Monitoring</a></li><li><a href="#inc-9">Rollback</a></li><li><a href="#notes">আমার নোট</a></li></ol></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const RM = window.matchMedia('(prefers-reduced-motion: reduce)');
+const CANCEL = {cancelled: true};
+const BN = '০১২৩৪৫৬৭৮৯';
+const bn = n => String(n).replace(/[0-9]/g, d => BN[d]);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const ignore = e => { if (e !== CANCEL) console.error(e); };
+const wipe = g => { while (g.firstChild) g.firstChild.remove(); };
+const IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const FIELDS = [['saw', 'কী দেখলাম'], ['why', 'আসল কারণ'], ['next', 'পরের বার আগে কী দেখব']];
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in props || {}) {
+    if (k === 'class') e.className = props[k];
+    else if (k in e) e[k] = props[k];
+    else e.setAttribute(k, props[k]);
+  }
+  e.append(...kids);
+  return e;
+}
+function txt(parent, x, y, s, cls, anchor) {
+  const t = el('text', {x, y, 'text-anchor': anchor || 'middle'}, parent);
+  if (cls) t.setAttribute('class', cls);
+  t.textContent = s;
+  return t;
+}
+
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function splitComment(line) {
+  let q = null;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") { q = c; continue; }
+    if (c === '#' && (i === 0 || /\s/.test(line[i - 1]))) return [line.slice(0, i), line.slice(i)];
+  }
+  return [line, ''];
+}
+function highlight(src) {
+  return src.split('\n').map(line => {
+    const [code, com] = splitComment(line);
+    let out = esc(code).replace(/^(\s*(?:-\s+)?)([A-Za-z][A-Za-z0-9_.\/-]*)(:)(?=\s|$)/, '$1<span class="tok-k">$2</span>$3');
+    if (out === esc(code)) out = out.replace(/(^|\| )(kubectl|minikube|helm|winget|curl\.exe|Start-Sleep|Remove-Item|Set-Content)\b/g, '$1<span class="tok-cmd">$2</span>');
+    return out + (com ? '<span class="tok-c">' + esc(com) + '</span>' : '');
+  }).join('\n');
+}
+$$('figure.code').forEach(fig => {
+  const code = $('code', fig);
+  const raw = code.textContent.replace(/^\n/, '').replace(/\s+$/, '');
+  if (!fig.classList.contains('out')) code.innerHTML = highlight(raw);
+  $('pre', fig).tabIndex = 0;
+  const btn = $('.copy', fig);
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(raw); ok = true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = raw; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+    }
+    btn.textContent = ok ? 'কপি হয়েছে' : 'কপি হয়নি, নিজে সিলেক্ট করো';
+    setTimeout(() => { btn.textContent = 'কপি করো'; }, 1800);
+  });
+});
+
+const KEY = 'k8s-incidents-v1';
+let canSave = true;
+function blank() { return {g: {}, open: {}, n: {}, done: {}, last: ''}; }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const b = blank();
+    if (s && typeof s === 'object') for (const k in b) if (typeof s[k] === typeof b[k] && s[k] !== null) b[k] = s[k];
+    return b;
+  } catch (e) { return blank(); }
+}
+let state = load();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); canSave = true; }
+  catch (e) { canSave = false; }
+  return canSave;
+}
+const hasNote = i => FIELDS.some(([f]) => ((state.n[i] || {})[f] || '').trim());
+
+class Track {
+  constructor() { this.token = 0; this.pending = null; this.speed = 1; }
+  begin() { this.token++; this.release(true); return this.token; }
+  release(cancel) {
+    const p = this.pending; this.pending = null;
+    if (p) { if (cancel) p.rej(CANCEL); else p.res(); }
+  }
+  alive(t) { if (t !== this.token) throw CANCEL; }
+  sleep(ms, t) {
+    const d = RM.matches ? Math.min(ms, 400) : ms / this.speed;
+    return new Promise((res, rej) => setTimeout(() => (t === this.token ? res() : rej(CANCEL)), d));
+  }
+  move(pkt, pts, t, pxps) {
+    const segs = []; let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [x1, y1] = pts[i - 1], [x2, y2] = pts[i];
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      segs.push({x1, y1, x2, y2, len}); total += len;
+    }
+    let dur = total / ((pxps || 320) * this.speed) * 1000;
+    if (RM.matches) dur = Math.min(dur, 200);
+    return new Promise((res, rej) => {
+      const t0 = performance.now();
+      const step = now => {
+        if (t !== this.token) { rej(CANCEL); return; }
+        const p = dur <= 0 ? 1 : Math.min(1, Math.max(0, (now - t0) / dur));
+        const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        let d = e * total, x = pts[0][0], y = pts[0][1];
+        for (const s of segs) {
+          if (d <= s.len) { const r = s.len ? d / s.len : 1; x = s.x1 + (s.x2 - s.x1) * r; y = s.y1 + (s.y2 - s.y1) * r; break; }
+          d -= s.len; x = s.x2; y = s.y2;
+        }
+        pkt.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')');
+        if (p < 1) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+}
+function packet(layer, label, color, at) {
+  const g = el('g', {class: 'pkt'}, layer);
+  const r = el('rect', {height: 26, y: -13, rx: 13}, g);
+  const t = el('text', {x: 0, y: 4.5, 'text-anchor': 'middle'}, g);
+  g.label = s => {
+    t.textContent = s;
+    let w = 0;
+    try { w = t.getComputedTextLength(); } catch (e) { w = 0; }
+    if (!w) w = s.length * 7.4;
+    w += 24;
+    r.setAttribute('width', w.toFixed(1));
+    r.setAttribute('x', (-w / 2).toFixed(1));
+  };
+  g.color = c => { if (c) g.style.setProperty('--pc', c); };
+  g.label(label); g.color(color);
+  if (at) g.setAttribute('transform', 'translate(' + at[0] + ' ' + at[1] + ')');
+  return g;
+}
+function box(parent, o) {
+  const g = el('g', {class: 'node'}, parent);
+  el('rect', {x: o.x, y: o.y, width: o.w, height: o.h, rx: 10, class: 'bg'}, g);
+  el('rect', {x: o.x + 7, y: o.y + 10, width: 4, height: o.h - 20, rx: 2, class: 'kbar k-' + o.kind}, g);
+  const cx = o.x + o.w / 2 + 4, lh = 21, n = o.lines.length;
+  const y = o.y + (o.h - (20 + n * lh)) / 2 + 15;
+  g.t = txt(g, cx, y, o.title, 'nt');
+  g.s = o.lines.map((s, i) => txt(g, cx, y + 23 + i * lh, s, 'ns'));
+  return g;
+}
+const wire = (parent, pts) => el('polyline', {points: pts.map(p => p.join(',')).join(' '), class: 'wire'}, parent);
+const rev = pts => pts.slice().reverse();
+const COL = {req: '#EEF3FA', dns: '#82A9FF', ok: '#3FD6A6', bad: '#FF5E72', warn: '#FFC53D'};
+
+const labs = [];
+class Lab {
+  constructor(root, make) {
+    this.root = root; this.track = new Track(); this.step = false; this.n = 0;
+    const speed = h('div', {class: 'seg', role: 'group', 'aria-label': 'গতি'});
+    [['0.55', 'ধীর'], ['1', 'স্বাভাবিক'], ['1.9', 'দ্রুত']].forEach(([v, name]) => {
+      const b = h('button', {type: 'button', textContent: name});
+      b.setAttribute('aria-pressed', String(v === '1'));
+      b.addEventListener('click', () => {
+        $$('button', speed).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        this.track.speed = parseFloat(v);
+      });
+      speed.append(b);
+    });
+    const chk = h('input', {type: 'checkbox'});
+    this.next = h('button', {type: 'button', class: 'btn', textContent: 'পরের ধাপ', disabled: true});
+    const reset = h('button', {type: 'button', class: 'btn', textContent: 'রিসেট'});
+    this.log = h('ol', {class: 'log'});
+    this.log.setAttribute('aria-live', 'polite');
+    root.append(
+      h('div', {class: 'controls'}, h('div', {class: 'ctl'}, 'গতি', speed), h('label', {class: 'chk'}, chk, 'ধাপে ধাপে দেখাও'), this.next, reset),
+      h('div', {class: 'status'}, h('h3', {textContent: 'কী ঘটছে'}), this.log)
+    );
+    chk.addEventListener('change', () => { this.step = chk.checked; if (!this.step) { this.track.release(false); this.idle(); } });
+    this.next.addEventListener('click', () => this.track.release(false));
+    this.scene = make(this, $('svg', root));
+    reset.addEventListener('click', () => this.reset());
+    $$('[data-act]', root).forEach(b => b.addEventListener('click', () => this.run(t => this.scene.actions[b.dataset.act](t))));
+    this.reset();
+    labs.push(this);
+  }
+  reset() { this.stop(); this.scene.resetAll(); this.intro(this.scene.intro()); }
+  intro(html) { this.log.innerHTML = '<li class="empty">' + html + '</li>'; this.n = 0; }
+  say(html, kind) {
+    const e = $('.empty', this.log); if (e) e.remove();
+    const prev = $('li.cur', this.log); if (prev) prev.classList.remove('cur');
+    const li = document.createElement('li');
+    li.className = ('cur ' + (kind || '')).trim();
+    this.n += 1;
+    li.innerHTML = '<span class="sn">' + bn(this.n) + '</span><span>' + html + '</span>';
+    this.log.appendChild(li);
+    this.log.scrollTop = this.log.scrollHeight;
+  }
+  idle() { this.next.disabled = true; this.next.classList.remove('ready'); }
+  gate(t, ms) {
+    this.track.alive(t);
+    if (!this.step) return this.track.sleep(ms || 1500, t);
+    this.next.disabled = false; this.next.classList.add('ready');
+    return new Promise((res, rej) => { this.track.pending = {res, rej}; }).then(() => { this.track.alive(t); this.idle(); });
+  }
+  stop() { this.track.begin(); this.idle(); }
+  run(fn) {
+    const t = this.track.begin();
+    this.idle(); this.scene.clear();
+    this.log.innerHTML = ''; this.n = 0;
+    fn(t).catch(ignore).finally(() => { if (t === this.track.token) this.idle(); });
+  }
+}
+
+function sceneService(lab, svg) {
+  const W = el('g', null, svg), N = el('g', null, svg), P = el('g', null, svg);
+  const INIT = ['10.244.64.3', '10.244.64.4', '10.244.64.5'], PY = [20, 148, 276];
+  let ips = INIT.slice(), broken = false;
+  wire(W, [[190, 190], [340, 190]]);
+  PY.forEach(y => wire(W, [[630, 190], [705, 190], [705, y + 42], [780, y + 42]]));
+  const client = box(N, {x: 20, y: 145, w: 170, h: 90, title: 'client', lines: ['Pod'], kind: 'ext'});
+  const svc = box(N, {x: 340, y: 100, w: 290, h: 180, title: 'shop Service', lines: ['10.102.223.9:80', '', '', ''], kind: 'svc'});
+  const pods = PY.map((y, i) => box(N, {x: 780, y, w: 200, h: 84, title: 'shop Pod ' + bn(i + 1), lines: ['Running, app=shop', ips[i]], kind: 'pod'}));
+  const all = [client, svc, ...pods];
+  const brk = $('[data-act="brk"]', lab.root);
+  function draw() {
+    svc.s[1].textContent = 'selector: app=' + (broken ? 'shopp' : 'shop');
+    svc.s[2].textContent = broken ? 'endpoint: একটাও নেই' : 'endpoint: ' + bn(3) + 'টা';
+    svc.s[3].textContent = broken ? '' : ips.map(x => '.' + x.split('.').pop()).join('  ');
+    pods.forEach((p, i) => { p.s[0].textContent = 'Running, app=shop'; p.s[1].textContent = ips[i]; });
+    brk.textContent = broken ? 'selector ঠিক করো' : 'selector ভাঙো';
+  }
+  const path = i => [[105, 190], [485, 190]].concat([[705, 190], [705, PY[i] + 42], [880, PY[i] + 42]]);
+  return {
+    intro: () => '<b>request পাঠাও</b> চাপো। তারপর selector ভেঙে আবার পাঠাও, আর Pod-গুলোর <code>Running</code> লেখাটা খেয়াল করো।',
+    clear() { wipe(P); all.forEach(n => n.classList.remove('hot', 'ok', 'bad', 'warn', 'dim')); draw(); },
+    resetAll() { ips = INIT.slice(); broken = false; this.clear(); },
+    actions: {
+      async req(t) {
+        const tr = lab.track;
+        client.classList.add('hot');
+        lab.say('client ডাকছে <code>http://shop</code>। DNS নামটার IP দিয়েছে: <code>10.102.223.9</code>।');
+        const q = packet(P, 'GET /', COL.req, [105, 190]);
+        await tr.move(q, [[105, 190], [485, 190]], t);
+        client.classList.remove('hot'); svc.classList.add('hot');
+        if (broken) {
+          lab.say('Service-এর পেছনে কারা আছে? selector <code>app=shopp</code>, কিন্তু সব Pod-এর label <code>app=shop</code>। তালিকা ফাঁকা।', 'warn');
+          await lab.gate(t);
+          svc.classList.remove('hot'); svc.classList.add('bad');
+          q.label('refused'); q.color(COL.bad);
+          await tr.move(q, [[485, 190], [105, 190]], t);
+          q.remove(); client.classList.add('bad');
+          lab.say('<code>Connection refused</code>। তিনটা Pod-ই <code>Running</code>, অথচ দোকান বন্ধ। Pod-এর দোষ না, রাস্তার দোষ।', 'bad');
+          return;
+        }
+        const i = Math.floor(Math.random() * 3);
+        lab.say('EndpointSlice-এ তিনটা Pod। kube-proxy-র নিয়ম একটা বেছে নিল: <code>' + ips[i] + '</code>।');
+        await lab.gate(t);
+        svc.classList.remove('hot');
+        await tr.move(q, path(i).slice(1), t);
+        pods[i].classList.add('ok'); q.label('200 OK'); q.color(COL.ok);
+        lab.say('shop Pod ' + bn(i + 1) + ' উত্তর দিল।', 'ok');
+        await lab.gate(t, 900);
+        await tr.move(q, rev(path(i)), t, 520);
+        q.remove(); client.classList.add('ok');
+        lab.say('পাতা এসেছে। client জানেই না কোন Pod উত্তর দিয়েছে।', 'ok');
+      },
+      async brk(t) {
+        broken = !broken; draw();
+        svc.classList.add(broken ? 'bad' : 'ok');
+        if (broken) {
+          lab.say('selector এখন <code>app=shopp</code>। এক অক্ষর বেশি।', 'bad');
+          await lab.gate(t);
+          lab.say('Pod-গুলোর দিকে তাকাও। কিছুই বদলায়নি, তিনটাই <code>Running</code>। এবার request পাঠাও।');
+        } else {
+          lab.say('selector আবার <code>app=shop</code>। EndpointSlice-এ তিনটা IP ফিরে এসেছে, কোনো Pod restart লাগেনি।', 'ok');
+        }
+      },
+      async kill(t) {
+        const i = Math.floor(Math.random() * 3), old = ips[i];
+        pods[i].classList.add('bad'); pods[i].s[0].textContent = 'মারা গেছে';
+        lab.say('shop Pod ' + bn(i + 1) + ' (<code>' + old + '</code>) মারা গেল।', 'bad');
+        await lab.gate(t);
+        let last; do { last = 6 + Math.floor(Math.random() * 240); } while (ips.some(x => x.endsWith('.' + last)));
+        ips[i] = '10.244.64.' + last;
+        pods[i].classList.remove('bad'); pods[i].classList.add('ok');
+        draw();
+        lab.say('Deployment নতুন Pod দিল, নতুন IP <code>' + ips[i] + '</code>। Service-এর IP একই আছে।' + (broken ? ' কিন্তু selector ভাঙা, তাই সে এই নতুন Pod-কেও চেনে না।' : ' EndpointSlice নিজেই আপডেট হয়েছে।'), broken ? 'warn' : 'ok');
+      }
+    }
+  };
+}
+
+function sceneRollout(lab, svg) {
+  const W = el('g', null, svg), N = el('g', null, svg);
+  wire(W, [[170, 150], [290, 150]]); wire(W, [[510, 150], [600, 150]]);
+  const client = box(N, {x: 20, y: 105, w: 150, h: 90, title: 'client', lines: ['প্রতি সেকেন্ডে ১টা'], kind: 'ext'});
+  const svc = box(N, {x: 290, y: 95, w: 220, h: 110, title: 'menu Service', lines: ['', ''], kind: 'svc'});
+  const P = {
+    o1: box(N, {x: 610, y: 24, w: 175, h: 110, title: 'পুরনো Pod ১', lines: ['', ''], kind: 'pod'}),
+    o2: box(N, {x: 610, y: 166, w: 175, h: 110, title: 'পুরনো Pod ২', lines: ['', ''], kind: 'pod'}),
+    n1: box(N, {x: 805, y: 24, w: 175, h: 110, title: 'নতুন Pod ১', lines: ['', ''], kind: 'pod'}),
+    n2: box(N, {x: 805, y: 166, w: 175, h: 110, title: 'নতুন Pod ২', lines: ['', ''], kind: 'pod'})
+  };
+  const strip = $('.strip', lab.root), tally = $('.tally', lab.root), sw = $('[data-sw="probe"]', lab.root);
+  let probe = false;
+  const BOOT = 20;
+  const PLAN = p => p
+    ? {end: 50, o1: {born: -99, join: -99, serve: -99, leave: 45}, o2: {born: -99, join: -99, serve: -99, leave: 25}, n1: {born: 4, join: 24, serve: 24, leave: 999}, n2: {born: 24, join: 44, serve: 44, leave: 999}}
+    : {end: 32, o1: {born: -99, join: -99, serve: -99, leave: 5}, o2: {born: -99, join: -99, serve: -99, leave: 4}, n1: {born: 4, join: 4, serve: 4 + BOOT, leave: 999}, n2: {born: 4, join: 4, serve: 4 + BOOT, leave: 999}};
+  function paint(plan, s) {
+    const inSvc = [];
+    for (const k of ['o1', 'n1', 'o2', 'n2']) {
+      const d = plan[k], n = P[k], isNew = k[0] === 'n';
+      n.classList.remove('ok', 'bad', 'warn', 'dim');
+      const alive = s >= d.born && s < d.leave, joined = alive && s >= d.join, serving = alive && s >= d.serve;
+      if (joined) inSvc.push({k, serving, v: isNew ? 'v2' : 'v1'});
+      if (!alive) { n.classList.add('dim'); n.s[0].textContent = s < d.born ? 'এখনো নেই' : 'সরে গেছে'; n.s[1].textContent = ''; continue; }
+      n.classList.add(serving ? 'ok' : joined ? 'bad' : 'warn');
+      n.s[0].textContent = serving ? (isNew ? 'v2' : 'v1') + ' চলছে' : 'চালু হচ্ছে, ' + bn(Math.max(0, s - d.born)) + ' সে.';
+      n.s[1].textContent = joined ? 'Service-এ আছে' : 'Service-এ নেই';
+    }
+    svc.s[0].textContent = 'পেছনে ' + bn(inSvc.length) + 'টা Pod';
+    const good = inSvc.filter(x => x.serving).length;
+    svc.s[1].textContent = 'উত্তর দিতে পারে ' + bn(good) + 'টা';
+    svc.classList.toggle('bad', good === 0);
+    return inSvc;
+  }
+  function setProbe(on) {
+    probe = on;
+    sw.setAttribute('aria-checked', String(on));
+    $('b', sw).textContent = on ? 'চালু' : 'বন্ধ';
+  }
+  sw.addEventListener('click', () => { lab.stop(); setProbe(!probe); S.clear(); lab.intro(S.intro()); });
+  const S = {
+    intro: () => probe
+      ? 'এবার readinessProbe <b>চালু</b>। নতুন Pod উত্তর দিতে পারার আগে Service-এ ঢুকবে না।'
+      : 'readinessProbe <b>বন্ধ</b>। app চালু হতে ২০ সেকেন্ড লাগে। <b>v2 deploy করো</b> চেপে নিচের ঘরগুলো দেখো।',
+    clear() { strip.textContent = ''; tally.textContent = ''; paint(PLAN(probe), 0); },
+    resetAll() { setProbe(false); this.clear(); },
+    actions: {
+      async dep(t) {
+        const plan = PLAN(probe); let fail = 0;
+        for (let s = 0; s < plan.end; s++) {
+          lab.track.alive(t);
+          const inSvc = paint(plan, s);
+          const pick = inSvc[(s + 1) % inSvc.length];
+          const r = pick && pick.serving ? pick.v : 'FAIL';
+          if (r === 'FAIL') fail++;
+          const c = document.createElement('i');
+          c.textContent = r; c.className = r === 'FAIL' ? 'f' : r;
+          strip.append(c);
+          if (s === 3) lab.say('<code>kubectl set env deployment/menu VERSION=v2</code>');
+          if (!probe) {
+            if (s === 4) { lab.say('নতুন Pod তৈরি হলো আর সাথে সাথে <code>Ready</code>। কেউ যাচাই করতে বলেনি, তাই Kubernetes ধরে নিল প্রস্তুত।', 'warn'); if (lab.step) await lab.gate(t); }
+            if (s === 6) { lab.say('<code>rollout status</code>: <b>successfully rolled out</b>। পুরনো Pod শেষ, আর customer দেখছে error।', 'bad'); if (lab.step) await lab.gate(t); }
+            if (s === 24) { lab.say('২০ সেকেন্ড পর app চালু হলো, সব “নিজেই ঠিক” হয়ে গেল। তাই কেউ কারণ খোঁজে না।', 'ok'); if (lab.step) await lab.gate(t); }
+          } else {
+            if (s === 4) { lab.say('নতুন Pod চালু হচ্ছে, কিন্তু probe fail করছে, তাই Service-এ নেই। customer পুরনো Pod থেকেই মেনু পাচ্ছে।'); if (lab.step) await lab.gate(t); }
+            if (s === 24) { lab.say('probe pass। নতুন Pod ১ Service-এ ঢুকল, তারপর পুরনো একটা সরল।', 'ok'); if (lab.step) await lab.gate(t); }
+            if (s === 45) { lab.say('দ্বিতীয়টাও শেষ। customer কিছুই টের পায়নি।', 'ok'); if (lab.step) await lab.gate(t); }
+          }
+          if (!RM.matches) await lab.track.sleep(230, t);
+        }
+        tally.textContent = bn(plan.end) + 'টা request-এর মধ্যে ' + bn(fail) + 'টা FAIL। ' + (probe ? 'সময় বেশি লেগেছে, কিন্তু কেউ error দেখেনি।' : 'এবার probe চালু করে আবার deploy করো।');
+      }
+    }
+  };
+  return S;
+}
+
+function scenePolicy(lab, svg) {
+  const W = el('g', null, svg), N = el('g', null, svg), P = el('g', null, svg);
+  let lv = 0;
+  wire(W, [[220, 82], [400, 62]]); wire(W, [[220, 292], [400, 62]]);
+  wire(W, [[220, 82], [740, 190]]); wire(W, [[220, 292], [740, 190]]);
+  const fe = box(N, {x: 20, y: 35, w: 200, h: 94, title: 'frontend (হ্যাক)', lines: ['app=frontend', ''], kind: 'pod'});
+  const be = box(N, {x: 20, y: 245, w: 200, h: 94, title: 'backend', lines: ['app=backend', ''], kind: 'pod'});
+  const dns = box(N, {x: 400, y: 20, w: 180, h: 84, title: 'CoreDNS', lines: ['নাম থেকে IP'], kind: 'svc'});
+  const vault = box(N, {x: 740, y: 143, w: 220, h: 94, title: 'vault', lines: ['app=vault', 'payment তথ্য'], kind: 'pod'});
+  const walls = [[8, 23, 224, 118], [8, 233, 224, 118], [728, 131, 244, 118]].map(([x, y, w, hh]) =>
+    el('rect', {x, y, width: w, height: hh, rx: 14, fill: 'none', stroke: '#FF5E72', 'stroke-width': 2.5, 'stroke-dasharray': '8 6'}, N));
+  const all = [fe, be, dns, vault];
+  const NAMES = ['কোনো policy নেই: সব দরজা খোলা।', 'শুধু <code>default-deny</code>: ঢোকা আর বের হওয়া দুটোই বন্ধ।', '<code>default-deny</code> আর <code>allow-dns</code>: শুধু CoreDNS-এ যাওয়া যায়।', 'সাথে <code>backend-out</code> আর <code>vault-in</code>: শুধু backend থেকে vault খোলা।'];
+  const btns = $$('[data-lv]', lab.root);
+  function setLv(n) {
+    lv = n;
+    btns.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.lv === n)));
+    walls.forEach(w => w.setAttribute('visibility', n ? 'visible' : 'hidden'));
+  }
+  btns.forEach(b => b.addEventListener('click', () => { lab.stop(); setLv(+b.dataset.lv); S.clear(); lab.intro(S.intro()); }));
+  async function send(t, who) {
+    const tr = lab.track, isBe = who === 'be', src = isBe ? be : fe, y = isBe ? 292 : 82;
+    const name = isBe ? 'backend' : 'frontend';
+    src.classList.add('hot');
+    const d = packet(P, 'DNS: vault?', COL.dns, [120, y]);
+    lab.say(name + ' আগে জানতে চায় <code>vault</code> নামের IP কত।');
+    if (lv === 1) {
+      await tr.move(d, [[120, y], [232, y - (y - 62) * .06]], t);
+      d.label('বন্ধ'); d.color(COL.bad); src.classList.remove('hot'); src.classList.add('bad');
+      lab.say('নিজের দরজাতেই আটকে গেল। বের হওয়ার অনুমতি নেই, CoreDNS পর্যন্তও না।', 'bad');
+      await lab.gate(t);
+      src.s[1].textContent = 'bad address';
+      lab.say('<code>wget: bad address \'vault\'</code>। ' + (isBe ? 'হ্যাকার আটকেছে, কিন্তু নিজের লোকও আটকে গেছে।' : 'হ্যাকার নামটাই জানতে পারল না।'), isBe ? 'warn' : 'ok');
+      return;
+    }
+    await tr.move(d, [[120, y], [490, 62]], t);
+    dns.classList.add('hot');
+    await lab.gate(t, 700);
+    d.label('IP পাওয়া গেছে'); d.color(COL.ok); dns.classList.remove('hot');
+    await tr.move(d, [[490, 62], [120, y]], t, 480);
+    d.remove();
+    lab.say('নাম থেকে IP পাওয়া গেছে। এবার vault-এর দিকে।');
+    const q = packet(P, 'GET /', COL.req, [120, y]);
+    const open = lv === 0 || (lv === 3 && isBe);
+    if (!open) {
+      await tr.move(q, [[120, y], [236, y + (190 - y) * .03]], t);
+      q.label('ফেলে দিল'); q.color(COL.bad); src.classList.remove('hot'); src.classList.add('bad');
+      lab.say(lv === 2
+        ? 'DNS খোলা, কিন্তু vault-এর দিকে যাওয়ার অনুমতি এখনো কারও নেই। packet চুপচাপ ফেলে দেওয়া হলো।'
+        : 'frontend-এর জন্য কোনো অনুমতি লেখা নেই। আর বের হতে পারলেও vault-এর দরজায় আবার আটকাত।', isBe ? 'warn' : 'ok');
+      await lab.gate(t);
+      src.s[1].textContent = 'timed out';
+      lab.say('<code>wget: download timed out</code>। আগের error-এর সাথে তফাতটা দেখো: এবার নাম পেয়েছে, কিন্তু কেউ উত্তর দেয়নি।', isBe ? 'warn' : 'ok');
+      return;
+    }
+    await tr.move(q, [[120, y], [850, 190]], t, 380);
+    vault.classList.add(isBe ? 'ok' : 'bad');
+    lab.say(isBe ? 'vault দরজা খুলল। backend-এর ঢোকার কথা।' : 'হ্যাকার সোজা vault-এ ঢুকে গেল! কোনো দেয়ালই ছিল না।', isBe ? 'ok' : 'bad');
+    await lab.gate(t);
+    q.label(isBe ? '200 OK' : 'চুরি হলো'); q.color(isBe ? COL.ok : COL.bad);
+    await tr.move(q, [[850, 190], [120, y]], t, 480);
+    q.remove(); src.classList.remove('hot'); src.classList.add(isBe ? 'ok' : 'bad');
+    src.s[1].textContent = '200 OK';
+    lab.say(isBe ? 'উত্তর ফিরে এল। ফেরার পথের জন্য আলাদা নিয়ম লাগেনি।' : 'উপরে <b>সব বন্ধ</b> চেপে আবার চেষ্টা করো।', isBe ? 'ok' : 'warn');
+  }
+  const S = {
+    intro: () => NAMES[lv] + ' দুজনের থেকেই request পাঠিয়ে দেখো।',
+    clear() { wipe(P); all.forEach(n => n.classList.remove('hot', 'ok', 'bad', 'warn')); fe.s[1].textContent = ''; be.s[1].textContent = ''; },
+    resetAll() { setLv(0); this.clear(); },
+    actions: {be: t => send(t, 'be'), fe: t => send(t, 'fe')}
+  };
+  return S;
+}
+
+new Lab($('#lab1'), sceneService);
+new Lab($('#lab2'), sceneRollout);
+new Lab($('#lab6'), scenePolicy);
+
+const guesses = {};
+$$('form.guess').forEach(form => {
+  const sec = form.closest('.view'), i = +sec.dataset.inc, after = $('.after', sec);
+  const radios = $$('input[type="radio"]', form), right = form.dataset.answer;
+  const lock = h('button', {type: 'submit', class: 'gbtn', textContent: 'আন্দাজ লক করো', disabled: true});
+  const skip = h('button', {type: 'button', class: 'linkbtn', textContent: 'আন্দাজ ছাড়াই দেখো'});
+  const again = h('button', {type: 'button', class: 'linkbtn', textContent: 'আবার আন্দাজ করি', hidden: true});
+  const verdict = h('div', {class: 'verdict', hidden: true});
+  const live = h('div', {role: 'status'}, verdict);
+  form.append(h('div', {class: 'row'}, lock, skip, again), live);
+  const tpl = k => $('template[data-k="' + k + '"]', form).content.cloneNode(true);
+  function render() {
+    const g = state.g[i], valid = radios.some(r => r.value === g);
+    $$('.tag', form).forEach(x => x.remove());
+    $$('.opt', form).forEach(o => o.classList.remove('is-right', 'is-wrong'));
+    form.toggleAttribute('data-locked', valid);
+    radios.forEach(r => { r.disabled = valid; r.checked = valid && r.value === g; });
+    lock.hidden = valid; lock.disabled = true; again.hidden = !valid;
+    skip.hidden = valid || !!state.open[i];
+    verdict.hidden = !valid; verdict.textContent = '';
+    if (valid) {
+      const mark = (k, cls, t) => { const o = radios.find(r => r.value === k).closest('.opt'); o.classList.add(cls); $('span', o).append(h('span', {class: 'tag', textContent: t})); };
+      if (g === right) mark(g, 'is-right', 'তোমার আন্দাজ, ঠিক');
+      else { mark(g, 'is-wrong', 'তোমার আন্দাজ'); mark(right, 'is-right', 'আসল উত্তর'); }
+      verdict.append(tpl(g));
+      if (g !== right) {
+        const ans = tpl(right), p = $('p', ans);
+        p.innerHTML = '<b>আসল উত্তর:</b> ' + p.innerHTML.replace(/^\s*(?:ঠিক ধরেছ|ঠিক)।\s*/, '');
+        verdict.append(ans);
+      }
+    }
+    after.hidden = !(valid || state.open[i]);
+  }
+  form.addEventListener('change', () => { lock.disabled = !radios.some(r => r.checked); });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const r = radios.find(x => x.checked);
+    if (!r || state.g[i]) return;
+    state.g[i] = r.value; state.open[i] = true; save(); render(); status();
+    again.focus({preventScroll: true});
+  });
+  skip.addEventListener('click', () => { state.open[i] = true; save(); render(); status(); $('h2', after).setAttribute('tabindex', '-1'); $('h2', after).focus(); });
+  again.addEventListener('click', () => { delete state.g[i]; save(); render(); status(); radios[0].focus(); });
+  guesses[i] = render;
+});
+
+const noteViews = {};
+$$('.nf').forEach(nf => {
+  const i = +nf.dataset.nf, areas = {};
+  FIELDS.forEach(([f, name]) => {
+    const id = 'n-' + i + '-' + f;
+    areas[f] = h('textarea', {id, rows: 1});
+    const lb = h('label', {textContent: name}); lb.htmlFor = id;
+    nf.append(lb, areas[f]);
+  });
+  const done = h('input', {type: 'checkbox'});
+  const saved = h('span', {class: 'saved', role: 'status'});
+  nf.append(h('div', {class: 'row'}, h('label', {class: 'donebox'}, done, 'এই কল শেষ'), saved));
+  let timer = 0;
+  const commit = () => {
+    clearTimeout(timer); timer = 0;
+    state.n[i] = {}; FIELDS.forEach(([f]) => { state.n[i][f] = areas[f].value; });
+    saved.textContent = save() ? 'সেভ হয়েছে' : 'এই browser-এ সেভ করা যাচ্ছে না। নোটের পাতা থেকে নামিয়ে রাখো।';
+    status();
+  };
+  FIELDS.forEach(([f]) => {
+    areas[f].addEventListener('input', () => { saved.textContent = ''; clearTimeout(timer); timer = setTimeout(commit, 400); });
+    areas[f].addEventListener('blur', () => { if (timer) commit(); });
+  });
+  window.addEventListener('pagehide', () => { if (timer) commit(); });
+  done.addEventListener('change', () => { if (done.checked) state.done[i] = true; else delete state.done[i]; save(); status(); });
+  noteViews[i] = () => {
+    FIELDS.forEach(([f]) => { if (document.activeElement !== areas[f]) areas[f].value = (state.n[i] || {})[f] || ''; });
+    done.checked = !!state.done[i]; saved.textContent = '';
+  };
+  noteViews[i].flush = () => { if (timer) commit(); };
+});
+
+const titleOf = i => $('#inc-' + i).dataset.title;
+function status() {
+  IDS.forEach(i => {
+    const s = state.done[i] ? 'শেষ' : hasNote(i) ? 'নোট আছে' : state.g[i] ? 'আন্দাজ করেছ' : state.open[i] ? 'শুরু করেছ' : '';
+    $('[data-st="' + i + '"]').textContent = s;
+    const a = $('#dirList a[href="#inc-' + i + '"]');
+    let d = $('.dn', a);
+    if (state.done[i] && !d) a.append(h('span', {class: 'dn', textContent: 'শেষ'}));
+    if (!state.done[i] && d) d.remove();
+  });
+  const n = IDS.filter(i => state.done[i]).length, r = $('#resume');
+  const m = /^inc-([1-9])$/.exec(state.last || '');
+  if (n === 9) { r.textContent = 'সব নোট দেখো'; r.href = '#notes'; }
+  else if (m) {
+    const at = +m[1], go = state.done[at] ? IDS.find(i => i > at && !state.done[i]) || IDS.find(i => !state.done[i]) : at;
+    r.textContent = state.done[at] ? 'পরের কল ধরো (' + bn(go) + ')' : 'যেখানে ছিলে: ' + bn(go) + ' নম্বর কল'; r.href = '#inc-' + go;
+  } else { r.textContent = 'প্রথম কল ধরো'; r.href = '#inc-1'; }
+  $('#morning').textContent = n === 9 ? 'সকাল হয়েছে। নয়টা কলই সামলেছ।' : n ? 'সকাল হতে আর ' + bn(9 - n) + 'টা কল বাকি।' : 'সকাল হবে, আর নয়টা কলের নোট তোমার হাতে থাকবে।';
+}
+function notesPage() {
+  const list = $('#notesList'); list.textContent = '';
+  const with_ = IDS.filter(hasNote);
+  $('#notesIntro').textContent = with_.length
+    ? bn(with_.length) + 'টা কলের নোট আছে। এগুলো GitHub-এ রাখলে interview-এ দেখানোর মতো একটা জিনিস হবে।'
+    : 'এখনো কোনো নোট নেই। যেকোনো কলের শেষে তিন লাইন লিখলে এখানে জমা হবে।';
+  $('#dl').disabled = !with_.length; $('#dl').hidden = !with_.length;
+  with_.forEach(i => {
+    const dl = h('dl');
+    FIELDS.forEach(([f, name]) => { const v = ((state.n[i] || {})[f] || '').trim(); if (v) dl.append(h('dt', {textContent: name}), h('dd', {textContent: v})); });
+    const a = h('a', {href: '#inc-' + i, textContent: bn(i) + '. ' + titleOf(i)});
+    list.append(h('article', null, h('h2', null, a), dl));
+  });
+}
+function markdown() {
+  const out = ['# Kubernetes incident notes', ''];
+  IDS.filter(hasNote).forEach(i => {
+    out.push('## ' + bn(i) + '. ' + titleOf(i), '');
+    FIELDS.forEach(([f, name]) => { const v = ((state.n[i] || {})[f] || '').trim(); if (v) out.push('- **' + name + ':** ' + v.replace(/\r?\n/g, '\n  ')); });
+    out.push('');
+  });
+  return out.join('\n');
+}
+$('#dl').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([markdown()], {type: 'text/markdown;charset=utf-8'}));
+  const a = h('a', {href: url, download: 'k8s-incident-notes.md'});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  $('#notesMsg').textContent = 'k8s-incident-notes.md নামানো হয়েছে।';
+});
+$('#wipeAll').addEventListener('click', () => {
+  if (!window.confirm('সব আন্দাজ আর নোট মুছে যাবে, ফেরানো যাবে না। মুছব?')) return;
+  state = blank(); const ok = save(); renderAll();
+  $('#notesMsg').textContent = ok ? 'সব মোছা হয়েছে।' : 'মোছা যায়নি।';
+});
+function renderAll() {
+  IDS.forEach(i => { guesses[i](); noteViews[i](); });
+  status(); notesPage();
+}
+window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) { state = load(); renderAll(); } });
+
+const views = $$('.view'), links = $$('#dirList a'), board = $('#dirList');
+let first = true;
+function route() {
+  IDS.forEach(i => noteViews[i].flush());
+  const id = location.hash.slice(1);
+  const v = views.find(x => x.id === id) || $('#home');
+  labs.forEach(l => { if (!v.contains(l.root)) l.reset(); });
+  views.forEach(x => { x.hidden = x !== v; });
+  links.forEach(a => {
+    const on = a.getAttribute('href') === '#' + v.id;
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (on && board.scrollWidth > board.clientWidth) board.scrollLeft = a.parentElement.offsetLeft - board.clientWidth / 2 + a.offsetWidth / 2;
+  });
+  document.title = v.id === 'home' ? 'রাতের ডিউটি: Kubernetes production-এর নয়টা incident' : v.dataset.title + ' | রাতের ডিউটি';
+  if (v.dataset.inc && state.last !== v.id) { state.last = v.id; save(); }
+  status();
+  if (v.id === 'notes') { $('#notesMsg').textContent = ''; notesPage(); }
+  if (!first) { window.scrollTo(0, 0); $('h1', v).focus({preventScroll: true}); }
+  first = false;
+}
+$('.skip').addEventListener('click', e => { e.preventDefault(); const t = $('.view:not([hidden]) h1'); t.focus(); t.scrollIntoView(); });
+window.addEventListener('hashchange', route);
+renderAll();
+route();
+})();
+</script>
+<script>
+(function(){var b=document.querySelector('.nb-bar');if(!b)return;var t=0;
+function u(){t=0;var d=document.documentElement,m=d.scrollHeight-innerHeight;b.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')';}
+addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(u)},{passive:true});addEventListener('resize',u);u();})();
+</script>
+<script>
+if (location.hash && document.fonts) document.fonts.ready.then(function () {
+  var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!t || t.classList.contains('view')) return;
+  var off = t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop || 0);
+  if (Math.abs(off) > 8) t.scrollIntoView({ behavior: 'instant' });
+});
+</script>
+</body>
+</html>

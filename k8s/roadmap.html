@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kubernetes রোডম্যাপ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030712">
+<style>
+  /* The look of the documentation (Tailwind docs, dark): gray-950 page, white/10 rings, emerald-400 for done.
+     "Now" is this set's accent: periwinkle for Kubernetes (the Docker set keeps sky). The documentation itself
+     uses a softer "Dim" slate surface for reading (documentation/assets/offline.css), so the two look different.
+     Inter comes from the documentation's own font file; without it the system font takes over. */
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("documentation/assets/fonts/inter-latin.woff2") format("woff2");
+  }
+  :root {
+    --bg: #030712;
+    --panel: rgb(255 255 255 / 0.025);
+    --panel-2: rgb(255 255 255 / 0.05);
+    --ring: rgb(255 255 255 / 0.1);
+    --ring-2: rgb(255 255 255 / 0.2);
+    --text: #e5e7eb;
+    --text-2: #d1d5db;
+    --mute: #9ca3af;
+    --faint: #6b7280;
+    --sky: #8ea2ff;
+    --sky-2: #b4c1ff;
+    --done: #34d399;
+    --done-2: #6ee7b7;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    --head: 3.5rem;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--head) + 1rem); background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ul, ol, pre, dl, dd { margin: 0; }
+  a { color: inherit; }
+  ::selection { background: rgb(142 162 255 / 0.3); }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+  code { font: 400 0.875em var(--mono); color: #f3f4f6; background: rgb(255 255 255 / 0.08); padding: 0.125rem 0.3rem; border-radius: 0.25rem; overflow-wrap: anywhere; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 1rem; top: 0.75rem; z-index: 60; background: #111827; color: #fff; padding: 0.5rem 0.75rem; border-radius: 0.375rem; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 40; height: var(--head);
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0 max(1.5rem, env(safe-area-inset-right, 0px)) 0 max(1.5rem, env(safe-area-inset-left, 0px));
+    background: rgb(3 7 18 / 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ring);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .badge { display: inline-flex; align-items: center; border-radius: 1rem; background: rgb(255 255 255 / 0.1); padding: 0 0.625rem; font-size: 12px; line-height: 20px; font-weight: 500; }
+  .prog { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; font-size: 13px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar { display: block; width: 7rem; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--done); transition: width 0.3s ease; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring); }
+  .seg button { font: 500 13px/1 var(--sans); color: var(--mute); background: transparent; border: 0; border-radius: 0.375rem; padding: 0.5rem 0.7rem; cursor: pointer; }
+  .seg button:hover { color: #fff; }
+  .seg button[aria-pressed="true"] { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font: 500 13px/1 var(--sans); color: #fff; text-decoration: none; white-space: nowrap;
+    background: transparent; border: 0; border-radius: 0.5rem; padding: 0.6rem 0.8rem; cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .btn:hover { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .btn.primary { background: var(--sky); color: var(--bg); font-weight: 600; box-shadow: none; }
+  .btn.primary:hover { background: var(--sky-2); }
+  .btn.bn { color: var(--sky-2); box-shadow: inset 0 0 0 1px rgb(142 162 255 / 0.35); }
+  @media (max-width: 1199px) { .prog .bar { display: none; } }
+
+  /* ---------- page: sidebar, striped gutters, main column ---------- */
+  .shell { display: grid; grid-template-columns: 17.5rem 1.5rem minmax(0, 1fr) 1.5rem; max-width: 92rem; margin: 0 auto; }
+  .side { position: sticky; top: var(--head); height: calc(100dvh - var(--head)); overflow-y: auto; padding: 2rem 1.25rem 4rem 1.5rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+  .gutter { border-inline: 1px solid var(--ring); background-image: repeating-linear-gradient(315deg, rgb(255 255 255 / 0.05) 0 1px, transparent 0 50%); background-size: 10px 10px; }
+  main { min-width: 0; padding: 2.75rem clamp(1rem, 4vw, 3rem) 6rem; }
+  .inner { max-width: 48rem; margin: 0 auto; }
+
+  .side section + section { margin-top: 1.75rem; }
+  .gh { display: flex; justify-content: space-between; gap: 0.75rem; font: 500 12px/24px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+  .gh .n { letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--faint); }
+  .side ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; border-left: 1px solid rgb(255 255 255 / 0.15); }
+  .side a { margin-left: -1px; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.2rem 0 0.2rem 1rem; border-left: 1px solid transparent; font-size: 14px; line-height: 1.5rem; color: var(--text-2); text-decoration: none; }
+  .side a:hover { color: #fff; border-left-color: rgb(255 255 255 / 0.3); }
+  .side a[aria-current] { color: #fff; font-weight: 600; border-left-color: #fff; }
+  .side a.done { color: var(--mute); }
+  .mk { flex: none; align-self: flex-start; margin-top: 0.45rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #4b5563; }
+  .done .mk { background: var(--done); box-shadow: none; }
+  .next .mk { background: var(--sky); box-shadow: 0 0 0 3px rgb(142 162 255 / 0.25); }
+  .side a.next { color: #fff; }
+
+  @media (max-width: 1023px) {
+    .top { position: static; height: auto; flex-wrap: wrap; row-gap: 0.75rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .tools { width: 100%; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side, .gutter { display: none; }
+    html { scroll-padding-top: 1rem; }
+  }
+  @media (max-width: 479px) { .badge { display: none; } .top { column-gap: 0.75rem; } }
+
+  /* ---------- hero: title, the 40-step track, the "now" card ---------- */
+  .hero h1 { font-size: clamp(1.9rem, 4.2vw, 2.5rem); line-height: 1.2; font-weight: 500; letter-spacing: -0.025em; color: #fff; text-wrap: balance; }
+  .lede { margin-top: 1rem; max-width: 40rem; font-size: 16px; line-height: 1.75rem; color: var(--text-2); text-wrap: pretty; }
+
+  .track { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; padding: 1.1rem 1.25rem 1rem; border-radius: 0.75rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .tg { display: flex; flex-direction: column; gap: 0.4rem; }
+  .tg b { font-size: 12px; line-height: 1rem; font-weight: 500; color: var(--mute); }
+  .tg ol, .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .cell {
+    display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.375rem;
+    font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mute); text-decoration: none;
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  a.cell:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .cell.done { color: var(--done-2); background: rgb(52 211 153 / 0.15); box-shadow: inset 0 0 0 1px rgb(52 211 153 / 0.35); }
+  .cell.next { color: #fff; background: rgb(142 162 255 / 0.15); box-shadow: inset 0 0 0 2px var(--sky); }
+  .legend { flex-basis: 100%; gap: 0.4rem 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--ring); font-size: 13px; color: var(--mute); }
+  .legend li { display: flex; align-items: center; gap: 0.5rem; }
+  .legend .cell { width: 0.875rem; height: 0.875rem; border-radius: 0.2rem; }
+
+  .now { margin-top: 1.25rem; padding: 1.25rem 1.5rem 1.4rem; border-radius: 0.75rem; background: rgb(142 162 255 / 0.05); box-shadow: inset 0 0 0 1px rgb(142 162 255 / 0.3); }
+  .now .lbl { font-size: 13px; font-weight: 600; color: var(--sky-2); }
+  .now h2 { margin-top: 0.2rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
+  .now .meta { font-size: 13px; color: var(--mute); }
+  .now .why { margin-top: 0.75rem; color: var(--text-2); }
+  .now .pass { margin-top: 0.5rem; color: var(--text-2); }
+  .now .pass b { color: #fff; font-weight: 600; }
+  .acts { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* On a phone the next lesson comes before the 40-step track. */
+  @media (max-width: 767px) {
+    .hero { display: flex; flex-direction: column; }
+    .now { order: 1; margin-top: 1.75rem; }
+    .track { order: 2; margin-top: 1.25rem; }
+  }
+
+  /* ---------- levels ---------- */
+  .lv { margin-top: 4.5rem; }
+  .lv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ring); }
+  .lv-head h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+  .lv-head .meta { margin-top: 0.15rem; font-size: 14px; color: var(--mute); }
+  .lv-prog { display: flex; align-items: center; gap: 0.65rem; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lv-prog .bar { width: 6rem; }
+
+  .lessons { list-style: none; margin: 0; padding: 0; }
+  .lesson { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 0.9rem; padding: 0.85rem 0; border-bottom: 1px solid var(--ring); }
+  .tick {
+    appearance: none; -webkit-appearance: none; margin: 0.2rem 0 0; width: 1.625rem; height: 1.625rem; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; background: transparent;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.25); transition: background 0.15s, box-shadow 0.15s;
+  }
+  .tick:hover { box-shadow: inset 0 0 0 2px var(--sky); }
+  .is-next .tick:not(:checked) { box-shadow: inset 0 0 0 2px var(--sky); }
+  .tick::after, .box::after { content: ""; border: solid var(--bg); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform 0.15s ease-out; }
+  .tick::after { width: 0.35rem; height: 0.7rem; }
+  .tick:checked, .box:checked { background: var(--done); box-shadow: none; }
+  .tick:checked::after, .box:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+
+  details { min-width: 0; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; border-radius: 0.375rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.65rem; font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  summary .num { flex: none; min-width: 1.4rem; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .is-done summary h3 { color: var(--mute); font-weight: 500; }
+  summary:hover h3 { color: #fff; }
+  .tag { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; color: var(--sky-2); background: rgb(142 162 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(142 162 255 / 0.3); }
+  .chev { flex: none; width: 1rem; height: 1rem; color: var(--faint); transition: transform 0.2s ease; }
+  summary:hover .chev { color: #fff; }
+  details[open] .chev { transform: rotate(180deg); }
+
+  .body { padding: 0.9rem 0 0.4rem; }
+  .body dl { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 0.7rem 1rem; }
+  .body dt { font-size: 13px; line-height: 1.625rem; font-weight: 500; color: var(--mute); }
+  .body dd { min-width: 0; color: var(--text-2); }
+  .body dd.pass { color: #fff; padding: 0.45rem 0.85rem; border-left: 2px solid var(--sky); border-radius: 0 0.375rem 0.375rem 0; background: rgb(142 162 255 / 0.06); }
+  @media (max-width: 639px) {
+    .body { margin-left: -2.65rem; }
+    .body dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+    .body dd { margin-bottom: 0.7rem; }
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip { display: inline-flex; align-items: center; font-size: 13px; line-height: 1.25rem; padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--text); text-decoration: none; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .chip:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .chip.bn { color: var(--sky-2); background: rgb(142 162 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(142 162 255 / 0.35); }
+
+  .code { position: relative; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05); }
+  .code pre { overflow-x: auto; padding: 0.85rem 4.75rem 0.85rem 1rem; font: 400 13px/1.7 var(--mono); color: var(--text); }
+  .code code { all: unset; }
+  .code .c { color: var(--faint); }
+  .copy { position: absolute; top: 0.45rem; right: 0.45rem; font: 500 12px/1 var(--sans); color: var(--mute); background: #111827; border: 0; border-radius: 0.375rem; padding: 0.45rem 0.6rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+  .copy:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+
+  /* ---------- Level 0 and "Er por" ---------- */
+  .sub { margin-top: 2.25rem; }
+  .sub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+  .sub-head h3 { font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  .bnlink { font-size: 13px; font-weight: 500; color: var(--sky-2); text-decoration: none; }
+  .bnlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rules { padding-left: 1.3rem; display: grid; gap: 0.45rem; color: var(--text-2); }
+  .rules li::marker { color: var(--faint); }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; }
+  @media (max-width: 767px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .checks { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
+  .checks li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 1rem; }
+  .chk { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; cursor: pointer; color: var(--text-2); }
+  .box {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0.25rem 0 0; width: 1.125rem; height: 1.125rem; border-radius: 0.3rem;
+    display: grid; place-items: center; cursor: pointer; background: transparent; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3);
+  }
+  .box:hover { box-shadow: inset 0 0 0 1.5px var(--sky); }
+  .box::after { width: 0.28rem; height: 0.56rem; }
+  .box:checked + span { color: var(--mute); }
+  .box:checked + span .shekho { color: var(--sky-2); }
+  .shekho { margin-left: 0.35rem; font-size: 13px; color: var(--sky-2); text-decoration: underline; text-decoration-color: rgb(142 162 255 / 0.4); text-underline-offset: 3px; }
+  .shekho:hover { text-decoration-color: var(--sky-2); }
+  .muted { color: var(--mute); }
+  .clusters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .clusters p { margin-bottom: 0.45rem; color: var(--text-2); }
+
+  .toast:empty { display: none; }
+  .toast {
+    position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
+    max-width: min(36rem, calc(100vw - 2rem)); padding: 0.65rem 1rem; border-radius: 0.5rem;
+    background: #111827; color: #fff; font-size: 14px; line-height: 1.5; user-select: text;
+    box-shadow: inset 0 0 0 1px var(--ring-2), 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যাও</a>
+
+<header class="top">
+  <a class="brand" href="#top" lang="bn">Kubernetes রোডম্যাপ <span class="badge">৪০টা lesson</span></a>
+  <div class="prog">
+    <span id="count"></span>
+    <span class="bar" id="bar" role="progressbar" aria-label="মোট progress" aria-valuemin="0"><i></i></span>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Goal">
+      <button type="button" data-goal="all" aria-pressed="true">সব lesson</button>
+      <button type="button" data-goal="cka" aria-pressed="false">শুধু CKA পর্যন্ত</button>
+    </div>
+    <button class="btn" type="button" id="toggle">সব খোলো</button>
+    <button class="btn" type="button" id="copy">Progress copy করো</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="Lesson-এর list"></nav>
+  <div class="gutter" aria-hidden="true"></div>
+  <main id="main">
+    <div class="inner">
+      <section class="hero" id="top">
+        <h1 lang="bn">Kubernetes রোডম্যাপ</h1>
+        <p class="lede">শূন্য থেকে CKA, তারপর production। প্রতিটা lesson-এ command, ভাঙার কাজ আর pass করার শর্ত আছে। Docker আর Linux জানা থাকলে দিনে ১ ঘণ্টা করে CKA পর্যন্ত মোটামুটি ১৪ সপ্তাহ।</p>
+        <nav class="track" id="track" aria-label="সব lesson"></nav>
+        <div class="now" id="now"></div>
+      </section>
+      <div id="levels"></div>
+    </div>
+  </main>
+  <div class="gutter" aria-hidden="true"></div>
+</div>
+
+<p class="toast" id="toast" role="status" lang="bn"></p>
+
+<script>
+const K = "https://kubernetes.io/docs/";
+const BASE = [
+  ["b1", "Linux: file, permission, process, `curl`, `grep`, `systemctl`, `journalctl`"],
+  ["b2", "Docker: image, container, Dockerfile, port, volume", "../docker/roadmap.html"],
+  ["b3", "YAML: list, map, indentation", "https://learnxinyminutes.com/yaml/"],
+  ["b4", "Network: IP, CIDR, port, DNS, HTTP", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview"]
+];
+const SETUP = [
+  ["s1", "Docker Desktop (Windows, Mac) বা Docker Engine (Linux) চালু"],
+  ["s2", "`kubectl` install", K + "tasks/tools/"],
+  ["s3", "minikube install (v1.39 বা নতুন: Lesson 16-এর `traefik` addon-এর জন্য লাগে), তারপর `minikube start`", "https://minikube.sigs.k8s.io/docs/start/"],
+  ["s4", "`kubectl get nodes`-এ `Ready` দেখায়"],
+  ["s5", "`kubectl version`: client আর server-এর মাঝে 1 minor version-এর বেশি পার্থক্য নেই"]
+];
+const QUICK = [
+  ["q1", "Deployment-এর YAML নিজে লিখতে পারো"],
+  ["q2", "Pod delete করলে কেন আবার আসে বলতে পারো"],
+  ["q3", "`kubectl rollout undo` করেছ"],
+  ["q4", "ClusterIP আর NodePort-এর পার্থক্য বলতে পারো"],
+  ["q5", "Service কীভাবে Pod খুঁজে পায় বলতে পারো"]
+];
+const RULES = [
+  "দিনে ১ ঘণ্টা, এক দিনে এক topic। দ্রুত যাওয়ার চেয়ে প্রতিদিন করা বেশি দরকারি।",
+  "আগে command চালাও, তারপর কেন সেটা পড়ো। YAML নিজে type করো, copy না।",
+  "প্রতিটা lesson-এর নিজের folder রাখো `k8s/`-এর ভেতরে: `k8s/01-pod`, `k8s/02-deployment`।",
+  "প্রতিটা lesson-এ ৩টা কাজ: বানাও, ভাঙো, ঠিক করো।",
+  "Pass-এর কাজটা না দেখে পারলে তবেই tick দাও।",
+  "আটকে গেলে আগে নিজে ১৫ মিনিট: `kubectl get`, `describe`, `logs`, `get events`। ২ দিন আটকে থাকলে পরের lesson ধরো, পরে ফিরে এসো।"
+];
+const CLUSTERS = [
+  ["সাধারণ (বেশিরভাগ lesson)", "minikube start"],
+  ["lab: এক node + Calico (Ingress, NetworkPolicy)", "minikube start -p lab --driver=docker --cni=calico --memory=4096 --cpus=2"],
+  ["multi: দুটো node (Pod network, scheduling)", "minikube start -p multi --nodes 2 --cni=calico"],
+  ["একসাথে একটা cluster চালাও, RAM বাঁচবে", "minikube stop -p lab\nkubectl config use-context minikube"],
+  ["প্রতিটা lesson-এর শুরুতে দেখো কোন cluster-এ আছ। `minikube addons` আর `minikube ssh`-এ `-p` না দিলে default `minikube` cluster-এ চলে", "kubectl config current-context\nminikube profile list"]
+];
+const LEVELS = [
+ { n: 1, name: "Core", time: "সপ্তাহ ১-২", lessons: [
+  { k: "pod", t: "Architecture + Pod", why: "Kubernetes-এ container সরাসরি চলে না, চলে Pod-এর ভেতরে। বাকি সবকিছু Pod-এর ওপর দাঁড়িয়ে।",
+    topic: "API server, etcd, scheduler, controller manager, kubelet, kube-proxy, Pod, `kubectl`-এর basic, `kubectl explain`",
+    cmd: "kubectl get nodes\nkubectl get pods -A\nkubectl run web --image=nginx:1.29-alpine\nkubectl get pod web -o wide\nkubectl describe pod web\nkubectl logs web\nkubectl explain pod.spec.containers\nkubectl port-forward pod/web 8080:80",
+    lab: "Browser-এ `http://localhost:8080` খোলো। তারপর Pod-টা delete করে নিজের লেখা `pod.yaml` দিয়ে আবার বানাও: field মনে না থাকলে `kubectl explain` দেখো।",
+    brk: "`kubectl exec web -- kill 1` দিয়ে RESTARTS দেখো। তারপর `kubectl delete pod web`। শেষে `kubectl run bad --image=nginx:bhul` দাও, `kubectl describe pod bad`-এর Events পড়ো।",
+    pass: "Container restart আর Pod delete-এর পার্থক্য বোঝাতে পারো",
+    docs: [["Components", "concepts/overview/components/"], ["Pod", "concepts/workloads/pods/"]],
+    notes: [["Architecture", "00-k8s-architecture.html#control-plane"], ["Pod-এর ভেতর", "00-k8s-architecture.html#pod"], ["etcd", "00-k8s-architecture.html#etcd"], ["kubelet", "01-k8s-node-components.html#kubelet"]] },
+  { k: "deployment", t: "Deployment", why: "একটা Pod মরে গেলে কেউ ফেরত আনে না। Deployment সব সময় ঠিক সংখ্যক Pod চালায়, আর downtime ছাড়া version বদলায়।",
+    topic: "Label, selector, ReplicaSet, Deployment, scale, rolling update, rollback",
+    cmd: "kubectl create deployment web --image=nginx:1.29-alpine --replicas=3\nkubectl rollout status deployment/web\nkubectl get deploy,rs,pods\nkubectl set image deployment/web nginx=nginx:1.28-alpine\nkubectl rollout history deployment/web\nkubectl rollout undo deployment/web",
+    lab: "একই জিনিস নিজের লেখা `deployment.yaml` দিয়ে করো।",
+    brk: "একটা Pod delete করো, কী হয় দেখো। Image `nginx:bhul` দাও, rollout আটকে যাবে, `undo` দিয়ে ফেরাও।",
+    note: "নিজে YAML লিখতে আটকে গেলে `kubectl create deployment web --image=nginx:1.29-alpine --dry-run=client -o yaml` দিয়ে কাঠামো নাও, তারপর নিজে বদলাও। CKA-তে এভাবেই দ্রুত YAML বানানো হয়।",
+    pass: "Pod delete করলে কেন আবার আসে, ReplicaSet-এর কাজসহ বোঝাতে পারো",
+    docs: [["Deployment", "concepts/workloads/controllers/deployment/"]],
+    notes: [["Controller pattern", "03-k8s-workloads.html#loop"], ["Rollout", "03-k8s-workloads.html#rollout"], ["Incident 9: খারাপ deploy", "06-k8s-incidents.html#inc-9"]] },
+  { k: "service", t: "Service + DNS", why: "Pod নতুন হলেই IP বদলায়। Service একটা স্থির নাম আর IP দেয়, পেছনে Pod বদলালেও।",
+    topic: "ClusterIP, NodePort, LoadBalancer, EndpointSlice, cluster DNS",
+    cmd: "kubectl expose deployment web --port=80\nkubectl get svc web\nkubectl get endpointslices -l kubernetes.io/service-name=web\nkubectl run client --image=busybox:1.36 -- sleep 1d\nkubectl exec client -- wget -qO- -T 3 http://web\nkubectl expose deployment web --name=web-np --type=NodePort --port=80\nminikube service web-np --url",
+    lab: "`client` Pod থেকে নাম দিয়ে ডাকো, আর browser-এ NodePort-এর URL খোলো।",
+    brk: "`kubectl set selector service web app=webb` দাও, endpoint খালি হবে। `app=web` দিয়ে ঠিক করো।",
+    pass: "Pod-এর IP দিয়ে না ডেকে Service লাগে কেন, আর Service Pod খুঁজে পায় কীভাবে, বোঝাতে পারো",
+    docs: [["Service", "concepts/services-networking/service/"], ["DNS", "concepts/services-networking/dns-pod-service/"]],
+    notes: [["Service + CoreDNS", "04-k8s-networking.html#l2"], ["Incident 1: Pod Running, site বন্ধ", "06-k8s-incidents.html#inc-1"]] },
+  { k: "namespace", t: "Namespace + context", why: "এক cluster-এ dev আর prod আলাদা রাখতে, আর ভুল cluster-এ command না চালাতে।",
+    topic: "Namespace, `-n`, kubeconfig, context, অন্য namespace-এর DNS নাম",
+    cmd: "kubectl create namespace dev\nkubectl create deployment web -n dev --image=nginx:1.29-alpine\nkubectl expose deployment web -n dev --port=80\nkubectl exec client -- wget -qO- -T 3 http://web.dev.svc.cluster.local\nkubectl config get-contexts\nkubectl config set-context --current --namespace=dev\nkubectl config set-context --current --namespace=default",
+    lab: "`dev` আর `staging`-এ একই app চালাও, দুটো আলাদা replica সংখ্যা দিয়ে।",
+    brk: "`client` থেকে শুধু `http://web` ডাকো, কোন namespace-এর web উত্তর দেয় দেখো।",
+    pass: "এখন কোন cluster আর namespace-এ আছ, এক command-এ বলতে পারো",
+    docs: [["Namespace", "concepts/overview/working-with-objects/namespaces/"]] },
+  { k: "config", t: "ConfigMap + Secret", why: "Config image-এর ভেতরে থাকলে প্রতিটা পরিবেশের জন্য আলাদা image লাগে। বাইরে থাকলে এক image সবখানে চলে।",
+    topic: "env হিসেবে, file হিসেবে mount, Secret base64 (এটা encryption না)",
+    cmd: "kubectl create configmap app-config --from-literal=MODE=dev\nkubectl create secret generic db-secret --from-literal=PASSWORD=lab-only\nkubectl set env deployment/web --from=configmap/app-config\nkubectl rollout status deployment/web\nkubectl exec deploy/web -- printenv MODE\nkubectl get secret db-secret -o yaml",
+    lab: "একই ConfigMap একবার env, একবার volume হিসেবে mount করো।",
+    brk: "ConfigMap বদলাও: env বদলায় না, volume-এর file বদলায়। ভুল নাম দিয়ে `CreateContainerConfigError` দেখো।",
+    pass: "env আর volume mount-এর update-এর পার্থক্য বলতে পারো",
+    docs: [["ConfigMap", "concepts/configuration/configmap/"], ["Secret", "concepts/configuration/secret/"]] },
+  { k: "project-1", t: "Project 1: web + Redis", why: "Level 1-এর সবকিছু এক জায়গায়।",
+    lab: "একটা web app + Redis বানাও (নিজের app না থাকলে docs-এর Guestbook example দেখো): দুটো Deployment, দুটো Service, ConfigMap, Secret, আলাদা Namespace। সব YAML এক folder-এ রাখো।",
+    brk: "Namespace-টা delete করো।",
+    note: "Namespace-এর file-এর নাম `00-namespace.yaml` দাও, যাতে `kubectl apply -f .`-এ Namespace আগে তৈরি হয়।",
+    pass: "`kubectl apply -f .` দিয়ে সব আবার দাঁড় করাতে পারো",
+    docs: [["Guestbook + Redis", "tutorials/stateless-application/guestbook/"]] }
+ ]},
+ { n: 2, name: "আসল app", time: "সপ্তাহ ৩-৪", lessons: [
+  { k: "storage", t: "Storage: PV + PVC", why: "Container-এর file Pod-এর সাথে মরে যায়। Database-এর data Pod-এর বাইরে রাখতে হয়।",
+    topic: "emptyDir, PV, PVC, StorageClass, dynamic provisioning, access mode, reclaim policy",
+    cmd: "kubectl get storageclass\nkubectl apply -f pvc.yaml\nkubectl get pvc,pv\nkubectl describe pvc data",
+    lab: "`data` নামে 1Gi-এর PVC লেখো, Pod-এ `/data`-তে mount করো, file লেখো, Pod delete করো, file আছে কিনা দেখো।",
+    brk: "`storageClassName` ভুল দিয়ে নতুন PVC বানাও, `Pending` থাকবে।",
+    pass: "PVC `Pending` হলে কারণ খুঁজে বের করতে পারো",
+    docs: [["Persistent Volume", "concepts/storage/persistent-volumes/"], ["StorageClass", "concepts/storage/storage-classes/"]],
+    notes: [["Incident 4: database ফাঁকা", "06-k8s-incidents.html#inc-4"]] },
+  { k: "probes", t: "Probes", why: "Container চালু মানে app তৈরি না। Probe দিয়ে Kubernetes বোঝে কখন traffic দেবে, কখন restart করবে।",
+    topic: "startupProbe, readinessProbe, livenessProbe",
+    cmd: "kubectl exec client -- sh -c 'while true; do wget -qO- -T 1 http://web > /dev/null && echo ok || echo FAIL; sleep 0.5; done'\n# অন্য terminal-এ\nkubectl rollout restart deployment/web\nkubectl get pods -l app=web -w",
+    lab: "nginx Deployment-এ তিনটা probe লেখো। Rolling update-এর সময় `client` থেকে loop-এ request পাঠাও।",
+    brk: "Liveness-এর path ভুল দাও, restart loop দেখো। Readiness ভুল দাও, Pod `0/1` থাকে আর endpoint থেকে বাদ পড়ে।",
+    pass: "কোন probe fail করলে কী হয়, না দেখে বলতে পারো",
+    docs: [["Probe", "tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"]],
+    notes: [["তিন probe-এর table", "01-k8s-node-components.html#kubelet"], ["Incident 2: deploy-এর সময় error", "06-k8s-incidents.html#inc-2"]] },
+  { k: "resources", t: "Requests + limits", why: "না দিলে এক app পুরো node-এর RAM খেয়ে অন্য app মেরে ফেলতে পারে।",
+    topic: "requests, limits, QoS class, OOMKilled, exit code 137, CPU throttling",
+    cmd: "minikube addons enable metrics-server\nkubectl top nodes\nkubectl top pods",
+    lab: "একটা Deployment-এ requests আর limits লেখো, `kubectl describe pod`-এ QoS class দেখো।",
+    brk: "`polinux/stress` image-এ memory limit `100Mi` দাও, `stress --vm 1 --vm-bytes 250M --vm-hang 1` চালাও, `OOMKilled` নিজে দেখো।",
+    pass: "Log-এ কিছু না থাকলেও OOMKilled ধরতে পারো",
+    docs: [["Resource", "concepts/configuration/manage-resources-containers/"], ["Memory limit", "tasks/configure-pod-container/assign-memory-resource/"]],
+    notes: [["Incident 3: Pod বার বার মরে", "06-k8s-incidents.html#inc-3"]] },
+  { k: "troubleshooting", t: "Troubleshooting", why: "CKA-র 30% এটাই, আর চাকরিতে প্রতিদিন লাগে।",
+    topic: "`get`, `describe`, `logs --previous`, `exec`, `get events`, `kubectl debug`",
+    lab: "নিচের প্রতিটা error নিজে বানাও, তারপর ঠিক করো।",
+    subs: ["ImagePullBackOff", "CrashLoopBackOff", "Pending Pod", "OOMKilled", "Service-এ endpoint নেই", "PVC Pending", "Readiness fail", "ভুল ConfigMap বা Secret নাম"],
+    pass: "প্রতিটা ১০ মিনিটের মধ্যে",
+    docs: [["App debug", "tasks/debug/debug-application/"]] },
+  { k: "project-2", t: "Project 2: frontend + backend + database", why: "আসল app-এর মতো তিন layer।",
+    lab: "Frontend, backend আর Postgres (এক replica, PVC সহ)। Probe, requests, limits, ConfigMap, Secret সব লাগাও।",
+    brk: "Database-এর Pod delete করো।",
+    note: "`postgres:18` image-এ PVC `/var/lib/postgresql`-এ mount করো, `/var/lib/postgresql/data`-তে না। Version 18 থেকে path বদলেছে, পুরনো tutorial-এ ভুল path।",
+    pass: "Database-এর Pod delete করলেও data থাকে, আর frontend বা backend-এর rolling update-এ request fail হয় না",
+    docs: [["Postgres image", "https://hub.docker.com/_/postgres"]] }
+ ]},
+ { n: 3, name: "Networking", time: "সপ্তাহ ৫-৭", lessons: [
+  { k: "netns", t: "নিজের হাতে Pod network", why: "CNI plugin যা করে, সেটা একবার নিজের হাতে করলে Calico, Flannel, Cilium সব সহজ লাগে।",
+    topic: "network namespace, veth pair, bridge, pause container",
+    cmd: "docker run --rm -it --privileged alpine:3.22 sh\n# এখন container-এর ভেতরে\napk add --no-cache iproute2\nip netns add a\nip netns add b\nip link add br0 type bridge\nip link set br0 up\nip link add va type veth peer name va-br\nip link add vb type veth peer name vb-br\nip link set va netns a\nip link set vb netns b\nip link set va-br master br0\nip link set vb-br master br0\nip link set va-br up\nip link set vb-br up\nip -n a addr add 10.10.0.2/24 dev va\nip -n b addr add 10.10.0.3/24 dev vb\nip -n a link set va up\nip -n b link set vb up\nip netns exec a ping -c 3 10.10.0.3",
+    brk: "`ip link set va-br down` দাও, ping বন্ধ হবে। `up` দিয়ে ফেরাও।",
+    pass: "দুটো namespace-এর মধ্যে packet কোন পথে যায়, এঁকে দেখাতে পারো",
+    notes: [["Pod-to-Pod + CNI", "04-k8s-networking.html#l1"]] },
+  { k: "cni", t: "Pod-to-Pod + CNI", why: "আলাদা node-এর Pod সরাসরি IP-তে কথা বলে। এই কাজ CNI করে।",
+    topic: "Pod CIDR, overlay (VXLAN), routing (BGP), MTU",
+    cmd: "minikube start -p multi --nodes 2 --cni=calico\nkubectl get nodes -o wide\nkubectl create deployment web --image=nginx:1.29-alpine --replicas=4\nkubectl get pods -o wide\nminikube ssh -p multi -- ip route\n# কাজ শেষে, RAM বাঁচাতে\nminikube stop -p multi\nkubectl config use-context minikube",
+    lab: "আলাদা node-এর দুটো Pod বাছো, একটা থেকে অন্যটার IP-তে `wget` করো।",
+    brk: "`ip route`-এ কোন Pod IP range কোন node-এর দিকে যায়, `kubectl get pods -o wide`-এর সাথে মেলাও।",
+    pass: "Node 1-এর Pod থেকে node 2-এর Pod-এ packet-এর পথ বোঝাতে পারো",
+    docs: [["Cluster networking", "concepts/cluster-administration/networking/"], ["Network plugin", "concepts/extend-kubernetes/compute-storage-net/network-plugins/"]],
+    notes: [["Pod-to-Pod + CNI", "04-k8s-networking.html#l1"]] },
+  { k: "coredns", t: "CoreDNS", why: "Network-এর অনেক সমস্যা আসলে DNS-এর সমস্যা।",
+    topic: "kube-dns Service, Corefile, `/etc/resolv.conf`, search domain",
+    cmd: "kubectl get pods -n kube-system -l k8s-app=kube-dns\nkubectl get configmap coredns -n kube-system -o yaml\nkubectl run client --image=busybox:1.36 -- sleep 1d\nkubectl exec client -- cat /etc/resolv.conf\nkubectl exec client -- nslookup kubernetes.default.svc.cluster.local",
+    brk: "`kubectl scale deployment coredns -n kube-system --replicas=0` দাও: নাম দিয়ে হবে না, IP দিয়ে হবে। `--replicas=1` দিয়ে ফেরাও।",
+    pass: "সমস্যা DNS-এর না network-এর, ২টা command-এ আলাদা করতে পারো",
+    docs: [["DNS debug", "tasks/administer-cluster/dns-debugging-resolution/"]],
+    notes: [["CoreDNS", "04-k8s-networking.html#l2"], ["Addons", "01-k8s-node-components.html#addons"]] },
+  { k: "kube-proxy", t: "kube-proxy + iptables", why: "ClusterIP কোনো machine-এ বসানো নেই। তাহলে packet কোথায় যায়, সেটা এখানে বোঝা যায়।",
+    topic: "DNAT, conntrack, iptables, nftables mode",
+    cmd: "kubectl config use-context minikube\nkubectl get deployment web\nkubectl get svc web\nminikube ssh -- \"sudo iptables-save -t nat | grep default/web\"",
+    lab: "Lesson 2-3-এর `web` না থাকলে আবার বানাও। ClusterIP থেকে KUBE-SVC, তারপর KUBE-SEP, তারপর Pod IP পর্যন্ত rule ধরে ধরে যাও।",
+    brk: "Replica 3 থেকে 1 করো, rule কয়টা কমলো দেখো।",
+    pass: "একটা Service-এর packet iptables rule-এ trace করতে পারো",
+    docs: [["Virtual IP", "reference/networking/virtual-ips/"]],
+    notes: [["kube-proxy", "01-k8s-node-components.html#kube-proxy"]] },
+  { k: "ingress", t: "Ingress + TLS", why: "প্রতিটা Service-এর জন্য আলাদা LoadBalancer না নিয়ে এক দরজা দিয়ে সব app খোলা।",
+    topic: "Ingress, Ingress controller, host আর path rule, TLS Secret",
+    cmd: "minikube start -p lab --driver=docker --cni=calico --memory=4096 --cpus=2\nminikube addons enable traefik -p lab\nkubectl get ingressclass\nkubectl port-forward -n kube-system svc/traefik 8088:80 8443:443\n# অন্য terminal-এ, Windows PowerShell-এ curl-এর জায়গায় curl.exe\ncurl -i -H \"Host: shop.local\" http://localhost:8088/\ncurl -ik --resolve shop.local:8443:127.0.0.1 https://shop.local:8443/",
+    lab: "`/api` আর `/web` দুটো Service-এ পাঠাও, `ingressClassName: traefik` দিয়ে। তারপর `openssl` দিয়ে `shop.local`-এর self-signed cert বানাও, `kubectl create secret tls` দিয়ে Secret করো, Ingress-এর `tls`-এ দাও।",
+    brk: "Backend port ভুল দাও, 404 দেখো, controller-এর log-এ আসল কারণ খোঁজো।",
+    note: "`traefik` addon minikube v1.39 থেকে আছে। `ingress-nginx` 2026-এর March-এ retire হয়েছে, পুরনো tutorial-এ দেখলে ব্যবহার করো না।",
+    pass: "404, 502 আর 503-এর সম্ভাব্য কারণ আলাদা করে বলতে পারো",
+    docs: [["Ingress", "concepts/services-networking/ingress/"]],
+    notes: [["Ingress", "04-k8s-networking.html#l3"], ["Incident 5: domain-এ খোলে না", "06-k8s-incidents.html#inc-5"]] },
+  { k: "gateway", t: "Gateway API", why: "Ingress-এর নতুন উত্তরসূরি। CKA-তে আছে।",
+    topic: "GatewayClass, Gateway, HTTPRoute",
+    cmd: "kubectl api-resources --api-group=gateway.networking.k8s.io",
+    lab: "Gateway API support করে এমন একটা controller (Envoy Gateway, Traefik বা Cilium)-এর official guide ধরে বসাও। আগের lesson-এর Ingress-টা HTTPRoute দিয়ে করো।",
+    brk: "HTTPRoute-এর `parentRefs` ভুল দাও, `kubectl describe httproute`-এর status পড়ো।",
+    pass: "Gateway আর HTTPRoute কে লেখে (infra team না app team), বোঝাতে পারো",
+    docs: [["Gateway API", "concepts/services-networking/gateway/"], ["Project site", "https://gateway-api.sigs.k8s.io/"]] },
+  { k: "netpol", t: "NetworkPolicy", why: "Default-এ সব Pod সব Pod-এর সাথে কথা বলতে পারে। এক Pod hack হলে database-ও খোলা।",
+    topic: "default deny, ingress, egress, podSelector, namespaceSelector, DNS-এর egress",
+    cmd: "minikube start -p lab\nkubectl config current-context\nkubectl create namespace lab\nkubectl get networkpolicy -n lab\n# `db` আর `app=frontend` তোমার app-এর নাম আর label দিয়ে বদলাও\nkubectl run test-fe -n lab --image=busybox:1.36 -l app=frontend -- sleep 1d\nkubectl exec -n lab test-fe -- nc -zv -w 2 db 5432",
+    lab: "`lab` namespace-এ Project 2 চালাও। প্রথমে default deny, তারপর DNS খোলো, তারপর শুধু backend-কে database-এর port-এ ঢুকতে দাও।",
+    brk: "Egress-এ DNS-এর rule-টা বাদ দাও, কী ভাঙে দেখো।",
+    note: "CNI policy না মানলে YAML apply হবে কিন্তু কিছু block হবে না। তাই Calico সহ `lab` cluster লাগে।",
+    pass: "Frontend থেকে database block, backend থেকে খোলা, `nc` দিয়ে প্রমাণ করো",
+    docs: [["NetworkPolicy", "concepts/services-networking/network-policies/"]],
+    notes: [["NetworkPolicy", "04-k8s-networking.html#l4"], ["Incident 6: এক Pod hack", "06-k8s-incidents.html#inc-6"]] },
+  { k: "cni-compare", t: "Calico vs Cilium", why: "Production-এ CNI বাছাই করতে হয়, আর eBPF এখন খুব চলছে।",
+    topic: "Calico, Flannel, Cilium, eBPF, Hubble",
+    cmd: "minikube start -p cilium --cni=cilium\nkubectl get pods -n kube-system -l k8s-app=cilium\n# কাজ শেষে\nminikube delete -p cilium",
+    lab: "Cilium-এর guide ধরে Hubble চালু করো, Pod-এর traffic দেখো।",
+    pass: "কোন CNI NetworkPolicy মানে, কোনটা মানে না, আর কেন, বলতে পারো",
+    docs: [["Cilium", "https://docs.cilium.io/en/stable/"], ["Hubble", "https://docs.cilium.io/en/stable/observability/hubble/"]] },
+  { k: "net-debug", t: "Project 3: network ভাঙো আর ঠিক করো", why: "Networking level-এর final test।",
+    lab: "Project 2-কে `lab` cluster-এ চালাও (NetworkPolicy-র জন্য Calico লাগে), তারপর এগুলো এক এক করে ভাঙো। অন্য কেউ ভাঙলে আরও ভালো।",
+    subs: ["Service selector ভুল", "targetPort ভুল", "CoreDNS বন্ধ", "NetworkPolicy-তে DNS block", "Ingress-এর host ভুল"],
+    pass: "কী ভাঙা হয়েছে না জেনেও প্রতিটা ১৫ মিনিটে বের করতে পারো" }
+ ]},
+ { n: 4, name: "Workload + scaling", time: "সপ্তাহ ৮-৯", lessons: [
+  { k: "statefulset", t: "StatefulSet", why: "Database-এর প্রতিটা Pod-এর নিজের নাম আর নিজের disk লাগে।",
+    topic: "স্থির নাম, headless Service, volumeClaimTemplates, ordered start",
+    lab: "3 replica-র StatefulSet বানাও, Pod-এর নাম আর PVC দেখো।",
+    brk: "নামের শেষে `-1` ওয়ালা Pod-টা delete করো, একই নাম আর একই PVC নিয়ে ফেরত আসে কিনা দেখো।",
+    pass: "Database-এ Deployment না দিয়ে StatefulSet কেন, বোঝাতে পারো",
+    docs: [["StatefulSet", "concepts/workloads/controllers/statefulset/"]],
+    notes: [["StatefulSet", "03-k8s-workloads.html#statefulset"]] },
+  { k: "jobs", t: "DaemonSet, Job, CronJob", why: "সব কাজ সব সময় চলে না। কিছু প্রতিটা node-এ, কিছু একবার, কিছু প্রতিদিন।",
+    topic: "DaemonSet, Job, backoffLimit, CronJob, concurrencyPolicy",
+    cmd: "kubectl get daemonset -A\nkubectl create job hello --image=busybox:1.36 -- echo hi\nkubectl logs job/hello\nkubectl create cronjob tick --image=busybox:1.36 --schedule=\"* * * * *\" -- date\nkubectl get jobs\nkubectl delete cronjob tick",
+    brk: "Job-এর command `false` দাও, কয়বার retry হয় দেখো। `backoffLimit: 1` দিয়ে আবার।",
+    pass: "Fail করা Job-এর retry control করতে পারো",
+    docs: [["DaemonSet", "concepts/workloads/controllers/daemonset/"], ["Job", "concepts/workloads/controllers/job/"], ["CronJob", "concepts/workloads/controllers/cron-jobs/"]],
+    notes: [["DaemonSet", "03-k8s-workloads.html#daemonset"], ["Job, CronJob", "03-k8s-workloads.html#job"]] },
+  { k: "multi-container", t: "Init + sidecar container", why: "App-এর আগে কিছু কাজ, বা app-এর পাশে সহযোগী container লাগলে।",
+    topic: "initContainers, native sidecar (`restartPolicy: Always`), shared volume, localhost",
+    lab: "Init container দিয়ে database-এর জন্য wait করো। Sidecar দিয়ে app-এর log file পড়ো।",
+    brk: "Init container-কে এমন Service-এর জন্য wait করাও যা নেই। Pod `Init:0/1`-এ আটকে থাকবে।",
+    pass: "দুটো container এক Pod-এ কখন রাখবে, কখন রাখবে না, বলতে পারো",
+    docs: [["Init container", "concepts/workloads/pods/init-containers/"], ["Sidecar", "concepts/workloads/pods/sidecar-containers/"]],
+    notes: [["Init + sidecar", "00-k8s-architecture.html#pod"]] },
+  { k: "hpa", t: "HPA", why: "ভিড় বাড়লে Pod নিজে থেকেই বাড়বে, কমলে কমবে।",
+    topic: "metrics-server, HPA, target utilization, requests-এর সাথে সম্পর্ক",
+    cmd: "kubectl config use-context minikube\nminikube addons enable metrics-server\nkubectl create deployment hpa-web --image=registry.k8s.io/hpa-example\nkubectl set resources deployment hpa-web --requests=cpu=200m\nkubectl expose deployment hpa-web --port=80\nkubectl autoscale deployment hpa-web --cpu=50% --min=1 --max=5\nkubectl run load --image=busybox:1.36 -- sh -c 'while true; do wget -qO- http://hpa-web > /dev/null; done'\nkubectl get hpa hpa-web -w\nkubectl delete pod load",
+    brk: "requests ছাড়া একটা Deployment-এ HPA দাও, `<unknown>` দেখাবে।",
+    note: "পুরনো `kubectl`-এ `--cpu=50%` না চললে `--cpu-percent=50` দাও।",
+    pass: "HPA কয়টা Pod চাইবে, হিসাব করে বলতে পারো",
+    docs: [["HPA", "tasks/run-application/horizontal-pod-autoscale/"]],
+    notes: [["Incident 7: traffic ১০ গুণ", "06-k8s-incidents.html#inc-7"]] },
+  { k: "scheduling", t: "Scheduling + PDB", why: "কোন Pod কোন node-এ বসবে, আর node বন্ধ করার সময় app যেন পড়ে না যায়।",
+    topic: "nodeSelector, taint, toleration, affinity, topology spread, drain, PodDisruptionBudget",
+    cmd: "minikube start -p multi\nkubectl config current-context\nkubectl taint nodes multi-m02 team=db:NoSchedule\nkubectl create deployment spread --image=nginx:1.29-alpine --replicas=4\nkubectl get pods -o wide\nkubectl taint nodes multi-m02 team=db:NoSchedule-\nkubectl rollout restart deployment spread\nkubectl create pdb spread-pdb --selector=app=spread --min-available=3\nkubectl drain multi-m02 --ignore-daemonsets --delete-emptydir-data\nkubectl get pods -o wide\nkubectl uncordon multi-m02",
+    lab: "Toleration লেখো যাতে শুধু একটা Deployment `multi-m02`-তে বসতে পারে। তারপর `spread`-এর PDB রেখে `multi-m02` drain করো: Pod অন্য node-এ যায়, কিন্তু 3টার কম কখনো চালু থাকে না।",
+    brk: "এমন CPU request দাও যা কোনো node-এ নেই, `FailedScheduling` event পড়ো।",
+    note: "Toleration শুধু বসার অনুমতি দেয়, ওই node-এ পাঠায় না। পাঠাতে `nodeSelector` বা affinity লাগে।",
+    pass: "Pod `Pending` হলে event পড়ে কারণ বলতে পারো",
+    docs: [["Taint", "concepts/scheduling-eviction/taint-and-toleration/"], ["Node assign", "concepts/scheduling-eviction/assign-pod-node/"], ["PDB", "tasks/run-application/configure-pdb/"]],
+    notes: [["Incident 7: drain আর PDB", "06-k8s-incidents.html#inc-7"]] }
+ ]},
+ { n: 5, name: "Security + extension", time: "সপ্তাহ ১০-১১", lessons: [
+  { k: "rbac", t: "ServiceAccount + RBAC", why: "কার কী করার permission আছে, সেটা ঠিক না করলে এক ভুল command-এ সব যায়।",
+    topic: "ServiceAccount, Role, ClusterRole, RoleBinding",
+    cmd: "kubectl create namespace dev\nkubectl create serviceaccount viewer -n dev\nkubectl create role pod-viewer -n dev --verb=get,list,watch --resource=pods\nkubectl create rolebinding pod-viewer -n dev --role=pod-viewer --serviceaccount=dev:viewer\nkubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:viewer\nkubectl auth can-i delete pods -n dev --as=system:serviceaccount:dev:viewer",
+    lab: "শেষের দুটো command-এ প্রথমটা `yes`, পরেরটা `no` হবে।",
+    brk: "RoleBinding-এর Role-এর নাম ভুল দাও, কী permission থাকে দেখো।",
+    note: "`dev` namespace আগে থেকে থাকলে AlreadyExists error বাদ দাও।",
+    pass: "একটা ServiceAccount শুধু Pod দেখতে পারে, delete পারে না, `can-i` দিয়ে প্রমাণ করো",
+    docs: [["RBAC", "reference/access-authn-authz/rbac/"]],
+    notes: [["RBAC", "02-k8s-rbac.html"], ["403 debug", "02-k8s-rbac.html#debug"]] },
+  { k: "pod-security", t: "Pod security", why: "Container root হিসেবে চালালে hack হলে ক্ষতি বেশি।",
+    topic: "SecurityContext, runAsNonRoot, readOnlyRootFilesystem, capabilities, Pod Security Admission",
+    cmd: "kubectl create namespace secure\nkubectl label namespace secure pod-security.kubernetes.io/enforce=restricted\nkubectl run bad -n secure --image=nginx:1.29-alpine",
+    lab: "Error-টা পড়ো, তারপর SecurityContext লিখে Pod-টা pass করাও।",
+    note: "`nginx` image root হিসেবে port 80-তে চলে, SecurityContext দিলেও crash করবে। Pass করাতে `nginx/nginx-unprivileged` image নাও (port 8080, user 101)।",
+    pass: "Project 2-এর backend `restricted` namespace-এ চলে",
+    docs: [["Pod Security", "concepts/security/pod-security-standards/"], ["SecurityContext", "tasks/configure-pod-container/security-context/"]] },
+  { k: "kustomize", t: "Kustomize", why: "Dev আর prod-এর YAML-এর বেশিরভাগ একই। Copy না করে শুধু পার্থক্যটুকু লেখা।",
+    topic: "base, overlay, patch, `kubectl apply -k`",
+    cmd: "kubectl kustomize overlays/dev\nkubectl apply -k overlays/dev",
+    lab: "Project 2-কে base করো, `dev`-এ 1 replica আর `prod`-এ 3 replica।",
+    pass: "এক base থেকে dev আর prod চালাতে পারো",
+    docs: [["Kustomize", "tasks/manage-kubernetes-objects/kustomization/"]] },
+  { k: "helm", t: "Helm", why: "অন্যের বানানো app install, আর নিজের app package করা।",
+    topic: "chart, values, release, upgrade, rollback",
+    cmd: "helm create mychart\nhelm install demo ./mychart\nhelm upgrade demo ./mychart --set replicaCount=3\nhelm history demo\nhelm rollback demo 1",
+    lab: "Project 2-এর Helm chart বানাও।",
+    note: "Helm আলাদা install করতে হয়।",
+    pass: "Upgrade ভুল হলে rollback করতে পারো",
+    docs: [["Helm quickstart", "https://helm.sh/docs/intro/quickstart/"]] },
+  { k: "operator", t: "CRD + Operator", why: "Backup, failover-এর মতো কাজ Operator নিজে করে। CKA-তে আছে।",
+    topic: "CRD, CR, controller, reconciliation loop",
+    cmd: "kubectl get crd\nkubectl apply -f mydatabase-crd.yaml\nkubectl api-resources\nkubectl explain mydatabase.spec",
+    lab: "নিজে একটা ছোট CRD আর CR লেখো। তারপর cert-manager বা CloudNativePG install করে তার CR বানাও।",
+    brk: "CRD-তে `minimum: 1` দাও, CR-এ `replicas: 0` দিয়ে apply করো।",
+    pass: "CRD, CR আর controller-এর কাজ আলাদা করে বোঝাতে পারো",
+    docs: [["Custom resource", "concepts/extend-kubernetes/api-extension/custom-resources/"], ["Operator", "concepts/extend-kubernetes/operator/"]],
+    notes: [["Operator", "05-k8s-operator.html#blocks"], ["Controller runtime", "07-k8s-controller-runtime.html"], ["Controller patterns", "08-k8s-controller-patterns.html"], ["Controller deploy", "09-k8s-controller-deploy.html"]] }
+ ]},
+ { n: 6, name: "Cluster admin + CKA", time: "সপ্তাহ ১২-১৪", lessons: [
+  { k: "kubeadm", t: "kubeadm cluster", why: "minikube সব লুকিয়ে রাখে। আসল cluster নিজে বানালে বোঝা যায় ভেতরে কী আছে।",
+    topic: "kubeadm init, join, container runtime, CNI বসানো, HA control plane",
+    lab: "দুটো Linux VM-এ (বা Killercoda-তে) 1 control plane + 1 worker বানাও।",
+    brk: "CNI না বসালে node `NotReady` থাকে। কেন?",
+    pass: "Guide দেখে ১ ঘণ্টায় cluster বানাতে পারো",
+    docs: [["kubeadm", "setup/production-environment/tools/kubeadm/create-cluster-kubeadm/"], ["Killercoda", "https://killercoda.com/"]] },
+  { k: "maintenance", t: "Upgrade + etcd backup", why: "etcd-তে cluster-এর সব data। Backup না থাকলে cluster শেষ।",
+    topic: "cordon, drain, uncordon, kubeadm upgrade, etcdctl snapshot, etcdutl restore",
+    cmd: "sudo kubeadm upgrade plan\n# plan-এ যে version দেখায় সেটা দাও\nsudo kubeadm upgrade apply v1.37.x\nsudo etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key snapshot save /tmp/etcd.db\nsudo etcdutl snapshot restore /tmp/etcd.db --data-dir /var/lib/etcd-restore\n# তারপর /etc/kubernetes/manifests/etcd.yaml-এ etcd-data-র hostPath /var/lib/etcd-restore করো",
+    lab: "Cluster এক minor version upgrade করো। etcd snapshot নিয়ে একটা Deployment delete করো, তারপর restore করো।",
+    note: "এই lab minikube-এ না, kubeadm cluster-এ করো। Upgrade-এর আগে `pkgs.k8s.io` repo নতুন minor version-এ বদলাও, তারপর আগে `kubeadm`, পরে `kubelet`। `etcdctl` বা `etcdutl` না থাকলে etcd-এর release থেকে নাও।",
+    pass: "Restore-এর পর delete করা Deployment ফেরত আসে",
+    docs: [["Upgrade", "tasks/administer-cluster/kubeadm/kubeadm-upgrade/"], ["etcd", "tasks/administer-cluster/configure-upgrade-etcd/"]],
+    notes: [["etcd", "00-k8s-architecture.html#etcd"]] },
+  { k: "cluster-debug", t: "Cluster troubleshooting", why: "App ঠিক, কিন্তু node বা control plane নষ্ট হলে কী করবে।",
+    topic: "kubelet, static Pod, `journalctl -u kubelet`, `crictl`, certificate",
+    lab: "নিচের প্রতিটা নিজে ভাঙো, তারপর ঠিক করো। এমন cluster-এ করো যা delete করলেও ক্ষতি নেই।",
+    subs: ["kubelet বন্ধ, node NotReady", "API server-এর static Pod manifest-এ ভুল", "Scheduler বন্ধ, Pod Pending", "kubeconfig-এ ভুল server address"],
+    pass: "প্রতিটা ২০ মিনিটের মধ্যে",
+    docs: [["Cluster debug", "tasks/debug/debug-cluster/"]],
+    notes: [["kubelet ভেতর থেকে", "01-k8s-node-components.html#kubelet"]] },
+  { k: "cka", t: "CKA mock exam", why: "Exam ২ ঘণ্টা, ১৫-২০টা হাতে করা কাজ, pass 66%, Kubernetes v1.37 (December 2026-এর তথ্য)।",
+    topic: "Troubleshooting 30%, Cluster Architecture 25%, Services + Networking 20%, Workloads + Scheduling 15%, Storage 10%",
+    cmd: "export do=\"--dry-run=client -o yaml\"\nk create deployment web --image=nginx:1.29-alpine $do > web.yaml\nk explain deployment.spec.strategy",
+    lab: "Registration-এর সাথে killer.sh-এর ২টা mock পাওয়া যায়। প্রথমটা দিয়ে দুর্বল জায়গা বের করো, শেষটা exam-এর ১ সপ্তাহ আগে।",
+    note: "প্রতিটা task-এ বলা host-এ `ssh` করে কাজ করো, শেষে `exit`। `k` alias আর autocompletion দেওয়া থাকে। Exam-এ শুধু `kubernetes.io/docs`, `kubernetes.io/blog`, `helm.sh/docs` আর `gateway-api.sigs.k8s.io` খোলা যায়। Exam-এর আগে official curriculum মিলিয়ে নাও, বদলাতে পারে।",
+    pass: "সময়ের মধ্যে mock শেষ, আর দুর্বল domain-গুলো আবার করা",
+    docs: [["CKA page", "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/"], ["Curriculum", "https://github.com/cncf/curriculum"], ["killer.sh", "https://killer.sh/"], ["Free CKA lab", "https://killercoda.com/killer-shell-cka"], ["Exam tips", "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad"]] }
+ ]},
+ { n: 7, name: "Production", time: "CKA-র পর, ৪-৬ সপ্তাহ", after: true, lessons: [
+  { k: "monitoring", t: "Monitoring", why: "Customer-এর আগে তোমার জানা উচিত যে site বন্ধ।",
+    topic: "Prometheus, Grafana, Alertmanager, metrics",
+    lab: "kube-prometheus-stack Helm chart install করো, একটা dashboard আর একটা alert বানাও।",
+    brk: "একটা Pod বার বার crash করাও।",
+    pass: "Pod বার বার restart হলে alert আসে",
+    docs: [["Prometheus", "https://prometheus.io/docs/introduction/overview/"], ["Resource monitoring", "tasks/debug/debug-cluster/resource-usage-monitoring/"]],
+    notes: [["Incident 8: customer আগে জানলো", "06-k8s-incidents.html#inc-8"]] },
+  { k: "logging", t: "Logging", why: "Pod মরে গেলে তার log-ও যায়, তাই বাইরে জমা রাখতে হয়।",
+    topic: "node log agent, Loki, log query",
+    lab: "Loki আর একটা log agent বসাও, Grafana-তে log খোঁজো।",
+    note: "Promtail 2026-এর March-এ বন্ধ (EOL)। Log agent হিসেবে Grafana Alloy নাও।",
+    pass: "Delete হয়ে যাওয়া Pod-এর log-ও খুঁজে পাও",
+    docs: [["Logging", "concepts/cluster-administration/logging/"], ["Loki", "https://grafana.com/docs/loki/latest/"], ["Alloy", "https://grafana.com/docs/alloy/latest/"]] },
+  { k: "cicd", t: "CI/CD", why: "হাতে build আর deploy করলে ভুল হয়।",
+    topic: "test, image build, registry, image tag",
+    lab: "GitHub Actions-এ: push, test, image build, registry (যেমন `ghcr.io`)-তে পাঠাও।",
+    note: "ধাপে ধাপে পুরো পথ (PR-এ test, `ghcr.io`, minikube-এ deploy, Argo CD) আছে পাশের CI/CD set-এ: `cicd/roadmap.html`।",
+    pass: "Image tag-এ `latest` না, commit SHA",
+    docs: [["GitHub Actions", "https://docs.github.com/en/actions"]] },
+  { k: "gitops", t: "GitOps", why: "Cluster-এ কী চলছে, Git দেখেই বলা যায়।",
+    topic: "Argo CD, sync, drift, self-heal",
+    lab: "Argo CD বসাও, Git-এ push করলে auto deploy হয় এমন করো।",
+    brk: "হাত দিয়ে replica বদলাও, Argo CD কী করে দেখো।",
+    note: "Plain Secret Git-এ রাখবে না, base64 encryption না। Sealed Secrets বা External Secrets Operator ব্যবহার করো।",
+    pass: "হাতে করা change Argo CD ফেরত আনে",
+    docs: [["Argo CD", "https://argo-cd.readthedocs.io/en/stable/getting_started/"]],
+    notes: [["Incident 9: drift", "06-k8s-incidents.html#inc-9"]] },
+  { k: "cloud", t: "Managed Kubernetes", why: "অনেক company EKS, GKE বা AKS চালায়।",
+    topic: "managed control plane, node pool, cloud LoadBalancer, IAM",
+    lab: "EKS, GKE বা AKS-এর একটাতে Project 2 চালাও।",
+    note: "টাকা কাটে। আগে budget alert দাও, কাজ শেষে cluster আর LoadBalancer delete করো।",
+    pass: "Cluster delete-এর পর কোনো resource-এর bill বাকি নেই" },
+  { k: "capstone", t: "Capstone", why: "Interview-তে দেখানোর মতো কাজ।",
+    lab: "Project 2-কে: Helm + GitOps + RBAC + NetworkPolicy + monitoring। README-তে ছবি আর কী শিখেছ লেখো।",
+    pass: "নতুন cluster-এ শুধু Git থেকে সব দাঁড় করায়" }
+ ]}
+];
+const BOSS = [
+  ["x1", "Kubernetes the Hard Way: `kubeadm` ছাড়া cluster", "https://github.com/kelseyhightower/kubernetes-the-hard-way"],
+  ["x2", "নিজের CRD + controller, kubebuilder দিয়ে", "https://book.kubebuilder.io/"],
+  ["x3", "Broken cluster ৩০ মিনিটে ঠিক করা"],
+  ["x4", "NetworkPolicy কেন কাজ করছে না, CNI level-এ debug"],
+  ["x5", "Service mesh: Istio বা Linkerd"],
+  ["x6", "Autoscaling: KEDA, Karpenter"],
+  ["x7", "Policy: Kyverno"],
+  ["x8", "Multi-cluster"]
+];
+const RESOURCES = [
+  ["Official docs", "https://kubernetes.io/docs/home/"],
+  ["kubectl quick reference", K + "reference/kubectl/quick-reference/"],
+  ["Killercoda: browser-এ free lab", "https://killercoda.com/"]
+];
+
+
+const ALL = LEVELS.flatMap(lv => lv.lessons.map(x => Object.assign(x, { after: !!lv.after, lv })));
+ALL.forEach((l, i) => { l.n = i + 1; l.d = String(i + 1).padStart(2, "0") + "-" + l.k; });
+// The notes and documentation folders only exist next to the local copy, so their links stay off everywhere else.
+const LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+const DOC = "documentation/";
+const LEVEL0 = [["niyom", "নিয়ম"], ["age-ja-jana-lagbe", "আগে যা জানা লাগবে"], ["setup", "Setup"], ["age-kichu-shikhecho", "আগে কিছু শিখেছ?"], ["kon-cluster-kokhon", "কোন cluster কখন"]];
+
+const KEY = "k8s-roadmap-v2";
+let state = { done: {}, goal: "all" };
+let canSave = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && saved.done) state = { done: saved.done, goal: saved.goal === "cka" ? "cka" : "all" };
+} catch (e) { canSave = false; }
+const $ = id => document.getElementById(id);
+let toastTimer;
+const say = (m, keep) => {
+  clearTimeout(toastTimer);
+  $("toast").textContent = m;
+  if (!keep) toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 4000);
+};
+const NOSAVE = "এই browser progress save করতে দিচ্ছে না। Progress copy করে রাখো।";
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { say(NOSAVE, true); }
+}
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const full = u => /^https/.test(u) ? u : K + u;
+const link = (t, u, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const bnLink = (page, cls) => LOCAL ? link("বাংলায় পড়ো", DOC + page, cls) : "";
+const CHEV = `<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const codeHtml = s => `<div class="code"><pre><code>${s.split("\n").map(x => /^\s*#/.test(x) ? `<span class="c">${esc(x)}</span>` : esc(x)).join("\n")}</code></pre><button class="copy" type="button">Copy</button></div>`;
+const check = ([id, text, url]) =>
+  `<li><label class="chk" for="c-${id}"><input class="box" type="checkbox" id="c-${id}" data-id="${id}"><span>${fmt(text)}${url ? " " + link("শেখো", url, "shekho") : ""}</span></label></li>`;
+
+function lessonHtml(l) {
+  const row = (k, v, c) => v ? `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>` : "";
+  const f = v => v && fmt(v);
+  const subs = l.subs && `<ul class="checks">${l.subs.map((s, i) => check([`${l.k}-${i}`, s])).join("")}</ul>`;
+  const read = [bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
+  const notes = LOCAL && l.notes && l.notes.map(([t, u]) => link(t, "notes/" + u, "chip")).join("");
+  return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}">
+    <input class="tick" type="checkbox" id="c-${l.k}" data-id="${l.k}" aria-label="Lesson ${l.n}, ${esc(l.t)}: শেষ">
+    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3><span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
+      <div class="body"><dl>${row("কেন", f(l.why))}${row("বিষয়", f(l.topic))}${row("Command", l.cmd && codeHtml(l.cmd))}${row("Lab", f(l.lab))}${row("তালিকা", subs)}${row("ভাঙো", f(l.brk))}${row("নোট", f(l.note))}${row("Pass", f(l.pass), "pass")}${row("Docs", read && `<div class="chips">${read}</div>`)}${row("Notes", notes && `<div class="chips">${notes}</div>`)}${row("Folder", `<code>${l.d}</code>`)}</dl></div>
+    </details></li>`;
+}
+
+function build() {
+  const sub = (id, title, inner, page) => `<div class="sub" id="${id}"><div class="sub-head"><h3>${title}</h3>${bnLink(page || `level-0/${id}.html`, "bnlink")}</div>${inner}</div>`;
+  let html = `<section class="lv" id="level-0"><div class="lv-head"><h2>Level 0: প্রস্তুতি</h2></div>
+    ${sub("niyom", "নিয়ম", `<ol class="rules">${RULES.map(r => `<li>${fmt(r)}</li>`).join("")}</ol>`)}
+    <div class="two">${sub("age-ja-jana-lagbe", "আগে যা জানা লাগবে", `<ul class="checks">${BASE.map(check).join("")}</ul>`)}${sub("setup", "Setup", `<ul class="checks">${SETUP.map(check).join("")}</ul>`)}</div>
+    ${sub("age-kichu-shikhecho", "আগে কিছু শিখেছ?", `<p class="muted">Docs না দেখে ৫টাই পারলে Lesson 4 থেকে শুরু করো।</p><ul class="checks" style="margin-top:.75rem">${QUICK.map(check).join("")}</ul>`)}
+    ${sub("kon-cluster-kokhon", "কোন cluster কখন", `<div class="clusters">${CLUSTERS.map(([t, c]) => `<div><p>${fmt(t)}</p>${codeHtml(c)}</div>`).join("")}</div>`)}
+  </section>`;
+  LEVELS.forEach(lv => {
+    const a = lv.lessons[0].n, b = lv.lessons[lv.lessons.length - 1].n;
+    html += `<section class="lv" id="level-${lv.n}" data-level="${lv.n}">
+      <div class="lv-head"><div><h2>Level ${lv.n}: ${esc(lv.name)}</h2><p class="meta">Lesson ${a}-${b}, ${esc(lv.time)}</p></div>
+        <div class="lv-prog"><span data-level-count="${lv.n}"></span><span class="bar"><i data-level-bar="${lv.n}"></i></span></div></div>
+      <ol class="lessons">${lv.lessons.map(lessonHtml).join("")}</ol></section>`;
+  });
+  html += `<section class="lv" id="er-por"><div class="lv-head"><div><h2>এরপর</h2><p class="meta">দরকার হলে</p></div>${bnLink("er-por/er-por.html", "bnlink")}</div>
+    <ul class="checks" style="margin-top:1.25rem">${BOSS.map(check).join("")}</ul>
+    ${sub("resources", "সব সময় কাজে লাগবে", `<div class="chips">${RESOURCES.map(([t, u]) => link(t, u, "chip")).join("")}</div>`, "er-por/resources.html")}</section>`;
+  $("levels").innerHTML = html;
+
+  let side = `<section><p class="gh"><span>Level 0: প্রস্তুতি</span></p><ul>${LEVEL0.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></section>`;
+  LEVELS.forEach(lv => {
+    side += `<section data-level="${lv.n}"><p class="gh"><span>Level ${lv.n}: ${esc(lv.name)}</span><span class="n" data-side-count="${lv.n}"></span></p><ul>${lv.lessons.map(l =>
+      `<li><a href="#lesson-${l.n}" data-open="${l.n}" data-side="${l.n}"><i class="mk"></i><span>${l.n}. ${esc(l.t)}</span></a></li>`).join("")}</ul></section>`;
+  });
+  side += `<section><p class="gh"><span>এরপর</span></p><ul><li><a href="#er-por">দরকার হলে</a></li><li><a href="#resources">সব সময় কাজে লাগবে</a></li></ul></section>`;
+  $("side").innerHTML = side;
+
+  $("track").innerHTML = LEVELS.map(lv => `<div class="tg" data-level="${lv.n}"><b>Level ${lv.n}</b><ol>${lv.lessons.map(l =>
+    `<li><a class="cell" href="#lesson-${l.n}" data-open="${l.n}" data-cell="${l.n}">${l.n}</a></li>`).join("")}</ol></div>`).join("") +
+    `<ul class="legend" aria-hidden="true"><li><i class="cell done"></i>শেষ</li><li><i class="cell next"></i>এখন</li><li><i class="cell"></i>বাকি</li></ul>`;
+}
+
+const nowHtml = l => `<p class="lbl">এখন</p><h2>Lesson ${l.n}: ${esc(l.t)}</h2><p class="meta">Level ${l.lv.n}: ${esc(l.lv.name)}</p>
+  <p class="why">${fmt(l.why)}</p><p class="pass"><b>Pass:</b> ${fmt(l.pass)}</p>
+  <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
+
+function paint() {
+  const mine = ALL.filter(l => state.goal === "all" || !l.after);
+  const isDone = l => !!state.done[l.k];
+  const next = mine.find(l => !isDone(l));
+  const done = mine.filter(isDone).length;
+  document.querySelectorAll("input[data-id]").forEach(c => { c.checked = !!state.done[c.dataset.id]; });
+  ALL.forEach(l => {
+    const st = isDone(l) ? "done" : l === next ? "next" : "";
+    const li = $("lesson-" + l.n);
+    li.classList.toggle("is-done", isDone(l));
+    li.classList.toggle("is-next", l === next);
+    li.querySelector("[data-now]").hidden = l !== next;
+    const cell = document.querySelector(`[data-cell="${l.n}"]`);
+    cell.className = "cell" + (st ? " " + st : "");
+    cell.setAttribute("aria-label", `Lesson ${l.n}, ${l.t}, ${isDone(l) ? "শেষ" : l === next ? "এখন" : "বাকি"}`);
+    cell.title = l.t;
+    const s = document.querySelector(`[data-side="${l.n}"]`);
+    s.classList.toggle("done", isDone(l));
+    s.classList.toggle("next", l === next);
+  });
+  LEVELS.forEach(lv => {
+    const hide = state.goal === "cka" && !!lv.after;
+    document.querySelectorAll(`[data-level="${lv.n}"]`).forEach(e => { e.hidden = hide; });
+    const d = lv.lessons.filter(isDone).length, t = lv.lessons.length;
+    document.querySelector(`[data-level-count="${lv.n}"]`).textContent = `${d} / ${t} শেষ`;
+    document.querySelector(`[data-level-bar="${lv.n}"]`).style.width = (100 * d / t) + "%";
+    document.querySelector(`[data-side-count="${lv.n}"]`).textContent = `${d}/${t}`;
+  });
+  $("count").textContent = `${done} / ${mine.length} lesson শেষ`;
+  $("bar").firstElementChild.style.width = (100 * done / mine.length) + "%";
+  $("bar").setAttribute("aria-valuemax", mine.length);
+  $("bar").setAttribute("aria-valuenow", done);
+  document.querySelectorAll("[data-goal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.goal === state.goal)));
+  const cka = state.goal === "cka";
+  $("now").innerHTML = next ? nowHtml(next)
+    : `<p class="lbl">সব শেষ</p><h2>${cka ? "CKA পর্যন্ত সব lesson শেষ।" : "সব lesson শেষ।"}</h2>
+       <p class="why">${cka ? "Level 7 দেখতে উপরে “সব lesson” বাছো।" : "নিচের list থেকে পরের কাজ বাছো।"}</p>
+       <div class="acts"><a class="btn" href="#er-por">এরপর দেখো</a></div>`;
+  return next;
+}
+function openLesson(n) { const li = $("lesson-" + n); if (li) li.querySelector("details").open = true; }
+function setDone(id, on) { if (on) state.done[id] = true; else delete state.done[id]; save(); }
+
+async function copyCode(b) {
+  const pre = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Copy হয়েছে"; }
+  catch (err) {
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    b.textContent = "Select হয়েছে, Ctrl+C দাও";
+  }
+  setTimeout(() => { b.textContent = "Copy"; }, 1800);
+}
+
+build();
+const first = paint();
+const fromHash = (location.hash.match(/^#lesson-(\d+)$/) || [])[1];
+if (fromHash) openLesson(fromHash); else if (first) openLesson(first.n);
+if (!canSave) say(NOSAVE, true);
+
+document.addEventListener("change", e => {
+  if (!e.target.matches("input[data-id]")) return;
+  setDone(e.target.dataset.id, e.target.checked);
+  const next = paint();
+  if (next) openLesson(next.n);
+});
+document.addEventListener("click", e => {
+  const open = e.target.closest("[data-open]");
+  if (open) openLesson(open.dataset.open);
+  const goal = e.target.closest("[data-goal]");
+  if (goal) { state.goal = goal.dataset.goal; save(); paint(); }
+  const fin = e.target.closest("[data-finish]");
+  if (fin) {
+    const l = ALL.find(x => x.k === fin.dataset.finish);
+    setDone(l.k, true);
+    const next = paint();
+    if (next) openLesson(next.n);
+    say(next ? `Lesson ${l.n} শেষ। এখন Lesson ${next.n}।` : `Lesson ${l.n} শেষ।`);
+    const again = $("now").querySelector("[data-finish], .btn");
+    if (again) again.focus();
+  }
+  const cp = e.target.closest(".copy");
+  if (cp) copyCode(cp);
+});
+$("toggle").addEventListener("click", () => {
+  const all = [...document.querySelectorAll(".lesson details")];
+  const open = all.some(d => !d.open);
+  all.forEach(d => { d.open = open; });
+  $("toggle").textContent = open ? "সব বন্ধ করো" : "সব খোলো";
+});
+$("copy").addEventListener("click", async () => {
+  const nums = ALL.filter(l => state.done[l.k]).map(l => l.n);
+  const other = [...BASE, ...SETUP, ...QUICK, ...BOSS].filter(([id]) => state.done[id]).map(([id]) => id);
+  const subs = ALL.flatMap(l => (l.subs || []).map((s, i) => `${l.k}-${i}`).filter(id => state.done[id]));
+  let text = `k8s roadmap progress. Sesh lesson: ${nums.length ? nums.join(", ") : "ekhono na"}.`;
+  if (other.length) text += ` Aro: ${other.join(", ")}.`;
+  if (subs.length) text += ` Bhanga-thik: ${subs.join(", ")}.`;
+  try { await navigator.clipboard.writeText(text); say("Copy হয়েছে।"); }
+  catch (err) { say(text, true); }
+});
+
+// The sidebar marks the lesson or part that is on screen now.
+const side = $("side");
+const atBottom = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || atBottom()) return;
+    const a = side.querySelector(`a[href="#${e.target.id}"]`);
+    if (!a) return;
+    side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+    a.setAttribute("aria-current", "location");
+    if (side.offsetParent) {
+      const r = a.getBoundingClientRect(), sr = side.getBoundingClientRect();
+      if (r.top < sr.top + 48 || r.bottom > sr.bottom - 48) side.scrollTop += r.top - sr.top - sr.height / 3;
+    }
+  }), { rootMargin: "-25% 0px -70% 0px" });
+  document.querySelectorAll(".lesson, .sub, #er-por").forEach(el => io.observe(el));
+  // At the very bottom the last part never reaches the marked band, so mark it here.
+  addEventListener("scroll", () => {
+    if (!atBottom()) return;
+    const last = [...document.querySelectorAll(".sub, #er-por")].filter(el => el.getBoundingClientRect().top < innerHeight).pop();
+    const a = last && side.querySelector(`a[href="#${last.id}"]`);
+    if (a && !a.hasAttribute("aria-current")) {
+      side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+      a.setAttribute("aria-current", "location");
+    }
+  }, { passive: true });
+}
+</script>
+</body>
+</html>

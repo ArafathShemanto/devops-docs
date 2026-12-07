@@ -1,0 +1,1994 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../documentation/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes Networking, সহজ ভাষায়, একদম ভেতর পর্যন্ত | Kubernetes নোট</title>
+<meta name="description" content="Kubernetes cluster-কে একটা বড় অফিস বিল্ডিং হিসেবে ভাবো। রুমে রুমে কাজ চলছে, ইন্টারকমে কথা হচ্ছে, নিচে রিসেপশন অতিথিদের পথ দেখাচ্ছে, আর সার্ভার রুমের সামনে দাঁড়িয়ে আছে গার্ড। এই চারটা ব্যবস্থাই Kubernetes networking-এর চারটা লেয়ার। একটা একটা করে ধরব, তারপর নিজের হাতে packet পাঠিয়ে দেখব কোথায় কী হয়।">
+<meta name="theme-color" content="#161b26">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../documentation/assets/docs.css">
+<link rel="stylesheet" href="../documentation/assets/offline.css">
+<style>
+@scope (.nbody) {
+:where(:not(svg, svg *)){all:revert}
+:scope{--paper:#161b26; --surface:#1c2230; --ink:#eceff4; --ink-2:#a9b2c1; --ink-3:#8a94a6; --rule:#2c3445;
+  --l1:#f2b84b; --l1-ink:#ffd27a; --l1-t:#363433;
+  --l2:#8ea2ff; --l2-ink:#b4c1ff; --l2-t:#2a3149;
+  --l3:#3fd0a0; --l3-ink:#7fe3c2; --l3-t:#20373d;
+  --l4:#ff6b7d; --l4-ink:#ff9fab; --l4-t:#372b39;
+  --lab:#0f141d; --lab-2:#1C2636; --lab-3:#26334A; --lab-line:#34445E; --lab-ink:#E5EBF4; --lab-mute:#9AA8BC;
+  --b1:#FFC53D; --b2:#82A9FF; --b3:#3FD6A6; --b4:#FF5E72;
+  --font:"Anek Bangla","Noto Sans Bengali","Nirmala UI","Vrinda",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Anek Bangla","Nirmala UI",monospace;}
+*{box-sizing:border-box}
+:scope{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--l2);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--l2);outline-offset:2px;border-radius:4px}
+.lab :focus-visible{outline-color:var(--b1)}
+code{font-family:var(--mono);font-size:.84em;background:#2d323f;color:#cad7ea;padding:.08em .38em;border-radius:5px}
+.hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:44px;align-items:center;padding:64px 0 24px;min-height:min(94vh,880px)}
+.hero h1{margin:0;font-weight:800;font-stretch:75%;font-size:clamp(54px,7.2vw,108px);line-height:.94;letter-spacing:-.012em}
+.hero h1 .l2{display:block;margin-top:.42em;font-size:.36em;font-weight:500;font-stretch:100%;line-height:1.3;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:20px;line-height:1.8;max-width:33em;margin:30px 0 32px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.cta a{display:inline-block;padding:12px 20px;border-radius:12px;font-size:17px;font-weight:600;text-decoration:none;line-height:1.3}
+.cta .p{background:var(--ink);color:#0f1620}
+.cta .s{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.hero figure{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+.replay{font:inherit;font-size:15px;background:none;border:0;color:var(--l2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 0 0}
+@media (max-width:920px){
+.hero{grid-template-columns:1fr;min-height:0;padding-top:40px;gap:28px}
+}
+.building{display:block;width:100%;height:auto}
+.building text{font-family:var(--font);fill:var(--ink)}
+.building .bfill{fill:#1c2230}
+.building .bwall{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+.building .bfloor{stroke:var(--ink);stroke-width:2}
+.building .ground{stroke:var(--ink);stroke-width:3}
+.building .ant{fill:var(--ink)}
+.building .fl{font-size:15px;font-weight:650}
+.building .flm{font-size:13px;fill:var(--ink-2)}
+.building .cable path{fill:none;stroke:var(--l1);stroke-width:3;stroke-linecap:round}
+.building .zone{color:var(--ink-3)}
+.building .zone.pod{color:var(--l1)}
+.building .zone.srv{color:var(--l4)}
+.building .zone.rec{color:var(--l3)}
+.building .zone.svc,.building .zone.gate{color:var(--l2)}
+.building .z{stroke:currentColor;stroke-width:2;fill:#1c2230;transition:stroke-width .3s,filter .3s}
+.building .zone.pod .z{fill:#2c2718}
+.building .zone.srv .z{fill:#222734;stroke-dasharray:7 5}
+.building .zone.rec .z{fill:var(--l3-t)}
+.building .zone.svc .z{fill:var(--l2-t)}
+.building .zone.gate .z{fill:var(--l2)}
+.building .zone.lit .z{stroke-width:3.5;filter:drop-shadow(0 0 7px currentColor)}
+.building .rn{font-size:12.5px;fill:var(--ink-2)}
+.building .rk{font-size:14px;font-weight:650}
+.building .rm{font-size:12.5px;fill:var(--ink-2)}
+.building .rip{font-family:var(--mono);font-size:11.5px;fill:var(--ink-2)}
+.building .rg{font-size:12.5px;font-weight:600;fill:var(--l4-ink)}
+.building .gl{font-size:13px;font-weight:600;fill:var(--l2)}
+.building .gl2{font-size:13px;fill:var(--ink-2)}
+.building .cl{font-size:13px;font-weight:600;fill:var(--l1-ink)}
+.building .lh{font-size:10.5px;fill:var(--l1-ink)}
+.building .person{fill:#8a96a8}
+.building .person.g{fill:var(--l4)}
+.building .person.r{fill:var(--l3)}
+.building .okm{font-size:22px;font-weight:800;fill:var(--l3);opacity:0;transition:opacity .3s}
+.building .zone.lit .okm{opacity:1}
+.building .pkt rect{fill:#17202C}
+.building .pkt text{fill:#fff;font-size:12px}
+.sec{padding-top:112px}
+.sec > *{max-width:720px}
+.sec > .wide{max-width:none}
+.sec > .code,.sec > .duo,.sec > .tblwrap{max-width:880px}
+.sec > .diagram{max-width:960px}
+.sec > .floor-head{max-width:none}
+.sec h2{font-size:clamp(32px,4vw,44px);line-height:1.2;font-weight:750;font-stretch:85%;margin:0}
+.sec h3{font-size:25px;line-height:1.4;font-weight:650;margin:64px 0 14px}
+.sec p{margin:0 0 1.05em}
+.sec ul,.sec ol{padding-left:1.3em;margin:0 0 1.2em}
+.sec li{margin:.4em 0}
+.floor-head{display:flex;gap:22px;align-items:center;margin-bottom:36px}
+.tile{flex:none;width:88px;height:88px;border-radius:16px;background:var(--lc);color:#0f1620;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.tile b{font-size:46px;font-weight:800}
+.tile span{font-size:13px;margin-top:7px}
+.tile.dark{color:#0f1620}
+.tile.word b{font-size:30px}
+.analog{margin:8px 0 0;color:var(--ink-2);font-size:18px;line-height:1.5}
+.steps{list-style:none;padding:0 !important;margin:0 0 1.4em;counter-reset:s}
+.steps > li{counter-increment:s;position:relative;padding-left:50px;margin:0 0 16px}
+.steps > li::before{content:counter(s,bengali);position:absolute;left:0;top:1px;width:33px;height:33px;border-radius:50%;background:var(--sc,var(--ink));color:#0f1620;display:grid;place-items:center;font-weight:700;font-size:16px;line-height:1}
+.note{border-left:4px solid var(--nc,var(--ink-3));background:var(--nt,#2b303d);padding:14px 18px;border-radius:0 12px 12px 0;margin:26px 0;font-size:17px;line-height:1.7}
+.note > strong:first-child{display:block;margin-bottom:2px}
+.note p:last-child{margin-bottom:0}
+.note.tip{--nc:var(--l3);--nt:var(--l3-t)}
+.note.warn{--nc:var(--l4);--nt:var(--l4-t)}
+.note.deep{--nc:var(--l2);--nt:var(--l2-t)}
+.tblwrap{overflow-x:auto;margin:24px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;line-height:1.55;background:var(--surface);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.tbl thead th{background:#2d323f;font-weight:650}
+.tbl tbody th{font-weight:600;background:#212733}
+.tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
+.map tr td:first-child{padding-left:22px;box-shadow:inset 5px 0 0 var(--rc,#424a55)}
+.map tr[data-l="1"]{--rc:var(--l1)}
+.map tr[data-l="2"]{--rc:var(--l2)}
+.map tr[data-l="3"]{--rc:var(--l3)}
+.map tr[data-l="4"]{--rc:var(--l4)}
+.map td:nth-child(2){font-weight:600}
+.diagram{margin:28px 0;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 18px 14px}
+.diagram figcaption{font-size:15.5px;line-height:1.6;color:var(--ink-2);margin-top:10px}
+.diagram.mid{max-width:760px}
+.fig{display:block;width:100%;height:auto}
+.fig text{font-family:var(--font);font-size:14px;fill:var(--ink)}
+.fig .t{font-size:15px;font-weight:650}
+.fig .m{font-size:13px;fill:var(--ink-2)}
+.fig .mono{font-family:var(--mono);font-size:12.5px}
+.fig .box{fill:#1c2230;stroke:#545f6d;stroke-width:1.5}
+.fig .pod{fill:#2c2718;stroke:var(--l1);stroke-width:2}
+.fig .ns{fill:var(--l1-t);stroke:var(--l1);stroke-width:1.5;stroke-dasharray:6 5}
+.fig .dash{stroke-dasharray:6 5}
+.fig .node{fill:#212733;stroke:#5c6878;stroke-width:1.5;stroke-dasharray:7 6}
+.fig .br{fill:var(--l1-t);stroke:var(--l1);stroke-width:1.5}
+.fig .ln{stroke:#5c6878;stroke-width:2;fill:none}
+.fig .ln-cni{stroke:var(--l1);stroke-width:3;fill:none}
+.fig .phys{stroke:var(--ink);stroke-width:3}
+.fig .env{fill:#363433;stroke:var(--l1);stroke-width:2}
+.fig .svc{fill:var(--l2-t);stroke:var(--l2);stroke-width:1.5}
+.fig .ing{fill:var(--l3-t);stroke:var(--l3);stroke-width:1.5}
+.fig .arrow{stroke:var(--ink);stroke-width:2;fill:none}
+.fig .dot{fill:var(--l1);stroke:var(--ink);stroke-width:2}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 28px}
+.duo > div{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;border-top:4px solid var(--dc,var(--rule))}
+.duo h4{margin:0 0 6px;font-size:19px;line-height:1.4;font-weight:650}
+.duo p{margin:0;font-size:16.5px;line-height:1.7}
+@media (max-width:700px){
+.duo{grid-template-columns:1fr}
+}
+.onion{margin:24px 0;font-size:15.5px;line-height:1.5}
+.onion .o{border-radius:16px;padding:12px 16px 14px;border:2px solid var(--l2)}
+.onion .lb{background:#232835}
+.onion .np{background:#232a3f;margin-top:10px}
+.onion .cip{background:#202c4c;margin-top:10px}
+.onion .o > b{display:block;font-size:16.5px}
+.onion .o > span{color:var(--ink-2)}
+.onion .pods{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.onion .pods i{font-style:normal;background:#1c2230;border:2px solid var(--l1);border-radius:10px;padding:3px 12px;font-size:14px}
+.fqdn{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;margin:22px 0 28px}
+.fqdn .part{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.fqdn .part code{font-size:19px;padding:6px 12px;border-radius:10px;background:var(--l2-t);color:var(--l2);border:1px solid #333a4b}
+.fqdn .part small{font-size:14px;line-height:1.35;color:var(--ink-2);max-width:9em}
+.fqdn .dot{font-family:var(--mono);font-size:26px;line-height:1.5;color:var(--ink-3)}
+.code{background:var(--lab);color:var(--lab-ink);border-radius:14px;margin:24px 0;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:#1A2332;color:var(--lab-mute);font-size:14px;line-height:1.4}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;tab-size:2}
+.code pre code{background:none;color:inherit;padding:0;font-size:inherit;border-radius:0}
+.copy{font:inherit;font-size:13.5px;background:transparent;color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:7px;padding:3px 11px;cursor:pointer}
+.copy:hover{background:#26334A}
+.tok-c{color:#F2C46B}
+.tok-k{color:#8DB3FF}
+.tok-s{color:#8FE0BF}
+.tok-n{color:#FFB48C}
+.tok-cmd{color:#FFFFFF;font-weight:600}
+.lab{background:var(--lab);color:var(--lab-ink);border-radius:20px;padding:20px;margin-top:8px;--acc:var(--b2)}
+.lab p{margin:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--lab-line);padding-bottom:14px}
+.tab{font:inherit;font-size:16.5px;line-height:1.3;background:transparent;color:var(--lab-mute);border:1px solid transparent;border-radius:11px;padding:8px 14px;cursor:pointer;display:flex;gap:9px;align-items:center}
+.tab:hover{color:var(--lab-ink)}
+.tab[aria-selected="true"]{background:var(--lab-2);color:var(--lab-ink);border-color:var(--lab-line)}
+.tab .tn{width:25px;height:25px;border-radius:7px;display:grid;place-items:center;background:var(--tc);color:#0F1620;font-weight:700;font-size:14px;line-height:1}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{font:inherit;font-size:16px;line-height:1.3;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--lab-line);background:var(--lab-2);color:var(--lab-ink)}
+.btn:hover{background:var(--lab-3)}
+.btn.primary{background:var(--acc);color:#0F1620;border-color:transparent;font-weight:650}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn.ready{background:var(--acc);color:#0F1620;border-color:transparent;font-weight:650;opacity:1;animation:ring 1.4s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,255,255,.4)}100%{box-shadow:0 0 0 11px rgba(255,255,255,0)}}
+.seg{display:inline-flex;border:1px solid var(--lab-line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;line-height:1.3;background:transparent;color:var(--lab-mute);border:0;padding:8px 12px;cursor:pointer}
+.seg button + button{border-left:1px solid var(--lab-line)}
+.seg button[aria-pressed="true"]{background:var(--lab-3);color:var(--lab-ink)}
+.switch{font:inherit;font-size:16px;display:inline-flex;align-items:center;gap:10px;background:var(--lab-2);border:1px solid var(--lab-line);color:var(--lab-ink);border-radius:999px;padding:6px 16px 6px 7px;cursor:pointer}
+.switch .track{position:relative;width:50px;height:28px;border-radius:14px;background:#3A475C;transition:background .2s;flex:none}
+.switch .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#1c2230;transition:transform .2s}
+.switch[aria-checked="true"] .track{background:var(--b4)}
+.switch[aria-checked="true"] .knob{transform:translateX(22px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;font-size:14.5px;line-height:1.5}
+.chip{background:var(--lab-2);border:1px solid var(--lab-line);border-radius:999px;padding:3px 12px;color:var(--lab-mute);transition:border-color .25s,box-shadow .25s,opacity .25s}
+.chip b{color:var(--lab-ink);font-weight:600;font-family:var(--mono);font-size:13.5px}
+.chip.ep{font-family:var(--mono);font-size:13.5px;color:var(--lab-ink)}
+.chip.on{border-color:var(--b2);background:#22335A;box-shadow:0 0 0 3px rgba(130,169,255,.25)}
+.chip.gone{text-decoration:line-through;opacity:.45}
+.chip.flash{border-color:var(--b3);box-shadow:0 0 0 3px rgba(63,214,166,.3)}
+.chip-gap{color:var(--lab-mute);margin-left:6px}
+.stage{background:#0E1520;border:1px solid var(--lab-line);border-radius:14px;margin-top:14px;overflow-x:auto}
+.stage svg{display:block;width:100%;min-width:720px;height:auto}
+.stage-note{font-size:14.5px;line-height:1.6;color:var(--lab-mute);margin-top:8px !important}
+.stage text{font-family:var(--font)}
+.stage .frame rect{fill:none;stroke:#3B4C68;stroke-width:1.5;stroke-dasharray:6 6}
+.stage .frame .ft{fill:var(--lab-ink);font-size:15px;font-weight:650}
+.stage .frame .fs{fill:var(--lab-mute);font-weight:400;font-size:13.5px}
+.stage .wire{fill:none;stroke:#34445E;stroke-width:2}
+.stage .wire.cni{stroke:var(--b1);stroke-opacity:.6;stroke-width:3;stroke-dasharray:7 5}
+.stage .wire.dash{stroke-dasharray:5 5}
+.stage .wl{fill:var(--b1);font-size:12.5px;opacity:.9}
+.stage .node .bg{fill:var(--lab-2);stroke:#3A4B66;stroke-width:1.5;transition:stroke .25s,fill .25s}
+.stage .node{transition:opacity .35s}
+.stage .node .nt{fill:var(--lab-ink);font-size:15px;font-weight:650}
+.stage .node .ns{fill:var(--lab-mute);font-size:12.5px}
+.stage .node .ns.hit{fill:var(--b3);font-weight:700}
+.stage .node.hot .bg{stroke:var(--acc);stroke-width:3;fill:#22314A}
+.stage .node.ok .bg{stroke:var(--b3);stroke-width:3}
+.stage .node.bad .bg{stroke:var(--b4);stroke-width:3;fill:#3A2030}
+.stage .node.warn .bg{stroke:var(--b1);stroke-width:3}
+.stage .node.dim{opacity:.25}
+.stage .kbar{stroke:none}
+.stage .k-pod,.stage .k-cni{fill:var(--b1)}
+.stage .k-svc{fill:var(--b2)}
+.stage .k-ing{fill:var(--b3)}
+.stage .k-ext{fill:#7D8BA1}
+.pkt{transition:opacity .5s}
+.pkt rect{fill:var(--pc,#EEF3FA)}
+.pkt text{fill:#0F1620;font-size:12.5px;font-weight:700;font-family:var(--font)}
+.shield rect{fill:rgba(255,94,114,.06);stroke:var(--b4);stroke-width:2.5;stroke-dasharray:8 6;transition:fill .2s,stroke .2s}
+.shield text{fill:var(--b4);font-size:14px;font-weight:650}
+.shield.off rect{stroke:#99a4b7;fill:none}
+.shield.off text{fill:var(--lab-mute);font-weight:400}
+.shield.deny rect{fill:rgba(255,94,114,.2);stroke-dasharray:none}
+.shield.allow rect{stroke:var(--b3);fill:rgba(63,214,166,.1);stroke-dasharray:none}
+.xmark{fill:var(--b4);font-size:46px;font-weight:800;opacity:0;transition:opacity .2s}
+.xmark.show{opacity:1}
+.controls{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:14px}
+.ctl{display:flex;align-items:center;gap:10px;color:var(--lab-mute);font-size:15px}
+.chk{display:inline-flex;gap:9px;align-items:center;cursor:pointer;font-size:16px}
+.chk input{width:19px;height:19px;accent-color:var(--b1);margin:0}
+.status{margin-top:14px;background:var(--lab-2);border-radius:14px;padding:14px 16px 16px}
+.lab .status h3{margin:0 0 10px;font-size:15px;line-height:1.4;font-weight:500;color:var(--lab-mute)}
+.log{list-style:none;margin:0 !important;padding:0 !important;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:9px}
+.log li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;color:var(--lab-mute);font-size:16px;line-height:1.65;margin:0}
+.log li.empty{display:block;color:var(--lab-ink)}
+.log .sn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--lab-3);color:var(--lab-ink);font-size:14px;font-weight:700;line-height:1;margin-top:1px}
+.log li.cur{color:var(--lab-ink);font-size:17.5px}
+.log li.cur .sn{background:var(--acc);color:#0F1620}
+.log li.ok .sn{background:var(--b3);color:#0F1620}
+.log li.bad .sn{background:var(--b4);color:#0F1620}
+.log li.warn .sn{background:var(--b1);color:#0F1620}
+.lab code{background:#2B3850;color:#F3F6FB}
+.extra{margin-top:14px}
+.tbl.dark{background:var(--lab-2);color:var(--lab-ink);font-size:15px}
+.tbl.dark th,.tbl.dark td{border-bottom-color:var(--lab-line)}
+.tbl.dark thead th{background:var(--lab-3)}
+.tbl.dark tbody th{background:#202B3D;color:var(--lab-mute);font-weight:500}
+.cmp[data-mode="ing"] .c-ing,.cmp[data-mode="lb"] .c-lb,.cmp[data-mode="np"] .c-np{background:rgba(63,214,166,.10)}
+.cmp[data-mode="ing"] thead .c-ing,.cmp[data-mode="lb"] thead .c-lb,.cmp[data-mode="np"] thead .c-np{background:#86bfac;color:#0f1620}
+.t3x{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.tracebox{background:var(--lab-2);border-radius:14px;padding:14px 16px}
+.tracebox h4{margin:0 0 10px;font-size:15px;font-weight:500;color:var(--lab-mute)}
+.trace{list-style:none;margin:0 !important;padding:0 !important}
+.trace li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;font-size:15.5px;line-height:1.6;margin:0 0 8px;color:var(--lab-ink)}
+.trace .ic{font-weight:800}
+.trace .y .ic{color:var(--b3)}
+.trace .n .ic{color:var(--b4)}
+.trace .i .ic{color:var(--lab-mute)}
+.trace .r{font-weight:650}
+.trace .r .ic{color:var(--b1)}
+.lab .code{margin:0;background:#0E1520;border:1px solid var(--lab-line)}
+.lab .code-head{background:#151E2C}
+.badge{display:inline-block;font-size:13px;line-height:1.4;padding:2px 10px;border-radius:999px;background:#3A475C;color:#fff}
+.badge.on{background:var(--b4);color:#e6effd;font-weight:650}
+@media (max-width:860px){
+.t3x{grid-template-columns:1fr}
+}
+footer{margin-top:96px;padding-top:24px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:15px;max-width:720px}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{transition:none !important;animation:none !important}
+}
+:scope{color-scheme:dark;--text:#cdd3dd;--board:#1a202c;--hair:rgb(255 255 255 / .07)}
+:scope{color:var(--text)}
+::selection{background:color-mix(in srgb,var(--l2) 32%,transparent);color:#fff}
+:is(h1,h2,h3,h4):not(:is(.call,.night,.lab,.minute,.stage,.code) *){color:var(--ink)}
+.hero .lead{color:var(--text)}
+a{color:var(--l2-ink)}
+.code,.lab{border:1px solid var(--hair)}
+.code-head{border-bottom:1px solid var(--hair)}
+.diagram,.trio > div,.duo > div,.myths li,.tbl{border-color:var(--rule)}
+.tbl{box-shadow:0 0 0 1px var(--rule)}
+.note{color:var(--text)}
+footer{border-top-color:var(--rule);color:var(--ink-3)}
+.myths .no,.myths .yes{color:var(--text)}
+.myths .no > b:first-child{color:var(--l4-ink)}
+.myths .yes > b:first-child{color:var(--l3-ink)}
+.pager a{box-shadow:inset 0 0 0 1px #3a4458}
+.pager a:hover{box-shadow:inset 0 0 0 1px var(--l2-ink)}
+:scope{--text:#c9d0db}
+:scope{font-size:17.5px;line-height:1.85}
+h1,h2,h3,h4{font-stretch:100%!important}
+svg text{letter-spacing:0!important}
+code{background:#252b38;color:#d5dbe5}
+.fig .arrow,.sv .arrow,.hfig .ar,.fig .ln,.fig .mg,.fig .phys,.fig .bin,.fig .dot,.sv .wl,.svgd .proc{stroke:#8792a6}
+.fig .ah,.sv .ah{fill:#8792a6}
+.plan .wall,.building .bwall,.building .bfloor,.building .ground{stroke:#56617a;stroke-width:2}
+.hero figure > svg{max-width:580px}
+.hero{display:block;padding:64px 0 0;max-width:880px}
+.hero > div{max-width:720px}
+.hero h1{font-size:clamp(34px,4vw,46px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.hero h1 .l2{margin-top:14px;font-size:clamp(18px,1.5vw,20px);line-height:1.55;font-weight:450;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:18px;line-height:1.85;margin:22px 0 18px;max-width:none}
+.cta{gap:8px 26px;margin-top:22px}
+.cta a,.cta button,.cta .p,.cta .s{padding:0;border-radius:0;background:none;box-shadow:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.cta a:hover,.cta button:hover,.cta .s:hover{box-shadow:none;text-decoration-color:currentColor}
+.hero figure{margin:44px 0 0;padding:28px 28px 20px;border:1px solid var(--rule);border-radius:14px;background:#191e2a}
+.hero figure > svg{max-width:640px;margin:0 auto}
+.legend{justify-content:center;margin-top:18px;font-size:14.5px}
+.legend i{width:9px;height:9px;border-radius:50%}
+.sec{padding-top:96px}
+.floor-head{position:relative;display:block;margin:0 0 30px;padding-top:28px;border-top:1px solid var(--rule);max-width:880px}
+.floor-head .tile{position:absolute;left:0;top:-1px;width:40px;height:2px;border-radius:0;padding:0;box-shadow:none;background:var(--lc)}
+.floor-head .tile > *{display:none}
+.sec h2{font-size:clamp(27px,2.6vw,33px);line-height:1.3;font-weight:680;letter-spacing:-.005em}
+.sec h3{font-size:21px;line-height:1.45;font-weight:650;margin-top:56px}
+.analog{margin:10px 0 0;font-size:16.5px;line-height:1.6;color:var(--ink-3)}
+.note{border:1px solid color-mix(in srgb,var(--nc,#8a94a6) 26%,transparent);background:color-mix(in srgb,var(--nc,#8a94a6) 6%,transparent);border-radius:12px;padding:16px 20px;font-size:16.5px;line-height:1.8}
+.note > strong:first-child{color:var(--nc,var(--ink))}
+.trio > div,.duo > div{border:1px solid var(--rule);border-radius:12px;background:#1a1f2b}
+.trio h4,.duo h4{display:flex;align-items:center;gap:10px;font-size:17.5px}
+.trio h4::before,.duo h4::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--dc,#5c6678)}
+.myths li{border-radius:10px;background:#1a1f2b}
+.tbl{background:transparent;box-shadow:none;border:1px solid var(--rule);border-collapse:separate;border-spacing:0;border-radius:12px;font-size:15.5px}
+.tbl thead th{background:#1a1f2b;color:var(--ink-2);font-size:14.5px;font-weight:600}
+.tbl tbody th{background:transparent}
+.map tr td:first-child,.map tr th:first-child{box-shadow:inset 2px 0 0 var(--rc,#3a4458);padding-left:18px}
+.steps > li{padding-left:44px}
+.steps > li::before{width:28px;height:28px;top:3px;background:transparent;border:1.5px solid var(--sc,#4a556b);color:var(--sc,var(--ink-2));font-size:14px;font-weight:650}
+.code{border-radius:12px;background:#10151e}
+.code-head{background:#151b26;font-size:13.5px;padding:8px 10px 8px 16px}
+.code-head .ch-k{font-weight:600;color:#d5dbe5}
+.code-head .ch-d{color:var(--lab-mute);margin-left:12px}
+.copy{font-size:12.5px;border-radius:6px;padding:3px 10px;color:var(--lab-mute)}
+.copy:hover{color:var(--lab-ink);background:#222a38}
+.lab{border-radius:16px}
+.labjump,.labjump:hover{padding:0;box-shadow:none;border-radius:0;background:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.labjump:hover{text-decoration-color:currentColor}
+.diagram{border-radius:14px;background:#191e2a;padding:22px 22px 16px}
+.diagram figcaption{font-size:15px;color:var(--ink-3)}
+.minute{border-top-width:1px;border-top-color:var(--rule)}
+.ek,.guess{border-width:1px;border-color:var(--rule)}
+.keep{border-left-width:2px}
+.keep > b:first-child{background:none;color:var(--ink);padding:0;margin-right:6px}
+@media (max-width:1099px){
+.hero{padding-top:40px}
+.hero figure{padding:18px 14px 14px}
+}
+}
+</style>
+<link rel="stylesheet" href="notes.css">
+<script src="../documentation/assets/search-index.js" defer></script>
+<script src="../documentation/assets/perfect-scrollbar.min.js" defer></script>
+<script src="../documentation/assets/docs.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Kubernetes নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Kubernetes</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">১০টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০৪ Kubernetes Networking</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="00-k8s-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০০</span> Kubernetes-এর নকশা</a></li><li class="-ms-px flex"><a href="01-k8s-node-components.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Worker Node-এর রান্নাঘর</a></li><li class="-ms-px flex"><a href="02-k8s-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> RBAC সহজ পথ</a></li><li class="-ms-px flex"><a href="03-k8s-workloads.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Workload আর Controller Pattern</a></li><li class="-ms-px flex"><a href="04-k8s-networking.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Kubernetes Networking</a></li><li class="-ms-px flex"><a href="05-k8s-operator.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৫</span> Operator সহজপাঠ</a></li><li class="-ms-px flex"><a href="06-k8s-incidents.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৬</span> রাতের ডিউটি: নয়টা incident</a></li><li class="-ms-px flex"><a href="07-k8s-controller-runtime.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৭</span> Controller-এর কলকবজা</a></li><li class="-ms-px flex"><a href="08-k8s-controller-patterns.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৮</span> Controller-এর উন্নত কৌশল</a></li><li class="-ms-px flex"><a href="09-k8s-controller-deploy.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৯</span> Controller-কে cluster-এ বসানো</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Kubernetes নোট ০৪</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Kubernetes Networking</h1>
+<div class="nbody">
+<section class="hero" id="top">
+  <div>
+    <p class="nsub">সহজ ভাষায়, একদম ভেতর পর্যন্ত</p>
+    <p class="nmeta">পড়তে প্রায় ২৫ মিনিট, ৭টা অংশ</p>
+    <p class="lead">Kubernetes cluster-কে একটা বড় অফিস বিল্ডিং হিসেবে ভাবো। রুমে রুমে কাজ চলছে, ইন্টারকমে কথা হচ্ছে, নিচে রিসেপশন অতিথিদের পথ দেখাচ্ছে, আর সার্ভার রুমের সামনে দাঁড়িয়ে আছে গার্ড। এই চারটা ব্যবস্থাই Kubernetes networking-এর চারটা লেয়ার। একটা একটা করে ধরব, তারপর নিজের হাতে packet পাঠিয়ে দেখব কোথায় কী হয়।</p>
+    <div class="cta">
+      <a class="p" href="#analogy">উপমা দিয়ে শুরু করো</a>
+      <a class="s" href="#lab">সরাসরি লাইভ ল্যাবে যাও</a>
+    </div>
+  </div>
+  <figure>
+    <svg class="building" viewBox="0 0 600 540" role="img" aria-labelledby="bt bd">
+      <title id="bt">Kubernetes cluster একটা অফিস বিল্ডিং হিসেবে</title>
+      <desc id="bd">বাইরের অতিথি মূল গেট (LoadBalancer) দিয়ে ঢুকে রিসেপশনে (Ingress Controller) যায়। সেখান থেকে ইন্টারকম তার (CNI) ধরে ফ্লোর ১-এর backend রুমে, তারপর গার্ড (NetworkPolicy) পাহারা দেওয়া সার্ভার রুমে (database Pod)।</desc>
+      <rect x="170" y="40" width="400" height="460" class="bfill"/>
+      <g class="cable">
+        <path d="M556 48 V492"/>
+        <path d="M270 48 H556 M270 48 V58 M456 48 V58"/>
+        <path d="M270 198 H556 M270 198 V208 M456 198 V208"/>
+        <path d="M275 492 H556 M275 492 V484 M465 492 V480"/>
+      </g>
+      <path d="M170 420 V40 H570 V500" class="bwall"/>
+      <line x1="170" y1="190" x2="570" y2="190" class="bfloor"/>
+      <line x1="170" y1="340" x2="570" y2="340" class="bfloor"/>
+      <rect x="520" y="14" width="6" height="26" class="ant"/>
+      <line x1="0" y1="500" x2="600" y2="500" class="ground"/>
+
+      <text x="156" y="110" text-anchor="end" class="fl">ফ্লোর ২</text>
+      <text x="156" y="130" text-anchor="end" class="flm">Node-2</text>
+      <text x="156" y="260" text-anchor="end" class="fl">ফ্লোর ১</text>
+      <text x="156" y="280" text-anchor="end" class="flm">Node-1</text>
+      <text x="156" y="374" text-anchor="end" class="fl">লবি</text>
+
+      <g class="zone pod" id="z-r201">
+        <rect x="190" y="58" width="160" height="114" rx="8" class="z"/>
+        <text x="202" y="80" class="rn">রুম ২০১</text>
+        <text x="202" y="100" class="rk">backend Pod</text>
+        <g class="person" transform="translate(308 140)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+        <g class="person" transform="translate(334 140)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+        <text x="202" y="162" class="rip">10.244.2.7</text>
+      </g>
+      <g class="zone srv" id="z-srv">
+        <rect x="372" y="58" width="168" height="114" rx="8" class="z"/>
+        <text x="384" y="80" class="rn">সার্ভার রুম</text>
+        <text x="384" y="100" class="rk">database Pod</text>
+        <g class="person g" transform="translate(522 140)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+        <text x="514" y="110" class="okm">✓</text>
+        <text x="384" y="160" class="rg">গার্ড = NetworkPolicy</text>
+      </g>
+      <g class="zone pod" id="z-r101">
+        <rect x="190" y="208" width="160" height="114" rx="8" class="z"/>
+        <text x="202" y="230" class="rn">রুম ১০১</text>
+        <text x="202" y="250" class="rk">frontend Pod</text>
+        <g class="person" transform="translate(302 290)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+        <g class="person" transform="translate(332 290)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+        <text x="317" y="317" text-anchor="middle" class="lh">localhost</text>
+        <text x="202" y="312" class="rip">10.244.1.5</text>
+      </g>
+      <g class="zone pod" id="z-r102">
+        <rect x="372" y="208" width="168" height="114" rx="8" class="z"/>
+        <text x="384" y="230" class="rn">রুম ১০২</text>
+        <text x="384" y="250" class="rk">backend Pod</text>
+        <g class="person" transform="translate(494 290)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+        <g class="person" transform="translate(520 290)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+        <text x="384" y="312" class="rip">10.244.1.8</text>
+      </g>
+
+      <g class="person r" transform="translate(275 426)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+      <g class="zone rec" id="z-rec">
+        <rect x="200" y="440" width="150" height="44" rx="6" class="z"/>
+        <text x="275" y="458" text-anchor="middle" class="rk">রিসেপশন</text>
+        <text x="275" y="476" text-anchor="middle" class="rm">Ingress Controller</text>
+      </g>
+      <g class="zone svc" id="z-dir">
+        <rect x="390" y="356" width="150" height="56" rx="6" class="z"/>
+        <text x="465" y="379" text-anchor="middle" class="rk">অফিস ডিরেক্টরি</text>
+        <text x="465" y="398" text-anchor="middle" class="rm">CoreDNS</text>
+      </g>
+      <g class="zone svc" id="z-pabx">
+        <rect x="390" y="424" width="150" height="56" rx="6" class="z"/>
+        <text x="465" y="447" text-anchor="middle" class="rk">সুইচবোর্ড ও হেল্পলাইন</text>
+        <text x="465" y="466" text-anchor="middle" class="rm">kube-proxy ও Service</text>
+      </g>
+      <g class="zone gate" id="z-gate">
+        <rect x="163" y="424" width="14" height="72" rx="4" class="z"/>
+      </g>
+      <text x="184" y="524" text-anchor="middle" class="gl">গেট = LoadBalancer</text>
+      <g class="person" transform="translate(60 470)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+      <text x="58" y="524" text-anchor="middle" class="gl2">অতিথি (Internet)</text>
+      <text transform="translate(588 270) rotate(90)" text-anchor="middle" class="cl">ইন্টারকম তার = CNI</text>
+      <g id="heroPkt"></g>
+    </svg>
+    <ul class="legend" aria-label="রঙের মানে">
+      <li><i style="--c:var(--l1)"></i>CNI (লেয়ার ১)</li>
+      <li><i style="--c:var(--l2)"></i>Service ও CoreDNS (লেয়ার ২)</li>
+      <li><i style="--c:var(--l3)"></i>Ingress (লেয়ার ৩)</li>
+      <li><i style="--c:var(--l4)"></i>NetworkPolicy (লেয়ার ৪)</li>
+    </ul>
+    <button class="replay" type="button" id="heroReplay">অতিথির পথটা আবার দেখাও</button>
+  </figure>
+</section>
+
+<section class="sec" id="analogy">
+  <header class="floor-head">
+    <div class="tile" style="--lc:#9aa5b6"><b>G</b><span>লবি</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#analogy" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: একটা অফিস বিল্ডিং</h2>
+      <p class="analog">সিনিয়র ভাইয়ের সাথে প্রথম দিনের অফিস ট্যুর</p>
+    </div>
+  </header>
+
+  <p>প্রথম দিন অফিসে ঢুকেছ। সিনিয়র ভাই চায়ের কাপ হাতে বললেন, “চলো, বিল্ডিংটা একবার ঘুরিয়ে দেখাই। এটা মাথায় বসে গেলে Kubernetes networking আর কোনোদিন ভয় লাগবে না।”</p>
+  <p>“এই যে প্রতিটা রুম দেখছ, প্রতিটার দরজায় একটা ইন্টারকম নম্বর লেখা। রুমের ভেতরে যারা বসে, তারা একে অপরকে নাম ধরে ডাকে, ফোন লাগে না। অন্য রুমে কথা বলতে হলে ইন্টারকম তোলো। দেয়ালের ভেতরের তার কলটা পৌঁছে দেবে, রুমটা অন্য ফ্লোরে হলেও।”</p>
+  <p>“কিন্তু মানুষ তো বদলায়। কেউ ছুটিতে যায়, কেউ রুম বদলায়। তাই প্রতিটা ডিপার্টমেন্টের একটা হেল্পলাইন নম্বর আছে, যেটা কখনো বদলায় না। নম্বর মনে না থাকলে ডিরেক্টরিতে নাম খোঁজো। আর হেল্পলাইনে কল এলে সুইচবোর্ড সেটা ডিপার্টমেন্টের কোনো একজনের কাছে ঘুরিয়ে দেয়।”</p>
+  <p>“বাইরের অতিথিরা একটাই মূল গেট দিয়ে ঢোকে। রিসেপশনে বলে কোথায় যাবে, রিসেপশন সঠিক জায়গায় পাঠিয়ে দেয়। আর সার্ভার রুমের সামনে গার্ড দাঁড়িয়ে আছে। key-card ছাড়া কেউ ঢুকতে পারবে না।”</p>
+  <p>পুরো ম্যাপটা এক টেবিলে। বাঁ দিকের রঙের দাগ বলে দিচ্ছে জিনিসটা কোন লেয়ারের:</p>
+
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th scope="col">অফিসে যা দেখছ</th><th scope="col">Kubernetes-এ এর নাম</th><th scope="col">কাজটা কী</th></tr></thead>
+      <tbody>
+        <tr data-l="0"><td>পুরো বিল্ডিং</td><td>Cluster</td><td>সবকিছু এর ভেতরে</td></tr>
+        <tr data-l="0"><td>প্রতিটা ফ্লোর</td><td>Node</td><td>একটা মেশিন (VM বা সার্ভার), যেখানে Pod-রা থাকে</td></tr>
+        <tr data-l="1"><td>একটা রুম, দরজায় নিজস্ব ইন্টারকম নম্বর</td><td>Pod ও তার IP</td><td>প্রতিটা Pod পায় নিজের আলাদা IP</td></tr>
+        <tr data-l="1"><td>রুমের ভেতরের সহকর্মীরা</td><td>container</td><td>একই রুমে থাকলে মুখে ডাকলেই হয়, ফোন লাগে না (localhost)</td></tr>
+        <tr data-l="1"><td>দেয়ালের ভেতরের ইন্টারকম তার</td><td>CNI plugin</td><td>যেকোনো ফ্লোরের যেকোনো রুমে কল পৌঁছে দেয়</td></tr>
+        <tr data-l="2"><td>ডিপার্টমেন্টের হেল্পলাইন নম্বর</td><td>Service (ClusterIP)</td><td>ভেতরের মানুষ বদলালেও নম্বর একই থাকে</td></tr>
+        <tr data-l="2"><td>অফিস ডিরেক্টরি</td><td>CoreDNS</td><td>নাম বললে নম্বর বলে দেয়</td></tr>
+        <tr data-l="2"><td>PABX সুইচবোর্ড</td><td>kube-proxy</td><td>হেল্পলাইনে আসা কল ডিপার্টমেন্টের কোনো একজনের কাছে ঘুরিয়ে দেয়</td></tr>
+        <tr data-l="2"><td>বিল্ডিং-এর মূল গেট</td><td>LoadBalancer / NodePort</td><td>বাইরের দুনিয়া থেকে ঢোকার দরজা</td></tr>
+        <tr data-l="3"><td>রিসেপশন ডেস্ক আর তার নিয়মের খাতা</td><td>Ingress Controller ও Ingress</td><td>অতিথি কোথায় যেতে চায় শুনে সঠিক ডিপার্টমেন্টে পাঠায়</td></tr>
+        <tr data-l="4"><td>সিকিউরিটি গার্ড ও key-card</td><td>NetworkPolicy</td><td>কে কোন রুমে ঢুকতে পারবে, তা ঠিক করে</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>চারটা লেয়ার কেন? প্রতিটা একটা করে সমস্যার সমাধান</h3>
+  <p>লেয়ারগুলো একটার ওপর আরেকটা দাঁড়িয়ে আছে। আগেরটা ঠিকমতো না চললে পরেরটা কাজই করবে না:</p>
+  <ol class="steps">
+    <li style="--sc:var(--l1);--sci:var(--ink)"><b>সমস্যা:</b> রুমগুলো একে অপরকে কলই করতে পারছে না, বিশেষ করে অন্য ফ্লোরে।<br><b>সমাধান:</b> দেয়ালে ইন্টারকম তার বসাও। এটাই <a href="#l1">CNI</a>।</li>
+    <li style="--sc:var(--l2)"><b>সমস্যা:</b> কর্মী বদলায়, রুম বদলায়, নম্বরও বদলে যায়। কাকে কোন নম্বরে ডাকব?<br><b>সমাধান:</b> স্থির হেল্পলাইন আর একটা ডিরেক্টরি। এটাই <a href="#l2">Service ও CoreDNS</a>।</li>
+    <li style="--sc:var(--l3)"><b>সমস্যা:</b> বাইরের অতিথি জানে না কোথায় যাবে, আর প্রতিটা ডিপার্টমেন্টের জন্য আলাদা গেট বানানো খুব খরুচে।<br><b>সমাধান:</b> একটাই গেট, একটাই রিসেপশন। এটাই <a href="#l3">Ingress</a>।</li>
+    <li style="--sc:var(--l4)"><b>সমস্যা:</b> যে কেউ যেকোনো রুমে ঢুকে পড়ছে, সার্ভার রুমও খোলা!<br><b>সমাধান:</b> গার্ড আর key-card। এটাই <a href="#l4">NetworkPolicy</a>।</li>
+  </ol>
+</section>
+
+<section class="sec" id="l1">
+  <header class="floor-head">
+    <div class="tile dark" style="--lc:var(--l1)"><b>১</b><span>লেয়ার</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#l1" aria-hidden="true" tabindex="-1">#</a>Pod-to-Pod Networking ও CNI</h2>
+      <p class="analog">অফিসের ভাষায়: রুম, রুমের ইন্টারকম নম্বর, আর দেয়ালের ভেতরের তার</p>
+    </div>
+  </header>
+
+  <p>Kubernetes নেটওয়ার্কের জন্য কয়েকটা কড়া নিয়ম বেঁধে দিয়েছে। বাকি সবকিছু এই নিয়মগুলোর ওপর দাঁড়িয়ে আছে, তাই এগুলো মাথায় গেঁথে রাখো:</p>
+  <ul>
+    <li>প্রতিটা Pod পায় নিজের একটা IP, যা পুরো cluster-এ unique।</li>
+    <li>যেকোনো Pod যেকোনো Pod-এর সাথে সেই IP দিয়ে সরাসরি কথা বলতে পারে। মাঝে কোনো NAT নেই, দুজন আলাদা Node-এ থাকলেও।</li>
+    <li>একটা Node-এর এজেন্টরা (যেমন kubelet) সেই Node-এর সব Pod-এর সাথে কথা বলতে পারে।</li>
+  </ul>
+  <p>মজার ব্যাপার হলো, Kubernetes নিজে এই নিয়মগুলো বাস্তবায়ন করে না। সে শুধু নিয়মটা ঘোষণা করে। আসল কাজটা করে <b>CNI (Container Network Interface) plugin</b>, যেমন Calico, Flannel বা Cilium।</p>
+
+  <h3>একটা Pod, একটা IP: pause container-এর রহস্য</h3>
+  <p>Linux-এ নেটওয়ার্কের সবকিছু (IP, port, routing table) থাকে একটা <b>network namespace</b>-এর ভেতরে। ভাবো এটা একটা আলাদা রুম, যার নিজস্ব ইন্টারকম লাইন। Pod তৈরির সময় যা হয়:</p>
+  <ol class="steps">
+    <li style="--sc:var(--l1);--sci:var(--ink)">kubelet সবার আগে একটা ছোট্ট <b>pause container</b> চালায়। এটা কোনো কাজ করে না, চুপচাপ ঘুমিয়ে থাকে। এর একটাই দায়িত্ব: Pod-এর network namespace-টা ধরে রাখা।</li>
+    <li style="--sc:var(--l1);--sci:var(--ink)">CNI plugin এসে এই namespace-এ <code>eth0</code> নামে একটা interface বসায় আর একটা IP দেয় (যেমন <code>10.244.1.5</code>)।</li>
+    <li style="--sc:var(--l1);--sci:var(--ink)">এরপর তোমার আসল container-গুলো (app, sidecar) এই একই namespace-এ যোগ দেয়।</li>
+  </ol>
+
+  <figure class="diagram mid">
+    <svg class="fig" viewBox="0 0 680 350" role="img" aria-labelledby="podT">
+      <title id="podT">একটা Pod-এর ভেতর: pause container, app আর sidecar একই network namespace শেয়ার করে, আর eth0 দিয়ে Node-এর সাথে যুক্ত</title>
+      <defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#eceff4"/></marker></defs>
+      <rect x="10" y="10" width="660" height="280" rx="18" class="pod"/>
+      <text x="32" y="40" class="t">Pod: web-with-sidecar</text>
+      <rect x="30" y="56" width="620" height="212" rx="12" class="ns"/>
+      <text x="48" y="80" class="m">একটাই network namespace: IP, port, routing table সবার শেয়ার করা</text>
+      <rect x="50" y="92" width="170" height="108" rx="10" class="box dash"/>
+      <text x="135" y="126" text-anchor="middle" class="t">pause container</text>
+      <text x="135" y="150" text-anchor="middle" class="m">namespace ধরে রাখে</text>
+      <text x="135" y="172" text-anchor="middle" class="m">নিজে কোনো কাজ করে না</text>
+      <rect x="250" y="92" width="170" height="108" rx="10" class="box"/>
+      <text x="335" y="126" text-anchor="middle" class="t">app (nginx)</text>
+      <text x="335" y="150" text-anchor="middle" class="m">port 80-এ শুনছে</text>
+      <rect x="450" y="92" width="180" height="108" rx="10" class="box"/>
+      <text x="540" y="126" text-anchor="middle" class="t">sidecar (curl)</text>
+      <text x="540" y="150" text-anchor="middle" class="m">localhost:80-এ কল করে</text>
+      <path d="M540 200 C540 236 335 236 335 206" class="arrow" marker-end="url(#ah1)"/>
+      <text x="437" y="254" text-anchor="middle" class="m">localhost: একই রুম, ফোন লাগে না</text>
+      <rect x="270" y="274" width="140" height="32" rx="8" class="br"/>
+      <text x="340" y="295" text-anchor="middle" class="mono">eth0  10.244.1.5</text>
+      <line x1="340" y1="306" x2="340" y2="334" class="ln-cni"/>
+      <text x="352" y="331" class="m">veth তার দিয়ে Node-এর নেটওয়ার্কে</text>
+    </svg>
+    <figcaption>Pod-এর IP আসলে pause container-এর ধরে রাখা namespace-এর IP। app container বারবার restart হলেও IP তাই বদলায় না।</figcaption>
+  </figure>
+
+  <p>এর ফলাফল তিনটা:</p>
+  <ul>
+    <li>Pod-এর সব container একই IP শেয়ার করে, আর একে অপরকে <code>localhost</code> দিয়ে ডাকে।</li>
+    <li>দুটো container একই port-এ শুনতে পারবে না। একই রুমে দুজনের একই এক্সটেনশন নম্বর হয় না।</li>
+    <li>app container crash করে restart হলেও Pod-এর IP বদলায় না, কারণ namespace-টা ধরে রেখেছে pause container।</li>
+  </ul>
+  <div class="note tip"><strong>সিনিয়রের টিপ</strong><code>kubectl get pods</code> দিয়ে pause container দেখা যায় না। Node-এ ঢুকে <code>crictl pods</code> চালালে প্রতিটা Pod-এর এই “sandbox” দেখতে পাবে।</div>
+
+  <h3>একই Node-এ দুই Pod কীভাবে কথা বলে</h3>
+  <p>প্রতিটা Pod-এর <code>eth0</code> আসলে একটা <b>veth pair</b>-এর এক মাথা। ভাবো এটা একটা ভার্চুয়াল তার, যার এক মাথা Pod-এর রুমে, অন্য মাথা Node-এর মূল নেটওয়ার্কে। Flannel-এর মতো bridge-ভিত্তিক CNI-তে Node-এর দিকের মাথাগুলো সব লাগানো থাকে একটা bridge-এ (যেমন <code>cni0</code>), যেটা একটা ভার্চুয়াল switch-এর মতো কাজ করে। তাই একই Node-এ পথটা ছোট: Pod A থেকে veth, তারপর <code>cni0</code>, তারপর আরেকটা veth হয়ে Pod B। (Calico bridge ছাড়াই প্রতিটা Pod-এর জন্য সরাসরি route বসায়, কিন্তু ধারণাটা একই।)</p>
+
+  <h3>আলাদা Node-এর Pod: এখানেই CNI-এর আসল খেলা</h3>
+  <p>প্রতিটা Node পায় Pod IP-এর একটা নিজস্ব রেঞ্জ, যার নাম <b>Pod CIDR</b>। যেমন Node-1 পেল <code>10.244.1.0/24</code>, Node-2 পেল <code>10.244.2.0/24</code>। এখন <code>10.244.1.5</code> থেকে <code>10.244.2.7</code>-এ packet পাঠাতে হলে Node-1-কে জানতে হবে “10.244.2.x তো থাকে Node-2 (192.168.1.12)-তে।” এই খবর রাখা আর packet পৌঁছে দেওয়া, দুটোই CNI-এর কাজ।</p>
+
+  <figure class="diagram">
+    <svg class="fig" viewBox="0 0 880 340" role="img" aria-labelledby="xnT">
+      <title id="xnT">আলাদা Node-এর দুই Pod: Pod A-এর packet VXLAN খামে ভরে Node-1 থেকে Node-2-তে যায়, সেখানে খাম খুলে Pod B পায়</title>
+      <rect x="10" y="10" width="300" height="320" rx="16" class="node"/>
+      <text x="28" y="38" class="t">Node-1</text>
+      <text x="28" y="58" class="m">Pod CIDR: 10.244.1.0/24</text>
+      <rect x="28" y="76" width="128" height="62" rx="10" class="pod"/>
+      <text x="92" y="102" text-anchor="middle" class="t">Pod A</text>
+      <text x="92" y="124" text-anchor="middle" class="mono">10.244.1.5</text>
+      <rect x="166" y="76" width="128" height="62" rx="10" class="pod"/>
+      <text x="230" y="102" text-anchor="middle" class="t">Pod C</text>
+      <text x="230" y="124" text-anchor="middle" class="mono">10.244.1.6</text>
+      <line x1="92" y1="138" x2="92" y2="176" class="ln"/>
+      <line x1="230" y1="138" x2="230" y2="176" class="ln"/>
+      <text x="100" y="162" class="m">veth</text>
+      <rect x="28" y="176" width="266" height="38" rx="8" class="br"/>
+      <text x="161" y="200" text-anchor="middle" class="t">cni0 bridge</text>
+      <line x1="161" y1="214" x2="161" y2="252" class="ln"/>
+      <rect x="96" y="252" width="130" height="50" rx="8" class="box"/>
+      <text x="161" y="273" text-anchor="middle" class="t">eth0</text>
+      <text x="161" y="292" text-anchor="middle" class="mono">192.168.1.11</text>
+
+      <rect x="570" y="10" width="300" height="320" rx="16" class="node"/>
+      <text x="588" y="38" class="t">Node-2</text>
+      <text x="588" y="58" class="m">Pod CIDR: 10.244.2.0/24</text>
+      <rect x="588" y="76" width="128" height="62" rx="10" class="pod"/>
+      <text x="652" y="102" text-anchor="middle" class="t">Pod B</text>
+      <text x="652" y="124" text-anchor="middle" class="mono">10.244.2.7</text>
+      <rect x="726" y="76" width="128" height="62" rx="10" class="pod"/>
+      <text x="790" y="102" text-anchor="middle" class="t">Pod D</text>
+      <text x="790" y="124" text-anchor="middle" class="mono">10.244.2.8</text>
+      <line x1="652" y1="138" x2="652" y2="176" class="ln"/>
+      <line x1="790" y1="138" x2="790" y2="176" class="ln"/>
+      <rect x="588" y="176" width="266" height="38" rx="8" class="br"/>
+      <text x="721" y="200" text-anchor="middle" class="t">cni0 bridge</text>
+      <line x1="721" y1="214" x2="721" y2="252" class="ln"/>
+      <rect x="656" y="252" width="130" height="50" rx="8" class="box"/>
+      <text x="721" y="273" text-anchor="middle" class="t">eth0</text>
+      <text x="721" y="292" text-anchor="middle" class="mono">192.168.1.12</text>
+
+      <line x1="226" y1="277" x2="656" y2="277" class="phys"/>
+      <text x="441" y="306" text-anchor="middle" class="m">নিচের আসল নেটওয়ার্ক</text>
+      <rect x="336" y="96" width="210" height="128" rx="12" class="env"/>
+      <text x="441" y="120" text-anchor="middle" class="t">বাইরের খাম (VXLAN)</text>
+      <text x="441" y="141" text-anchor="middle" class="mono">192.168.1.11 → 192.168.1.12</text>
+      <rect x="352" y="154" width="178" height="56" rx="8" class="box"/>
+      <text x="441" y="177" text-anchor="middle" class="m">ভেতরের আসল packet</text>
+      <text x="441" y="197" text-anchor="middle" class="mono">10.244.1.5 → 10.244.2.7</text>
+      <line x1="441" y1="224" x2="441" y2="277" class="ln dash"/>
+      <circle r="7" class="dot" cx="0" cy="0" transform="translate(92 107)" id="xnDot">
+        <animateMotion dur="5s" repeatCount="indefinite" path="M0 0 V88 H69 V170 H629 V88 H560 V0"/>
+      </circle>
+    </svg>
+    <figcaption>হলুদ বিন্দুটা Pod A থেকে Pod B-তে যাচ্ছে। চিঠির খামের ভেতরে আরেকটা খাম: নিচের নেটওয়ার্ক শুধু বাইরের খামের Node IP দেখে, ভেতরের Pod IP দেখে না।</figcaption>
+  </figure>
+
+  <p>CNI এই কাজটা প্রধানত দুইভাবে করে:</p>
+  <div class="duo">
+    <div style="--dc:var(--l1)">
+      <h4>Overlay (Flannel-এর VXLAN)</h4>
+      <p>মূল packet-টাকে আরেকটা খামে (UDP 8472) ভরে Node-1-এর IP থেকে Node-2-এর IP-তে পাঠায়। Node-2 খাম খুলে ভেতরের packet Pod-কে দিয়ে দেয়। সুবিধা: নিচের নেটওয়ার্ক Pod IP-এর কিছুই না জানলেও কাজ করে। খরচ: প্রতিটা packet-এ খামের জন্য বাড়তি প্রায় 50 byte, তাই MTU একটু কমে যায়।</p>
+    </div>
+    <div style="--dc:var(--l1)">
+      <h4>Routing (Calico-র BGP)</h4>
+      <p>কোনো খাম নেই। প্রতিটা Node BGP দিয়ে বাকিদের জানিয়ে দেয়, “10.244.2.0/24 আমার কাছে।” তারপর সাধারণ route table দেখে packet সরাসরি যায়। দ্রুত আর overhead নেই, তবে নিচের নেটওয়ার্ককে এই route মেনে নিতে হয়। দরকার হলে Calico-ও IPIP বা VXLAN খাম ব্যবহার করতে পারে।</p>
+    </div>
+  </div>
+
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th scope="col"></th><th scope="col">Flannel</th><th scope="col">Calico</th><th scope="col">Cilium</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">পদ্ধতি</th><td>VXLAN overlay</td><td>BGP routing (বা IPIP/VXLAN)</td><td>eBPF, kernel-এর ভেতরে প্রোগ্রাম</td></tr>
+        <tr><th scope="row">NetworkPolicy মানে?</th><td>ডিফল্ট সেটআপে না</td><td>হ্যাঁ</td><td>হ্যাঁ, নিজস্ব নিয়মে L7 পর্যন্ত</td></tr>
+        <tr><th scope="row">কখন বেছে নেবে</th><td>শেখা আর ছোট cluster</td><td>production, policy দরকার</td><td>বড় cluster, গভীর observability</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note warn"><strong>সাবধান</strong>শুধু Flannel দিয়ে চালানো cluster-এ NetworkPolicy কাজ করে না। লেয়ার ৪-এ এটা খুব জরুরি হয়ে উঠবে।</div>
+
+  <h3>হাতে-কলমে: এক Pod-এ দুই container</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>pod-sidecar.yaml</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: web-with-sidecar
+  labels:
+    app: web                  # এই label দিয়েই পরে Service এই Pod-কে খুঁজে পাবে
+spec:
+  containers:
+  - name: app
+    image: nginx:1.27
+    ports:
+    - containerPort: 80       # app container শুনছে port 80-এ
+  - name: sidecar
+    image: curlimages/curl:8.10.1
+    # একই Pod মানে একই network namespace, তাই এখানে "localhost" মানেই app container
+    command: ["sh", "-c", "while true; do curl -s -o /dev/null localhost:80 &amp;&amp; echo 'app OK'; sleep 5; done"]
+</code></pre>
+  </figure>
+  <figure class="code">
+    <figcaption class="code-head"><span>terminal</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="sh"># কোন Pod কোন IP পেল, আর কোন Node-এ বসেছে
+kubectl get pods -o wide
+
+# sidecar কি localhost দিয়ে app-কে পাচ্ছে? (প্রতি ৫ সেকেন্ডে "app OK" দেখাবে)
+kubectl logs web-with-sidecar -c sidecar
+
+# Node-এ ঢুকে Pod-এর sandbox (pause container) দেখো
+crictl pods
+</code></pre>
+  </figure>
+</section>
+
+<section class="sec" id="l2">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l2)"><b>২</b><span>লেয়ার</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#l2" aria-hidden="true" tabindex="-1">#</a>Service ও CoreDNS</h2>
+      <p class="analog">অফিসের ভাষায়: ডিপার্টমেন্টের হেল্পলাইন, সুইচবোর্ড আর অফিস ডিরেক্টরি</p>
+    </div>
+  </header>
+
+  <p>Pod চিরস্থায়ী না। Deployment-এ নতুন version দিলে, Pod crash করলে বা scale করলে পুরনো Pod মরে যায় আর নতুন Pod আসে, নতুন IP নিয়ে। frontend যদি backend-এর Pod IP code-এ লিখে রাখে, কাল সকালেই সব ভেঙে পড়বে।</p>
+  <p>সমাধান <b>Service</b>: একটা স্থির ঠিকানা (একটা স্থায়ী IP আর একটা DNS নাম)। এর পেছনে কোন কোন Pod আছে, তা সে label দেখে নিজেই খুঁজে নেয়।</p>
+
+  <h3>Service ভেতরে কীভাবে কাজ করে</h3>
+  <ol class="steps">
+    <li style="--sc:var(--l2)">তুমি Service বানালে Kubernetes তাকে একটা <b>ClusterIP</b> দেয় (যেমন <code>10.96.45.12</code>)। Service যতদিন আছে, এই IP বদলায় না।</li>
+    <li style="--sc:var(--l2)"><code>selector</code>-এর label মেলে এমন সব Ready Pod-এর IP:port নিয়ে একটা লিস্ট বানানো হয়। এর নাম <b>EndpointSlice</b>। Pod মরলে বা নতুন এলে লিস্ট সাথে সাথে আপডেট হয়।</li>
+    <li style="--sc:var(--l2)">প্রতিটা Node-এ <b>kube-proxy</b> এই Service আর EndpointSlice-এর দিকে নজর রাখে, আর Node-এর kernel-এ নিয়ম লিখে দেয় (iptables, IPVS বা nftables দিয়ে): “10.96.45.12:80-এ কোনো packet গেলে তার গন্তব্য বদলে এই Pod-গুলোর যেকোনো একটায় পাঠাও।” গন্তব্য বদলানোর এই কাজের নাম <b>DNAT</b>।</li>
+    <li style="--sc:var(--l2)">উত্তর ফেরার সময় kernel-এর <b>conntrack</b> মনে রাখে কী বদলানো হয়েছিল, আর উল্টোটা করে দেয়। তাই frontend ভাবে সে <code>10.96.45.12</code>-এর সাথেই কথা বলেছে।</li>
+  </ol>
+  <div class="note deep"><strong>একটু গভীরে</strong>ClusterIP কোনো আসল মেশিনে বসানো নেই। এটা একটা ভার্চুয়াল IP, শুধু নিয়মের খাতায় আছে। তাই ClusterIP-তে ping অনেক সময় কাজ করে না, কিন্তু Service-এর port-এ TCP/UDP ঠিকই কাজ করে। আর kube-proxy নিজে packet-এর পথে বসে থাকে না। সে শুধু নিয়ম লেখে, packet ঘোরানোর কাজটা করে kernel।</div>
+
+  <h3>ClusterIP, NodePort আর LoadBalancer: পার্থক্যটা কোথায়</h3>
+  <p>তিনটা type পেঁয়াজের খোসার মতো একটার ভেতরে আরেকটা। LoadBalancer বানালে সাধারণত ভেতরে নিজে থেকেই একটা NodePort আর একটা ClusterIP তৈরি হয়:</p>
+  <div class="onion" role="img" aria-label="LoadBalancer-এর ভেতরে NodePort, তার ভেতরে ClusterIP, তার পেছনে Pod-গুলো">
+    <div class="o lb"><b>LoadBalancer</b><span>বাইরের IP, যেমন 203.0.113.10:80</span>
+      <div class="o np"><b>NodePort</b><span>প্রতিটা Node-এর একটা port, যেমন 192.168.1.11:30080</span>
+        <div class="o cip"><b>ClusterIP</b><span>cluster-এর ভেতরের ভার্চুয়াল IP, যেমন 10.96.45.12:80</span>
+          <div class="pods"><i>backend Pod</i><i>backend Pod</i><i>backend Pod</i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th scope="col"></th><th scope="col">ClusterIP</th><th scope="col">NodePort</th><th scope="col">LoadBalancer</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">কারা ঢুকতে পারে</th><td>শুধু cluster-এর ভেতরের Pod</td><td>বাইরে থেকে, যেকোনো Node-এর IP:NodePort দিয়ে</td><td>বাইরে থেকে, cloud-এর দেওয়া একটা external IP দিয়ে</td></tr>
+        <tr><th scope="row">ঠিকানা দেখতে কেমন</th><td><code>10.96.45.12:80</code></td><td><code>192.168.1.11:30080</code></td><td><code>203.0.113.10:80</code></td></tr>
+        <tr><th scope="row">port</th><td>যেকোনো (যেমন 80)</td><td>30000–32767 এর মধ্যে</td><td>সাধারণ port (80, 443)</td></tr>
+        <tr><th scope="row">কখন ব্যবহার</th><td>microservice-দের নিজেদের মধ্যে কথা</td><td>টেস্টিং, on-prem, নিজের LB সামনে বসাতে</td><td>cloud-এ একটা service সরাসরি বাইরে খুলতে</td></tr>
+        <tr><th scope="row">দুর্বলতা</th><td>বাইরে থেকে পাওয়া যায় না</td><td>অদ্ভুত port, Node-এর IP বদলাতে পারে</td><td>প্রতিটা Service-এর জন্য আলাদা LB, আলাদা বিল</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="code">
+    <figcaption class="code-head"><span>backend-svc.yaml</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="yaml">apiVersion: v1
+kind: Service
+metadata:
+  name: backend-svc          # এই নামই DNS নাম হবে: backend-svc.default.svc.cluster.local
+  namespace: default
+spec:
+  type: ClusterIP            # ডিফল্ট type: শুধু cluster-এর ভেতর থেকে পাওয়া যাবে
+  selector:
+    app: backend             # যে Pod-গুলোর এই label আছে, তারাই এই Service-এর পেছনে থাকবে
+  ports:
+  - name: http
+    port: 80                 # Service-এর port, frontend এখানে কল করবে
+    targetPort: 8080         # Pod-এর ভেতরে container আসলে যে port-এ শুনছে
+</code></pre>
+  </figure>
+  <p>বাকি দুটো type পেতে শুধু <code>spec</code>-এর কয়েকটা লাইন বদলাতে হয়:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>nodeport-ও-loadbalancer.yaml</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="yaml"># NodePort: spec-এর এই অংশটা বদলাও
+spec:
+  type: NodePort
+  selector:
+    app: backend
+  ports:
+  - port: 80
+    targetPort: 8080
+    nodePort: 30080          # প্রতিটা Node-এর 30080 port খুলে যাবে (30000–32767 এর মধ্যে হতে হবে)
+---
+# LoadBalancer: cloud provider নিজে থেকে একটা external IP সহ LB বানিয়ে দেবে
+spec:
+  type: LoadBalancer
+  selector:
+    app: backend
+  ports:
+  - port: 80
+    targetPort: 8080
+</code></pre>
+  </figure>
+
+  <h3>CoreDNS: cluster-এর অফিস ডিরেক্টরি</h3>
+  <p>IP মনে রাখা মানুষের কাজ না। তাই cluster-এর ভেতরে CoreDNS চলে (<code>kube-system</code> namespace-এ, একটা Deployment হিসেবে)। CoreDNS নিজেও একটা Service-এর পেছনে থাকে, যার নাম <code>kube-dns</code> আর ClusterIP সাধারণত <code>10.96.0.10</code>। প্রতিটা Service তৈরি হলেই CoreDNS তার জন্য একটা DNS রেকর্ড পেয়ে যায়। পুরো নামটা চার টুকরোয় তৈরি:</p>
+  <div class="fqdn" role="img" aria-label="backend-svc.default.svc.cluster.local নামের চারটা অংশ">
+    <span class="part"><code>backend-svc</code><small>Service-এর নাম</small></span><span class="dot">.</span>
+    <span class="part"><code>default</code><small>namespace</small></span><span class="dot">.</span>
+    <span class="part"><code>svc</code><small>এটা যে একটা Service, তার চিহ্ন</small></span><span class="dot">.</span>
+    <span class="part"><code>cluster.local</code><small>cluster-এর domain</small></span>
+  </div>
+  <p>kubelet প্রতিটা Pod-এর <code>/etc/resolv.conf</code> ফাইলটা এভাবে লিখে দেয়:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>/etc/resolv.conf (Pod-এর ভেতরে)</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="sh"># সব DNS প্রশ্ন যাবে kube-dns Service, মানে CoreDNS-এর কাছে
+nameserver 10.96.0.10
+# ছোট নাম দিলে শেষে এগুলো জুড়ে একে একে চেষ্টা করবে
+search default.svc.cluster.local svc.cluster.local cluster.local
+options ndots:5
+</code></pre>
+  </figure>
+  <p>এই <code>search</code> লাইনের কারণেই একই namespace থেকে শুধু <code>backend-svc</code> লিখলেই কাজ হয়। DNS নিজে থেকে <code>.default.svc.cluster.local</code> জুড়ে নেয়। অন্য namespace থেকে ডাকলে লিখতে হবে <code>backend-svc.default</code>।</p>
+  <div class="note deep"><strong>একটু গভীরে</strong><p><code>ndots:5</code> মানে, নামে ৫টার কম ডট থাকলে আগে search লিস্টের প্রতিটা domain জুড়ে চেষ্টা করবে। তাই <code>api.github.com</code> খুঁজতে গিয়ে আগে কয়েকটা ব্যর্থ query যায়। বাইরের domain-এর শেষে একটা ডট দিলে (<code>api.github.com.</code>) সরাসরি খোঁজে।</p><p><b>Headless Service</b> (<code>clusterIP: None</code>) বানালে CoreDNS ClusterIP না দিয়ে সরাসরি Pod-গুলোর IP ফেরত দেয়। StatefulSet আর database cluster-এ এটা লাগে।</p></div>
+  <figure class="code">
+    <figcaption class="code-head"><span>terminal</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="sh"># Service-এর ClusterIP দেখো
+kubectl get svc backend-svc
+
+# পেছনে কোন কোন Pod IP আছে (খালি হলে বুঝবে selector-এর label মেলেনি)
+kubectl get endpointslices -l kubernetes.io/service-name=backend-svc
+
+# একটা অস্থায়ী Pod থেকে DNS পরীক্ষা
+kubectl run dns-test --rm -it --image=busybox:1.36 --restart=Never -- nslookup backend-svc
+</code></pre>
+  </figure>
+  <div class="note warn"><strong>সাবধান</strong>Service কাজ না করার এক নম্বর কারণ: selector-এর label আর Pod-এর label একটু আলাদা (যেমন <code>app: backend</code> বনাম <code>app: back-end</code>)। তখন EndpointSlice খালি থাকে, আর request কোথাও যায় না।</div>
+</section>
+
+<section class="sec" id="l3">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l3)"><b>৩</b><span>লেয়ার</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#l3" aria-hidden="true" tabindex="-1">#</a>Ingress ও Ingress Controller</h2>
+      <p class="analog">অফিসের ভাষায়: একটাই মূল গেট আর একটা চটপটে রিসেপশন</p>
+    </div>
+  </header>
+
+  <p>ধরো তোমার ১০টা microservice বাইরে খোলা দরকার। প্রতিটাকে <code>type: LoadBalancer</code> দিলে পাবে ১০টা cloud LoadBalancer, ১০টা আলাদা IP, ১০টা মাসিক বিল, আর ১০ জায়গায় TLS সার্টিফিকেট সামলানোর ঝামেলা। তার ওপর LoadBalancer সাধারণত L4-এ কাজ করে। সে TCP connection দেখে, কিন্তু URL-এর শেষে <code>/api</code> না <code>/app</code>, তা বোঝে না।</p>
+  <p><b>Ingress</b>-এর সমাধান: সামনে একটাই LoadBalancer, তার পেছনে একটা Ingress Controller। Controller HTTP request খুলে host আর path দেখে ঠিক করে কোন Service-এ পাঠাবে।</p>
+
+  <figure class="diagram">
+    <svg class="fig" viewBox="0 0 880 300" role="img" aria-labelledby="icT">
+      <title id="icT">Ingress ছাড়া তিনটা Service-এর জন্য তিনটা LoadBalancer লাগে; Ingress দিয়ে একটাই LoadBalancer আর একটা Ingress Controller তিনটা Service-এ ভাগ করে দেয়</title>
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#eceff4"/></marker></defs>
+      <rect x="6" y="6" width="424" height="288" rx="16" class="node"/>
+      <text x="26" y="36" class="t">Ingress ছাড়া</text>
+      <rect x="26" y="56" width="150" height="52" rx="8" class="svc"/><text x="101" y="79" text-anchor="middle" class="t">LoadBalancer</text><text x="101" y="98" text-anchor="middle" class="mono">IP #1</text>
+      <rect x="26" y="126" width="150" height="52" rx="8" class="svc"/><text x="101" y="149" text-anchor="middle" class="t">LoadBalancer</text><text x="101" y="168" text-anchor="middle" class="mono">IP #2</text>
+      <rect x="26" y="196" width="150" height="52" rx="8" class="svc"/><text x="101" y="219" text-anchor="middle" class="t">LoadBalancer</text><text x="101" y="238" text-anchor="middle" class="mono">IP #3</text>
+      <line x1="176" y1="82" x2="252" y2="82" class="arrow" marker-end="url(#ah2)"/>
+      <line x1="176" y1="152" x2="252" y2="152" class="arrow" marker-end="url(#ah2)"/>
+      <line x1="176" y1="222" x2="252" y2="222" class="arrow" marker-end="url(#ah2)"/>
+      <rect x="256" y="56" width="150" height="52" rx="8" class="box"/><text x="331" y="88" text-anchor="middle" class="t">api-svc</text>
+      <rect x="256" y="126" width="150" height="52" rx="8" class="box"/><text x="331" y="158" text-anchor="middle" class="t">web-svc</text>
+      <rect x="256" y="196" width="150" height="52" rx="8" class="box"/><text x="331" y="228" text-anchor="middle" class="t">shop-svc</text>
+      <text x="26" y="276" class="m">৩টা IP, ৩টা বিল, ৩ জায়গায় সার্টিফিকেট</text>
+
+      <rect x="450" y="6" width="424" height="288" rx="16" class="node"/>
+      <text x="470" y="36" class="t">Ingress দিয়ে</text>
+      <rect x="470" y="126" width="120" height="52" rx="8" class="svc"/><text x="530" y="149" text-anchor="middle" class="t">LoadBalancer</text><text x="530" y="168" text-anchor="middle" class="m">একটাই IP</text>
+      <line x1="590" y1="152" x2="608" y2="152" class="arrow" marker-end="url(#ah2)"/>
+      <rect x="612" y="106" width="120" height="92" rx="8" class="ing"/>
+      <text x="672" y="134" text-anchor="middle" class="t">Ingress</text>
+      <text x="672" y="154" text-anchor="middle" class="t">Controller</text>
+      <text x="672" y="180" text-anchor="middle" class="m">🔒 TLS এখানে</text>
+      <line x1="732" y1="140" x2="756" y2="86" class="arrow" marker-end="url(#ah2)"/>
+      <line x1="732" y1="152" x2="756" y2="152" class="arrow" marker-end="url(#ah2)"/>
+      <line x1="732" y1="164" x2="756" y2="218" class="arrow" marker-end="url(#ah2)"/>
+      <rect x="760" y="56" width="100" height="52" rx="8" class="box"/><text x="810" y="88" text-anchor="middle" class="t">api-svc</text>
+      <rect x="760" y="126" width="100" height="52" rx="8" class="box"/><text x="810" y="158" text-anchor="middle" class="t">web-svc</text>
+      <rect x="760" y="196" width="100" height="52" rx="8" class="box"/><text x="810" y="228" text-anchor="middle" class="t">shop-svc</text>
+      <text x="470" y="276" class="m">১টা IP, ১টা বিল, ১ জায়গায় সার্টিফিকেট</text>
+    </svg>
+  </figure>
+
+  <h3>Ingress আর Ingress Controller দুটো আলাদা জিনিস</h3>
+  <div class="duo">
+    <div style="--dc:var(--l3)">
+      <h4>Ingress: নিয়মের খাতা</h4>
+      <p>একটা YAML resource। এতে লেখা থাকে কোন host আর path কোন Service-এ যাবে। নিজে কোনো traffic ছোঁয় না।</p>
+    </div>
+    <div style="--dc:var(--l3)">
+      <h4>Ingress Controller: রিসেপশনিস্ট</h4>
+      <p>cluster-এ চলা আসল Pod (যেমন NGINX, Traefik, HAProxy)। সে Ingress খাতাগুলো পড়ে নিজের config বানায়, আর আসল traffic route করে।</p>
+    </div>
+  </div>
+  <div class="note warn"><strong>সাবধান</strong>Controller install না করে শুধু Ingress YAML apply করলে কোনো error আসবে না, কিন্তু কিছুই ঘটবে না। খাতা আছে, রিসেপশনিস্ট নেই।</div>
+
+  <h3>রাউটিং-এর দুই ধরন</h3>
+  <ul>
+    <li><b>Path-based:</b> একই domain, আলাদা path। <code>example.com/api</code> যায় api-svc-তে, <code>example.com/app</code> যায় web-svc-তে।</li>
+    <li><b>Host-based:</b> আলাদা subdomain। <code>api.example.com</code> যায় api-svc-তে, <code>shop.example.com</code> যায় shop-svc-তে।</li>
+  </ul>
+  <p><code>pathType: Prefix</code> মানে path ওই অংশ দিয়ে শুরু হলেই মিলবে, তাই <code>/api/orders</code>-ও <code>/api</code>-এর নিয়মে যাবে। <code>Exact</code> মানে হুবহু মিলতে হবে।</p>
+
+  <h3>HTTPS আর TLS termination</h3>
+  <p>ব্রাউজার থেকে আসা HTTPS-এর তালা খোলা হয় Ingress Controller-এ। একে বলে <b>TLS termination</b>। সার্টিফিকেট আর private key থাকে একটা Kubernetes Secret-এ (<code>type: kubernetes.io/tls</code>)। তালা খোলার পর controller URL পড়তে পারে, নিয়ম মেলাতে পারে, তারপর ভেতরের Service-এ সাধারণ HTTP-তে পাঠায়। সুবিধা: সার্টিফিকেট থাকে একটাই জায়গায়, প্রতিটা app-কে TLS নিয়ে মাথা ঘামাতে হয় না। cert-manager বসালে Let’s Encrypt থেকে সার্টিফিকেট নেওয়া আর renew করা, দুটোই অটোমেটিক।</p>
+  <p>পুরো যাত্রাটা এরকম:</p>
+  <ol class="steps">
+    <li style="--sc:var(--l3)">ব্রাউজার DNS থেকে জানে <code>example.com</code> মানে <code>203.0.113.10</code>, যেটা LoadBalancer-এর IP।</li>
+    <li style="--sc:var(--l3)">LoadBalancer connection-টা পাঠায় Ingress Controller Pod-এ (সাধারণত তার NodePort হয়ে)।</li>
+    <li style="--sc:var(--l3)">Ingress Controller TLS খোলে, host আর path মিলিয়ে নিয়ম খুঁজে নেয়।</li>
+    <li style="--sc:var(--l3)">request যায় সঠিক Service-এর পেছনের Pod-এ। অনেক controller EndpointSlice পড়ে সরাসরি Pod IP-তে পাঠায়, kube-proxy-কে পাশ কাটিয়ে।</li>
+  </ol>
+
+  <figure class="code">
+    <figcaption class="code-head"><span>main-ingress.yaml</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="yaml">apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: main-ingress
+spec:
+  ingressClassName: nginx            # কোন Ingress Controller এই নিয়মগুলো মানবে
+  tls:
+  - hosts:
+    - example.com
+    secretName: example-com-tls      # সার্টিফিকেট এই Secret-এ, HTTPS-এর তালা এখানেই খোলা হবে
+  rules:
+  - host: example.com                # শুধু example.com-এর request এই নিয়মে আসবে
+    http:
+      paths:
+      - path: /api                   # path-based: URL /api দিয়ে শুরু হলে…
+        pathType: Prefix
+        backend:
+          service:
+            name: api-svc            # …api-svc-তে যাবে
+            port:
+              number: 80
+      - path: /app                   # URL /app দিয়ে শুরু হলে…
+        pathType: Prefix
+        backend:
+          service:
+            name: web-svc            # …web-svc-তে যাবে
+            port:
+              number: 80
+</code></pre>
+  </figure>
+  <p>host-based হলে <code>rules</code> অংশটা এমন দেখায়:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>host-based rules</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="yaml">  rules:
+  - host: api.example.com            # host-based: subdomain দেখে ভাগ হবে
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-svc
+            port:
+              number: 80
+  - host: shop.example.com           # অন্য subdomain, অন্য Service
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: shop-svc
+            port:
+              number: 80
+</code></pre>
+  </figure>
+  <figure class="code">
+    <figcaption class="code-head"><span>terminal</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="sh"># সার্টিফিকেট আর key থেকে TLS Secret বানাও
+kubectl create secret tls example-com-tls --cert=tls.crt --key=tls.key
+
+# Ingress কোন controller নিল, কোন নিয়ম আছে, address পেল কি না
+kubectl describe ingress main-ingress
+</code></pre>
+  </figure>
+  <div class="note deep"><strong>২০২৬-এর খবর</strong>Kubernetes community-র জনপ্রিয় <code>ingress-nginx</code> প্রজেক্ট ২০২৬-এর মার্চে অবসরে গেছে। এখন আর নতুন release বা security fix পায় না। Ingress API নিজে এখনো পুরোপুরি চলে, তবে নতুন ফিচার এখন আসে <b>Gateway API</b>-তে (Gateway, HTTPRoute)। ধারণা শেখার জন্য Ingress সবচেয়ে সহজ। নতুন production সেটআপে Gateway API অথবা সক্রিয়ভাবে রক্ষণাবেক্ষণ হওয়া কোনো controller বেছে নাও।</div>
+</section>
+
+<section class="sec" id="l4">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l4)"><b>৪</b><span>লেয়ার</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#l4" aria-hidden="true" tabindex="-1">#</a>NetworkPolicy: Pod-এর firewall</h2>
+      <p class="analog">অফিসের ভাষায়: সিকিউরিটি গার্ড আর key-card</p>
+    </div>
+  </header>
+
+  <p>ডিফল্টে Kubernetes একটা খোলা অফিস। যেকোনো Pod যেকোনো Pod-এর যেকোনো port-এ connection খুলতে পারে। এখন ধরো frontend-এর কোনো লাইব্রেরিতে একটা দুর্বলতা ছিল, আর একজন আক্রমণকারী frontend Pod-এর ভেতরে ঢুকে গেল। কোনো বাধা না থাকলে সে সোজা database-এর 5432 port-এ চলে যেতে পারবে।</p>
+  <p><b>NetworkPolicy</b> দিয়ে তুমি label ধরে বলে দাও কোন Pod-এ কে ঢুকতে পারবে (<b>Ingress</b>), আর কোন Pod কোথায় যেতে পারবে (<b>Egress</b>)।</p>
+  <div class="note tip"><strong>সিনিয়রের টিপ</strong>নামের মিল দেখে গুলিয়ে ফেলো না। NetworkPolicy-র Ingress মানে শুধু “ঢোকা traffic”। লেয়ার ৩-এর Ingress resource-এর সাথে এর কোনো সম্পর্ক নেই।</div>
+
+  <h3>NetworkPolicy যেভাবে চিন্তা করে</h3>
+  <ul>
+    <li><code>podSelector</code> ঠিক করে নিয়মটা কোন Pod-গুলোর ওপর বসবে।</li>
+    <li><code>policyTypes</code> বলে কোন দিক নিয়ন্ত্রণ হবে: Ingress (ঢোকা), Egress (বের হওয়া), বা দুটোই।</li>
+    <li>কোনো Pod একটা policy-তে select হওয়া মাত্র সেই দিকের জন্য সে <b>ডিফল্ট deny</b> হয়ে যায়। শুধু যা স্পষ্টভাবে allow করা আছে, তা-ই চলবে।</li>
+    <li>শুধু allow লেখা যায়, deny লেখা যায় না। একাধিক policy থাকলে তাদের সব allow যোগ হয় (union)।</li>
+    <li>নিয়ম stateful: allowed request-এর উত্তর আলাদা করে allow করতে হয় না।</li>
+    <li>block হওয়া packet সাধারণত চুপচাপ ফেলে দেওয়া হয়। client কোনো error পায় না, শুধু timeout পায়।</li>
+  </ul>
+  <div class="note warn"><strong>সাবধান</strong>NetworkPolicy প্রয়োগ করে CNI plugin, Kubernetes নিজে না। ডিফল্ট Flannel-এর মতো CNI এটা সমর্থন করে না: YAML apply হবে, কোনো error আসবে না, কিন্তু কিছুই block হবে না! Calico, Cilium বা Canal (Flannel + Calico) ব্যবহার করো।</div>
+
+  <h3>database-কে তালাবন্ধ করা</h3>
+  <p>আগে database-এ ঢোকার সব রাস্তা বন্ধ, তারপর শুধু backend-এর জন্য একটা দরজা খোলা:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>db-policy.yaml</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="yaml"># ধাপ ১: database-এ ঢোকার সব রাস্তা বন্ধ (default deny)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-default-deny
+spec:
+  podSelector:
+    matchLabels:
+      app: database          # এই নিয়ম database Pod-এর ওপর বসবে
+  policyTypes:
+  - Ingress                  # ingress নিয়ম খালি মানে কেউ ঢুকতে পারবে না
+---
+# ধাপ ২: শুধু backend-কে 5432 port-এ ঢুকতে দাও
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-allow-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: database
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: backend       # শুধু app=backend label-ওয়ালা Pod
+    ports:
+    - protocol: TCP
+      port: 5432             # আর শুধু PostgreSQL-এর port, অন্য কোনো port না
+</code></pre>
+  </figure>
+
+  <h3>Egress: backend কোথায় কোথায় যেতে পারবে</h3>
+  <p>উল্টো দিকটাও আটকানো যায়। নিচের policy বলছে backend শুধু database আর DNS-এর সাথে কথা বলতে পারবে, বাকি দুনিয়া বন্ধ:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>backend-egress.yaml</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="yaml">apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-egress
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes:
+  - Egress                   # backend থেকে বের হওয়া traffic নিয়ন্ত্রণ
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: database      # backend যেতে পারবে database-এ…
+    ports:
+    - protocol: TCP
+      port: 5432
+  - to:                      # …আর DNS-এ। এটা না দিলে কোনো নাম resolve হবে না!
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:           # একই item-এ দুই selector মানে AND: kube-system-এর kube-dns Pod
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+</code></pre>
+  </figure>
+  <div class="note warn"><strong>একটা ড্যাশের পার্থক্য</strong><code>from</code> বা <code>to</code>-এর ভেতরে একই item-এ (একটা ড্যাশের নিচে) <code>namespaceSelector</code> আর <code>podSelector</code> থাকলে মানে AND: দুটোই মিলতে হবে। আলাদা ড্যাশে লিখলে মানে OR: যেকোনো একটা মিললেই চলবে। একটা ড্যাশের ভুলে পুরো নিরাপত্তা বদলে যেতে পারে।</div>
+
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th scope="col">কে থেকে কোথায়</th><th scope="col">NetworkPolicy ছাড়া</th><th scope="col">db-policy দেওয়ার পর</th></tr></thead>
+      <tbody>
+        <tr><td>frontend থেকে backend</td><td>✅ যায়</td><td>✅ যায় (backend-এ কোনো policy নেই)</td></tr>
+        <tr><td>backend থেকে database :5432</td><td>✅ যায়</td><td>✅ যায়</td></tr>
+        <tr><td>frontend থেকে database :5432</td><td>✅ যায়, বিপজ্জনক!</td><td>⛔ block</td></tr>
+        <tr><td>backend থেকে database :22 (অন্য port)</td><td>✅ যায়</td><td>⛔ block</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure class="code">
+    <figcaption class="code-head"><span>terminal</span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="sh">kubectl get networkpolicy
+kubectl describe networkpolicy db-allow-backend
+
+# frontend থেকে database-এ যাওয়া যায় কি না (timeout হলে বুঝবে block হয়েছে)
+kubectl exec deploy/frontend -- nc -zv -w 3 database 5432
+</code></pre>
+  </figure>
+</section>
+
+<section class="sec" id="lab">
+  <header class="floor-head">
+    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>ল্যাব</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>লাইভ ল্যাব: packet-এর পেছনে পেছনে হাঁটো</h2>
+      <p class="analog">বোতাম চাপো, আর দেখো প্রতিটা লেয়ার packet-এর সাথে কী করে</p>
+    </div>
+  </header>
+  <p>“ধাপে ধাপে দেখাও” চালু করলে প্রতিটা ধাপে animation থেমে থাকবে। নিচের লেখাটা নিজের গতিতে পড়ে “পরের ধাপ” চাপো। বাক্সের বাঁ দিকের রঙের দাগ বলে দেয় জিনিসটা কোন লেয়ারের।</p>
+
+  <div class="lab wide" id="labRoot">
+    <div class="tabs" role="tablist" aria-label="ল্যাবের বিষয়">
+      <button class="tab" role="tab" id="tab-t1" aria-controls="panel-t1" aria-selected="true" style="--tc:var(--b2)"><span class="tn">১</span>ভেতরের Traffic ও CoreDNS</button>
+      <button class="tab" role="tab" id="tab-t2" aria-controls="panel-t2" aria-selected="false" tabindex="-1" style="--tc:var(--b3)"><span class="tn">২</span>বাইরের Traffic ও Ingress</button>
+      <button class="tab" role="tab" id="tab-t3" aria-controls="panel-t3" aria-selected="false" tabindex="-1" style="--tc:var(--b4)"><span class="tn">৩</span>NetworkPolicy Firewall</button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-t1" aria-labelledby="tab-t1" data-tab="t1">
+      <div class="actions">
+        <button class="btn primary" type="button" data-act="t1-req">frontend থেকে request পাঠাও</button>
+        <button class="btn" type="button" data-act="t1-kill">একটা backend Pod মুছে দাও</button>
+      </div>
+      <div class="chips" id="t1chips"></div>
+      <div class="stage"><svg id="svg-t1" viewBox="0 0 1000 500" role="img" aria-label="দুটো Node: Node-1-এ frontend, backend-1, kube-proxy-র নিয়ম আর cni0; Node-2-তে CoreDNS, backend-2, backend-3 আর cni0। ধাপগুলোর বর্ণনা নিচের লিস্টে।"></svg></div>
+      <p class="stage-note">সহজ রাখতে শুধু Node-1-এর kube-proxy নিয়ম আঁকা হয়েছে। packet যে Node থেকে বের হয়, গন্তব্য বদলের কাজটা সেখানেই হয়। DNS প্রশ্নও kube-dns Service-এর ClusterIP হয়ে যায়, তাই সেটাও এই নিয়মের ভেতর দিয়ে যেতে দেখবে।</p>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-t2" aria-labelledby="tab-t2" data-tab="t2" hidden>
+      <div class="actions">
+        <div class="seg" role="group" aria-label="বাইরে খোলার পদ্ধতি">
+          <button type="button" data-mode-btn="ing" aria-pressed="true">Ingress দিয়ে</button>
+          <button type="button" data-mode-btn="lb" aria-pressed="false">প্রতিটায় LoadBalancer</button>
+          <button type="button" data-mode-btn="np" aria-pressed="false">শুধু NodePort</button>
+        </div>
+        <button class="btn primary" type="button" data-act="t2-api">example.com/api খোলো</button>
+        <button class="btn primary" type="button" data-act="t2-app">example.com/app খোলো</button>
+      </div>
+      <div class="stage"><svg id="svg-t2" viewBox="0 0 1000 500" role="img" aria-label="Browser, DNS, LoadBalancer, Ingress Controller, api-svc আর web-svc এবং তাদের Pod। ধাপগুলোর বর্ণনা নিচের লিস্টে।"></svg></div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-t3" aria-labelledby="tab-t3" data-tab="t3" hidden>
+      <div class="actions">
+        <button class="switch" type="button" role="switch" aria-checked="false" id="npSwitch"><span class="track"><span class="knob"></span></span><span>NetworkPolicy: <b id="npState">বন্ধ</b></span></button>
+        <button class="btn primary" type="button" data-act="t3-fe">frontend থেকে database-এ পাঠাও</button>
+        <button class="btn primary" type="button" data-act="t3-be">backend থেকে database-এ পাঠাও</button>
+        <button class="btn" type="button" data-act="t3-fb">frontend থেকে backend-এ পাঠাও</button>
+      </div>
+      <div class="stage"><svg id="svg-t3" viewBox="0 0 1000 440" role="img" aria-label="frontend, backend আর database Pod; database-এর চারপাশে NetworkPolicy-র দেয়াল। ধাপগুলোর বর্ণনা নিচের লিস্টে।"></svg></div>
+    </div>
+
+    <div class="controls">
+      <div class="ctl"><span id="speedLbl">গতি</span>
+        <div class="seg" role="group" aria-labelledby="speedLbl" id="speedSeg">
+          <button type="button" data-speed="0.55" aria-pressed="false">ধীর</button>
+          <button type="button" data-speed="1" aria-pressed="true">স্বাভাবিক</button>
+          <button type="button" data-speed="1.9" aria-pressed="false">দ্রুত</button>
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="stepChk"> ধাপে ধাপে দেখাও</label>
+      <button class="btn" type="button" id="nextBtn" disabled>পরের ধাপ</button>
+      <button class="btn" type="button" id="resetBtn">রিসেট</button>
+    </div>
+
+    <div class="status">
+      <h3 id="logTitle">কী ঘটছে</h3>
+      <ol class="log" id="log" aria-live="polite" aria-labelledby="logTitle"></ol>
+    </div>
+
+    <div class="extra" data-tab="t2" hidden>
+      <div class="tblwrap" style="margin:0">
+        <table class="tbl dark cmp" id="cmp" data-mode="ing">
+          <thead><tr><th scope="col"></th><th scope="col" class="c-ing">Ingress দিয়ে</th><th scope="col" class="c-lb">প্রতিটায় LoadBalancer</th><th scope="col" class="c-np">শুধু NodePort</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">বাইরের IP</th><td class="c-ing">১টা</td><td class="c-lb">প্রতি Service-এ ১টা</td><td class="c-np">Node-এর IP (বদলাতে পারে)</td></tr>
+            <tr><th scope="row">Cloud LoadBalancer</th><td class="c-ing">১টা</td><td class="c-lb">প্রতি Service-এ ১টা, আলাদা বিল</td><td class="c-np">একটাও না</td></tr>
+            <tr><th scope="row">URL দেখতে কেমন</th><td class="c-ing">example.com/api</td><td class="c-lb">api.example.com</td><td class="c-np">192.168.1.11:30081</td></tr>
+            <tr><th scope="row">HTTPS কোথায় খোলে</th><td class="c-ing">এক জায়গায়: Ingress Controller</td><td class="c-lb">প্রতিটা app-কে নিজে খুলতে হয়</td><td class="c-np">সাধারণত HTTPS-ই নেই</td></tr>
+            <tr><th scope="row">path দেখে ভাগ</th><td class="c-ing">হ্যাঁ (L7)</td><td class="c-lb">না (L4)</td><td class="c-np">না</td></tr>
+            <tr><th scope="row">কখন ঠিক</th><td class="c-ing">বেশিরভাগ web app</td><td class="c-lb">TCP/UDP-এর মতো L4 traffic, যেমন database বা game server</td><td class="c-np">টেস্টিং, ল্যাব, বা সামনে নিজের LB থাকলে</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="extra" data-tab="t3" hidden>
+      <div class="t3x">
+        <div class="tracebox">
+          <h4>firewall যেভাবে সিদ্ধান্ত নিল</h4>
+          <ul class="trace" id="trace"></ul>
+        </div>
+        <figure class="code">
+          <figcaption class="code-head"><span>db-allow-backend <span class="badge" id="npBadge">এখন apply করা নেই</span></span><button class="copy" type="button">কপি করো</button></figcaption>
+<pre><code data-lang="yaml">apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-allow-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: database      # নিয়ম বসবে database Pod-এ
+  policyTypes:
+  - Ingress              # শুধু ঢোকা traffic নিয়ন্ত্রণ
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: backend   # শুধু backend ঢুকতে পারবে
+    ports:
+    - protocol: TCP
+      port: 5432         # আর শুধু এই port-এ
+</code></pre>
+        </figure>
+      </div>
+    </div>
+    <noscript><p style="margin-top:12px">ল্যাব চালাতে browser-এ JavaScript চালু থাকতে হবে।</p></noscript>
+  </div>
+</section>
+
+<section class="sec" id="recap">
+  <header class="floor-head">
+    <div class="tile word" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে চারটা লেয়ার</h2>
+      <p class="analog">কিছু ভাঙলে কোথায় তাকাবে, তার ছোট্ট ম্যাপ</p>
+    </div>
+  </header>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th scope="col">লেয়ার</th><th scope="col">কোন প্রশ্নের উত্তর দেয়</th><th scope="col">মূল জিনিস</th><th scope="col">আগে কী দেখবে</th></tr></thead>
+      <tbody>
+        <tr data-l="1"><td>১. CNI</td><td>Pod-গুলো কি একে অপরকে IP দিয়ে পৌঁছাতে পারে?</td><td>Pod IP, pause container, veth, overlay বা BGP</td><td><code>kubectl get pods -o wide</code>, CNI Pod-এর log</td></tr>
+        <tr data-l="2"><td>২. Service ও DNS</td><td>নাম দিয়ে ডাকলে কি ঠিক Pod-এ যায়?</td><td>ClusterIP, EndpointSlice, kube-proxy, CoreDNS</td><td><code>kubectl get endpointslices</code>, <code>nslookup</code></td></tr>
+        <tr data-l="3"><td>৩. Ingress</td><td>বাইরে থেকে কি ঠিক Service-এ আসে?</td><td>Ingress, Ingress Controller, TLS Secret</td><td><code>kubectl describe ingress</code>, controller-এর log</td></tr>
+        <tr data-l="4"><td>৪. NetworkPolicy</td><td>যার আসার কথা না, সে কি আটকাচ্ছে?</td><td>podSelector, Ingress ও Egress নিয়ম</td><td><code>kubectl get networkpolicy</code>, <code>nc</code> দিয়ে পরীক্ষা</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>ডিবাগ করার সময় নিচ থেকে ওপরে যাও। আগে দেখো Pod IP-তে সরাসরি পৌঁছানো যায় কি না, তারপর Service, তারপর DNS, তারপর Ingress। আর পুরো সময় মাথায় রাখো, কোনো NetworkPolicy পথ আটকে রেখেছে কি না।</p>
+<footer>এই পাতার সব IP, নাম আর port উদাহরণ মাত্র। তোমার cluster-এ এগুলো আলাদা হবে।</footer>
+</section>
+</div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Workload আর Controller Pattern" href="03-k8s-workloads.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৩ Workload আর Controller Pattern</span></a><a rel="next" aria-label="পরের নোট: Operator সহজপাঠ" href="05-k8s-operator.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৫ Operator সহজপাঠ</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#analogy" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">অফিসের উপমা</a></li><li><a href="#l1" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Pod ও CNI</a></li><li><a href="#l2" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Service ও CoreDNS</a></li><li><a href="#l3" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Ingress</a></li><li><a href="#l4" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">NetworkPolicy</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">লাইভ ল্যাব</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক নজরে</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const RM = window.matchMedia('(prefers-reduced-motion: reduce)');
+const CANCEL = {cancelled: true};
+const BN = '০১২৩৪৫৬৭৮৯';
+const bn = n => String(n).replace(/[0-9]/g, d => BN[d]);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const ignore = e => { if (e !== CANCEL) console.error(e); };
+const wipe = g => { while (g.firstChild) g.firstChild.remove(); };
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, cls, anchor) {
+  const t = el('text', {x, y, 'text-anchor': anchor || 'middle'}, parent);
+  if (cls) t.setAttribute('class', cls);
+  t.textContent = s;
+  return t;
+}
+
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function splitComment(line) {
+  let q = null;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") { q = c; continue; }
+    if (c === '#' && (i === 0 || /\s/.test(line[i - 1]))) return [line.slice(0, i), line.slice(i)];
+  }
+  return [line, ''];
+}
+function hlYaml(code) {
+  let h = esc(code);
+  h = h.replace(/("[^"]*"|'[^']*')/g, '\u0001s$1\u0002');
+  h = h.replace(/^(\s*(?:-\s+)?)([A-Za-z0-9_.\/-]+)(:)(?=\s|$)/, '$1\u0001k$2\u0002$3');
+  h = h.replace(/(:\s+)(\d+)(\s*)$/, '$1\u0001n$2\u0002$3');
+  h = h.replace(/^(---)/, '\u0001c$1\u0002');
+  return h.replace(/\u0001(\w)/g, (m, c) => '<span class="tok-' + c + '">').replace(/\u0002/g, '</span>');
+}
+const hlShell = code => esc(code).replace(/^(\s*)([a-z][\w.-]*)/, '$1<span class="tok-cmd">$2</span>');
+function highlight(src, lang) {
+  return src.split('\n').map(line => {
+    const [code, com] = splitComment(line);
+    const body = lang === 'yaml' ? hlYaml(code) : hlShell(code);
+    return body + (com ? '<span class="tok-c">' + esc(com) + '</span>' : '');
+  }).join('\n');
+}
+$$('figure.code').forEach(fig => {
+  const code = $('code', fig);
+  const raw = code.textContent.replace(/^\n/, '').replace(/\s+$/, '');
+  code.innerHTML = highlight(raw, code.dataset.lang);
+  const btn = $('.copy', fig);
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(raw); ok = true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = raw; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+    }
+    btn.textContent = ok ? 'কপি হয়েছে' : 'কপি হয়নি, নিজে সিলেক্ট করো';
+    setTimeout(() => { btn.textContent = 'কপি করো'; }, 1800);
+  });
+});
+
+class Track {
+  constructor() { this.token = 0; this.pending = null; this.speed = 1; }
+  begin() { this.token++; this.release(true); return this.token; }
+  release(cancel) {
+    const p = this.pending; this.pending = null;
+    if (p) { if (cancel) p.rej(CANCEL); else p.res(); }
+  }
+  alive(t) { if (t !== this.token) throw CANCEL; }
+  sleep(ms, t) {
+    const d = RM.matches ? Math.min(ms, 400) : ms / this.speed;
+    return new Promise((res, rej) => setTimeout(() => (t === this.token ? res() : rej(CANCEL)), d));
+  }
+  move(pkt, pts, t, pxps) {
+    const segs = []; let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [x1, y1] = pts[i - 1], [x2, y2] = pts[i];
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      segs.push({x1, y1, x2, y2, len}); total += len;
+    }
+    let dur = total / ((pxps || 300) * this.speed) * 1000;
+    if (RM.matches) dur = Math.min(dur, 200);
+    return new Promise((res, rej) => {
+      const t0 = performance.now();
+      const step = now => {
+        if (t !== this.token) { rej(CANCEL); return; }
+        const p = dur <= 0 ? 1 : Math.min(1, (now - t0) / dur);
+        const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        let d = e * total, x = pts[0][0], y = pts[0][1];
+        for (const s of segs) {
+          if (d <= s.len) { const r = s.len ? d / s.len : 1; x = s.x1 + (s.x2 - s.x1) * r; y = s.y1 + (s.y2 - s.y1) * r; break; }
+          d -= s.len; x = s.x2; y = s.y2;
+        }
+        pkt.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')');
+        if (p < 1) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+}
+function packet(layer, label, color, at) {
+  const g = el('g', {class: 'pkt'}, layer);
+  const r = el('rect', {height: 24, y: -12, rx: 12}, g);
+  const t = el('text', {x: 0, y: 4.5, 'text-anchor': 'middle'}, g);
+  g.label = s => {
+    t.textContent = s;
+    let w = 0;
+    try { w = t.getComputedTextLength(); } catch (e) { w = 0; }
+    if (!w) w = s.length * 7.4;
+    w += 22;
+    r.setAttribute('width', w.toFixed(1));
+    r.setAttribute('x', (-w / 2).toFixed(1));
+  };
+  g.color = c => { if (c) g.style.setProperty('--pc', c); };
+  g.label(label); g.color(color);
+  if (at) g.setAttribute('transform', 'translate(' + at[0] + ' ' + at[1] + ')');
+  return g;
+}
+function box(parent, o) {
+  const g = el('g', {class: 'node' + (o.cls ? ' ' + o.cls : '')}, parent);
+  el('rect', {x: o.x, y: o.y, width: o.w, height: o.h, rx: 10, class: 'bg'}, g);
+  if (o.kind) el('rect', {x: o.x + 7, y: o.y + 10, width: 4, height: o.h - 20, rx: 2, class: 'kbar k-' + o.kind}, g);
+  const cx = o.x + o.w / 2 + (o.kind ? 4 : 0);
+  const lines = o.lines || [];
+  const lh = 18, blockH = 20 + lines.length * lh;
+  const y = o.y + (o.h - blockH) / 2 + 15;
+  g.t = txt(g, cx, y, o.title, 'nt');
+  g.s = lines.map((s, i) => txt(g, cx, y + 20 + i * lh, s, 'ns'));
+  return g;
+}
+function frame(parent, x, y, w, h, title, sub) {
+  const g = el('g', {class: 'frame'}, parent);
+  el('rect', {x, y, width: w, height: h, rx: 14}, g);
+  const t = el('text', {x: x + 18, y: y + 28, class: 'ft'}, g);
+  t.textContent = title;
+  if (sub) { const s = el('tspan', {dx: 10, class: 'fs'}, t); s.textContent = sub; }
+  return g;
+}
+const wire = (parent, pts, cls) => el('polyline', {points: pts.map(p => p.join(',')).join(' '), class: cls || 'wire'}, parent);
+const rev = pts => pts.slice().reverse();
+const COL = {req: '#EEF3FA', dns: '#82A9FF', ok: '#3FD6A6', bad: '#FF5E72', warn: '#FFC53D', tls: '#FFC53D'};
+
+const lab = {
+  track: new Track(),
+  step: false,
+  root: $('#labRoot'),
+  log: $('#log'),
+  next: $('#nextBtn'),
+  current: 't1',
+  scenes: {},
+  n: 0,
+  intro(html) { this.log.innerHTML = '<li class="empty">' + html + '</li>'; this.n = 0; },
+  say(html, kind) {
+    const e = $('.empty', this.log); if (e) e.remove();
+    const prev = $('li.cur', this.log); if (prev) prev.classList.remove('cur');
+    const li = document.createElement('li');
+    li.className = ('cur ' + (kind || '')).trim();
+    this.n += 1;
+    li.innerHTML = '<span class="sn">' + bn(this.n) + '</span><span>' + html + '</span>';
+    this.log.appendChild(li);
+    this.log.scrollTop = this.log.scrollHeight;
+  },
+  idle() { this.next.disabled = true; this.next.classList.remove('ready'); },
+  gate(t, ms) {
+    const tr = this.track;
+    tr.alive(t);
+    if (!this.step) return tr.sleep(ms || 1700, t);
+    this.next.disabled = false; this.next.classList.add('ready');
+    return new Promise((res, rej) => { tr.pending = {res, rej}; }).then(() => { tr.alive(t); this.idle(); });
+  },
+  stop() { this.track.begin(); this.idle(); },
+  run(fn) {
+    const t = this.track.begin();
+    this.idle();
+    this.scenes[this.current].clear();
+    this.log.innerHTML = ''; this.n = 0;
+    fn(t).catch(ignore).finally(() => { if (t === this.track.token) this.idle(); });
+  }
+};
+const say = (h, k) => lab.say(h, k);
+
+function makeInternal() {
+  const svg = $('#svg-t1');
+  const W = el('g', null, svg), N = el('g', null, svg), P = el('g', null, svg);
+  const nodes = [];
+  const B = o => { const g = box(N, o); nodes.push(g); return g; };
+  const only = n => { nodes.forEach(x => x.classList.remove('hot')); if (n) n.classList.add('hot'); };
+  const INIT = {b1: '10.244.1.8', b2: '10.244.2.7', b3: '10.244.2.9'};
+  const KEYS = ['b1', 'b2', 'b3'];
+  const NAMES = {b1: 'backend-1', b2: 'backend-2', b3: 'backend-3'};
+  const BX = {b1: 356, b2: 766, b3: 906};
+  const IPT0 = 'backend-svc 10.96.45.12:80  →  ৩টা Pod-এর একটা';
+  const IPT1 = 'kube-dns 10.96.0.10:53  →  CoreDNS Pod';
+  let ips = Object.assign({}, INIT);
+
+  frame(W, 16, 16, 460, 468, 'Node-1', '192.168.1.11');
+  frame(W, 524, 16, 460, 468, 'Node-2', '192.168.1.12');
+  [136, 356, 615, 766, 906].forEach(x => el('line', {x1: x, y1: 160, x2: x, y2: 390, class: 'wire'}, W));
+  el('line', {x1: 446, y1: 412, x2: 540, y2: 412, class: 'wire cni'}, W);
+  txt(W, 493, 398, 'CNI টানেল', 'wl');
+
+  const fe = B({x: 46, y: 76, w: 180, h: 88, title: 'frontend', lines: ['Pod 10.244.1.5'], kind: 'pod'});
+  const pods = {
+    b1: B({x: 266, y: 76, w: 180, h: 88, title: 'backend-1', lines: ['Pod ' + INIT.b1], kind: 'pod'}),
+    b2: B({x: 702, y: 76, w: 128, h: 88, title: 'backend-2', lines: ['Pod ' + INIT.b2], kind: 'pod'}),
+    b3: B({x: 842, y: 76, w: 128, h: 88, title: 'backend-3', lines: ['Pod ' + INIT.b3], kind: 'pod'})
+  };
+  const dns = B({x: 540, y: 76, w: 150, h: 88, title: 'CoreDNS', lines: ['Pod 10.244.2.3', 'kube-dns 10.96.0.10'], kind: 'svc'});
+  const ipt = B({x: 46, y: 214, w: 400, h: 118, title: 'kube-proxy-র লেখা নিয়ম (iptables)', lines: [IPT0, IPT1], kind: 'svc'});
+  B({x: 46, y: 384, w: 400, h: 56, title: 'cni0 bridge + CNI', kind: 'cni'});
+  B({x: 540, y: 384, w: 430, h: 56, title: 'cni0 bridge + CNI', kind: 'cni'});
+
+  const chipsEl = $('#t1chips');
+  function renderChips() {
+    chipsEl.innerHTML = '<span class="chip">Service <b>backend-svc</b></span>' +
+      '<span class="chip cip">ClusterIP <b>10.96.45.12:80</b></span>' +
+      '<span class="chip-gap">EndpointSlice-এ আছে:</span>' +
+      KEYS.map(k => '<span class="chip ep" data-k="' + k + '">' + ips[k] + ':8080</span>').join('');
+  }
+  const chip = k => chipsEl.querySelector('[data-k="' + k + '"]');
+  function freshIp(k) {
+    const pre = k === 'b1' ? '10.244.1.' : '10.244.2.';
+    const used = new Set(Object.values(ips).concat(['10.244.1.5', '10.244.2.3']));
+    let ip;
+    do { ip = pre + (10 + Math.floor(Math.random() * 240)); } while (used.has(ip));
+    return ip;
+  }
+  renderChips();
+
+  return {
+    introText: () => 'উপরের <b>frontend থেকে request পাঠাও</b> বোতাম চাপো। frontend শুধু একটা নাম জানে, <code>backend-svc</code>। দেখো নামটা কীভাবে শেষে একটা Pod পর্যন্ত পৌঁছায়। তারপর একটা Pod মুছে দিয়ে দেখো Service কীভাবে সামলায়।',
+    clear() {
+      wipe(P);
+      nodes.forEach(n => n.classList.remove('hot', 'ok', 'bad', 'warn', 'dim'));
+      ipt.s[0].textContent = IPT0; ipt.s[1].textContent = IPT1;
+      $$('.chip', chipsEl).forEach(c => c.classList.remove('on', 'flash', 'gone'));
+    },
+    resetAll() {
+      ips = Object.assign({}, INIT);
+      KEYS.forEach(k => { pods[k].s[0].textContent = 'Pod ' + ips[k]; });
+      renderChips(); this.clear();
+    },
+    actions: {
+      async req(t) {
+        const tr = lab.track, gate = ms => lab.gate(t, ms), mv = (p, pts) => tr.move(p, pts, t);
+        const k = KEYS[Math.floor(Math.random() * 3)];
+        const name = NAMES[k], ip = ips[k], bx = BX[k];
+        only(fe);
+        say('frontend-এর code ডাকছে <code>http://backend-svc/api/orders</code>। কিন্তু <code>backend-svc</code> একটা নাম, IP না। আগে নামটার IP জানতে হবে।');
+        await gate();
+        const d = packet(P, 'DNS: backend-svc?', COL.dns, [136, 120]);
+        say('frontend নিজের <code>/etc/resolv.conf</code> দেখে প্রশ্ন পাঠায় <code>10.96.0.10</code>-এ (kube-dns Service): “<code>backend-svc.default.svc.cluster.local</code>-এর IP কত?”');
+        await mv(d, [[136, 120], [136, 273]]);
+        only(ipt);
+        ipt.s[0].textContent = '10.96.0.10:53  →  10.244.2.3:53';
+        ipt.s[1].textContent = 'DNAT: kube-dns Service থেকে আসল CoreDNS Pod';
+        say('Node-এর kernel-এ kube-proxy-র লেখা নিয়ম packet-টা ধরল। kube-dns-এর ClusterIP <code>10.96.0.10</code> সরিয়ে আসল CoreDNS Pod-এর IP <code>10.244.2.3</code> বসিয়ে দিল। গন্তব্য বদলানোর এই কাজের নাম DNAT।');
+        await gate();
+        only(null);
+        say('CoreDNS আছে Node-2-তে। CNI packet-টা cni0 থেকে টানেল দিয়ে Node-2-তে পৌঁছে দিচ্ছে।');
+        await mv(d, [[136, 273], [136, 412], [615, 412], [615, 120]]);
+        only(dns);
+        say('CoreDNS নিজের রেকর্ড দেখল: <code>backend-svc.default.svc.cluster.local</code> মানে <code>10.96.45.12</code>। এটাই backend-svc-এর ClusterIP।');
+        await gate();
+        d.label('উত্তর: 10.96.45.12'); d.color(COL.ok);
+        only(null);
+        say('উত্তর ফিরে চলল frontend-এর কাছে।');
+        await mv(d, [[615, 120], [615, 412], [136, 412], [136, 120]]);
+        d.remove();
+        only(fe);
+        say('frontend এখন জানে backend-svc মানে <code>10.96.45.12</code>। এবার আসল HTTP request যাবে।', 'ok');
+        await gate();
+        const q = packet(P, 'GET /api/orders', COL.req, [136, 120]);
+        say('frontend request পাঠায় <code>10.96.45.12:80</code>-এ। মজার কথা: এই IP কোনো মেশিনে বসানো নেই। এটা ভার্চুয়াল, শুধু নিয়মের খাতায় আছে।');
+        await mv(q, [[136, 120], [136, 273]]);
+        only(ipt);
+        ipt.s[0].textContent = '10.96.45.12:80  →  ' + ip + ':8080';
+        ipt.s[1].textContent = 'DNAT: EndpointSlice-এর ৩টা Pod থেকে random একটা';
+        const c = chip(k); if (c) c.classList.add('on');
+        say('kube-proxy-র নিয়ম request-টা ধরে ফেলল। EndpointSlice-এর ৩টা Pod থেকে random একটা বাছল, <b>' + name + '</b>, আর গন্তব্য বদলে করল <code>' + ip + ':8080</code>।');
+        await gate();
+        only(null);
+        say(k === 'b1'
+          ? name + ' একই Node-এ আছে, তাই packet শুধু cni0 bridge ঘুরে পৌঁছে যাবে। টানেল লাগবে না।'
+          : name + ' আছে Node-2-তে, তাই CNI আবার packet-টা টানেল দিয়ে ওপারে নিয়ে যাচ্ছে।');
+        await mv(q, [[136, 273], [136, 412], [bx, 412], [bx, 120]]);
+        only(pods[k]);
+        say(name + ' request পেল আর উত্তর বানাল।', 'ok');
+        await gate();
+        q.label('200 OK'); q.color(COL.ok);
+        only(null);
+        await mv(q, [[bx, 120], [bx, 412], [136, 412], [136, 273]]);
+        only(ipt);
+        ipt.s[0].textContent = 'উত্তর: ' + ip + '  →  10.96.45.12';
+        ipt.s[1].textContent = 'conntrack: আগের বদলটা উল্টে দিল';
+        say('ফেরার পথে conntrack মনে রেখেছে আগে কী বদলানো হয়েছিল। তাই উত্তরের source <code>' + ip + '</code> থেকে আবার <code>10.96.45.12</code> বানিয়ে দিল।');
+        await gate();
+        only(null);
+        await mv(q, [[136, 273], [136, 120]]);
+        q.remove();
+        fe.classList.add('ok');
+        say('✅ শেষ! frontend উত্তর পেল, কিন্তু সে জানেই না কোন Pod উত্তর দিয়েছে। সে শুধু Service-কে চেনে। আবার চালিয়ে দেখো, প্রতিবার অন্য backend বাছাই হতে পারে (load balancing)।', 'ok');
+      },
+      async kill(t) {
+        const gate = ms => lab.gate(t, ms);
+        const k = KEYS[Math.floor(Math.random() * 3)];
+        const node = pods[k], old = ips[k], name = NAMES[k];
+        only(null);
+        node.classList.add('bad');
+        say(name + ' Pod (<code>' + old + '</code>) হঠাৎ মারা গেল। হয়তো crash, হয়তো নতুন version-এর rolling update।', 'bad');
+        await gate();
+        node.classList.add('dim');
+        const c = chip(k); if (c) c.classList.add('gone');
+        say('Pod আর Ready নেই, তাই তার IP EndpointSlice থেকে বাদ পড়ল। kube-proxy সাথে সাথে নিয়ম আপডেট করল, নতুন request আর এই Pod-এ যাবে না।');
+        await gate();
+        const nip = freshIp(k);
+        ips[k] = nip;
+        node.s[0].textContent = 'Pod ' + nip;
+        node.classList.remove('bad', 'dim'); node.classList.add('ok');
+        renderChips();
+        const nc = chip(k); if (nc) nc.classList.add('flash');
+        say('Deployment সাথে সাথে বদলি Pod চালু করল, কিন্তু নতুন IP নিয়ে: <code>' + nip + '</code>। EndpointSlice-এ নতুন IP যোগ হলো।', 'ok');
+        await gate();
+        const cip = $('.cip', chipsEl); if (cip) cip.classList.add('flash');
+        say('খেয়াল করো: ClusterIP এখনো <code>10.96.45.12</code>, DNS নামও একই। frontend-এর code বা config-এ কিছুই বদলাতে হয়নি। Service-এর আসল কাজ এটাই। এবার request পাঠিয়ে দেখো।', 'ok');
+      }
+    }
+  };
+}
+
+function makeExternal() {
+  const svg = $('#svg-t2');
+  const W = el('g', null, svg), N = el('g', null, svg), P = el('g', null, svg);
+  const nodes = [];
+  const B = (parent, o) => { const g = box(parent, o); nodes.push(g); return g; };
+  const only = n => { nodes.forEach(x => x.classList.remove('hot')); if (n) n.classList.add('hot'); };
+  let mode = 'ing';
+
+  frame(W, 384, 16, 600, 468, 'Kubernetes Cluster');
+  const MG = {};
+  ['ing', 'lb', 'np'].forEach(m => { MG[m] = [el('g', {'data-mode': m}, W), el('g', {'data-mode': m}, N)]; });
+
+  wire(W, [[790, 135], [808, 135], [808, 86], [826, 86]]); wire(W, [[808, 135], [808, 180], [826, 180]]);
+  wire(W, [[790, 375], [808, 375], [808, 326], [826, 326]]); wire(W, [[808, 375], [808, 420], [826, 420]]);
+  wire(MG.ing[0], [[100, 200], [100, 128]], 'wire dash');
+  wire(MG.ing[0], [[186, 250], [212, 250]]); wire(MG.ing[0], [[360, 250], [404, 250]]);
+  wire(MG.ing[0], [[604, 250], [622, 250], [622, 135], [640, 135]]); wire(MG.ing[0], [[622, 250], [622, 375], [640, 375]]);
+  wire(MG.lb[0], [[100, 200], [100, 128]], 'wire dash');
+  wire(MG.lb[0], [[186, 250], [196, 250], [196, 135], [212, 135]]); wire(MG.lb[0], [[196, 250], [196, 375], [212, 375]]);
+  wire(MG.lb[0], [[360, 135], [640, 135]]); wire(MG.lb[0], [[360, 375], [640, 375]]);
+  wire(MG.np[0], [[186, 250], [404, 250]]);
+  wire(MG.np[0], [[604, 250], [622, 250], [622, 135], [640, 135]]); wire(MG.np[0], [[622, 250], [622, 375], [640, 375]]);
+
+  const browser = B(N, {x: 14, y: 200, w: 172, h: 100, title: 'Browser', lines: ['https://example.com'], kind: 'ext'});
+  const apiSvc = B(N, {x: 640, y: 100, w: 150, h: 70, title: 'api-svc', lines: ['ClusterIP'], kind: 'svc'});
+  const webSvc = B(N, {x: 640, y: 340, w: 150, h: 70, title: 'web-svc', lines: ['ClusterIP'], kind: 'svc'});
+  const apiP = [
+    B(N, {x: 826, y: 56, w: 140, h: 60, title: 'api Pod ১', lines: ['10.244.1.21'], kind: 'pod'}),
+    B(N, {x: 826, y: 150, w: 140, h: 60, title: 'api Pod ২', lines: ['10.244.2.21'], kind: 'pod'})
+  ];
+  const webP = [
+    B(N, {x: 826, y: 296, w: 140, h: 60, title: 'web Pod ১', lines: ['10.244.1.30'], kind: 'pod'}),
+    B(N, {x: 826, y: 390, w: 140, h: 60, title: 'web Pod ২', lines: ['10.244.2.30'], kind: 'pod'})
+  ];
+  const dnsI = B(MG.ing[1], {x: 14, y: 40, w: 172, h: 88, title: 'DNS', lines: ['example.com', '→ 203.0.113.10'], kind: 'ext'});
+  const lbI = B(MG.ing[1], {x: 212, y: 200, w: 148, h: 100, title: 'LoadBalancer', lines: ['203.0.113.10', 'একটাই IP'], kind: 'svc'});
+  const ic = B(MG.ing[1], {x: 404, y: 170, w: 200, h: 160, title: 'Ingress Controller', lines: ['🔒 TLS এখানে খোলে', '/api  →  api-svc', '/app  →  web-svc'], kind: 'ing'});
+  const dnsL = B(MG.lb[1], {x: 14, y: 40, w: 172, h: 88, title: 'DNS', lines: ['api.example.com → .11', 'app.example.com → .12'], kind: 'ext'});
+  const lbA = B(MG.lb[1], {x: 212, y: 90, w: 148, h: 90, title: 'LoadBalancer #১', lines: ['203.0.113.11'], kind: 'svc'});
+  const lbW = B(MG.lb[1], {x: 212, y: 330, w: 148, h: 90, title: 'LoadBalancer #২', lines: ['203.0.113.12'], kind: 'svc'});
+  const npn = B(MG.np[1], {x: 404, y: 170, w: 200, h: 160, title: 'Node-1', lines: ['192.168.1.11', ':30081  →  api-svc', ':30082  →  web-svc'], kind: 'svc'});
+
+  const URLS = {
+    ing: x => 'https://example.com/' + x,
+    lb: x => 'https://' + x + '.example.com',
+    np: x => 'http://192.168.1.11:' + (x === 'api' ? '30081' : '30082')
+  };
+  const DEF = {ing: 'https://example.com', lb: 'https://api.example.com', np: 'http://192.168.1.11:30081'};
+  const INTRO = {
+    ing: 'এখন <b>Ingress</b> মোড: সামনে একটাই LoadBalancer, পেছনে Ingress Controller। <code>/api</code> বা <code>/app</code> বোতাম চেপে দেখো একই IP থেকে কীভাবে দুই দিকে ভাগ হয়। তারপর ওপরের মোড বদলে তুলনা করো।',
+    lb: 'এখন <b>প্রতিটায় LoadBalancer</b> মোড: কোনো Ingress নেই। প্রতিটা Service-এর নিজের LoadBalancer আর নিজের IP। বোতাম চেপে দেখো, তারপর নিচের টেবিলে তুলনা করো।',
+    np: 'এখন <b>শুধু NodePort</b> মোড: কোনো LoadBalancer নেই। ব্যবহারকারী সরাসরি একটা Node-এর IP আর port-এ যায়।'
+  };
+
+  async function go(t, target) {
+    const tr = lab.track, gate = ms => lab.gate(t, ms), mv = (p, pts) => tr.move(p, pts, t);
+    const api = target === 'api';
+    const svc = api ? apiSvc : webSvc, svcName = api ? 'api-svc' : 'web-svc';
+    const pi = Math.random() < .5 ? 0 : 1;
+    const pod = (api ? apiP : webP)[pi], podName = pod.t.textContent;
+    const sy = api ? 135 : 375, py = api ? [86, 180][pi] : [326, 420][pi];
+    const toPod = [[715, sy], [808, sy], [808, py], [896, py]];
+    const url = URLS[mode](target);
+    browser.s[0].textContent = url;
+    only(browser);
+
+    if (mode === 'ing') {
+      say('ব্যবহারকারী ব্রাউজারে লিখল <code>' + url + '</code>।');
+      await gate();
+      const d = packet(P, 'DNS?', COL.dns, [100, 250]);
+      say('ব্রাউজার আগে DNS-কে জিজ্ঞেস করল: example.com-এর IP কত?');
+      await mv(d, [[100, 250], [100, 84]]);
+      only(dnsI); d.label('203.0.113.10'); d.color(COL.ok);
+      await mv(d, [[100, 84], [100, 250]]); d.remove(); only(browser);
+      say('DNS উত্তর দিল <code>203.0.113.10</code>, একমাত্র LoadBalancer-এর IP। <code>/api</code> হোক বা <code>/app</code>, সবার জন্য একই IP।');
+      await gate();
+      const p = packet(P, '🔒 HTTPS', COL.tls, [100, 250]);
+      only(null);
+      await mv(p, [[100, 250], [286, 250]]); only(lbI);
+      say('Cloud LoadBalancer L4-এ কাজ করে। সে packet খুলে দেখে না, encrypted অবস্থাতেই Ingress Controller-এর কাছে পাঠিয়ে দেয় (ভেতরে সাধারণত controller-এর NodePort হয়ে)।');
+      await gate();
+      only(null);
+      await mv(p, [[286, 250], [504, 250]]); only(ic);
+      p.label('HTTP'); p.color(COL.req);
+      say('Ingress Controller TLS-এর তালা খুলল (TLS termination)। সার্টিফিকেট নিল Secret <code>example-com-tls</code> থেকে। এখন সে পুরো URL পড়তে পারছে: host <code>example.com</code>, path <code>/' + target + '</code>।', 'ok');
+      await gate();
+      ic.s[api ? 1 : 2].classList.add('hit');
+      say('নিয়মের খাতা (Ingress) মিলিয়ে দেখল: <code>/' + target + '</code> যাবে <code>' + svcName + '</code>-এ। pathType <code>Prefix</code>, তাই <code>/' + target + '/যেকোনো-কিছু</code>-ও এখানেই আসবে।');
+      await gate();
+      only(null);
+      await mv(p, [[504, 250], [622, 250], [622, sy], [715, sy]]); only(svc);
+      await mv(p, toPod); only(pod);
+      say('request পৌঁছাল ' + svcName + '-এর পেছনের একটা Pod-এ (' + podName + ')। বাস্তবে NGINX-এর মতো অনেক controller EndpointSlice পড়ে সরাসরি Pod IP-তে পাঠায়, kube-proxy-কে পাশ কাটিয়ে।', 'ok');
+      await gate();
+      p.label('200 OK'); p.color(COL.ok); only(null);
+      say('উত্তর একই পথে ফিরছে। বের হওয়ার আগে Ingress Controller আবার TLS দিয়ে encrypt করবে।');
+      await mv(p, rev(toPod).concat([[622, sy], [622, 250], [504, 250]]));
+      only(ic); p.label('🔒 HTTPS'); p.color(COL.tls);
+      await tr.sleep(500, t);
+      only(null);
+      await mv(p, [[504, 250], [286, 250], [100, 250]]); p.remove();
+      browser.classList.add('ok');
+      say('✅ শেষ! একটা IP, একটা সার্টিফিকেট, আর path দেখে দুটো আলাদা app। এবার <code>/' + (api ? 'app' : 'api') + '</code> বোতামটা চেপে দেখো, একই দরজা দিয়ে ঢুকে কীভাবে অন্য Service-এ যায়।', 'ok');
+    } else if (mode === 'lb') {
+      const lbX = api ? lbA : lbW, ly = sy, ipx = api ? '203.0.113.11' : '203.0.113.12', num = api ? '১' : '২';
+      say('এই মোডে Ingress নেই, প্রতিটা Service নিজেই <code>type: LoadBalancer</code>। LoadBalancer URL-এর path বোঝে না, তাই <code>/api</code> আর <code>/app</code>-এর জন্য আলাদা domain লাগে। ব্যবহারকারী লিখল <code>' + url + '</code>।', 'warn');
+      await gate();
+      const d = packet(P, 'DNS?', COL.dns, [100, 250]);
+      await mv(d, [[100, 250], [100, 84]]); only(dnsL); d.label(ipx); d.color(COL.ok);
+      await mv(d, [[100, 84], [100, 250]]); d.remove(); only(browser);
+      say('DNS বলল <code>' + target + '.example.com</code> মানে <code>' + ipx + '</code>। প্রতিটা Service-এর জন্য আলাদা IP।');
+      await gate();
+      const p = packet(P, '🔒 HTTPS', COL.tls, [100, 250]);
+      only(null);
+      await mv(p, [[100, 250], [196, 250], [196, ly], [286, ly]]); only(lbX);
+      say('LoadBalancer #' + num + ' (আলাদা IP, আলাদা মাসিক বিল) packet-টা সোজা ' + svcName + '-এ পাঠাল।');
+      await gate(); only(null);
+      await mv(p, [[286, ly], [715, ly]]); only(svc);
+      await mv(p, toPod); only(pod); pod.classList.add('warn');
+      say(podName + ' request পেল, কিন্তু এখনো encrypted! মাঝে কোনো Ingress Controller নেই, তাই app-কে নিজেই সার্টিফিকেট রেখে TLS খুলতে হবে। প্রতিটা app-এ আলাদা সার্টিফিকেট সামলাতে হবে।', 'warn');
+      await gate();
+      p.label('🔒 200 OK'); p.color(COL.ok); only(null);
+      await mv(p, rev(toPod).concat([[286, ly], [196, ly], [196, 250], [100, 250]]));
+      p.remove(); browser.classList.add('ok');
+      say('⚠️ কাজ করে, কিন্তু হিসাব করো: ২টা Service মানে ২টা LoadBalancer, ২টা IP, ২টা বিল, ২ জায়গায় সার্টিফিকেট। ১০টা Service হলে সবকিছু ১০ গুণ! ঠিক এই কারণেই Ingress এসেছে।', 'warn');
+    } else {
+      const port = api ? '30081' : '30082';
+      say('এই মোডে কোনো LoadBalancer বা domain নেই। ব্যবহারকারীকে সরাসরি একটা Node-এর IP আর port টাইপ করতে হলো: <code>' + url + '</code>', 'warn');
+      await gate();
+      const p = packet(P, 'HTTP (তালা নেই)', COL.req, [100, 250]);
+      only(null);
+      await mv(p, [[100, 250], [504, 250]]); only(npn);
+      npn.s[api ? 1 : 2].classList.add('hit');
+      say('request এলো Node-1-এর port <code>' + port + '</code>-এ। এই NodePort cluster-এর প্রতিটা Node-এ খোলা থাকে, আর kube-proxy-র নিয়ম এখান থেকে ' + svcName + '-এ পাঠায়।');
+      await gate(); only(null);
+      await mv(p, [[504, 250], [622, 250], [622, sy], [715, sy]]); only(svc);
+      await mv(p, toPod); only(pod);
+      say(podName + ' request পেল।', 'ok');
+      await gate();
+      p.label('200 OK'); p.color(COL.ok); only(null);
+      await mv(p, rev(toPod).concat([[622, sy], [622, 250], [504, 250], [100, 250]]));
+      p.remove(); browser.classList.add('ok');
+      say('⚠️ চলে, কিন্তু: ৫ অঙ্কের অদ্ভুত port, HTTPS নেই, আর Node-1 বন্ধ হলে বা IP বদলালে ব্যবহারকারীর লিংক ভেঙে যাবে। টেস্টিং বা ল্যাবের জন্য ঠিক আছে, production-এর মুখ হিসেবে না।', 'warn');
+    }
+  }
+
+  const S = {
+    introText: () => INTRO[mode],
+    clear() {
+      wipe(P);
+      nodes.forEach(n => n.classList.remove('hot', 'ok', 'bad', 'warn', 'dim'));
+      $$('.hit', svg).forEach(x => x.classList.remove('hit'));
+    },
+    resetAll() { this.clear(); browser.s[0].textContent = DEF[mode]; },
+    setMode(m) {
+      mode = m;
+      $$('[data-mode]', svg).forEach(g => { g.style.display = g.getAttribute('data-mode') === m ? '' : 'none'; });
+      $$('[data-mode-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modeBtn === m)));
+      $('#cmp').setAttribute('data-mode', m);
+      browser.s[0].textContent = DEF[m];
+    },
+    actions: { api: t => go(t, 'api'), app: t => go(t, 'app') }
+  };
+  return S;
+}
+
+function makePolicy() {
+  const svg = $('#svg-t3');
+  const W = el('g', null, svg), N = el('g', null, svg), P = el('g', null, svg), X = el('g', null, svg);
+  const nodes = [];
+  const B = o => { const g = box(N, o); nodes.push(g); return g; };
+  const only = n => { nodes.forEach(x => x.classList.remove('hot')); if (n) n.classList.add('hot'); };
+  let policyOn = false;
+
+  const shield = el('g', {class: 'shield off'}, W);
+  el('rect', {x: 690, y: 120, width: 290, height: 200, rx: 26}, shield);
+  const shT = txt(shield, 835, 146, 'কোনো NetworkPolicy নেই, দরজা খোলা');
+  wire(W, [[240, 98], [470, 98], [690, 205], [730, 212]]);
+  wire(W, [[240, 348], [470, 348], [690, 235], [730, 228]]);
+  wire(W, [[140, 146], [140, 300]]);
+
+  const fe = B({x: 40, y: 50, w: 200, h: 96, title: 'frontend', lines: ['label: app=frontend'], kind: 'pod'});
+  const be = B({x: 40, y: 300, w: 200, h: 96, title: 'backend', lines: ['label: app=backend'], kind: 'pod'});
+  const db = B({x: 730, y: 165, w: 230, h: 110, title: 'database', lines: ['label: app=database', 'PostgreSQL :5432'], kind: 'pod'});
+  const xm = txt(X, 662, 202, '✖', 'xmark');
+
+  const traceEl = $('#trace');
+  const ICON = {y: '✓', n: '✗', i: '•', r: '→'};
+  function resetTrace() {
+    traceEl.innerHTML = '<li class="i"><span class="ic">•</span><span>packet পাঠালে এখানে দেখবে firewall কোন প্রশ্নগুলো করে সিদ্ধান্ত নিল।</span></li>';
+  }
+  function tadd(k, html) {
+    const f = $('li.i', traceEl);
+    if (f && f.textContent.indexOf('packet পাঠালে') > -1) f.remove();
+    const li = document.createElement('li');
+    li.className = k;
+    li.innerHTML = '<span class="ic">' + ICON[k] + '</span><span>' + html + '</span>';
+    traceEl.appendChild(li);
+  }
+  resetTrace();
+
+  async function send(t, who) {
+    const tr = lab.track, gate = ms => lab.gate(t, ms), mv = (p, pts) => tr.move(p, pts, t);
+    if (who === 'fb') {
+      only(fe);
+      const p = packet(P, 'HTTP :8080', COL.req, [140, 98]);
+      say('frontend backend-কে API call করছে। একদম স্বাভাবিক কাজ।');
+      await gate();
+      only(null);
+      await mv(p, [[140, 98], [140, 348]]); only(be);
+      tadd('i', 'গন্তব্য backend Pod (<code>app=backend</code>)-কে কোনো NetworkPolicy select করেনি। আমাদের নিয়ম শুধু database-এর জন্য।');
+      tadd('r', 'ফলাফল: ALLOW');
+      say(policyOn
+        ? '✅ পৌঁছে গেল। NetworkPolicy শুধু সেই Pod-কে রক্ষা করে যাকে সে select করেছে (database)। backend-এর ওপর কোনো নিয়ম নেই, তাই সেখানে সব খোলা।'
+        : '✅ পৌঁছে গেল। কোনো NetworkPolicy নেই, তাই সব খোলা।', 'ok');
+      await gate();
+      p.label('200 OK'); p.color(COL.ok); only(null);
+      await mv(p, [[140, 348], [140, 98]]); p.remove(); fe.classList.add('ok');
+      return;
+    }
+    const isFe = who === 'fe';
+    const src = isFe ? fe : be, sy = isFe ? 98 : 348, ey = isFe ? 205 : 235;
+    const toGate = [[140, sy], [470, sy], [690, ey]], toDb = [[690, ey], [845, 220]];
+    const back = rev(toDb).concat([[470, sy], [140, sy]]);
+    only(src);
+    const p = packet(P, 'TCP :5432', COL.req, [140, sy]);
+    say(isFe
+      ? 'frontend database-এর <code>5432</code> port-এ সরাসরি connection খুলতে চাইছে। ধরো, frontend-এর একটা দুর্বলতা দিয়ে আক্রমণকারী Pod-এর ভেতরে ঢুকে পড়েছে।'
+      : 'backend database-এর <code>5432</code> port-এ query পাঠাচ্ছে। এটা ওর স্বাভাবিক কাজ।');
+    await gate();
+    only(null);
+    await mv(p, toGate);
+    if (!policyOn) {
+      tadd('n', 'database Pod-কে কোনো NetworkPolicy select করেনি।');
+      tadd('r', 'ফলাফল: ALLOW। ডিফল্টে সবাই সবার সাথে কথা বলতে পারে।');
+      await mv(p, toDb);
+      db.classList.add(isFe ? 'warn' : 'ok');
+      say(isFe
+        ? '⚠️ ঢুকে গেল! কোনো NetworkPolicy না থাকায় frontend সরাসরি database-এ পৌঁছে গেল। frontend হ্যাক হলে database-ও এখন আক্রমণকারীর হাতের নাগালে।'
+        : '✅ পৌঁছে গেল। backend-এর জন্য এটাই স্বাভাবিক।', isFe ? 'warn' : 'ok');
+      await gate();
+      p.label('ডেটা'); p.color(isFe ? COL.warn : COL.ok);
+      await mv(p, back); p.remove();
+      if (isFe) say('এবার উপরের সুইচ দিয়ে NetworkPolicy চালু করো, তারপর আবার frontend থেকে পাঠিয়ে দেখো।');
+      else be.classList.add('ok');
+      return;
+    }
+    tadd('y', 'গন্তব্য database Pod (<code>app=database</code>)-কে NetworkPolicy select করেছে। তাই ঢোকার দিকে এখন ডিফল্ট deny।');
+    say('packet পৌঁছাল database-এর দরজায়। CNI (যেমন Calico) এখন নিয়মের খাতা মিলিয়ে দেখছে…');
+    await gate();
+    if (isFe) {
+      tadd('n', 'উৎস Pod-এর label <code>app=frontend</code> নিয়মের <code>from</code> লিস্টে নেই (আছে শুধু <code>app=backend</code>)।');
+      shield.classList.add('deny'); xm.classList.add('show');
+      p.label('⛔ DENIED'); p.color(COL.bad);
+      say('⛔ Blocked! frontend-এর label নিয়মের <code>from</code> লিস্টে নেই, তাই packet-টা চুপচাপ ফেলে দেওয়া হলো (DROP)।', 'bad');
+      await tr.move(p, [[690, ey], [676, ey], [692, ey], [680, ey], [688, ey]], t, 240);
+      p.style.opacity = '0';
+      await gate();
+      tadd('r', 'ফলাফল: DROP। কোনো উত্তর যায় না, frontend কয়েক সেকেন্ড পর timeout পায়।');
+      fe.classList.add('bad'); fe.s[0].textContent = 'অপেক্ষা… timeout';
+      say('frontend কোনো error message-ও পায় না। শুধু অপেক্ষা করে, শেষে timeout। আক্রমণকারী database পর্যন্ত পৌঁছাতেই পারল না।', 'ok');
+    } else {
+      tadd('y', 'উৎস Pod-এর label <code>app=backend</code> নিয়মের <code>from</code> লিস্টে আছে।');
+      tadd('y', 'port <code>TCP 5432</code> নিয়মের <code>ports</code> লিস্টে আছে।');
+      shield.classList.add('allow');
+      say('✅ Allowed! label আর port দুটোই নিয়মের সাথে মিলেছে, তাই দরজা খুলে গেল।', 'ok');
+      await mv(p, toDb); db.classList.add('ok');
+      await gate();
+      tadd('r', 'ফলাফল: ALLOW। উত্তর ফেরার জন্য আলাদা নিয়ম লাগে না, কারণ connection stateful।');
+      p.label('ডেটা'); p.color(COL.ok);
+      await mv(p, back); p.remove(); be.classList.add('ok');
+      say('উত্তর ফিরে এলো। খেয়াল করো, উত্তরের জন্য আলাদা কোনো নিয়ম লিখতে হয়নি। allowed connection-এর উত্তর নিজে থেকেই ফেরত যায় (stateful)।', 'ok');
+    }
+  }
+
+  const sw = $('#npSwitch'), swState = $('#npState'), badge = $('#npBadge');
+  const S = {
+    introText: () => policyOn
+      ? 'NetworkPolicy <b>চালু</b>: <code>db-default-deny</code> আর <code>db-allow-backend</code> apply করা হয়েছে। database এখন শুধু <code>app=backend</code> থেকে <code>5432</code> port-এ traffic নেবে। frontend আর backend, দুই দিক থেকেই পাঠিয়ে দেখো।'
+      : 'NetworkPolicy <b>বন্ধ</b>: এটাই Kubernetes-এর ডিফল্ট অবস্থা, সবাই সবার সাথে কথা বলতে পারে। আগে frontend থেকে database-এ পাঠিয়ে দেখো, তারপর সুইচ চালু করো।',
+    clear() {
+      wipe(P);
+      nodes.forEach(n => n.classList.remove('hot', 'ok', 'bad', 'warn', 'dim'));
+      shield.classList.remove('deny', 'allow');
+      xm.classList.remove('show');
+      fe.s[0].textContent = 'label: app=frontend';
+      resetTrace();
+    },
+    resetAll() { this.clear(); },
+    setPolicy(on) {
+      policyOn = on;
+      shield.classList.toggle('off', !on);
+      shT.textContent = on ? 'NetworkPolicy: db-allow-backend' : 'কোনো NetworkPolicy নেই, দরজা খোলা';
+      sw.setAttribute('aria-checked', String(on));
+      swState.textContent = on ? 'চালু' : 'বন্ধ';
+      badge.textContent = on ? 'এখন apply করা আছে' : 'এখন apply করা নেই';
+      badge.classList.toggle('on', on);
+    },
+    actions: { fe: t => send(t, 'fe'), be: t => send(t, 'be'), fb: t => send(t, 'fb') }
+  };
+  sw.addEventListener('click', () => {
+    lab.stop(); S.clear(); S.setPolicy(!policyOn); lab.intro(S.introText());
+  });
+  return S;
+}
+
+lab.scenes.t1 = makeInternal();
+lab.scenes.t2 = makeExternal();
+lab.scenes.t3 = makePolicy();
+lab.scenes.t2.setMode('ing');
+lab.scenes.t3.setPolicy(false);
+
+const ACC = {t1: 'var(--b2)', t2: 'var(--b3)', t3: 'var(--b4)'};
+const tabs = $$('.tab', lab.root);
+function selectTab(id, focus) {
+  lab.stop();
+  tabs.forEach(tb => {
+    const on = tb.id === 'tab-' + id;
+    tb.setAttribute('aria-selected', String(on));
+    tb.tabIndex = on ? 0 : -1;
+    if (on && focus) tb.focus();
+  });
+  $$('.panel', lab.root).forEach(p => { p.hidden = p.dataset.tab !== id; });
+  $$('.extra', lab.root).forEach(p => { p.hidden = p.dataset.tab !== id; });
+  lab.current = id;
+  lab.root.style.setProperty('--acc', ACC[id]);
+  lab.scenes[id].clear();
+  lab.intro(lab.scenes[id].introText());
+}
+tabs.forEach((tb, i) => {
+  tb.addEventListener('click', () => selectTab(tb.id.slice(4)));
+  tb.addEventListener('keydown', e => {
+    let j = null;
+    if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = tabs.length - 1;
+    if (j !== null) { e.preventDefault(); selectTab(tabs[j].id.slice(4), true); }
+  });
+});
+lab.root.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const parts = b.dataset.act.split('-');
+  const sc = lab.scenes[parts[0]];
+  lab.run(t => sc.actions[parts[1]](t));
+});
+$$('[data-mode-btn]').forEach(b => b.addEventListener('click', () => {
+  lab.stop();
+  const sc = lab.scenes.t2;
+  sc.clear(); sc.setMode(b.dataset.modeBtn);
+  lab.intro(sc.introText());
+}));
+$$('#speedSeg button').forEach(b => b.addEventListener('click', () => {
+  $$('#speedSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  lab.track.speed = parseFloat(b.dataset.speed);
+}));
+$('#stepChk').addEventListener('change', e => {
+  lab.step = e.target.checked;
+  if (!lab.step) { lab.track.release(false); lab.idle(); }
+});
+lab.next.addEventListener('click', () => lab.track.release(false));
+$('#resetBtn').addEventListener('click', () => {
+  lab.stop();
+  const sc = lab.scenes[lab.current];
+  sc.resetAll();
+  lab.intro(sc.introText());
+});
+selectTab('t1');
+
+const hero = new Track();
+async function heroRun() {
+  const t = hero.begin();
+  const layer = $('#heroPkt');
+  wipe(layer);
+  $$('.building .zone').forEach(z => z.classList.remove('lit'));
+  const lit = id => { const z = document.getElementById(id); if (z) z.classList.add('lit'); };
+  const p = packet(layer, '🔒 HTTPS', null, [60, 462]);
+  await hero.sleep(350, t);
+  await hero.move(p, [[60, 462], [170, 462]], t, 150); lit('z-gate');
+  await hero.move(p, [[170, 462], [275, 462]], t, 150); lit('z-rec'); p.label('HTTP');
+  await hero.sleep(800, t);
+  await hero.move(p, [[275, 462], [275, 492], [556, 492], [556, 198], [456, 198], [456, 265]], t, 260); lit('z-r102'); p.label('SQL');
+  await hero.sleep(800, t);
+  await hero.move(p, [[456, 265], [456, 198], [556, 198], [556, 48], [456, 48], [456, 118]], t, 260); lit('z-srv');
+  await hero.sleep(1400, t);
+  p.style.opacity = '0';
+}
+$('#heroReplay').addEventListener('click', () => heroRun().catch(ignore));
+if (RM.matches) {
+  const dot = $('#xnDot animateMotion'); if (dot) dot.remove();
+} else {
+  const start = () => setTimeout(() => heroRun().catch(ignore), 600);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
+}
+
+})();
+</script>
+<script>
+(function(){var b=document.querySelector('.nb-bar');if(!b)return;var t=0;
+function u(){t=0;var d=document.documentElement,m=d.scrollHeight-innerHeight;b.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')';}
+addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(u)},{passive:true});addEventListener('resize',u);u();})();
+</script>
+<script>
+if (location.hash && document.fonts) document.fonts.ready.then(function () {
+  var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!t || t.classList.contains('view')) return;
+  var off = t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop || 0);
+  if (Math.abs(off) > 8) t.scrollIntoView({ behavior: 'instant' });
+});
+</script>
+</body>
+</html>

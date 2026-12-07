@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Docker রোডম্যাপ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030712">
+<style>
+  /* The look of the documentation (Tailwind docs, dark): gray-950 page, white/10 rings, sky-400 for "now", emerald-400 for done.
+     Inter comes from the documentation's own font file; without it the system font takes over. */
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("documentation/assets/fonts/inter-latin.woff2") format("woff2");
+  }
+  :root {
+    --bg: #030712;
+    --panel: rgb(255 255 255 / 0.025);
+    --panel-2: rgb(255 255 255 / 0.05);
+    --ring: rgb(255 255 255 / 0.1);
+    --ring-2: rgb(255 255 255 / 0.2);
+    --text: #e5e7eb;
+    --text-2: #d1d5db;
+    --mute: #9ca3af;
+    --faint: #6b7280;
+    --sky: #38bdf8;
+    --sky-2: #7dd3fc;
+    --done: #34d399;
+    --done-2: #6ee7b7;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    --head: 3.5rem;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--head) + 1rem); background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ul, ol, pre, dl, dd { margin: 0; }
+  a { color: inherit; }
+  ::selection { background: rgb(56 189 248 / 0.3); }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+  code { font: 400 0.875em var(--mono); color: #f3f4f6; background: rgb(255 255 255 / 0.08); padding: 0.125rem 0.3rem; border-radius: 0.25rem; overflow-wrap: anywhere; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 1rem; top: 0.75rem; z-index: 60; background: #111827; color: #fff; padding: 0.5rem 0.75rem; border-radius: 0.375rem; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 40; height: var(--head);
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0 max(1.5rem, env(safe-area-inset-right, 0px)) 0 max(1.5rem, env(safe-area-inset-left, 0px));
+    background: rgb(3 7 18 / 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ring);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .badge { display: inline-flex; align-items: center; border-radius: 1rem; background: rgb(255 255 255 / 0.1); padding: 0 0.625rem; font-size: 12px; line-height: 20px; font-weight: 500; }
+  .prog { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; font-size: 13px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar { display: block; width: 7rem; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--done); transition: width 0.3s ease; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring); }
+  .seg button { font: 500 13px/1 var(--sans); color: var(--mute); background: transparent; border: 0; border-radius: 0.375rem; padding: 0.5rem 0.7rem; cursor: pointer; }
+  .seg button:hover { color: #fff; }
+  .seg button[aria-pressed="true"] { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font: 500 13px/1 var(--sans); color: #fff; text-decoration: none; white-space: nowrap;
+    background: transparent; border: 0; border-radius: 0.5rem; padding: 0.6rem 0.8rem; cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .btn:hover { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .btn.primary { background: var(--sky); color: var(--bg); font-weight: 600; box-shadow: none; }
+  .btn.primary:hover { background: var(--sky-2); }
+  .btn.bn { color: var(--sky-2); box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.35); }
+  @media (max-width: 1199px) { .prog .bar { display: none; } }
+
+  /* ---------- page: sidebar, striped gutters, main column ---------- */
+  .shell { display: grid; grid-template-columns: 17.5rem 1.5rem minmax(0, 1fr) 1.5rem; max-width: 92rem; margin: 0 auto; }
+  .side { position: sticky; top: var(--head); height: calc(100dvh - var(--head)); overflow-y: auto; padding: 2rem 1.25rem 4rem 1.5rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+  .gutter { border-inline: 1px solid var(--ring); background-image: repeating-linear-gradient(315deg, rgb(255 255 255 / 0.05) 0 1px, transparent 0 50%); background-size: 10px 10px; }
+  main { min-width: 0; padding: 2.75rem clamp(1rem, 4vw, 3rem) 6rem; }
+  .inner { max-width: 48rem; margin: 0 auto; }
+
+  .side section + section { margin-top: 1.75rem; }
+  .gh { display: flex; justify-content: space-between; gap: 0.75rem; font: 500 12px/24px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+  .gh .n { letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--faint); }
+  .side ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; border-left: 1px solid rgb(255 255 255 / 0.15); }
+  .side a { margin-left: -1px; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.2rem 0 0.2rem 1rem; border-left: 1px solid transparent; font-size: 14px; line-height: 1.5rem; color: var(--text-2); text-decoration: none; }
+  .side a:hover { color: #fff; border-left-color: rgb(255 255 255 / 0.3); }
+  .side a[aria-current] { color: #fff; font-weight: 600; border-left-color: #fff; }
+  .side a.done { color: var(--mute); }
+  .mk { flex: none; align-self: flex-start; margin-top: 0.45rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #4b5563; }
+  .done .mk { background: var(--done); box-shadow: none; }
+  .next .mk { background: var(--sky); box-shadow: 0 0 0 3px rgb(56 189 248 / 0.25); }
+  .side a.next { color: #fff; }
+
+  @media (max-width: 1023px) {
+    .top { position: static; height: auto; flex-wrap: wrap; row-gap: 0.75rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .tools { width: 100%; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side, .gutter { display: none; }
+    html { scroll-padding-top: 1rem; }
+  }
+  @media (max-width: 479px) { .badge { display: none; } .top { column-gap: 0.75rem; } }
+
+  /* ---------- hero: title, the 40-step track, the "now" card ---------- */
+  .hero h1 { font-size: clamp(1.9rem, 4.2vw, 2.5rem); line-height: 1.2; font-weight: 500; letter-spacing: -0.025em; color: #fff; text-wrap: balance; }
+  .lede { margin-top: 1rem; max-width: 40rem; font-size: 16px; line-height: 1.75rem; color: var(--text-2); text-wrap: pretty; }
+
+  .track { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; padding: 1.1rem 1.25rem 1rem; border-radius: 0.75rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .tg { display: flex; flex-direction: column; gap: 0.4rem; }
+  .tg b { font-size: 12px; line-height: 1rem; font-weight: 500; color: var(--mute); }
+  .tg ol, .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .cell {
+    display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.375rem;
+    font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mute); text-decoration: none;
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  a.cell:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .cell.done { color: var(--done-2); background: rgb(52 211 153 / 0.15); box-shadow: inset 0 0 0 1px rgb(52 211 153 / 0.35); }
+  .cell.next { color: #fff; background: rgb(56 189 248 / 0.15); box-shadow: inset 0 0 0 2px var(--sky); }
+  .legend { flex-basis: 100%; gap: 0.4rem 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--ring); font-size: 13px; color: var(--mute); }
+  .legend li { display: flex; align-items: center; gap: 0.5rem; }
+  .legend .cell { width: 0.875rem; height: 0.875rem; border-radius: 0.2rem; }
+
+  .now { margin-top: 1.25rem; padding: 1.25rem 1.5rem 1.4rem; border-radius: 0.75rem; background: rgb(56 189 248 / 0.05); box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.3); }
+  .now .lbl { font-size: 13px; font-weight: 600; color: var(--sky-2); }
+  .now h2 { margin-top: 0.2rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
+  .now .meta { font-size: 13px; color: var(--mute); }
+  .now .why { margin-top: 0.75rem; color: var(--text-2); }
+  .now .pass { margin-top: 0.5rem; color: var(--text-2); }
+  .now .pass b { color: #fff; font-weight: 600; }
+  .acts { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* On a phone the next lesson comes before the 40-step track. */
+  @media (max-width: 767px) {
+    .hero { display: flex; flex-direction: column; }
+    .now { order: 1; margin-top: 1.75rem; }
+    .track { order: 2; margin-top: 1.25rem; }
+  }
+
+  /* ---------- levels ---------- */
+  .lv { margin-top: 4.5rem; }
+  .lv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ring); }
+  .lv-head h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+  .lv-head .meta { margin-top: 0.15rem; font-size: 14px; color: var(--mute); }
+  .lv-prog { display: flex; align-items: center; gap: 0.65rem; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lv-prog .bar { width: 6rem; }
+
+  .lessons { list-style: none; margin: 0; padding: 0; }
+  .lesson { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 0.9rem; padding: 0.85rem 0; border-bottom: 1px solid var(--ring); }
+  .tick {
+    appearance: none; -webkit-appearance: none; margin: 0.2rem 0 0; width: 1.625rem; height: 1.625rem; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; background: transparent;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.25); transition: background 0.15s, box-shadow 0.15s;
+  }
+  .tick:hover { box-shadow: inset 0 0 0 2px var(--sky); }
+  .is-next .tick:not(:checked) { box-shadow: inset 0 0 0 2px var(--sky); }
+  .tick::after, .box::after { content: ""; border: solid var(--bg); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform 0.15s ease-out; }
+  .tick::after { width: 0.35rem; height: 0.7rem; }
+  .tick:checked, .box:checked { background: var(--done); box-shadow: none; }
+  .tick:checked::after, .box:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+
+  details { min-width: 0; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; border-radius: 0.375rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.65rem; font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  summary .num { flex: none; min-width: 1.4rem; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .is-done summary h3 { color: var(--mute); font-weight: 500; }
+  summary:hover h3 { color: #fff; }
+  .tag { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; color: var(--sky-2); background: rgb(56 189 248 / 0.1); box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.3); }
+  .chev { flex: none; width: 1rem; height: 1rem; color: var(--faint); transition: transform 0.2s ease; }
+  summary:hover .chev { color: #fff; }
+  details[open] .chev { transform: rotate(180deg); }
+
+  .body { padding: 0.9rem 0 0.4rem; }
+  .body dl { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 0.7rem 1rem; }
+  .body dt { font-size: 13px; line-height: 1.625rem; font-weight: 500; color: var(--mute); }
+  .body dd { min-width: 0; color: var(--text-2); }
+  .body dd.pass { color: #fff; padding: 0.45rem 0.85rem; border-left: 2px solid var(--sky); border-radius: 0 0.375rem 0.375rem 0; background: rgb(56 189 248 / 0.06); }
+  @media (max-width: 639px) {
+    .body { margin-left: -2.65rem; }
+    .body dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+    .body dd { margin-bottom: 0.7rem; }
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip { display: inline-flex; align-items: center; font-size: 13px; line-height: 1.25rem; padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--text); text-decoration: none; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .chip:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .chip.bn { color: var(--sky-2); background: rgb(56 189 248 / 0.06); box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.35); }
+
+  .code { position: relative; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05); }
+  .code pre { overflow-x: auto; padding: 0.85rem 4.75rem 0.85rem 1rem; font: 400 13px/1.7 var(--mono); color: var(--text); }
+  .code code { all: unset; }
+  .code .c { color: var(--faint); }
+  .copy { position: absolute; top: 0.45rem; right: 0.45rem; font: 500 12px/1 var(--sans); color: var(--mute); background: #111827; border: 0; border-radius: 0.375rem; padding: 0.45rem 0.6rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+  .copy:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+
+  /* ---------- Level 0 and "Er por" ---------- */
+  .sub { margin-top: 2.25rem; }
+  .sub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+  .sub-head h3 { font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  .bnlink { font-size: 13px; font-weight: 500; color: var(--sky-2); text-decoration: none; }
+  .bnlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rules { padding-left: 1.3rem; display: grid; gap: 0.45rem; color: var(--text-2); }
+  .rules li::marker { color: var(--faint); }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; }
+  @media (max-width: 767px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .checks { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
+  .checks li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 1rem; }
+  .chk { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; cursor: pointer; color: var(--text-2); }
+  .box {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0.25rem 0 0; width: 1.125rem; height: 1.125rem; border-radius: 0.3rem;
+    display: grid; place-items: center; cursor: pointer; background: transparent; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3);
+  }
+  .box:hover { box-shadow: inset 0 0 0 1.5px var(--sky); }
+  .box::after { width: 0.28rem; height: 0.56rem; }
+  .box:checked + span { color: var(--mute); }
+  .box:checked + span .shekho { color: var(--sky-2); }
+  .shekho { margin-left: 0.35rem; font-size: 13px; color: var(--sky-2); text-decoration: underline; text-decoration-color: rgb(56 189 248 / 0.4); text-underline-offset: 3px; }
+  .shekho:hover { text-decoration-color: var(--sky-2); }
+  .muted { color: var(--mute); }
+  .files .code + .code { margin-top: 0.6rem; }
+  .fname { display: block; padding: 0.55rem 1rem 0; font: 500 12px/1.5 var(--mono); color: var(--mute); }
+  .clusters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .clusters p { margin-bottom: 0.45rem; color: var(--text-2); }
+
+  .toast:empty { display: none; }
+  .toast {
+    position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
+    max-width: min(36rem, calc(100vw - 2rem)); padding: 0.65rem 1rem; border-radius: 0.5rem;
+    background: #111827; color: #fff; font-size: 14px; line-height: 1.5; user-select: text;
+    box-shadow: inset 0 0 0 1px var(--ring-2), 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যাও</a>
+
+<header class="top">
+  <a class="brand" href="#top" lang="bn">Docker রোডম্যাপ <span class="badge">১৭টা lesson</span></a>
+  <div class="prog">
+    <span id="count"></span>
+    <span class="bar" id="bar" role="progressbar" aria-label="মোট progress" aria-valuemin="0"><i></i></span>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Goal">
+      <button type="button" data-goal="all" aria-pressed="true">সব lesson</button>
+      <button type="button" data-goal="fast" aria-pressed="false">শুধু দ্রুত recap</button>
+    </div>
+    <button class="btn" type="button" id="toggle">সব খোলো</button>
+    <button class="btn" type="button" id="copy">Progress copy করো</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="Lesson-এর list"></nav>
+  <div class="gutter" aria-hidden="true"></div>
+  <main id="main">
+    <div class="inner">
+      <section class="hero" id="top">
+        <h1 lang="bn">Docker রোডম্যাপ</h1>
+        <p class="lede">ভুলে যাওয়া Docker আবার হাতে আনার recap। প্রতিটা lesson ১৫-২৫ মিনিট: command, ভাঙার কাজ আর pass করার শর্ত। তাড়া নেই: দিনে একটা lesson, ক্লান্ত দিনে শুধু cheat sheet। “শুধু দ্রুত recap” বাছলে Level 1-2-এর ১২টা lesson থাকে।</p>
+        <nav class="track" id="track" aria-label="সব lesson"></nav>
+        <div class="now" id="now"></div>
+      </section>
+      <div id="levels"></div>
+    </div>
+  </main>
+  <div class="gutter" aria-hidden="true"></div>
+</div>
+
+<p class="toast" id="toast" role="status" lang="bn"></p>
+
+<script>
+const K = "https://docs.docker.com/";
+const N1 = "01-docker-architecture.html", N2 = "02-docker-image.html", N3 = "03-docker-network.html", N4 = "04-docker-isolation-storage.html";
+const BASE = [
+  ["b1", "Terminal: PowerShell বা bash-এ command চালানো, folder বদলানো (`cd`, `ls`)"],
+  ["b2", "Linux: file, folder, process, `cat`, `ps`, `curl`", "https://ubuntu.com/tutorials/command-line-for-beginners"],
+  ["b3", "Network: IP, port, localhost, HTTP", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview"],
+  ["b4", "YAML: list, map, indentation (Lesson 7-এর জন্য)", "https://learnxinyminutes.com/yaml/"]
+];
+const SETUP = [
+  ["s1", "Docker Desktop (Windows, Mac) বা Docker Engine (Linux) install", K + "get-started/get-docker/"],
+  ["s2", "`docker version`-এ Client আর Server দুটোই দেখায়"],
+  ["s3", "`docker run --rm hello-world` চলে"],
+  ["s4", "`docker compose version` চলে"],
+  ["s5", "Windows-এ Docker Desktop-এর WSL 2 backend চালু", K + "desktop/features/wsl/"]
+];
+const QUICK = [
+  ["q1", "Docs না দেখে একটা Dockerfile লিখতে পারো"],
+  ["q2", "Image আর container-এর পার্থক্য বলতে পারো"],
+  ["q3", "`-p 8080:80`-এর কোন সংখ্যা কার বলতে পারো"],
+  ["q4", "Container মুছেও data রাখতে পারো"],
+  ["q5", "দুটো container-কে নাম দিয়ে কথা বলাতে পারো"]
+];
+const RULES = [
+  "দিনে একটা lesson, ১৫-২৫ মিনিট। ক্লান্ত দিনে শুধু cheat sheet-এ চোখ বুলাও, সেটাও গোনা হবে। নিয়ম একটাই: পরপর ২ দিন বাদ না।",
+  "আগে command চালাও, তারপর কেন সেটা পড়ো। Dockerfile আর `compose.yaml` নিজে type করো, copy না।",
+  "প্রতিটা lesson-এর নিজের folder রাখো `docker/`-এর ভেতরে: `docker/01-container`, `docker/02-dockerfile`।",
+  "প্রতিটা lesson-এ ৩টা কাজ: বানাও, ভাঙো, ঠিক করো।",
+  "Pass-এর কাজটা না দেখে পারলে তবেই tick দাও।",
+  "আটকে গেলে আগে নিজে ১০ মিনিট: `docker ps -a`, `docker logs`, `docker inspect`। তারপরও না হলে পরের lesson ধরো, পরে ফিরে এসো।",
+  "Windows PowerShell-এ `curl`-এর জায়গায় `curl.exe` লেখো। Port ব্যস্ত বললে অন্য port দাও, যেমন 8081। Git Bash `/sys`, `/proc`-এর মতো path বদলে দেয়, তাই সেসব command PowerShell-এ চালাও।"
+];
+const CLEAN = [
+  ["কী চলছে আর কী পড়ে আছে", "docker ps -a\ndocker images\ndocker volume ls"],
+  ["কতটা disk খাচ্ছে", "docker system df"],
+  ["Lesson শেষে সেই lesson-এর container মোছো", "docker rm -f web app db"],
+  ["বন্ধ container, অব্যবহৃত network, নামহীন (dangling) image আর build cache মোছে। Volume থাকে।", "docker system prune"],
+  ["সাবধান: কোনো container ব্যবহার করছে না এমন নামহীন volume মোছে। নাম দেওয়া volume-ও মুছতে `-a` লাগে, তখন data চলে যায়।", "docker volume prune"]
+];
+const LEVELS = [
+ { n: 1, name: "Core recap", time: "সপ্তাহ ১", lessons: [
+  { k: "container", t: "Image + Container", why: "Image হলো রেসিপি, container হলো সেই রেসিপি থেকে চলা process। এই পার্থক্য পরিষ্কার থাকলে Docker-এর বাকিটা সহজ।",
+    topic: "image, container, registry, `docker run`-এর `-d`, `--name`, `--rm`, `-it`, container-এর জীবন: created, running, exited",
+    cmd: "docker pull nginx:1.29-alpine\ndocker images\ndocker run -d --name web -p 8080:80 nginx:1.29-alpine\ndocker ps\ndocker logs web\ndocker exec -it web sh\n# ভেতর থেকে বের হতে: exit\ndocker stop web\ndocker ps -a\ndocker start web\ndocker rm -f web\ndocker run --rm -it alpine:3.24 sh",
+    lab: "Browser-এ `http://localhost:8080` খোলো। `docker exec web sh -c \"echo hello > /usr/share/nginx/html/index.html\"` দিয়ে পাতা বদলাও, refresh করো। এবার `stop` আর `start` করো: বদলটা আছে। তারপর `docker rm -f web` করে আবার `run` করো: বদলটা নেই।",
+    brk: "`docker run nginx:bhul` দাও, error পড়ো (exit code 125)। চলমান container-এ `-f` ছাড়া `docker rm web` দাও, কী বলে দেখো।",
+    note: "Port 8080 আগে থেকে ব্যস্ত থাকলে `port is already allocated` আসবে। তখন অন্য port দাও, যেমন `-p 8081:80`।",
+    pass: "Image আর container-এর পার্থক্য বলতে পারো, আর container `stop` করলে বদল থাকে কিন্তু `rm` করলে কেন হারায়, বোঝাতে পারো",
+    docs: [["Container কী", "get-started/docker-concepts/the-basics/what-is-a-container/"], ["docker run", "reference/cli/docker/container/run/"]],
+    notes: [["Docker-এর ভেতরের অংশ", N1 + "#parts"], ["Container-এর জীবন", N1 + "#lifecycle"]] },
+  { k: "dockerfile", t: "Dockerfile + build", why: "নিজের app-কে image বানাতে Dockerfile লাগে। প্রতিটা লাইন একটা ধাপ, আর লাইনের ক্রম ঠিক থাকলে দ্বিতীয়বার build কয়েক সেকেন্ডে শেষ হয়।",
+    topic: "FROM, WORKDIR, COPY, RUN, ENV, EXPOSE, CMD বনাম ENTRYPOINT, build context, layer cache, `.dockerignore`, `docker history`",
+    files: [["app.py", "import os\n\nfrom flask import Flask\nfrom redis import Redis\nfrom redis.backoff import NoBackoff\nfrom redis.retry import Retry\n\napp = Flask(__name__)\nNAME = os.getenv(\"APP_NAME\", \"counter\")\nREDIS_HOST = os.getenv(\"REDIS_HOST\")\nhits = 0\n\n# Without REDIS_HOST the count lives in memory. With it, the count lives in Redis.\nif REDIS_HOST:\n    db = Redis(host=REDIS_HOST, socket_connect_timeout=2, retry=Retry(NoBackoff(), 0))\n\n\n@app.get(\"/\")\ndef home():\n    global hits\n    if REDIS_HOST:\n        n = db.incr(\"hits\")\n    else:\n        hits += 1\n        n = hits\n    return f\"{NAME}: {n} hits\\n\"\n\n\n@app.get(\"/health\")\ndef health():\n    return \"ok\\n\"\n\n\nif __name__ == \"__main__\":\n    app.run(host=\"0.0.0.0\", port=8000)"], ["requirements.txt", "flask==3.1.*\nredis==8.*"], ["Dockerfile", "FROM python:3.13-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV APP_NAME=counter\nEXPOSE 8000\nCMD [\"python\", \"app.py\"]"], [".dockerignore", ".git\n__pycache__\n*.pyc\n.env"]],
+    cmd: "docker build -t counter:v1 .\ndocker images counter\ndocker history counter:v1\ndocker run -d --name app -p 8000:8000 counter:v1\ncurl http://localhost:8000\ndocker rm -f app\n# app.py-তে একটা শব্দ বদলাও, তারপর:\ndocker build -t counter:v2 .",
+    lab: "চারটা file একটা folder-এ রাখো। দ্বিতীয় build-এর output-এ pip-এর ধাপে `CACHED` খোঁজো। তারপর `docker run --rm counter:v1 python -c \"print(1+1)\"` চালাও: শেষে command দিলে CMD বদলে যায়।",
+    brk: "Dockerfile-এ `COPY . .` লাইনটা `pip install`-এর আগে নিয়ে যাও। app.py বদলে আবার build করো: এবার প্রতিবার pip নতুন করে চলবে। ঠিক ক্রমে ফিরিয়ে আনো।",
+    note: "CMD হলো default command, `docker run`-এর শেষে অন্য command দিলে বদলে যায়। ENTRYPOINT সহজে বদলায় না: তখন শেষে দেওয়া জিনিস ENTRYPOINT-এর argument হয়ে যায়।",
+    pass: "কোন লাইন বদলালে কোন ধাপ আবার চলে বলতে পারো, আর CMD বনাম ENTRYPOINT বোঝাতে পারো",
+    docs: [["Dockerfile reference", "reference/dockerfile/"], ["Build cache", "build/cache/"]],
+    notes: [["Dockerfile থেকে layer", N2 + "#dockerfile"], ["Layer cache", N2 + "#cache"]] },
+  { k: "network", t: "Port + Network", why: "প্রতিটা container-এর নিজের network আছে। বাইরে থেকে ঢুকতে `-p` লাগে, আর container-রা একে অপরকে নাম দিয়ে খুঁজে পায় শুধু নিজের বানানো network-এ।",
+    topic: "`-p host:container`, EXPOSE (শুধু লেখা, port খোলে না), default bridge, নিজের বানানো bridge network, নাম দিয়ে DNS, `docker network`",
+    cmd: "docker network ls\ndocker network create appnet\ndocker run -d --name web --network appnet nginx:1.29-alpine\ndocker run --rm --network appnet alpine:3.24 wget -qO- http://web\ndocker network inspect appnet\ndocker run -d --name pub -p 8080:80 nginx:1.29-alpine\ndocker port pub",
+    lab: "`counter:v1` চালাও `appnet`-এ, নাম `app`, `-p 8000:8000` দিয়ে। Browser-এ `localhost:8000` খোলো, আর অন্য container থেকে ডাকো: `docker run --rm --network appnet alpine:3.24 wget -qO- http://app:8000`।",
+    brk: "নিজের network ছাড়া চালাও: `docker run -d --name web2 nginx:1.29-alpine`, তারপর `docker run --rm alpine:3.24 wget -qO- -T 3 http://web2`: `bad address` আসবে। আবার `-p 8081:8080` দিয়ে nginx চালাও (nginx শোনে 80-তে), তারপর `curl http://localhost:8081`: `Empty reply` আসবে।",
+    pass: "`-p 8080:80`-এর কোন সংখ্যা কার বলতে পারো, আর নাম দিয়ে ডাকতে কেন নিজের network লাগে, বোঝাতে পারো",
+    docs: [["Networking", "engine/network/"], ["Port publishing", "engine/network/port-publishing/"]],
+    notes: [["-p কীভাবে কাজ করে", N3 + "#publish"], ["নাম দিয়ে খোঁজা: DNS", N3 + "#dns"]] },
+  { k: "volume", t: "Volume + bind mount", why: "Container মুছলে তার ভেতরে লেখা সব হারায়। Database-এর data বাঁচাতে volume, আর নিজের folder container-কে দেখাতে bind mount।",
+    topic: "named volume, bind mount, tmpfs, `-v` বনাম `--mount`, read-only mount (`:ro`)",
+    cmd: "docker volume create mydata\ndocker run --rm -v mydata:/data alpine:3.24 sh -c \"echo hello > /data/note.txt\"\ndocker run --rm -v mydata:/data alpine:3.24 cat /data/note.txt\ndocker volume ls\ndocker volume inspect mydata\n# আগে site নামে folder বানিয়ে তাতে index.html রাখো\ndocker run -d --name site -p 8080:80 -v ${PWD}/site:/usr/share/nginx/html:ro nginx:1.29-alpine",
+    lab: "Redis-এর data volume-এ রাখো: `docker run -d --name db -v redisdata:/data redis:8-alpine`, তারপর `docker exec db redis-cli set name docker`। `docker stop db` আর `docker rm db` করে একই volume দিয়ে আবার চালাও, `docker exec db redis-cli get name` দাও: data আছে। Bind mount-এর `site/index.html` বদলে browser refresh করো।",
+    brk: "Volume ছাড়া Redis চালিয়ে একই কাজ করো: data নেই। তারপর `-v ${PWD}/nai:/usr/share/nginx/html` দিয়ে nginx চালাও: না-থাকা folder Docker খালি বানিয়ে দেয়, আর nginx `403 Forbidden` দেয়।",
+    note: "`docker rm -f` container-কে সাথে সাথে মেরে ফেলে, Redis তখন data save করার সময় পায় না। তাই data-র container আগে `docker stop` করো, অথবা Redis-কে `redis-server --appendonly yes` দিয়ে চালাও। `${PWD}` PowerShell আর bash দুটোতেই চলে।",
+    pass: "Volume আর bind mount কখন কোনটা বলতে পারো, আর container মুছেও data রাখতে পারো",
+    docs: [["Volumes", "engine/storage/volumes/"], ["Bind mounts", "engine/storage/bind-mounts/"]],
+    notes: [["Volume, bind mount, tmpfs", N4 + "#volumes"]] },
+  { k: "env", t: "Env + config", why: "একই image dev, test আর production-এ চলে, পার্থক্য শুধু config-এ। তাই config image-এর ভেতরে না রেখে বাইরে থেকে env var দিয়ে দাও।",
+    topic: "`-e`, `--env-file`, Dockerfile-এর ENV আর ARG, `--build-arg`, `docker inspect`-এ env দেখা, secret কেন image-এ না",
+    files: [["app.env", "APP_NAME=shop"], ["Dockerfile-এর শুরু (FROM-এর লাইনের জায়গায়)", "ARG PY=3.13\nFROM python:${PY}-slim"]],
+    cmd: "docker run -d --name app -p 8000:8000 -e APP_NAME=shop counter:v1\ncurl http://localhost:8000\ndocker exec app env\ndocker inspect app --format '{{.Config.Env}}'\ndocker rm -f app\ndocker run -d --name app -p 8000:8000 --env-file app.env counter:v1\ndocker build --build-arg PY=3.12 -t counter:py312 .\ndocker run --rm counter:py312 python --version",
+    lab: "`app.env`-এ `APP_NAME` বদলাও, তারপর container মুছে আবার চালাও: env বদলাতে নতুন container লাগে, `restart`-এ পুরনোটাই থাকে।",
+    brk: "আলাদা folder-এ তিন লাইনের Dockerfile লেখো: `FROM alpine:3.24`, `ARG TOKEN`, `RUN echo $TOKEN > /tmp/t`। `docker build --build-arg TOKEN=gopon123 -t leak .` দাও, build-এর warning পড়ো, তারপর `docker history --no-trunc leak`: secret সবার সামনে।",
+    note: "Build-এর সময় সত্যিই secret লাগলে `RUN --mount=type=secret` ব্যবহার করো। `.env` file `.dockerignore`-এ রাখো, যাতে image-এ না ঢোকে।",
+    pass: "ARG আর ENV-এর পার্থক্য বলতে পারো, আর password কেন ARG, ENV বা image-এ রাখবে না, বোঝাতে পারো",
+    docs: [["Build variables", "build/building/variables/"], ["Build secrets", "build/building/secrets/"]],
+    notes: [["ARG, ENV আর secret", N2 + "#dockerfile"]] },
+  { k: "project-1", t: "Project 1: নিজের app", why: "Level 1-এর সব কিছু নিজের app-এ। এই image-টাই পরে Kubernetes-এ যাবে।",
+    lab: "নিজের একটা app নাও (না থাকলে counter), আর নিচের সব কিছু করো। সব file app-এর repo-তে রাখো।",
+    subs: ["Dockerfile লেখা, `docker build` চলে", "`.dockerignore`-এ `.git`, `node_modules` বা `__pycache__`, আর `.env`", "Config env var দিয়ে, image-এ কোনো password নেই", "Data থাকলে volume-এ", "README-তে build আর run-এর command"],
+    brk: "`.dockerignore` সরিয়ে build করো। Output-এর `transferring context` লাইনে কত বড় দেখো, তারপর ফেরাও।",
+    pass: "অন্য কেউ শুধু README দেখে তোমার app চালাতে পারে",
+    docs: [["Best practices", "build/building/best-practices/"]] }
+ ]},
+ { n: 2, name: "আসল app", time: "সপ্তাহ ২", lessons: [
+  { k: "compose", t: "Docker Compose", why: "অনেকগুলো `docker run` মনে রাখা কঠিন। Compose এক file-এ সব container, network আর volume লিখে রাখে, আর এক command-এ চালায়।",
+    topic: "`compose.yaml`, services, build, image, ports, environment, volumes, `depends_on` + `condition: service_healthy`, healthcheck, default network",
+    files: [["compose.yaml", "services:\n  web:\n    build: .\n    ports:\n      - \"8000:8000\"\n    environment:\n      APP_NAME: counter\n      REDIS_HOST: redis\n    depends_on:\n      redis:\n        condition: service_healthy\n  redis:\n    image: redis:8-alpine\n    volumes:\n      - redisdata:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 3s\n      retries: 5\n\nvolumes:\n  redisdata:"]],
+    cmd: "docker compose up -d --build\ndocker compose ps\ncurl http://localhost:8000\ndocker compose logs web\ndocker compose exec redis redis-cli get hits\ndocker compose down\ndocker compose up -d\ndocker compose down -v",
+    lab: "কয়েকবার `curl` করো, তারপর `down` আর `up`: গোনা আগের জায়গা থেকে চলে। `down -v`-এর পর আবার 1 থেকে শুরু।",
+    brk: "Redis-এর healthcheck-এ ভুল port দাও: `[\"CMD\", \"redis-cli\", \"-p\", \"6380\", \"ping\"]`। `up -d` দিলে `dependency failed to start` আসবে, `docker compose ps -a`-এ redis `unhealthy`, web `Created`। ঠিক করো।",
+    note: "Compose নিজে একটা network বানায় (`folder-এর নাম_default`), তাই service-এর নাম দিয়েই ডাকা যায়। app.py তাই `REDIS_HOST=redis` পেয়ে Redis খুঁজে পায়। `compose.yaml`-এর পাশের `.env` file Compose নিজেই পড়ে: `${APP_NAME}` লিখলে মান সেখান থেকে বসে (`docker compose config` দিয়ে দেখো)। Migration-এর মতো এক-বারের কাজ চালাতে `docker compose run --rm web ...`।",
+    pass: "`down` আর `down -v`-এর পার্থক্য বলতে পারো, আর healthcheck ছাড়া `depends_on` কেন যথেষ্ট না, বোঝাতে পারো",
+    docs: [["Compose file reference", "reference/compose-file/"], ["Startup order", "compose/how-tos/startup-order/"], ["`.env` আর `${VAR}`", "compose/how-tos/environment-variables/variable-interpolation/"]],
+    notes: [["Compose-এর network", N3 + "#compose-net"]] },
+  { k: "registry", t: "Registry + tag", why: "Image অন্য machine-এ (server, CI, Kubernetes) নিতে registry লাগে। Tag ঠিক না রাখলে কোন version চলছে বোঝা যায় না।",
+    topic: "image-এর পুরো নাম (`registry/user/repo:tag`), Docker Hub, `ghcr.io`, `docker login`, tag, push, pull, digest, `latest`-এর বিপদ",
+    cmd: "docker run -d --name registry -p 5000:5000 registry:3\ndocker tag counter:v1 localhost:5000/counter:1.0.0\ndocker push localhost:5000/counter:1.0.0\ndocker images --digests localhost:5000/counter\ndocker rmi localhost:5000/counter:1.0.0\ndocker pull localhost:5000/counter:1.0.0\ncurl http://localhost:5000/v2/_catalog",
+    lab: "এবার আসল registry-তে: `docker login` (Docker Hub), তারপর `docker tag counter:v1 YOURNAME/counter:1.0.0` আর `docker push YOURNAME/counter:1.0.0`। YOURNAME-এর জায়গায় নিজের username। ghcr.io-তে হলে `docker login ghcr.io`, password-এর জায়গায় GitHub token।",
+    brk: "app.py বদলে আবার build করো, একই tag `1.0.0` দিয়ে আবার push করো। `docker images --digests` দেখো: নাম একই, digest আলাদা। এজন্যই `latest` বা একই tag আবার ব্যবহার করা বিপদ: কোন জিনিস চলছে বোঝা যায় না।",
+    pass: "Tag আর digest-এর পার্থক্য বলতে পারো, আর production-এ `latest` কেন না, বোঝাতে পারো",
+    docs: [["docker push", "reference/cli/docker/image/push/"], ["GitHub Container registry", "https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry"]],
+    notes: [["নাম, tag আর digest", N2 + "#registry"]] },
+  { k: "small-image", t: "ছোট + নিরাপদ image", why: "বড় image মানে ধীর pull, আর ভেতরে বেশি জিনিস যা কাজে লাগে না। Multi-stage build শুধু চালানোর জিনিসটুকু রাখে, আর non-root user থাকলে container ভাঙলেও ক্ষতি কম।",
+    topic: "multi-stage build, `--target`, `slim`, `alpine`, `distroless`, `USER`, image-এর size তুলনা",
+    files: [["main.go", "package main\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n)\n\nfunc main() {\n\thttp.HandleFunc(\"/\", func(w http.ResponseWriter, r *http.Request) {\n\t\tfmt.Fprintln(w, \"hello from a tiny image\")\n\t})\n\thttp.ListenAndServe(\":8080\", nil)\n}"], ["Dockerfile", "FROM golang:1.27-alpine AS build\nWORKDIR /src\nCOPY main.go .\nRUN CGO_ENABLED=0 go build -o /hello main.go\n\nFROM gcr.io/distroless/static-debian13:nonroot\nCOPY --from=build /hello /hello\nEXPOSE 8080\nENTRYPOINT [\"/hello\"]"]],
+    cmd: "docker build -t hello:fat --target build .\ndocker build -t hello:slim .\ndocker images hello\ndocker run -d --name hello -p 8080:8080 hello:slim\ncurl http://localhost:8080\ndocker run --rm counter:v1 whoami",
+    lab: "counter-এর Dockerfile-এ `COPY . .`-এর পরে দুই লাইন যোগ করো: `RUN useradd --create-home app` আর `USER app`। `counter:v3` নামে build করো: `docker run --rm counter:v3 whoami` দিলে `app` আসবে।",
+    brk: "`docker exec hello sh` দাও: distroless-এ shell-ই নেই (exit code 127)। এটা নিরাপদ, কিন্তু তাহলে debug কীভাবে? Lesson 11-এ।",
+    pass: "Multi-stage build কেন ছোট হয় বলতে পারো, আর container root হিসেবে চালানো কেন খারাপ, বোঝাতে পারো",
+    docs: [["Multi-stage builds", "build/building/multi-stage/"], ["Distroless", "https://github.com/GoogleContainerTools/distroless"]],
+    notes: [["Multi-stage", N2 + "#multistage"], ["Root আর non-root", N4 + "#security"]] },
+  { k: "limits", t: "Healthcheck + limit + restart", why: "চালু container মানেই ঠিক container না। Healthcheck বলে app সত্যি সাড়া দিচ্ছে কিনা, limit একটা container-কে পুরো machine খেতে দেয় না, আর restart policy পড়ে গেলে আবার তোলে।",
+    topic: "HEALTHCHECK, `--memory`, `--cpus`, OOM kill (exit code 137), `--restart` (`no`, `on-failure`, `unless-stopped`, `always`), `docker stats`",
+    files: [["Dockerfile", "FROM python:3.13-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nRUN useradd --create-home app\nUSER app\nENV APP_NAME=counter\nEXPOSE 8000\nHEALTHCHECK --interval=10s --timeout=3s --retries=3 \\\n  CMD python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\"\nCMD [\"python\", \"app.py\"]"]],
+    cmd: "docker build -t counter:v3 .\ndocker run -d --name app -p 8000:8000 --memory 128m --cpus 0.5 --restart unless-stopped counter:v3\ndocker ps\ndocker inspect app --format '{{.State.Health.Status}}'\ndocker stats --no-stream\ndocker run --name hog --memory 64m python:3.13-slim python -c \"x = bytearray(200 * 1024 * 1024)\"\ndocker inspect hog --format '{{.State.OOMKilled}} {{.State.ExitCode}}'\ndocker run -d --name crash --restart on-failure:3 alpine:3.24 sh -c \"sleep 2; exit 1\"\ndocker inspect crash --format '{{.RestartCount}}'",
+    lab: "`docker ps`-এ status `health: starting` থেকে `healthy` হতে দেখো (১০ সেকেন্ডের মতো)। `docker exec app cat /sys/fs/cgroup/memory.max` দিয়ে limit-টা container-এর ভেতর থেকে দেখো। ২০ সেকেন্ড পর `crash`-এর RestartCount 3।",
+    brk: "`docker run -d --name sick --restart always --health-cmd \"exit 1\" --health-interval 5s counter:v3` দাও। ২০ সেকেন্ড পর `docker ps`: `unhealthy`, কিন্তু Docker restart করেনি।",
+    note: "Docker নিজে unhealthy container restart করে না, শুধু খবর দেয়। Kubernetes-এর liveness probe এই কাজটা করে (Kubernetes রোডম্যাপের Lesson 8)।",
+    pass: "Exit code 137 দেখলে কী বুঝবে বলতে পারো, আর unhealthy container Docker নিজে কেন restart করে না জানো",
+    docs: [["Resource constraints", "engine/containers/resource_constraints/"], ["Restart policies", "engine/containers/start-containers-automatically/"]],
+    notes: [["cgroup আর limit", N4 + "#cgroups"]] },
+  { k: "debug", t: "Debug", why: "Container চালু হয় না, বা চালু হয়েই বন্ধ হয়ে যায়: এটাই সবচেয়ে বেশি হয়। একটা নির্দিষ্ট ক্রমে দেখলে বেশিরভাগ সমস্যা ৫ মিনিটে ধরা পড়ে।",
+    topic: "`docker ps -a` আর exit code (0, 1, 125, 126, 127, 137, 255), `logs`, `inspect`, `exec`, `events`, shell ছাড়া image debug, `system df`, `prune`",
+    cmd: "docker ps -a\ndocker logs --tail 50 app\ndocker inspect app --format '{{.State.ExitCode}} {{.State.Error}}'\ndocker events --since 10m --until 0s\ndocker exec -it app sh\n# Lesson 9-এর hello চালু থাকলে, shell ছাড়া image-এ ঢোকার উপায়:\ndocker run --rm --network container:hello busybox:1.37 wget -qO- localhost:8080\ndocker system df",
+    lab: "নিচের প্রতিটা ভাঙা container নিজে বানাও, তারপর শুধু `ps -a`, `logs` আর `inspect` দিয়ে কারণ খোঁজো।",
+    subs: ["`docker run --name e1 alpine:3.24 nai-command`: exit 127, এমন command নেই", "`docker run --name e2 alpine:3.24 sh -c \"exit 3\"`: app নিজে 3 দিয়ে বেরিয়েছে", "`docker run --name e3 alpine:3.24 /etc/hosts`: exit 126, চালানোর অনুমতি নেই", "একই `-p 8000:8000` দিয়ে দুটো container: `port is already allocated`", "`docker run -d --name e5 -p 8001:8000 -e REDIS_HOST=nai counter:v3`: `curl` দিলে 500, `logs`-এ `ConnectionError`", "64m limit-এ বড় memory: exit 137, `OOMKilled` true", "Windows-এ লেখা `start.sh` (CRLF) ENTRYPOINT হলে: exit 255, `logs`-এ `exec /start.sh: no such file or directory`, অথচ file আছে। ঠিক করো: editor-এ line ending LF করে save করো, বা Dockerfile-এ `RUN sed -i 's/\\r$//' /start.sh`"],
+    note: "Shell নেই এমন image (distroless) debug করতে তার network-এ অন্য container ঢোকাও: `--network container:নাম`। `docker system prune` বন্ধ container আর অব্যবহৃত জিনিস মোছে, তাই আগে পড়ে নাও কী মুছবে।",
+    pass: "Container বন্ধ হয়ে গেলে প্রথম ৩টা command না দেখে বলতে পারো, আর exit code 125, 126, 127, 137-এর মানে জানো",
+    docs: [["docker logs", "reference/cli/docker/container/logs/"], ["docker inspect", "reference/cli/docker/inspect/"], ["Pruning", "engine/manage-resources/pruning/"]],
+    notes: [["Exit code-এর মানে", N1 + "#lifecycle"]] },
+  { k: "project-2", t: "Project 2: web + Redis", why: "Level 2-এর সব এক জায়গায়। এই app-টাই পরে Kubernetes-এ যাবে (Kubernetes রোডম্যাপের Lesson 6: web + Redis)।",
+    lab: "counter (বা নিজের app) আর Redis একটা `compose.yaml`-এ। নিচের সবগুলো হলে tick দাও।",
+    subs: ["`docker compose up -d` এক command-এ সব চালু", "Redis-এর data volume-এ, `down`-এর পরও থাকে", "দুটো service-এরই healthcheck, `ps`-এ `healthy`", "Web image non-root, tag-এ version (`1.1.0`), `latest` না", "Memory limit আর `restart: unless-stopped`", "Image registry-তে push করা"],
+    brk: "`docker compose stop redis` দাও, তারপর `curl`: 500। `docker compose logs web` পড়ো, তারপর `docker compose start redis` দিয়ে ঠিক করো।",
+    note: "Compose-এ limit লেখার জায়গা: service-এর নিচে `deploy.resources.limits.memory: 128m`।",
+    pass: "নতুন machine-এ শুধু `compose.yaml` আর registry থেকে পুরো app চালাতে পারো",
+    docs: [["Compose quickstart", "compose/gettingstarted/"]] }
+ ]},
+ { n: 3, name: "ভেতরের কথা", time: "ইচ্ছা হলে", after: true, lessons: [
+  { k: "namespaces", t: "Container = Linux process", why: "Container ছোট VM না, host-এর একটা সাধারণ process। Namespace তাকে আলাদা চোখে দেখায়, আর cgroup তার খরচের সীমা টানে। এটা বুঝলে Kubernetes-এর Pod বোঝা সহজ।",
+    topic: "PID, network, mount, UTS namespace, cgroup v2, `docker top`, `State.Pid`, `/proc/PID/ns`, `nsenter`",
+    cmd: "docker run -d --name web nginx:1.29-alpine\ndocker top web\ndocker exec web ps\ndocker inspect web --format '{{.State.Pid}}'\ndocker run --rm -it --privileged --pid=host alpine:3.24 sh\n# ভেতরে, PID-এর জায়গায় উপরের সংখ্যা দাও:\nls -l /proc/PID/ns\ncat /proc/PID/cgroup\nnsenter -t PID -n ip addr\nnsenter -t PID -u hostname",
+    lab: "`docker top`-এ nginx-এর PID বড় একটা সংখ্যা, `docker exec web ps`-এ সেই একই process PID 1: একই process, দুই চোখে। তারপর `docker run -d --name lim --memory 100m nginx:1.29-alpine` চালিয়ে `docker exec lim cat /sys/fs/cgroup/memory.max` দেখো।",
+    brk: "`docker run --rm --pid=host alpine:3.24 ps` দাও: host-এর সব process দেখা যায়। এজন্যই `--pid=host` আর `--privileged` শুধু শেখার জন্য, আসল app-এ না।",
+    note: "Docker Desktop (Windows, Mac)-এ container চলে একটা ছোট Linux VM-এ, তাই `--pid=host` দেখায় সেই VM-এর process, Windows-এর না। `docker top`-এ user-এর নাম অদ্ভুত (যেমন `statd`) দেখালে ভয় নেই: container-এর UID 101 host-এর তালিকায় অন্য নামে আছে।",
+    pass: "Container আর VM-এর পার্থক্য বলতে পারো, আর namespace আর cgroup কোনটা কী করে, বোঝাতে পারো",
+    docs: [["namespaces(7)", "https://man7.org/linux/man-pages/man7/namespaces.7.html"], ["cgroups(7)", "https://man7.org/linux/man-pages/man7/cgroups.7.html"], ["Docker overview", "get-started/docker-overview/"]],
+    notes: [["Namespace", N4 + "#namespaces"], ["cgroup", N4 + "#cgroups"], ["Docker Desktop-এর VM", N1 + "#desktop"]] },
+  { k: "network-inside", t: "Network-এর ভেতর", why: "`-p 8080:80` আসলে একটা iptables নিয়ম, আর container-রা কথা বলে veth আর bridge দিয়ে। Kubernetes-এর Pod network আর kube-proxy এই জিনিসেরই বড় রূপ।",
+    topic: "bridge (`docker0`), veth pair, container-এর `eth0`, default route, NAT (MASQUERADE), port publish-এর DNAT, embedded DNS `127.0.0.11`",
+    cmd: "docker run -d --name web -p 8080:80 nginx:1.29-alpine\ndocker exec web ip addr\ndocker exec web ip route\ndocker exec web cat /sys/class/net/eth0/iflink\ndocker network inspect bridge\ndocker run --rm -it --privileged --net=host alpine:3.24 sh\n# ভেতরে (এখন host-এর network):\nip link | grep -E 'docker0|veth'\nip addr show docker0\napk add iptables\niptables -t nat -S DOCKER",
+    lab: "`iflink`-এর সংখ্যাটা মনে রাখো, তারপর host-এর shell-এ `ip link | grep '^NUM:'` দাও (NUM-এর জায়গায় সেই সংখ্যা): ওটাই container-এর veth-এর অন্য মাথা। `iptables -t nat -S DOCKER`-এ `--dport 8080 -j DNAT --to-destination 172.17.0.x:80` খোঁজো।",
+    brk: "Lesson 3-এর `app`-কে `appnet` থেকে খুলে দাও: `docker network disconnect appnet app`। অন্য container থেকে `app`-কে ডাকো: পাবে না। `docker network connect appnet app` দিয়ে ফেরাও।",
+    note: "Docker Desktop-এ `--net=host` মানে VM-এর network, Windows-এর না। Windows-এর `localhost:8080` থেকে VM পর্যন্ত Docker Desktop নিজে পৌঁছে দেয়।",
+    pass: "`-p 8080:80` দিলে packet কোন পথে container-এ পৌঁছায়, ধাপে ধাপে বলতে পারো",
+    docs: [["Bridge network driver", "engine/network/drivers/bridge/"], ["Packet filtering", "engine/network/packet-filtering-firewalls/"]],
+    notes: [["bridge আর veth", N3 + "#bridge"], ["-p-এর DNAT", N3 + "#publish"], ["Embedded DNS", N3 + "#dns"]] },
+  { k: "layers", t: "Image layer + storage", why: "Image আসলে কয়েকটা read-only layer-এর স্তূপ, আর container তার ওপর একটা পাতলা লেখার layer। এজন্যই একই image-এর ১০টা container চালালেও disk ১০ গুণ লাগে না।",
+    topic: "layer, overlay filesystem (lowerdir, upperdir), copy-on-write, `docker diff`, `docker ps -s`, image index, manifest আর digest, containerd image store",
+    cmd: "docker image inspect nginx:1.29-alpine --format '{{len .RootFS.Layers}}'\ndocker history nginx:1.29-alpine\ndocker run -d --name web nginx:1.29-alpine\ndocker exec web head -1 /proc/mounts\ndocker exec web sh -c \"echo hi > /tmp/new.txt; rm /etc/nginx/conf.d/default.conf\"\ndocker diff web\ndocker ps -s\ndocker buildx imagetools inspect nginx:1.29-alpine\ndocker info --format '{{.Driver}}'",
+    lab: "`/proc/mounts`-এর প্রথম লাইনে `lowerdir=` (image-এর layer-গুলো, `:` দিয়ে আলাদা) আর `upperdir=` (container-এর লেখা) খোঁজো। `docker diff`-এ A মানে নতুন, C মানে বদলানো, D মানে মোছা।",
+    brk: "`docker exec web dd if=/dev/zero of=/big bs=1M count=50` দাও, তারপর `docker ps -s`: container-এর size ৫০MB বেড়েছে। Container মুছলে সেটা চলে যায়, তাই data container-এ না, volume-এ।",
+    note: "নতুন Docker install containerd image store ব্যবহার করে, তখন `docker info`-তে driver `overlayfs` দেখায়। পুরনো install-এ `overlay2`। ধারণা একই।",
+    pass: "Copy-on-write কী বলতে পারো, আর একই image-এর ১০টা container কেন ১০ গুণ disk খায় না, বোঝাতে পারো",
+    docs: [["Storage drivers", "engine/storage/drivers/"], ["containerd image store", "engine/storage/containerd/"]],
+    notes: [["Layer-এর স্তূপ", N2 + "#layers"], ["overlay আর copy-on-write", N2 + "#overlay"]] }
+ ]},
+ { n: 4, name: "Docker থেকে Kubernetes", time: "Kubernetes-এর আগে", after: true, lessons: [
+  { k: "ci", t: "CI-তে image build", why: "হাতে build আর push করলে ভুল হয়, আর কোন commit থেকে কোন image হলো মনে থাকে না। Push করলেই CI নিজে build করে, commit SHA দিয়ে tag দেয়।",
+    topic: "GitHub Actions workflow, `docker/login-action`, `docker/build-push-action`, `ghcr.io`, `GITHUB_TOKEN`, `permissions`, commit SHA tag",
+    files: [[".github/workflows/image.yml", "name: image\n\non:\n  push:\n    branches: [main]\n\npermissions:\n  contents: read\n  packages: write\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: docker/login-action@v4\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/setup-buildx-action@v4\n      - uses: docker/build-push-action@v7\n        with:\n          push: true\n          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}"]],
+    cmd: "git add .github/workflows/image.yml\ngit commit -m \"Build image in CI\"\ngit push\n# GitHub-এর Actions tab-এ run শেষ হলে:\ndocker pull ghcr.io/YOURNAME/REPO:COMMIT_SHA",
+    lab: "নিজের app-এর repo-তে workflow রাখো, `main`-এ push করো। GitHub-এর Packages-এ image দেখো, তারপর নিজের machine-এ pull করে চালাও। `git log -1 --format=%H` দিয়ে SHA মিলিয়ে দেখো।",
+    brk: "`permissions`-এর `packages: write` লাইন মুছে push করো: push-এর ধাপে `denied` আসবে। Actions-এর log পড়ো, তারপর লাইনটা ফেরাও।",
+    note: "Repo বা username-এ বড় হাতের অক্ষর থাকলে `ghcr.io`-র tag ভাঙে, তখন tag-এ ছোট হাতের নাম নিজে লেখো। এই workflow GitHub-এ চালিয়ে দেখা হয়নি; action-গুলোর version December 2026-এর। পুরো CI/CD (PR-এ test, minikube-এ deploy, Argo CD) ধাপে ধাপে: পাশের `cicd/roadmap.html`।",
+    pass: "কোন image কোন commit থেকে এসেছে, tag দেখে বলতে পারো",
+    docs: [["GitHub Actions + Docker", "build/ci/github-actions/"], ["Publish Docker images", "https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images"]],
+    notes: [["নাম, tag আর digest", N2 + "#registry"]] },
+  { k: "to-k8s", t: "Docker থেকে Kubernetes", why: "Kubernetes container চালায় containerd দিয়ে, Docker দিয়ে না। তবু তোমার বানানো image হুবহু চলে, কারণ দুটোই একই OCI format বোঝে। Compose-এর প্রতিটা জিনিসের Kubernetes-এ একটা জোড়া আছে।",
+    topic: "OCI image, containerd, CRI, Compose থেকে Kubernetes, `minikube image load`, `imagePullPolicy`, `imagePullSecrets`, stdout-এ log, SIGTERM-এ থামা",
+    cmd: "minikube start\nminikube image load counter:v3\nminikube image ls\nkubectl create deployment counter --image=counter:v3\nkubectl expose deployment counter --port=8000\nkubectl port-forward service/counter 8000:8000\nminikube ssh -- sudo crictl ps",
+    lab: "Browser-এ `localhost:8000` খোলো। তারপর নিচের মিলগুলো নিজের চোখে খোঁজো: Compose-এর service → Deployment + Service, `ports` → Service, `environment` → ConfigMap বা Secret, `volumes` → PVC, `healthcheck` → probe, `deploy.resources` → requests আর limits, `restart` → controller নিজেই।",
+    brk: "`kubectl create deployment bad --image=counter:v9` দাও (এমন image নেই): Pod `ErrImagePull`, তারপর `ImagePullBackOff`। `kubectl describe pod`-এর Events পড়ো। আর Docker-এই দেখো: `docker run -d --name web counter:v3`, তারপর `docker stop web`: timeout শেষ হওয়া পর্যন্ত অপেক্ষা করে exit 137, কারণ Python PID 1 হয়ে SIGTERM শোনে না। `--init` দিয়ে আবার চালাও: সাথে সাথে exit 143।",
+    note: "Kubernetes-এ যাওয়ার আগে তিনটা জিনিস ঠিক রাখো। Private image (যেমন ghcr) হলে `kubectl create secret docker-registry` দিয়ে secret বানিয়ে Pod-এ `imagePullSecrets` দাও। Log file-এ না, stdout বা stderr-এ লেখো: `kubectl logs` সেখান থেকেই পড়ে। আর app যেন SIGTERM-এ থামে: Pod মুছলে Kubernetes SIGTERM দিয়ে ৩০ সেকেন্ড অপেক্ষা করে, তারপর মেরে ফেলে, আর সেখানে `--init`-এর মতো সহজ flag নেই, তাই code-এ SIGTERM ধরো বা image-এ `tini` রাখো। এরপর Kubernetes রোডম্যাপের Lesson 1। এই lesson-এর minikube অংশ আর `imagePullSecrets` এই লেখার সময় চালিয়ে দেখা হয়নি।",
+    pass: "Compose file-এর প্রতিটা অংশ Kubernetes-এর কোন object-এ যায় বলতে পারো",
+    docs: [["Container runtimes", "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"], ["Dockershim FAQ", "https://kubernetes.io/blog/2022/02/17/dockershim-faq/"], ["minikube: image load", "https://minikube.sigs.k8s.io/docs/handbook/pushing/"], ["Private registry থেকে pull", "https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/"]],
+    notes: [["Kubernetes-এ Docker কোথায়", N1 + "#k8s"], ["Docker network বনাম Pod network", N3 + "#k8s"]] }
+ ]}
+];
+const BOSS = [
+  ["x1", "Kubernetes রোডম্যাপ, Lesson 1 থেকে", "../k8s/roadmap.html"],
+  ["x2", "BuildKit-এর বাকিটা: cache mount, secret mount, multi-platform build", K + "build/"],
+  ["x3", "Rootless Docker", K + "engine/security/rootless/"],
+  ["x4", "Image scan আর SBOM: Docker Scout বা Trivy", K + "scout/"],
+  ["x5", "নিজে ছোট container runtime লেখো: namespace আর cgroup দিয়ে", "https://github.com/lizrice/containers-from-scratch"],
+  ["x6", "Compose Watch: code বদলালেই container-এ পৌঁছায়", K + "compose/how-tos/file-watch/"],
+  ["x7", "CI/CD রোডম্যাপ: GitHub Actions দিয়ে test, image, minikube-এ deploy আর Argo CD", "../cicd/roadmap.html"]
+];
+const RESOURCES = [
+  ["Docker docs", K],
+  ["CLI reference", K + "reference/cli/docker/"],
+  ["Dockerfile reference", K + "reference/dockerfile/"],
+  ["Compose file reference", K + "reference/compose-file/"],
+  ["Play with Docker: browser-এ free lab", "https://labs.play-with-docker.com/"]
+];
+
+const ALL = LEVELS.flatMap(lv => lv.lessons.map(x => Object.assign(x, { after: !!lv.after, lv })));
+ALL.forEach((l, i) => { l.n = i + 1; l.d = String(i + 1).padStart(2, "0") + "-" + l.k; });
+// The notes and documentation folders only exist next to the local copy, so their links stay off everywhere else.
+const LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+const DOC = "documentation/";
+const LEVEL0 = [["niyom", "নিয়ম"], ["age-ja-jana-lagbe", "আগে যা জানা লাগবে"], ["setup", "Setup"], ["age-kichu-shikhecho", "আগে কিছু শিখেছ?"], ["porishkar-rakho", "পরিষ্কার রাখো"], ["cheat-sheet", "Cheat sheet"]];
+
+const KEY = "docker-roadmap-v1";
+let state = { done: {}, goal: "all" };
+let canSave = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && saved.done) state = { done: saved.done, goal: saved.goal === "fast" ? "fast" : "all" };
+} catch (e) { canSave = false; }
+const $ = id => document.getElementById(id);
+let toastTimer;
+const say = (m, keep) => {
+  clearTimeout(toastTimer);
+  $("toast").textContent = m;
+  if (!keep) toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 4000);
+};
+const NOSAVE = "এই browser progress save করতে দিচ্ছে না। Progress copy করে রাখো।";
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { say(NOSAVE, true); }
+}
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const full = u => /^https/.test(u) ? u : K + u;
+const link = (t, u, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const bnLink = (page, cls) => LOCAL ? link("বাংলায় পড়ো", DOC + page, cls) : "";
+const CHEV = `<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const codeHtml = (s, name) => `<div class="code">${name ? `<span class="fname">${esc(name)}</span>` : ""}<pre><code>${s.split("\n").map(x => /^\s*#/.test(x) ? `<span class="c">${esc(x)}</span>` : esc(x)).join("\n")}</code></pre><button class="copy" type="button">Copy</button></div>`;
+const check = ([id, text, url]) =>
+  `<li><label class="chk" for="c-${id}"><input class="box" type="checkbox" id="c-${id}" data-id="${id}"><span>${fmt(text)}${url ? " " + link("শেখো", url, "shekho") : ""}</span></label></li>`;
+
+function lessonHtml(l) {
+  const row = (k, v, c) => v ? `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>` : "";
+  const f = v => v && fmt(v);
+  const subs = l.subs && `<ul class="checks">${l.subs.map((s, i) => check([`${l.k}-${i}`, s])).join("")}</ul>`;
+  const read = [bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
+  const notes = LOCAL && l.notes && l.notes.map(([t, u]) => link(t, "notes/" + u, "chip")).join("");
+  return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}">
+    <input class="tick" type="checkbox" id="c-${l.k}" data-id="${l.k}" aria-label="Lesson ${l.n}, ${esc(l.t)}: শেষ">
+    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3><span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
+      <div class="body"><dl>${row("কেন", f(l.why))}${row("বিষয়", f(l.topic))}${row("File", l.files && `<div class="files">${l.files.map(([n, c]) => codeHtml(c, n)).join("")}</div>`)}${row("Command", l.cmd && codeHtml(l.cmd))}${row("Lab", f(l.lab))}${row("তালিকা", subs)}${row("ভাঙো", f(l.brk))}${row("নোট", f(l.note))}${row("Pass", f(l.pass), "pass")}${row("Docs", read && `<div class="chips">${read}</div>`)}${row("Notes", notes && `<div class="chips">${notes}</div>`)}${row("Folder", `<code>${l.d}</code>`)}</dl></div>
+    </details></li>`;
+}
+
+function build() {
+  const sub = (id, title, inner, page) => `<div class="sub" id="${id}"><div class="sub-head"><h3>${title}</h3>${bnLink(page || `level-0/${id}.html`, "bnlink")}</div>${inner}</div>`;
+  let html = `<section class="lv" id="level-0"><div class="lv-head"><h2>Level 0: প্রস্তুতি</h2></div>
+    ${sub("niyom", "নিয়ম", `<ol class="rules">${RULES.map(r => `<li>${fmt(r)}</li>`).join("")}</ol>`)}
+    <div class="two">${sub("age-ja-jana-lagbe", "আগে যা জানা লাগবে", `<ul class="checks">${BASE.map(check).join("")}</ul>`)}${sub("setup", "Setup", `<ul class="checks">${SETUP.map(check).join("")}</ul>`)}</div>
+    ${sub("age-kichu-shikhecho", "আগে কিছু শিখেছ?", `<p class="muted">Docs না দেখে ৫টাই পারলে Lesson 7 থেকে শুরু করো।</p><ul class="checks" style="margin-top:.75rem">${QUICK.map(check).join("")}</ul>`)}
+    ${sub("porishkar-rakho", "পরিষ্কার রাখো", `<div class="clusters">${CLEAN.map(([t, c]) => `<div><p>${fmt(t)}</p>${codeHtml(c)}</div>`).join("")}</div>`)}
+    ${sub("cheat-sheet", "Cheat sheet", `<p class="muted">সব দরকারি command, Dockerfile-এর instruction আর exit code-এর মানে এক পাতায়। ক্লান্ত দিনে শুধু এটুকু পড়লেও চলবে।</p>`)}
+  </section>`;
+  LEVELS.forEach(lv => {
+    const a = lv.lessons[0].n, b = lv.lessons[lv.lessons.length - 1].n;
+    html += `<section class="lv" id="level-${lv.n}" data-level="${lv.n}">
+      <div class="lv-head"><div><h2>Level ${lv.n}: ${esc(lv.name)}</h2><p class="meta">Lesson ${a}-${b}, ${esc(lv.time)}</p></div>
+        <div class="lv-prog"><span data-level-count="${lv.n}"></span><span class="bar"><i data-level-bar="${lv.n}"></i></span></div></div>
+      <ol class="lessons">${lv.lessons.map(lessonHtml).join("")}</ol></section>`;
+  });
+  html += `<section class="lv" id="er-por"><div class="lv-head"><div><h2>এরপর</h2><p class="meta">দরকার হলে</p></div>${bnLink("er-por/er-por.html", "bnlink")}</div>
+    <ul class="checks" style="margin-top:1.25rem">${BOSS.map(check).join("")}</ul>
+    ${sub("resources", "সব সময় কাজে লাগবে", `<div class="chips">${RESOURCES.map(([t, u]) => link(t, u, "chip")).join("")}</div>`, "er-por/resources.html")}</section>`;
+  $("levels").innerHTML = html;
+
+  let side = `<section><p class="gh"><span>Level 0: প্রস্তুতি</span></p><ul>${LEVEL0.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></section>`;
+  LEVELS.forEach(lv => {
+    side += `<section data-level="${lv.n}"><p class="gh"><span>Level ${lv.n}: ${esc(lv.name)}</span><span class="n" data-side-count="${lv.n}"></span></p><ul>${lv.lessons.map(l =>
+      `<li><a href="#lesson-${l.n}" data-open="${l.n}" data-side="${l.n}"><i class="mk"></i><span>${l.n}. ${esc(l.t)}</span></a></li>`).join("")}</ul></section>`;
+  });
+  side += `<section><p class="gh"><span>এরপর</span></p><ul><li><a href="#er-por">দরকার হলে</a></li><li><a href="#resources">সব সময় কাজে লাগবে</a></li></ul></section>`;
+  $("side").innerHTML = side;
+
+  $("track").innerHTML = LEVELS.map(lv => `<div class="tg" data-level="${lv.n}"><b>Level ${lv.n}</b><ol>${lv.lessons.map(l =>
+    `<li><a class="cell" href="#lesson-${l.n}" data-open="${l.n}" data-cell="${l.n}">${l.n}</a></li>`).join("")}</ol></div>`).join("") +
+    `<ul class="legend" aria-hidden="true"><li><i class="cell done"></i>শেষ</li><li><i class="cell next"></i>এখন</li><li><i class="cell"></i>বাকি</li></ul>`;
+}
+
+const nowHtml = l => `<p class="lbl">এখন</p><h2>Lesson ${l.n}: ${esc(l.t)}</h2><p class="meta">Level ${l.lv.n}: ${esc(l.lv.name)}</p>
+  <p class="why">${fmt(l.why)}</p><p class="pass"><b>Pass:</b> ${fmt(l.pass)}</p>
+  <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
+
+function paint() {
+  const mine = ALL.filter(l => state.goal === "all" || !l.after);
+  const isDone = l => !!state.done[l.k];
+  const next = mine.find(l => !isDone(l));
+  const done = mine.filter(isDone).length;
+  document.querySelectorAll("input[data-id]").forEach(c => { c.checked = !!state.done[c.dataset.id]; });
+  ALL.forEach(l => {
+    const st = isDone(l) ? "done" : l === next ? "next" : "";
+    const li = $("lesson-" + l.n);
+    li.classList.toggle("is-done", isDone(l));
+    li.classList.toggle("is-next", l === next);
+    li.querySelector("[data-now]").hidden = l !== next;
+    const cell = document.querySelector(`[data-cell="${l.n}"]`);
+    cell.className = "cell" + (st ? " " + st : "");
+    cell.setAttribute("aria-label", `Lesson ${l.n}, ${l.t}, ${isDone(l) ? "শেষ" : l === next ? "এখন" : "বাকি"}`);
+    cell.title = l.t;
+    const s = document.querySelector(`[data-side="${l.n}"]`);
+    s.classList.toggle("done", isDone(l));
+    s.classList.toggle("next", l === next);
+  });
+  LEVELS.forEach(lv => {
+    const hide = state.goal === "fast" && !!lv.after;
+    document.querySelectorAll(`[data-level="${lv.n}"]`).forEach(e => { e.hidden = hide; });
+    const d = lv.lessons.filter(isDone).length, t = lv.lessons.length;
+    document.querySelector(`[data-level-count="${lv.n}"]`).textContent = `${d} / ${t} শেষ`;
+    document.querySelector(`[data-level-bar="${lv.n}"]`).style.width = (100 * d / t) + "%";
+    document.querySelector(`[data-side-count="${lv.n}"]`).textContent = `${d}/${t}`;
+  });
+  $("count").textContent = `${done} / ${mine.length} lesson শেষ`;
+  $("bar").firstElementChild.style.width = (100 * done / mine.length) + "%";
+  $("bar").setAttribute("aria-valuemax", mine.length);
+  $("bar").setAttribute("aria-valuenow", done);
+  document.querySelectorAll("[data-goal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.goal === state.goal)));
+  const fast = state.goal === "fast";
+  $("now").innerHTML = next ? nowHtml(next)
+    : `<p class="lbl">সব শেষ</p><h2>${fast ? "দ্রুত recap-এর সব lesson শেষ।" : "সব lesson শেষ।"}</h2>
+       <p class="why">${fast ? "Level 3-4 দেখতে উপরে “সব lesson” বাছো।" : "নিচের list থেকে পরের কাজ বাছো।"}</p>
+       <div class="acts"><a class="btn" href="#er-por">এরপর দেখো</a></div>`;
+  return next;
+}
+function openLesson(n) { const li = $("lesson-" + n); if (li) li.querySelector("details").open = true; }
+function setDone(id, on) { if (on) state.done[id] = true; else delete state.done[id]; save(); }
+
+async function copyCode(b) {
+  const pre = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Copy হয়েছে"; }
+  catch (err) {
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    b.textContent = "Select হয়েছে, Ctrl+C দাও";
+  }
+  setTimeout(() => { b.textContent = "Copy"; }, 1800);
+}
+
+build();
+const first = paint();
+const fromHash = (location.hash.match(/^#lesson-(\d+)$/) || [])[1];
+if (fromHash) openLesson(fromHash); else if (first) openLesson(first.n);
+if (!canSave) say(NOSAVE, true);
+
+document.addEventListener("change", e => {
+  if (!e.target.matches("input[data-id]")) return;
+  setDone(e.target.dataset.id, e.target.checked);
+  const next = paint();
+  if (next) openLesson(next.n);
+});
+document.addEventListener("click", e => {
+  const open = e.target.closest("[data-open]");
+  if (open) openLesson(open.dataset.open);
+  const goal = e.target.closest("[data-goal]");
+  if (goal) { state.goal = goal.dataset.goal; save(); paint(); }
+  const fin = e.target.closest("[data-finish]");
+  if (fin) {
+    const l = ALL.find(x => x.k === fin.dataset.finish);
+    setDone(l.k, true);
+    const next = paint();
+    if (next) openLesson(next.n);
+    say(next ? `Lesson ${l.n} শেষ। এখন Lesson ${next.n}।` : `Lesson ${l.n} শেষ।`);
+    const again = $("now").querySelector("[data-finish], .btn");
+    if (again) again.focus();
+  }
+  const cp = e.target.closest(".copy");
+  if (cp) copyCode(cp);
+});
+$("toggle").addEventListener("click", () => {
+  const all = [...document.querySelectorAll(".lesson details")];
+  const open = all.some(d => !d.open);
+  all.forEach(d => { d.open = open; });
+  $("toggle").textContent = open ? "সব বন্ধ করো" : "সব খোলো";
+});
+$("copy").addEventListener("click", async () => {
+  const nums = ALL.filter(l => state.done[l.k]).map(l => l.n);
+  const other = [...BASE, ...SETUP, ...QUICK, ...BOSS].filter(([id]) => state.done[id]).map(([id]) => id);
+  const subs = ALL.flatMap(l => (l.subs || []).map((s, i) => `${l.k}-${i}`).filter(id => state.done[id]));
+  let text = `docker roadmap progress. Sesh lesson: ${nums.length ? nums.join(", ") : "ekhono na"}.`;
+  if (other.length) text += ` Aro: ${other.join(", ")}.`;
+  if (subs.length) text += ` Bhanga-thik: ${subs.join(", ")}.`;
+  try { await navigator.clipboard.writeText(text); say("Copy হয়েছে।"); }
+  catch (err) { say(text, true); }
+});
+
+// The sidebar marks the lesson or part that is on screen now.
+const side = $("side");
+const atBottom = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || atBottom()) return;
+    const a = side.querySelector(`a[href="#${e.target.id}"]`);
+    if (!a) return;
+    side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+    a.setAttribute("aria-current", "location");
+    if (side.offsetParent) {
+      const r = a.getBoundingClientRect(), sr = side.getBoundingClientRect();
+      if (r.top < sr.top + 48 || r.bottom > sr.bottom - 48) side.scrollTop += r.top - sr.top - sr.height / 3;
+    }
+  }), { rootMargin: "-25% 0px -70% 0px" });
+  document.querySelectorAll(".lesson, .sub, #er-por").forEach(el => io.observe(el));
+  // At the very bottom the last part never reaches the marked band, so mark it here.
+  addEventListener("scroll", () => {
+    if (!atBottom()) return;
+    const last = [...document.querySelectorAll(".sub, #er-por")].filter(el => el.getBoundingClientRect().top < innerHeight).pop();
+    const a = last && side.querySelector(`a[href="#${last.id}"]`);
+    if (a && !a.hasAttribute("aria-current")) {
+      side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+      a.setAttribute("aria-current", "location");
+    }
+  }, { passive: true });
+}
+</script>
+</body>
+</html>

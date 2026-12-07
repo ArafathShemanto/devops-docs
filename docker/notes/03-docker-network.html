@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../documentation/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker network | Docker নোট</title>
+<meta name="description" content="Container চালালেই সে নিজের একটা ছোট network পায়: নিজের eth0, নিজের IP। কিন্তু বাইরে থেকে কেউ তাকে দেখে না, যতক্ষণ না তুমি port খোলো। আর পাশের container-কে নাম ধরে ডাকা যায় শুধু নিজের বানানো network-এ। এই পাতায় তারগুলো একটা একটা করে দেখব, ধীরে, ছবি দিয়ে।">
+<meta name="theme-color" content="#161b26">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../documentation/assets/docs.css">
+<link rel="stylesheet" href="../documentation/assets/offline.css">
+<style>
+@scope (.nbody) {
+:where(:not(svg, svg *)){all:revert}
+:scope{--paper:#161b26; --surface:#1c2230; --ink:#eceff4; --ink-2:#a9b2c1; --ink-3:#8a94a6; --rule:#2c3445;
+  --l1:#f2b84b; --l1-ink:#ffd27a; --l1-t:#363433;
+  --l2:#38bdf8; --l2-ink:#7dd3fc; --l2-t:#1f3548;
+  --l3:#3fd0a0; --l3-ink:#7fe3c2; --l3-t:#20373d;
+  --l4:#ff6b7d; --l4-ink:#ff9fab; --l4-t:#372b39;
+  --l5:#b49bff; --l5-ink:#cdbeff; --l5-t:#2e3149;
+  --l6:#4fcde3; --l6-ink:#93e4f2; --l6-t:#223745;
+  --gr:#9aa5b6;
+  --lab:#0f141d; --lab-line:#34445E; --lab-ink:#E5EBF4; --lab-mute:#9AA8BC;
+  --b1:#FFC53D; --b2:#82A9FF; --b3:#3FD6A6; --b5:#B49BFF; --b6:#4FD1E8;
+  --font:"Anek Bangla","Noto Sans Bengali","Nirmala UI","Vrinda",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Anek Bangla","Nirmala UI",monospace;}
+*{box-sizing:border-box}
+:scope{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--l2);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--l2);outline-offset:2px;border-radius:4px}
+code{font-family:var(--mono);font-size:.84em;background:#2d323f;color:#cad7ea;padding:.08em .38em;border-radius:5px}
+.unv{display:inline-block;vertical-align:middle;margin-left:6px;font-size:13px;font-weight:600;line-height:1.4;padding:1px 9px;border-radius:999px;background:var(--l4-t);color:var(--l4-ink);border:1px solid #f1b9c1;font-family:var(--font)}
+.hero{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:40px;align-items:center;padding:56px 0 16px}
+.hero h1{margin:0;font-weight:800;font-stretch:75%;font-size:clamp(46px,6vw,86px);line-height:.98;letter-spacing:-.012em;text-wrap:balance}
+.hero h1 .l2{display:block;margin-top:.5em;font-size:.34em;font-weight:500;font-stretch:100%;line-height:1.35;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:19.5px;line-height:1.8;max-width:33em;margin:28px 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.cta a{display:inline-block;padding:12px 20px;border-radius:12px;font-size:17px;font-weight:600;text-decoration:none;line-height:1.3}
+.cta .p{background:var(--ink);color:#0f1620}
+.cta .s{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.hero figure{margin:0}
+.hero .fig{min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+@media (max-width:920px){
+.hero{grid-template-columns:1fr;padding-top:40px;gap:28px}
+}
+.ek{margin:40px 0 0;max-width:820px;background:var(--surface);border:2px solid var(--ink);border-radius:18px;padding:22px 26px 16px}
+.ek h2{margin:0 0 6px;font-size:30px;line-height:1.25;font-weight:750;font-stretch:85%}
+.ek ul{list-style:none;padding:0;margin:0 0 12px}
+.ek li{position:relative;padding-left:26px;margin:.55em 0;font-size:17.5px;line-height:1.7}
+.ek li::before{content:"";position:absolute;left:2px;top:.6em;width:12px;height:12px;border-radius:3px;background:var(--c,var(--ink-3))}
+.ek .stop{margin:0;font-size:15.5px;color:var(--ink-2)}
+.sec{padding-top:112px}
+.sec > *{max-width:720px}
+.sec > .code,.sec > .tblwrap{max-width:880px}
+.sec > .diagram{max-width:960px}
+.sec > .floor-head{max-width:none}
+.sec h2{font-size:clamp(32px,4vw,44px);line-height:1.2;font-weight:750;font-stretch:85%;margin:0;text-wrap:balance}
+.sec h3{font-size:25px;line-height:1.4;font-weight:650;margin:56px 0 14px;text-wrap:balance}
+.sec p{margin:0 0 1.05em}
+.sec ul{padding-left:1.3em;margin:0 0 1.2em}
+.sec li{margin:.4em 0}
+.floor-head{display:flex;gap:22px;align-items:center;margin-bottom:30px}
+.tile{flex:none;width:88px;height:88px;border-radius:16px;background:var(--lc);color:#0f1620;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.tile b{font-size:46px;font-weight:800}
+.tile span{font-size:13px;margin-top:7px}
+.analog{margin:8px 0 0;color:var(--ink-2);font-size:17px;line-height:1.5}
+.ask{font-size:19.5px;line-height:1.7;color:var(--ink)}
+.keep{margin:30px 0 0 !important;padding:12px 16px;border-radius:0 12px 12px 0;background:var(--surface);border:1px solid var(--rule);border-left:5px solid var(--ink);font-size:17px;line-height:1.65}
+.keep b:first-child{margin-right:6px}
+.note{border-left:4px solid var(--nc,var(--ink-3));background:var(--nt,#2b303d);padding:14px 18px;border-radius:0 12px 12px 0;margin:26px 0;font-size:17px;line-height:1.7}
+.note > strong:first-child{display:block;margin-bottom:2px}
+.note p:last-child{margin-bottom:0}
+.note.tip{--nc:var(--l3);--nt:var(--l3-t)}
+.note.warn{--nc:var(--l4);--nt:var(--l4-t)}
+.note.deep{--nc:var(--l2);--nt:var(--l2-t)}
+.tblwrap{overflow-x:auto;margin:24px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;line-height:1.55;background:var(--surface);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.tbl thead th{background:#2d323f;font-weight:650}
+.tbl tbody th{font-weight:600;background:#212733}
+.tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
+.map tr td:first-child,.map tr th:first-child{padding-left:22px;box-shadow:inset 5px 0 0 var(--rc,#424a55)}
+.map tr[data-l="2"]{--rc:var(--l2)}
+.map tr[data-l="6"]{--rc:var(--l6)}
+.map tr[data-l="3"]{--rc:var(--l3)}
+.map tr[data-l="4"]{--rc:var(--l4)}
+.map tr[data-l="k"]{--rc:var(--gr)}
+.portmap{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 14px;margin:22px 0 26px;font-family:var(--mono);font-size:40px;line-height:1.1;font-weight:600}
+.portmap span{display:flex;flex-direction:column;align-items:center}
+.portmap small{font-family:var(--font);font-size:15px;font-weight:500;margin-top:8px;color:var(--ink-2)}
+.portmap .h b{color:var(--gr);border-bottom:4px solid var(--gr);padding:0 6px 4px}
+.portmap .c b{color:var(--l2);border-bottom:4px solid var(--l2);padding:0 6px 4px}
+.portmap .x{color:var(--ink-3);font-weight:400}
+.diagram{margin:28px 0;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 18px 14px}
+.diagram figcaption{font-size:15.5px;line-height:1.6;color:var(--ink-2);margin-top:10px}
+.dg-scroll{overflow-x:auto}
+.fig{display:block;width:100%;min-width:720px;height:auto}
+.fig text{font-family:var(--font);font-size:14px;fill:var(--ink)}
+.fig .t{font-size:15.5px;font-weight:650}
+.fig .m{font-size:13px;fill:var(--ink-2)}
+.fig .mono{font-family:var(--mono);font-size:12.5px}
+.fig .zl{font-size:13px;font-weight:600;fill:var(--ink-3);letter-spacing:.04em}
+.fig .al{font-size:13px;fill:var(--ink-2)}
+.fig .red{fill:var(--l4-ink)}
+.fig .box{fill:#1c2230;stroke:#545f6d;stroke-width:1.5}
+.fig .ct{fill:var(--l2-t);stroke:var(--l2);stroke-width:2}
+.fig .ct2{fill:#1c2230;stroke:var(--l2);stroke-width:1.5}
+.fig .br{fill:var(--l6-t);stroke:var(--l6);stroke-width:2}
+.fig .nl{stroke:var(--l6);stroke-width:2.5}
+.fig .ve{stroke:var(--l1);stroke-width:5;stroke-linecap:round}
+.fig .vend{fill:var(--l1-t);stroke:var(--l1);stroke-width:1.5}
+.fig .nat{fill:var(--l5-t);stroke:var(--l5);stroke-width:2}
+.fig .dns{fill:var(--l3-t);stroke:var(--l3);stroke-width:2}
+.fig .dl{stroke:var(--l3);stroke-width:1.8;stroke-dasharray:4 4}
+.fig .hs{fill:#232a39;stroke:var(--gr);stroke-width:2}
+.fig .vm{fill:#212733;stroke:#5c6878;stroke-width:1.5;stroke-dasharray:7 6}
+.fig .bad{fill:var(--l4-t);stroke:var(--l4);stroke-width:1.5}
+.fig .arrow{stroke:var(--ink);stroke-width:1.8;fill:none}
+.fig .ah{fill:var(--ink)}
+.code{background:var(--lab);color:var(--lab-ink);border-radius:14px;margin:24px 0;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:#1A2332;color:var(--lab-mute);font-size:14px;line-height:1.4;min-height:41px}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;tab-size:2}
+.code pre code{background:none;color:inherit;padding:0;font-size:inherit;border-radius:0}
+.copy{font:inherit;font-size:13.5px;background:transparent;color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:7px;padding:3px 11px;cursor:pointer;flex:none}
+.copy:hover{background:#26334A}
+.tok-c{color:#F2C46B}
+.tok-k{color:#8DB3FF}
+.tok-s{color:#8FE0BF}
+.tok-n{color:#FFB48C}
+.tok-cmd{color:#FFFFFF;font-weight:600}
+.see{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--l3);border-radius:0 12px 12px 0;padding:12px 16px;font-size:16.5px;line-height:1.7}
+.see > b:first-child{display:block;color:var(--l3-ink)}
+.see pre{margin:8px 0 4px;font-family:var(--mono);font-size:13.5px;line-height:1.6;background:#242936;border-radius:8px;padding:8px 12px;overflow-x:auto}
+.qa{display:grid;gap:10px;margin:20px 0}
+.qa details{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 16px}
+.qa summary{cursor:pointer;font-weight:600;font-size:17px;line-height:1.6}
+.qa details p{margin:8px 0 0;font-size:16.5px;line-height:1.7;color:var(--ink-2)}
+footer{margin-top:96px;padding-top:24px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:15px;max-width:720px}
+footer p{margin:0 0 .6em}
+:scope{color-scheme:dark;--text:#cdd3dd;--board:#1a202c;--hair:rgb(255 255 255 / .07)}
+:scope{color:var(--text)}
+::selection{background:color-mix(in srgb,var(--l2) 32%,transparent);color:#fff}
+:is(h1,h2,h3,h4):not(:is(.call,.night,.lab,.minute,.stage,.code) *){color:var(--ink)}
+.hero .lead{color:var(--text)}
+a{color:var(--l2-ink)}
+.code,.lab{border:1px solid var(--hair)}
+.code-head{border-bottom:1px solid var(--hair)}
+.diagram,.trio > div,.duo > div,.myths li,.tbl{border-color:var(--rule)}
+.tbl{box-shadow:0 0 0 1px var(--rule)}
+.note{color:var(--text)}
+footer{border-top-color:var(--rule);color:var(--ink-3)}
+.myths .no,.myths .yes{color:var(--text)}
+.myths .no > b:first-child{color:var(--l4-ink)}
+.myths .yes > b:first-child{color:var(--l3-ink)}
+.pager a{box-shadow:inset 0 0 0 1px #3a4458}
+.pager a:hover{box-shadow:inset 0 0 0 1px var(--l2-ink)}
+:scope{--text:#c9d0db}
+:scope{font-size:17.5px;line-height:1.85}
+h1,h2,h3,h4{font-stretch:100%!important}
+svg text{letter-spacing:0!important}
+code{background:#252b38;color:#d5dbe5}
+.fig .arrow,.sv .arrow,.hfig .ar,.fig .ln,.fig .mg,.fig .phys,.fig .bin,.fig .dot,.sv .wl,.svgd .proc{stroke:#8792a6}
+.fig .ah,.sv .ah{fill:#8792a6}
+.plan .wall,.building .bwall,.building .bfloor,.building .ground{stroke:#56617a;stroke-width:2}
+.hero figure > svg{max-width:580px}
+.hero{display:block;padding:64px 0 0;max-width:880px}
+.hero > div{max-width:720px}
+.hero h1{font-size:clamp(34px,4vw,46px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.hero h1 .l2{margin-top:14px;font-size:clamp(18px,1.5vw,20px);line-height:1.55;font-weight:450;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:18px;line-height:1.85;margin:22px 0 18px;max-width:none}
+.cta{gap:8px 26px;margin-top:22px}
+.cta a,.cta button,.cta .p,.cta .s{padding:0;border-radius:0;background:none;box-shadow:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.cta a:hover,.cta button:hover,.cta .s:hover{box-shadow:none;text-decoration-color:currentColor}
+.hero figure{margin:44px 0 0;padding:28px 28px 20px;border:1px solid var(--rule);border-radius:14px;background:#191e2a}
+.hero figure > svg{max-width:640px;margin:0 auto}
+.legend{justify-content:center;margin-top:18px;font-size:14.5px}
+.legend i{width:9px;height:9px;border-radius:50%}
+.sec{padding-top:96px}
+.floor-head{position:relative;display:block;margin:0 0 30px;padding-top:28px;border-top:1px solid var(--rule);max-width:880px}
+.floor-head .tile{position:absolute;left:0;top:-1px;width:40px;height:2px;border-radius:0;padding:0;box-shadow:none;background:var(--lc)}
+.floor-head .tile > *{display:none}
+.sec h2{font-size:clamp(27px,2.6vw,33px);line-height:1.3;font-weight:680;letter-spacing:-.005em}
+.sec h3{font-size:21px;line-height:1.45;font-weight:650;margin-top:56px}
+.analog{margin:10px 0 0;font-size:16.5px;line-height:1.6;color:var(--ink-3)}
+.note{border:1px solid color-mix(in srgb,var(--nc,#8a94a6) 26%,transparent);background:color-mix(in srgb,var(--nc,#8a94a6) 6%,transparent);border-radius:12px;padding:16px 20px;font-size:16.5px;line-height:1.8}
+.note > strong:first-child{color:var(--nc,var(--ink))}
+.trio > div,.duo > div{border:1px solid var(--rule);border-radius:12px;background:#1a1f2b}
+.trio h4,.duo h4{display:flex;align-items:center;gap:10px;font-size:17.5px}
+.trio h4::before,.duo h4::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--dc,#5c6678)}
+.myths li{border-radius:10px;background:#1a1f2b}
+.tbl{background:transparent;box-shadow:none;border:1px solid var(--rule);border-collapse:separate;border-spacing:0;border-radius:12px;font-size:15.5px}
+.tbl thead th{background:#1a1f2b;color:var(--ink-2);font-size:14.5px;font-weight:600}
+.tbl tbody th{background:transparent}
+.map tr td:first-child,.map tr th:first-child{box-shadow:inset 2px 0 0 var(--rc,#3a4458);padding-left:18px}
+.steps > li{padding-left:44px}
+.steps > li::before{width:28px;height:28px;top:3px;background:transparent;border:1.5px solid var(--sc,#4a556b);color:var(--sc,var(--ink-2));font-size:14px;font-weight:650}
+.code{border-radius:12px;background:#10151e}
+.code-head{background:#151b26;font-size:13.5px;padding:8px 10px 8px 16px}
+.code-head .ch-k{font-weight:600;color:#d5dbe5}
+.code-head .ch-d{color:var(--lab-mute);margin-left:12px}
+.copy{font-size:12.5px;border-radius:6px;padding:3px 10px;color:var(--lab-mute)}
+.copy:hover{color:var(--lab-ink);background:#222a38}
+.lab{border-radius:16px}
+.labjump,.labjump:hover{padding:0;box-shadow:none;border-radius:0;background:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.labjump:hover{text-decoration-color:currentColor}
+.diagram{border-radius:14px;background:#191e2a;padding:22px 22px 16px}
+.diagram figcaption{font-size:15px;color:var(--ink-3)}
+.minute{border-top-width:1px;border-top-color:var(--rule)}
+.ek,.guess{border-width:1px;border-color:var(--rule)}
+.keep{border-left-width:2px}
+.keep > b:first-child{background:none;color:var(--ink);padding:0;margin-right:6px}
+@media (max-width:1099px){
+.hero{padding-top:40px}
+.hero figure{padding:18px 14px 14px}
+}
+}
+</style>
+<link rel="stylesheet" href="notes.css">
+<script src="../documentation/assets/search-index.js" defer></script>
+<script src="../documentation/assets/perfect-scrollbar.min.js" defer></script>
+<script src="../documentation/assets/docs.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Docker নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Docker</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">৪টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০৩ Docker network</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="01-docker-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Docker-এর ভেতরের অংশ</a></li><li class="-ms-px flex"><a href="02-docker-image.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> Image আর layer</a></li><li class="-ms-px flex"><a href="03-docker-network.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Docker network</a></li><li class="-ms-px flex"><a href="04-docker-isolation-storage.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Container-এর দেয়াল আর data</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Docker নোট ০৩</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Docker network</h1>
+<div class="nbody">
+<section class="hero" id="top">
+  <div>
+    <p class="nsub">একটা packet কীভাবে container-এ পৌঁছায়, আর container-রা নাম ধরে একে অপরকে কীভাবে খুঁজে পায়</p>
+    <p class="nmeta">পড়তে প্রায় ২০ মিনিট, ৯টা অংশ</p>
+    <p class="lead">Container চালালেই সে নিজের একটা ছোট network পায়: নিজের <code>eth0</code>, নিজের IP। কিন্তু বাইরে থেকে কেউ তাকে দেখে না, যতক্ষণ না তুমি port খোলো। আর পাশের container-কে নাম ধরে ডাকা যায় শুধু নিজের বানানো network-এ। এই পাতায় তারগুলো একটা একটা করে দেখব, ধীরে, ছবি দিয়ে।</p>
+    <div class="cta">
+      <a class="p" href="#ek-minute">এক মিনিটে পুরোটা</a>
+      <a class="s" href="#lab">সরাসরি ল্যাবে যাও</a>
+    </div>
+  </div>
+  <figure>
+    <svg class="fig" viewBox="0 0 600 520" role="img" aria-labelledby="hrt hrd">
+      <title id="hrt">এক ছবিতে Docker network</title>
+      <desc id="hrd">উপরে Windows, যেখানে browser localhost:8080 খোলে। নিচে Docker Desktop-এর Linux VM। VM-এ ঢুকে packet প্রথমে iptables-এর DNAT rule পার হয়, তারপর br-xxxx bridge, তারপর veth তার হয়ে container web-এর eth0-তে পৌঁছায়। পাশে আরেকটা container api। নিচে Docker-এর DNS 127.0.0.11, যা নাম থেকে IP বলে দেয়।</desc>
+      <defs><marker id="hr-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
+
+      <rect class="hs" x="14" y="10" width="572" height="74" rx="12"/>
+      <text class="zl" x="30" y="52">Windows</text>
+      <rect class="box" x="200" y="24" width="270" height="46" rx="10"/>
+      <text class="mono" x="335" y="52" text-anchor="middle">browser → localhost:8080</text>
+
+      <rect class="vm" x="14" y="112" width="572" height="400" rx="14"/>
+      <text class="zl" x="30" y="138">Docker Desktop-এর Linux VM</text>
+      <path class="arrow" d="M335 70 V 150" marker-end="url(#hr-ah)"/>
+
+      <rect class="nat" x="40" y="152" width="520" height="50" rx="10"/>
+      <text class="t" x="60" y="182">iptables</text>
+      <text class="mono" x="150" y="182">DNAT 8080 → 172.19.0.2:80</text>
+
+      <path class="arrow" d="M155 202 V 236" marker-end="url(#hr-ah)"/>
+      <rect class="br" x="40" y="238" width="520" height="46" rx="10"/>
+      <text class="t" x="60" y="266">br-xxxx</text>
+      <text class="mono" x="150" y="266">তোমার network, 172.19.0.1/16</text>
+
+      <line class="ve" x1="155" y1="284" x2="155" y2="340"/>
+      <line class="ve" x1="445" y1="284" x2="445" y2="340"/>
+      <text class="al" x="170" y="318">veth</text>
+      <text class="al" x="460" y="318">veth</text>
+
+      <rect class="ct" x="40" y="340" width="230" height="96" rx="10"/>
+      <text class="t" x="58" y="368">container: web</text>
+      <text class="mono" x="58" y="392">eth0 172.19.0.2</text>
+      <text class="m" x="58" y="416">nginx শুনছে :80</text>
+      <rect class="ct" x="330" y="340" width="230" height="96" rx="10"/>
+      <text class="t" x="348" y="368">container: api</text>
+      <text class="mono" x="348" y="392">eth0 172.19.0.3</text>
+      <text class="m" x="348" y="416">নিজের namespace, নিজের IP</text>
+
+      <line class="dl" x1="155" y1="436" x2="155" y2="458"/>
+      <line class="dl" x1="445" y1="436" x2="445" y2="458"/>
+      <rect class="dns" x="90" y="458" width="420" height="40" rx="20"/>
+      <text x="300" y="483" text-anchor="middle">Docker DNS <tspan class="mono">127.0.0.11</tspan>, web → 172.19.0.2</text>
+    </svg>
+    <ul class="legend" aria-label="রঙের মানে">
+      <li><i style="--c:var(--l2)"></i>container / namespace</li>
+      <li><i style="--c:var(--l6)"></i>bridge</li>
+      <li><i style="--c:var(--l1)"></i>veth pair</li>
+      <li><i style="--c:var(--l5)"></i>iptables / NAT</li>
+      <li><i style="--c:var(--l3)"></i>DNS</li>
+      <li><i style="--c:var(--gr)"></i>host / VM</li>
+    </ul>
+  </figure>
+</section>
+
+<section class="ek" id="ek-minute" aria-labelledby="ek-h">
+  <h2 id="ek-h">এক মিনিটে</h2>
+  <ul>
+    <li style="--c:var(--l2)">প্রতিটা container পায় নিজের network namespace: নিজের <code>eth0</code>, নিজের IP, নিজের route।</li>
+    <li style="--c:var(--l1)">সেই <code>eth0</code> একটা veth pair-এর এক মাথা। অন্য মাথা host-এ, লাগানো একটা bridge-এ (<code>docker0</code> বা <code>br-xxxx</code>)। bridge হলো সবার কমন switch।</li>
+    <li style="--c:var(--l5)"><code>-p 8080:80</code> মানে iptables-এ একটা DNAT rule: host-এর 8080-এ যা আসে, container-এর 80-তে যায়। আগে host, পরে container।</li>
+    <li style="--c:var(--l3)">নিজের বানানো network-এ Docker-এর DNS (<code>127.0.0.11</code>) container-এর নাম চেনে। default bridge-এ নাম চলে না, শুধু IP।</li>
+    <li style="--c:var(--l6)">Compose নিজেই <code>&lt;project&gt;_default</code> network বানায়, তাই <code>REDIS_HOST=redis</code> এমনিই কাজ করে।</li>
+    <li style="--c:var(--gr)">Kubernetes-এ namespace container-এর না, Pod-এর। Pod থেকে Pod-এ NAT নেই। Service = স্থায়ী IP + নাম।</li>
+  </ul>
+  <p class="stop">ক্লান্ত লাগলে এখানেই থামো। নিচের বাকিটা এই ছয় লাইনের ছবি আর প্রমাণ।</p>
+</section>
+
+<section class="sec" id="modes">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l2)"><b>১</b><span>driver</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#modes" aria-hidden="true" tabindex="-1">#</a>Network driver: container কোন network-এ বসবে</h2>
+      <p class="analog">পাঠ <a href="../documentation/level-1/03-network.html">৩. Port + Network</a></p>
+    </div>
+  </header>
+
+  <p class="ask"><code>docker run --network ...</code> দিয়ে তুমি ঠিক করো container-এর network কেমন হবে; এই অংশ বলে কোনটা কী দেয়, আর কখন নেবে।</p>
+
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>Mode</th><th>Container কী পায়</th><th>নাম দিয়ে ডাকা</th><th>কখন</th></tr></thead>
+      <tbody>
+        <tr data-l="6"><td><code>bridge</code> (default)</td><td>নিজের netns, <code>docker0</code>-এ লাগানো, IP <code>172.17.x.x</code></td><td>না, শুধু IP</td><td>ঝটপট একটা container পরীক্ষা</td></tr>
+        <tr data-l="6"><td>নিজের বানানো bridge<br><code>docker network create</code></td><td>নিজের netns, আলাদা <code>br-xxxx</code> bridge আর আলাদা subnet</td><td>হ্যাঁ, <code>127.0.0.11</code> দিয়ে</td><td>একাধিক container একসাথে; আসল কাজে এটাই</td></tr>
+        <tr data-l="k"><td><code>host</code></td><td>আলাদা netns নেই, host-এর network সরাসরি</td><td>host যা চেনে</td><td>খুব দরকার হলে। Docker Desktop-এ host মানে Linux VM, Windows না</td></tr>
+        <tr data-l="k"><td><code>none</code></td><td>শুধু <code>lo</code>, বাইরের কোনো তার নেই</td><td>নেই</td><td>network লাগে না এমন কাজ</td></tr>
+        <tr data-l="2"><td><code>container:&lt;name&gt;</code></td><td>অন্য container-এর netns-ই: একই IP, একই <code>localhost</code></td><td>সেই container-এর মতোই</td><td>পাশে বসে debug। Kubernetes Pod ঠিক এভাবে চলে</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>আরও দুটো আছে, এখন মাথায় না রাখলেও চলে:</p>
+  <ul>
+    <li><code>overlay</code>: কয়েকটা host জুড়ে একটা network, Swarm-এ লাগে। <span class="unv">যাচাই করা হয়নি</span></li>
+    <li><code>macvlan</code>: container LAN-এ নিজের MAC address নিয়ে আলাদা একটা যন্ত্রের মতো বসে। <span class="unv">যাচাই করা হয়নি</span></li>
+  </ul>
+
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">PowerShell</span><span class="ch-d">তিনটা network Docker নিজেই বানিয়ে রাখে</span></span></figcaption>
+<pre><code>docker network ls
+NETWORK ID     NAME      DRIVER    SCOPE
+eeeb0fcd5314   bridge    bridge    local
+6ce3c6984344   host      host      local
+508c7b55dfc7   none      null      local
+docker run --rm --network none alpine:3.24 ip addr       # শুধু 1: lo, আর কিছু না
+docker run --rm --network host alpine:3.24 ip -o link    # VM-এর eth0, docker0, br-..., veth... সব দেখা যায়</code></pre>
+  </figure>
+
+  <div class="note deep">
+    <strong><code>container:&lt;name&gt;</code> = এক ঘরে দুজন</strong>
+    <p>নতুন container নিজের ঘর পায় না, অন্যের ঘরে ঢুকে পড়ে। তাই দুজনের IP এক, আর <code>localhost</code> দিয়ে একে অপরকে পায়। distroless image-এ shell না থাকলে এভাবে পাশে busybox বসিয়ে debug করা যায়:</p>
+    <p><code>docker run --rm --network container:hello busybox:1.37 wget -qO- localhost:8080</code></p>
+  </div>
+
+  <p class="keep"><b>মনে রাখো:</b>আসল কাজে নিজের বানানো bridge network নাও; default bridge শুধু ঝটপট পরীক্ষার জন্য।</p>
+</section>
+
+<section class="sec" id="bridge">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l6)"><b>২</b><span>bridge</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#bridge" aria-hidden="true" tabindex="-1">#</a>ভেতরের তার: namespace, veth আর bridge</h2>
+      <p class="analog">পাঠ <a href="../documentation/level-3/14-network-inside.html">১৪. Network-এর ভেতর</a></p>
+    </div>
+  </header>
+
+  <p class="ask">একটা container-এর packet আসলে কোন তার দিয়ে বের হয়, আর কোথায় গিয়ে বাকিদের সাথে মেশে, এই অংশ সেটা দেখায়।</p>
+  <p>Container চালু হলে Docker তার জন্য একটা নতুন <b>network namespace</b> বানায়। namespace মানে একটা আলাদা ঘর: নিজের interface, নিজের IP, নিজের routing table। ঘরের ভেতরে থাকে <code>eth0</code>।</p>
+  <p>এই <code>eth0</code> হলো একটা <b>veth pair</b>-এর এক মাথা। veth pair মানে দুই মাথাওয়ালা একটা ভার্চুয়াল তার: এক মাথায় যা ঢোকে, অন্য মাথা দিয়ে বের হয়। অন্য মাথাটা থাকে host-এ (Docker Desktop-এ সেটা Linux VM), নাম <code>vethXXXX</code>, আর লাগানো থাকে একটা <b>bridge</b>-এ। bridge একটা ভার্চুয়াল switch, একই bridge-এর সব container একে অপরকে দেখে।</p>
+
+  <figure class="diagram">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 380" role="img" aria-labelledby="bgt bgd">
+      <title id="bgt">দুটো container, veth pair, docker0 আর host-এর eth0</title>
+      <desc id="bgd">Host-এর ভেতরে দুটো container, web আর api, প্রত্যেকের নিজের network namespace আর eth0: 172.17.0.2 আর 172.17.0.3, default route 172.17.0.1। প্রতিটা eth0 থেকে একটা veth তার নিচে docker0 bridge-এ গেছে; web-এর তারের host-এর দিকের মাথার index 246, যা web-এর eth0-এর iflink-এ লেখা। docker0-এর IP 172.17.0.1/16। docker0 থেকে ডানে iptables NAT, সেখানে MASQUERADE source IP বদলে দেয়, তারপর VM-এর eth0 192.168.65.3 হয়ে বাইরে।</desc>
+      <defs><marker id="bg-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
+
+      <rect class="vm" x="14" y="14" width="852" height="352" rx="14"/>
+      <text class="zl" x="32" y="40">Host: Docker Desktop-এ এটা Linux VM</text>
+
+      <rect class="ct" x="40" y="56" width="240" height="124" rx="12"/>
+      <text class="t" x="58" y="82">container: web</text>
+      <text class="m" x="58" y="102">নিজের network namespace</text>
+      <rect class="ct2" x="58" y="114" width="204" height="52" rx="8"/>
+      <text class="mono" x="72" y="136">eth0  172.17.0.2</text>
+      <text class="m" x="72" y="156">default via 172.17.0.1</text>
+
+      <rect class="ct" x="320" y="56" width="240" height="124" rx="12"/>
+      <text class="t" x="338" y="82">container: api</text>
+      <text class="m" x="338" y="102">নিজের network namespace</text>
+      <rect class="ct2" x="338" y="114" width="204" height="52" rx="8"/>
+      <text class="mono" x="352" y="136">eth0  172.17.0.3</text>
+      <text class="m" x="352" y="156">default via 172.17.0.1</text>
+
+      <line class="ve" x1="160" y1="166" x2="160" y2="262"/>
+      <line class="ve" x1="440" y1="166" x2="440" y2="262"/>
+      <rect class="vend" x="104" y="206" width="112" height="28" rx="6"/>
+      <text class="mono" x="160" y="225" text-anchor="middle">246: veth…</text>
+      <rect class="vend" x="384" y="206" width="112" height="28" rx="6"/>
+      <text class="mono" x="440" y="225" text-anchor="middle">veth…</text>
+      <text class="al" x="226" y="204">eth0-এর iflink = 246</text>
+      <text class="al" x="226" y="250">host-এর দিকের মাথা</text>
+
+      <rect class="br" x="40" y="262" width="520" height="50" rx="10"/>
+      <text class="t" x="60" y="292">docker0</text>
+      <text class="mono" x="140" y="292">bridge, 172.17.0.1/16. ভার্চুয়াল switch</text>
+
+      <path class="arrow" d="M560 287 H 606" marker-end="url(#bg-ah)"/>
+      <rect class="nat" x="610" y="262" width="236" height="50" rx="10"/>
+      <text class="t" x="628" y="284">iptables NAT</text>
+      <text class="mono" x="628" y="302">MASQUERADE</text>
+      <path class="arrow" d="M728 262 V 204" marker-end="url(#bg-ah)"/>
+      <text class="al" x="740" y="238">source IP বদলায়</text>
+      <rect class="hs" x="610" y="150" width="236" height="50" rx="10"/>
+      <text class="t" x="628" y="172">VM-এর eth0</text>
+      <text class="mono" x="628" y="190">192.168.65.3</text>
+      <path class="arrow" d="M728 150 V 92" marker-end="url(#bg-ah)"/>
+      <text class="t" x="728" y="80" text-anchor="middle">বাইরে / internet</text>
+
+      <text class="m" x="40" y="344">নিজের বানানো network হলে bridge-এর নাম br- আর network ID-র প্রথম ১২ অক্ষর, যেমন br-50c0ae035681</text>
+    </svg>
+    </div>
+    <figcaption>container-এর ভেতরে <code>eth0</code>, host-এ তার জোড়া <code>veth…</code>, আর সব veth লাগানো <code>docker0</code>-এ। container-এর default route bridge-এর IP (<code>default via 172.17.0.1 dev eth0</code>)। বাইরে যাওয়ার সময় iptables source IP বদলে VM-এর IP বসায়।</figcaption>
+  </figure>
+
+  <h3>কোন veth কার: iflink মেলাও</h3>
+  <p>container-এর ভেতরে <code>/sys/class/net/eth0/iflink</code> ফাইলে লেখা থাকে জোড়ার অন্য মাথার নম্বর (interface index)। host-এ সেই নম্বরের interface-টাই এই container-এর veth। নম্বর প্রতিবার আলাদা হয়: একবার 246, আরেকবার 316 দেখা গেছে। নিচের উদাহরণে container ছিল নিজের বানানো network-এ, তাই veth-এর master <code>br-50c0ae035681</code>:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">PowerShell</span><span class="ch-d">দুই মাথা মেলানো</span></span></figcaption>
+<pre><code>docker exec web cat /sys/class/net/eth0/iflink
+316
+docker run --rm --net=host alpine:3.24 sh -c "ip link show | grep -A1 '^316:'"
+316: vethcf63582@services1: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue master br-50c0ae035681 state UP
+    link/ether e2:e1:94:f7:c6:0d brd ff:ff:ff:ff:ff:ff</code></pre>
+  </figure>
+  <p><code>--net=host</code> দেওয়া alpine container-টা VM-এর network দেখে, তাই সেখান থেকে host-এর দিকের veth পাওয়া যায়। <code>@</code>-এর পরের অংশটা Docker Desktop-এ একটু অদ্ভুত দেখায়, ওটায় পাত্তা দিও না।</p>
+
+  <h3>বাইরে যাওয়া: MASQUERADE</h3>
+  <p><code>172.17.x.x</code> ঠিকানা বাইরের দুনিয়া চেনে না। তাই packet bridge ছেড়ে বাইরে যাওয়ার সময় iptables তার source IP বদলে host-এর IP বসিয়ে দেয়। এর নাম MASQUERADE, এক ধরনের source NAT। VM-এ আসলে এই rule-টা আছে:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>iptables -t nat -S POSTROUTING থেকে একটা লাইন</span></figcaption>
+<pre><code>-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE</code></pre>
+  </figure>
+  <p>পড়ো এভাবে: “<code>172.17.0.0/16</code> থেকে আসা packet, যা <code>docker0</code> দিয়ে বের হচ্ছে না (মানে বাইরে যাচ্ছে), তার source বদলাও।” প্রতিটা নিজের বানানো network-এর জন্যও এমন একটা করে লাইন থাকে, যেমন <code>-A POSTROUTING -s 172.19.0.0/16 ! -o br-d0042c209e90 -j MASQUERADE</code>।</p>
+
+  <p class="keep"><b>মনে রাখো:</b>container = নিজের ঘর (netns) + একটা তার (veth) + সবার কমন switch (bridge)। বাইরে যেতে NAT।</p>
+</section>
+
+<section class="sec" id="publish">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l5)"><b>৩</b><span>publish</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#publish" aria-hidden="true" tabindex="-1">#</a><code>-p 8080:80</code>: বাইরের packet ভেতরে ঢোকে কীভাবে</h2>
+      <p class="analog">পাঠ <a href="../documentation/level-1/03-network.html">৩. Port + Network</a> আর <a href="../documentation/level-3/14-network-inside.html">১৪. Network-এর ভেতর</a></p>
+    </div>
+  </header>
+
+  <p class="ask">bridge-এর container-কে বাইরে থেকে কেউ দেখে না; এই অংশ বলে port publish করলে packet কোন পথে ভেতরে যায়।</p>
+
+  <div class="portmap" aria-label="-p 8080:80 মানে আগে host-এর port 8080, পরে container-এর port 80">
+    <span>-p</span>
+    <span class="h"><b>8080</b><small>host-এর port</small></span>
+    <span class="x">:</span>
+    <span class="c"><b>80</b><small>container-এর port</small></span>
+  </div>
+
+  <p>Docker iptables-এর nat table-এ <code>DOCKER</code> নামে একটা chain রাখে। port publish করলেই সেখানে একটা <b>DNAT</b> rule বসে, মানে destination ঠিকানা বদলানোর নিয়ম। আসল উদাহরণ:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">iptables -t nat -S DOCKER</span><span class="ch-d">একটা publish করা port</span></span></figcaption>
+<pre><code>-A DOCKER -p tcp -m tcp --dport 18086 -j DNAT --to-destination 172.17.0.3:80</code></pre>
+  </figure>
+  <p>পড়ো এভাবে: “host-এর tcp port 18086-এ যা আসবে, তার destination বদলে <code>172.17.0.3:80</code> করো।” host-এর নিজের ঠিকানায় আসা সব packet আগে এই chain ঘুরে যায় (<code>-A PREROUTING -m addrtype --dst-type LOCAL -j DOCKER</code>)। তারপর বাকি পথ আগের অংশের মতোই: bridge, veth, container।</p>
+
+  <figure class="diagram">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 330" role="img" aria-labelledby="pkt pkd">
+      <title id="pkt">browser থেকে nginx পর্যন্ত একটা packet-এর আট ধাপ</title>
+      <desc id="pkd">১: Windows-এ browser localhost:8080 খোলে। ২: Windows-এ com.docker.backend.exe 8080 ধরে রাখে আর connection Linux VM-এ পাঠায়। ৩: packet VM-এর 8080-এ পৌঁছায়। ৪: iptables-এর DNAT rule destination বদলে 172.17.0.2:80 করে। ৫: packet docker0 bridge পার হয়। ৬: veth তার দিয়ে যায়। ৭: container-এর eth0 172.17.0.2-তে পৌঁছায়। ৮: nginx port 80-এ উত্তর দেয়।</desc>
+      <defs><marker id="pk-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
+
+      <rect class="hs" x="14" y="14" width="852" height="104" rx="12"/>
+      <text class="zl" x="30" y="38">Windows</text>
+      <rect class="box" x="30" y="50" width="220" height="54" rx="10"/>
+      <text class="t" x="46" y="73">১ browser</text>
+      <text class="mono" x="46" y="94">http://localhost:8080</text>
+      <path class="arrow" d="M250 77 H 298" marker-end="url(#pk-ah)"/>
+      <rect class="box" x="302" y="50" width="300" height="54" rx="10"/>
+      <text class="t" x="318" y="73">২ com.docker.backend.exe</text>
+      <text class="m" x="318" y="94">Windows-এ 8080 ধরে রাখে, VM-এ পাঠায়</text>
+      <text class="m" x="630" y="73">netstat-এ দেখা যায়:</text>
+      <text class="mono" x="630" y="94">0.0.0.0:8080 LISTENING</text>
+
+      <rect class="vm" x="14" y="146" width="852" height="170" rx="12"/>
+      <text class="zl" x="850" y="168" text-anchor="end">Linux VM</text>
+      <path class="arrow" d="M452 104 C 452 150, 88 130, 88 174" marker-end="url(#pk-ah)"/>
+
+      <rect class="hs" x="26" y="178" width="124" height="86" rx="10"/>
+      <text class="t" x="36" y="204">৩ VM</text>
+      <text class="m" x="36" y="228">8080-এ পৌঁছায়</text>
+      <path class="arrow" d="M150 221 H 162" marker-end="url(#pk-ah)"/>
+
+      <rect class="nat" x="164" y="178" width="124" height="86" rx="10"/>
+      <text class="t" x="174" y="204">৪ DNAT</text>
+      <text class="mono" x="174" y="228">172.17.0.2:80</text>
+      <text class="m" x="174" y="250">ঠিকানা বদল</text>
+      <path class="arrow" d="M288 221 H 300" marker-end="url(#pk-ah)"/>
+
+      <rect class="br" x="302" y="178" width="124" height="86" rx="10"/>
+      <text class="t" x="312" y="204">৫ docker0</text>
+      <text class="m" x="312" y="228">bridge পার হয়</text>
+      <path class="arrow" d="M426 221 H 438" marker-end="url(#pk-ah)"/>
+
+      <rect class="vend" x="440" y="178" width="124" height="86" rx="10"/>
+      <text class="t" x="450" y="204">৬ veth</text>
+      <text class="m" x="450" y="228">তারের ওই মাথা</text>
+      <path class="arrow" d="M564 221 H 576" marker-end="url(#pk-ah)"/>
+
+      <rect class="ct" x="578" y="178" width="124" height="86" rx="10"/>
+      <text class="t" x="588" y="204">৭ eth0</text>
+      <text class="mono" x="588" y="228">172.17.0.2</text>
+      <path class="arrow" d="M702 221 H 714" marker-end="url(#pk-ah)"/>
+
+      <rect class="ct" x="716" y="178" width="124" height="86" rx="10"/>
+      <text class="t" x="726" y="204">৮ nginx</text>
+      <text class="mono" x="726" y="228">:80 শুনছে</text>
+
+      <text class="m" x="30" y="298">৪ নম্বর ধাপটাই <tspan class="mono">-p</tspan>-এর আসল কাজ: nat table-এর DOCKER chain-এ একটা rule। উত্তর একই পথে উল্টো দিকে ফেরে।</text>
+    </svg>
+    </div>
+    <figcaption>Docker Desktop-এ container চলে Linux VM-এ, তবু Windows-এর <code>localhost:8080</code> খুললেই পাও। কারণ Windows-এ <code>com.docker.backend.exe</code> port-টা ধরে রাখে আর connection VM-এ পাঠিয়ে দেয়। <code>netstat -ano</code>-তে সেই port-এর PID মেলালে এই process-টাই পাবে।</figcaption>
+  </figure>
+
+  <h3><code>EXPOSE</code> কিছুই খোলে না</h3>
+  <p>Dockerfile-এর <code>EXPOSE 80</code> শুধু একটা লেবেল, একটা নোট: “এই app 80-তে শোনে।” nginx image-এ <code>EXPOSE</code> আছে, তবু <code>-p</code> ছাড়া চালালে <code>docker ps</code>-এ শুধু <code>80/tcp</code> দেখায়, কোনো তীর (<code>-&gt;</code>) নেই। মানে host-এ কোনো port খোলা হয়নি। খুলতে হলে <code>-p</code> লাগবেই।</p>
+
+  <h3>দ্বিতীয় সংখ্যা ভুল হলে: Empty reply</h3>
+  <p>nginx শোনে 80-তে, কিন্তু কেউ লিখল <code>-p 18082:8080</code>। host-এর দিকটা খোলা, তাই connection হয়, কিন্তু container-এর 8080-এ কেউ শুনছে না:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>ভুল container port</span></figcaption>
+<pre><code>curl: (52) Empty reply from server</code></pre>
+  </figure>
+  <p>এই error দেখলে আগে দ্বিতীয় সংখ্যাটা দেখো: app আসলে কোন port-এ শোনে?</p>
+
+  <h3>শুধু নিজের মেশিনের জন্য: <code>127.0.0.1:</code></h3>
+  <p>শুধু <code>-p 8080:80</code> লিখলে port খোলে <code>0.0.0.0</code>-এ, মানে সব interface-এ। শুরুতে <code>127.0.0.1:</code> বসালে শুধু নিজের মেশিন থেকে ঢোকা যায়:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">PowerShell</span><span class="ch-d">শুধু localhost-এ publish</span></span></figcaption>
+<pre><code>docker run -d --name lo -p 127.0.0.1:18072:80 nginx:1.29-alpine
+docker port lo
+80/tcp -> 127.0.0.1:18072</code></pre>
+  </figure>
+  <p>চালিয়ে দেখা হয়েছে: <code>localhost:18072</code> উত্তর দেয় (200), কিন্তু Windows-এর LAN IP দিয়ে চাইলে connect-ই হয় না। <code>0.0.0.0</code>-এ publish করা port LAN IP দিয়েও 200 দেয়। VM-এর DNAT rule-এও তফাতটা লেখা থাকে: <code>-A DOCKER -d 127.0.0.1/32 -p tcp -m tcp --dport 18072 -j DNAT --to-destination 172.17.0.4:80</code>।</p>
+  <div class="note tip">
+    <strong>কখন <code>127.0.0.1:</code></strong>
+    <p>database, admin panel, Redis: যা শুধু তুমি নিজে খুলবে, সেগুলো এভাবে publish করো। Wi-Fi-এর অন্য কারও সামনে খোলা রাখার দরকার নেই।</p>
+  </div>
+
+  <p class="keep"><b>মনে রাখো:</b><code>-p</code> মানে একটা DNAT rule। আগে host, পরে container। নিজের জন্য হলে <code>127.0.0.1:</code> দিয়ে শুরু করো।</p>
+</section>
+
+<section class="sec" id="dns">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l3)"><b>৪</b><span>DNS</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#dns" aria-hidden="true" tabindex="-1">#</a>নাম দিয়ে খোঁজা: Docker-এর নিজের DNS</h2>
+      <p class="analog">পাঠ <a href="../documentation/level-1/03-network.html">৩. Port + Network</a> আর <a href="../documentation/level-3/14-network-inside.html">১৪. Network-এর ভেতর</a></p>
+    </div>
+  </header>
+
+  <p class="ask">container-এর IP নতুন করে চালালে বদলে যেতে পারে; এই অংশ বলে Docker কীভাবে নাম থেকে IP বলে দেয়, আর কোথায় দেয় না।</p>
+  <p>নিজের বানানো network-এর প্রতিটা container-এর <code>/etc/resolv.conf</code>-এ DNS server হিসেবে লেখা থাকে <code>127.0.0.11</code>। এটা Docker-এর নিজের DNS (embedded DNS), উত্তর দেয় Docker engine নিজে:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>নিজের network-এর container-এ /etc/resolv.conf (কয়েকটা লাইন)</span></figcaption>
+<pre><code>nameserver 127.0.0.11
+options ndots:0
+# ExtServers: [host(192.168.65.7)]</code></pre>
+  </figure>
+  <p>শেষ লাইনটা বলছে, যে নাম Docker নিজে চেনে না (যেমন <code>pypi.org</code>), সেটা সে host-এর resolver-এ (<code>192.168.65.7</code>) পাঠিয়ে দেয়।</p>
+
+  <figure class="diagram">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 270" role="img" aria-labelledby="dnt dnd">
+      <title id="dnt">container-এর নাম খোঁজা: Docker DNS আর host-এর resolver</title>
+      <desc id="dnd">নিজের network-এর container web জিজ্ঞেস করে, redis কোথায়। প্রশ্ন যায় 127.0.0.11-এ, Docker-এর DNS, যা container, service আর alias-এর নাম চেনে, আর উত্তর দেয় 172.19.0.3। pypi.org-এর মতো অচেনা নাম Docker DNS পাঠিয়ে দেয় host-এর resolver 192.168.65.7-এ। নিচে লাল ঘরে default bridge: সেখানে resolv.conf-এ সরাসরি host-এর resolver, তাই container-এর নাম কেউ চেনে না, wget বলে bad address।</desc>
+      <defs><marker id="dn-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
+
+      <rect class="ct" x="24" y="30" width="220" height="120" rx="12"/>
+      <text class="t" x="42" y="58">container: web</text>
+      <text class="m" x="42" y="84">নিজের network-এ, resolv.conf:</text>
+      <text class="mono" x="42" y="108">nameserver 127.0.0.11</text>
+
+      <path class="arrow" d="M244 72 H 326" marker-end="url(#dn-ah)"/>
+      <text class="al" x="286" y="62" text-anchor="middle">redis?</text>
+      <path class="arrow" d="M330 112 H 248" marker-end="url(#dn-ah)"/>
+      <text class="mono" x="287" y="132" text-anchor="middle">172.19.0.3</text>
+
+      <rect class="dns" x="330" y="30" width="240" height="120" rx="12"/>
+      <text class="t" x="348" y="58">Docker DNS</text>
+      <text class="mono" x="348" y="82">127.0.0.11</text>
+      <text class="m" x="348" y="106">উত্তর দেয় Docker engine</text>
+      <text class="m" x="348" y="130">চেনে: container, service, alias</text>
+
+      <path class="arrow" d="M570 90 H 646" marker-end="url(#dn-ah)"/>
+      <text class="al" x="608" y="80" text-anchor="middle">pypi.org?</text>
+
+      <rect class="hs" x="650" y="30" width="206" height="120" rx="12"/>
+      <text class="t" x="668" y="58">host-এর resolver</text>
+      <text class="mono" x="668" y="82">192.168.65.7</text>
+      <text class="m" x="668" y="106">বাকি সব নাম</text>
+
+      <rect class="bad" x="24" y="182" width="832" height="70" rx="12"/>
+      <text class="t" x="44" y="210">default bridge-এর container</text>
+      <text class="m" x="44" y="236">resolv.conf-এ সরাসরি host-এর resolver, 127.0.0.11 নেই। container-এর নাম কেউ জানে না।</text>
+      <text class="mono red" x="836" y="210" text-anchor="end">wget: bad address 'web2'</text>
+    </svg>
+    </div>
+    <figcaption>সবুজ ঘরটা আছে শুধু নিজের বানানো network-এ (আর Compose-এর network-এ, কারণ সেটাও নিজের বানানো)। default bridge-এ নেই।</figcaption>
+  </figure>
+
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th></th><th>নিজের বানানো / Compose network</th><th>default bridge</th></tr></thead>
+      <tbody>
+        <tr data-l="3"><th>DNS server</th><td><code>127.0.0.11</code> (Docker)</td><td>host-এর resolver সরাসরি</td></tr>
+        <tr data-l="3"><th>container-এর নাম দিয়ে ডাকা</th><td>চলে: <code>wget -qO- http://web</code></td><td><code>wget: bad address 'web2'</code></td></tr>
+        <tr data-l="k"><th>IP দিয়ে ডাকা</th><td>চলে</td><td>চলে</td></tr>
+        <tr data-l="3"><th>বাইরের নাম (<code>pypi.org</code>)</th><td>চলে, host-এ পাঠিয়ে</td><td>চলে</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><b>Alias:</b> একটা container-কে আরেকটা নামেও ডাকতে চাইলে <code>--network-alias</code>। যেমন <code>docker run -d --network labnet --network-alias cache redis:8-alpine</code> চালালে পাশের container-এ <code>ping cache</code> সেই redis-এর IP পায়।</p>
+
+  <p class="keep"><b>মনে রাখো:</b>নাম দিয়ে ডাকতে চাইলে নিজের network বানাও। default bridge-এ শুধু IP।</p>
+</section>
+
+<section class="sec" id="compose-net">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l3)"><b>৫</b><span>Compose</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#compose-net" aria-hidden="true" tabindex="-1">#</a>Compose-এর network: কিছু না লিখলেও একটা পাও</h2>
+      <p class="analog">পাঠ <a href="../documentation/level-2/07-compose.html">৭. Docker Compose</a></p>
+    </div>
+  </header>
+
+  <p class="ask">Compose file-এ network-এর কথা একবারও না লিখলেও service-রা একে অপরকে নাম ধরে পায় কেন, এই অংশ তার উত্তর।</p>
+  <p><code>docker compose up</code> চালালে Compose নিজেই একটা bridge network বানায়, নাম <code>&lt;project&gt;_default</code>। counter project-এ সেটা <code>counter_default</code>, আর container-রা <code>counter-web-1</code>, <code>counter-redis-1</code>। প্রতিটা service এই network-এ যোগ দেয়, আর <b>service-এর নামই DNS নাম</b>। তাই web-কে শুধু বলে দিলেই হয় redis কোথায়:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>counter/compose.yaml থেকে, network-এর অংশটুকু</span></figcaption>
+<pre><code>services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"         # শুধু বাইরে থেকে browser-এ খোলার জন্য
+    environment:
+      REDIS_HOST: redis     # service-এর নাম = DNS নাম
+  redis:
+    image: redis:8-alpine   # ports নেই: web তো network-এর ভেতর দিয়েই পায়</code></pre>
+  </figure>
+  <p><code>ports</code> লাগে শুধু বাইরের ট্রাফিকের জন্য। web আর redis একই network-এ, তাই web সরাসরি <code>redis:6379</code>-এ কথা বলে, host-এ কোনো port না খুলেই।</p>
+  <div class="note warn">
+    <strong>redis বন্ধ থাকলে নামটাই হারিয়ে যায়</strong>
+    <p>redis container না চললে web-এর log-এ আসে <code>Error -5 connecting to redis:6379. No address associated with hostname.</code> মানে DNS-এ <code>redis</code> নামে কেউ নেই। এই error দেখলে আগে <code>docker compose ps</code> দেখো।</p>
+  </div>
+
+  <h3>ভাগ করে রাখা: front আর back</h3>
+  <p>চাইলে নিজে network বানিয়ে service-দের ভাগ করতে পারো। proxy শুধু web-কে দেখবে, database-কে না:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">compose.yaml</span><span class="ch-d">দুই network</span></span></figcaption>
+<pre><code>services:
+  proxy:
+    image: nginx:1.29-alpine
+    ports: ["8081:80"]
+    networks: [front]
+  web:
+    build: .
+    environment:
+      REDIS_HOST: redis
+    networks: [front, back]   # দুই network-এই আছে
+  redis:
+    image: redis:8-alpine
+    networks: [back]          # proxy একে দেখতেই পায় না
+
+networks:
+  front:
+  back:</code></pre>
+  </figure>
+
+  <figure class="diagram">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 230" role="img" aria-labelledby="fbt fbd">
+      <title id="fbt">front আর back network</title>
+      <desc id="fbd">উপরে front network, তাতে proxy আর web। নিচে back network, তাতে web আর redis। web দুটোতেই আছে। proxy থেকে web:8000 পাওয়া যায়। proxy থেকে redis খুঁজলে bad address।</desc>
+      <defs><marker id="fb-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
+      <rect class="br" x="24" y="20" width="520" height="48" rx="10"/>
+      <text class="t" x="42" y="50">front</text>
+      <text class="mono" x="528" y="50" text-anchor="end">&lt;project&gt;_front</text>
+      <rect class="br" x="336" y="162" width="520" height="48" rx="10"/>
+      <text class="t" x="354" y="192">back</text>
+      <text class="mono" x="840" y="192" text-anchor="end">&lt;project&gt;_back</text>
+
+      <line class="nl" x1="145" y1="68" x2="145" y2="96"/>
+      <line class="nl" x1="440" y1="68" x2="440" y2="96"/>
+      <line class="nl" x1="440" y1="144" x2="440" y2="162"/>
+      <line class="nl" x1="735" y1="144" x2="735" y2="162"/>
+
+      <rect class="ct" x="60" y="96" width="170" height="48" rx="10"/>
+      <text class="t" x="145" y="125" text-anchor="middle">proxy</text>
+      <rect class="ct" x="355" y="96" width="170" height="48" rx="10"/>
+      <text class="t" x="440" y="125" text-anchor="middle">web</text>
+      <rect class="ct" x="650" y="96" width="170" height="48" rx="10"/>
+      <text class="t" x="735" y="125" text-anchor="middle">redis</text>
+
+      <path class="arrow" d="M232 120 H 351" marker-end="url(#fb-ah)"/>
+      <text class="al" x="292" y="112" text-anchor="middle">web:8000 ✓</text>
+      <text class="mono red" x="40" y="186">proxy → redis:</text>
+      <text class="mono red" x="40" y="206">wget: bad address 'redis:6379'</text>
+    </svg>
+    </div>
+    <figcaption>একই গঠনের file চালিয়ে দেখা (web-এর জায়গায় আগে build করা counter image): proxy থেকে <code>web:8000</code> উত্তর দিল <code>counter: 1 hits</code>, আর <code>redis</code> নামটা proxy-র কাছে <code>bad address</code>। Compose network দুটোর নাম দিল <code>&lt;project&gt;_front</code> আর <code>&lt;project&gt;_back</code>।</figcaption>
+  </figure>
+
+  <p class="keep"><b>মনে রাখো:</b>Compose-এ service-এর নাম = host নাম। <code>ports</code> শুধু বাইরের জন্য।</p>
+</section>
+
+<section class="sec" id="k8s">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l2)"><b>৬</b><span>k8s</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#k8s" aria-hidden="true" tabindex="-1">#</a>Docker থেকে Kubernetes: একই তার, বড় নিয়ম</h2>
+      <p class="analog">পাঠ <a href="../documentation/level-4/17-to-k8s.html">১৭. Docker থেকে Kubernetes</a></p>
+    </div>
+  </header>
+
+  <p class="ask">Docker-এর network বুঝলে Kubernetes-এর network-এর অর্ধেক বোঝা হয়ে যায়; এই অংশ মিল আর অমিল পাশাপাশি রাখে।</p>
+
+  <figure class="diagram">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 300" role="img" aria-labelledby="kst ksd">
+      <title id="kst">Docker আর Kubernetes: namespace কার</title>
+      <desc id="ksd">বাঁয়ে Docker: দুটো container, প্রত্যেকের নিজের network namespace আর আলাদা IP, দুজনেই docker0-এ veth দিয়ে লাগানো; বাইরে থেকে ঢুকতে -p মানে DNAT। ডানে Kubernetes: একটা Pod, তার একটাই network namespace আর একটা IP 10.244.1.5; ভেতরে app আর sidecar container localhost দিয়ে কথা বলে। নিচে Service: স্থায়ী IP আর নাম, kube-proxy-র DNAT rule দিয়ে Pod-এ পৌঁছায়। Pod-এর IP দেয় CNI, Pod থেকে Pod-এ NAT নেই।</desc>
+      <defs><marker id="ks-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
+
+      <text class="zl" x="30" y="28">Docker</text>
+      <rect class="ct" x="30" y="42" width="180" height="96" rx="10"/>
+      <text class="t" x="46" y="68">container: app</text>
+      <text class="m" x="46" y="92">নিজের netns</text>
+      <text class="mono" x="46" y="118">172.17.0.2</text>
+      <rect class="ct" x="230" y="42" width="180" height="96" rx="10"/>
+      <text class="t" x="246" y="68">container: sidecar</text>
+      <text class="m" x="246" y="92">আলাদা netns</text>
+      <text class="mono" x="246" y="118">172.17.0.3</text>
+      <line class="ve" x1="120" y1="138" x2="120" y2="170"/>
+      <line class="ve" x1="320" y1="138" x2="320" y2="170"/>
+      <rect class="br" x="30" y="170" width="380" height="40" rx="10"/>
+      <text class="t" x="220" y="196" text-anchor="middle">docker0</text>
+      <path class="arrow" d="M220 240 V 214" marker-end="url(#ks-ah)"/>
+      <rect class="nat" x="30" y="240" width="380" height="44" rx="10"/>
+      <text x="220" y="268" text-anchor="middle">বাইরে থেকে: <tspan class="mono">-p</tspan> → DNAT</text>
+
+      <line x1="440" y1="20" x2="440" y2="288" stroke="#2c3445" stroke-width="2"/>
+
+      <text class="zl" x="464" y="28">Kubernetes</text>
+      <rect class="ct" x="464" y="42" width="392" height="128" rx="12"/>
+      <text class="t" x="480" y="68">Pod: একটাই netns</text>
+      <text class="mono" x="840" y="68" text-anchor="end">eth0 10.244.1.5</text>
+      <rect class="ct2" x="480" y="84" width="170" height="70" rx="8"/>
+      <text class="t" x="565" y="114" text-anchor="middle">app</text>
+      <text class="mono" x="565" y="138" text-anchor="middle">:80</text>
+      <rect class="ct2" x="670" y="84" width="170" height="70" rx="8"/>
+      <text class="t" x="755" y="114" text-anchor="middle">sidecar</text>
+      <text class="m" x="755" y="138" text-anchor="middle">localhost:80 ডাকে</text>
+      <path class="arrow" d="M560 240 V 174" marker-end="url(#ks-ah)"/>
+      <text class="al" x="600" y="200">Pod IP দেয় CNI</text>
+      <text class="al" x="600" y="222">Pod ↔ Pod: NAT নেই</text>
+      <rect class="nat" x="464" y="240" width="392" height="44" rx="10"/>
+      <text x="660" y="268" text-anchor="middle">Service: স্থায়ী IP + নাম, kube-proxy DNAT</text>
+    </svg>
+    </div>
+    <figcaption>Docker-এর <code>--network container:</code> দিয়ে দুই container এক ঘরে রাখা যায়। Kubernetes Pod-এ এটাই নিয়ম: Pod-এর সব container এক netns, এক IP।</figcaption>
+  </figure>
+
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>বিষয়</th><th>Docker</th><th>Kubernetes</th></tr></thead>
+      <tbody>
+        <tr><th>netns কার</th><td>প্রতিটা container-এর নিজের</td><td>প্রতিটা Pod-এর একটা; ভেতরের সব container শেয়ার করে (ঠিক <code>--network container:</code>)</td></tr>
+        <tr><th>IP কে দেয়</th><td>Docker, bridge-এর subnet থেকে (<code>172.17.x.x</code>)</td><td>CNI plugin (Calico, Flannel...), প্রতিটা Pod-এর routable IP</td></tr>
+        <tr><th>একে অপরের সাথে</th><td>একই host-এর bridge-এ; বাইরে যেতে NAT</td><td>যেকোনো Pod যেকোনো Pod-কে সরাসরি IP-তে, node আলাদা হলেও; মাঝে NAT নেই</td></tr>
+        <tr><th>স্থায়ী নাম</th><td>container / service-এর নাম, <code>127.0.0.11</code></td><td>Service: স্থায়ী virtual IP + DNS নাম (CoreDNS)</td></tr>
+        <tr><th>বাইরে থেকে ঢোকা</th><td><code>-p</code> → dockerd-এর DNAT rule</td><td>NodePort / LoadBalancer / Ingress; Service IP-র জন্য kube-proxy DNAT rule লেখে, অনেকটা <code>-p</code>-এর মতো <span class="unv">যাচাই করা হয়নি</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Kubernetes দিকটা বিস্তারিত, ছবি আর ল্যাব সহ: <a href="../../k8s/notes/04-k8s-networking.html">Kubernetes networking note</a>।</p>
+
+  <p class="keep"><b>মনে রাখো:</b>Docker: container-প্রতি ঘর, বাইরে NAT। Kubernetes: Pod-প্রতি ঘর, Pod-এ Pod-এ NAT নেই; Service হলো স্থায়ী ঠিকানা।</p>
+</section>
+
+<section class="sec" id="lab">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--gr)"><b>⌨</b><span>ল্যাব</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজে চালাও: ১০ মিনিটের ল্যাব</h2>
+      <p class="analog">PowerShell, প্রতিটা ধাপে কী দেখার কথা সহ</p>
+    </div>
+  </header>
+
+  <p class="ask">উপরের সব কথা নিজের মেশিনে প্রমাণ করো; নাম তিনটাই (<code>labnet</code>, <code>web</code>, <code>pub</code>), শেষে এক লাইনে মুছে ফেলা যায়।</p>
+  <p>8080 অনেক সময় অন্য কিছু ধরে রাখে, তাই ল্যাবে port 18081।</p>
+
+  <h3>১. Network বানাও, নাম ধরে ডাকো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker network create labnet
+docker run -d --name web --network labnet nginx:1.29-alpine
+docker run --rm --network labnet busybox:1.37 wget -qO- http://web</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>nginx-এর HTML, ভেতরে <code>&lt;title&gt;Welcome to nginx!&lt;/title&gt;</code>। নাম <code>web</code> থেকে IP বলে দিয়েছে <code>127.0.0.11</code>।</div>
+
+  <h3>২. default bridge-এ একই কাজ</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker run --rm busybox:1.37 wget -qO- http://web</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><pre>wget: bad address 'web'</pre>default bridge-এ Docker DNS নেই, আর <code>web</code> এই network-এ নেইও।</div>
+
+  <h3>৩. তারের দুই মাথা মেলাও, bridge দেখো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker exec web cat /sys/class/net/eth0/iflink
+docker run --rm --net=host alpine:3.24 sh -c "ip link show | grep -A1 '^316:'"   # 316-এর জায়গায় তোমার নম্বর
+docker network inspect labnet --format '{{.Id}} {{range .IPAM.Config}}{{.Subnet}} {{.Gateway}}{{end}}'</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>প্রথম লাইনে একটা নম্বর। host-এ সেই নম্বরের veth, শেষে <code>master br-…</code>। শেষ লাইনে network ID, subnet আর gateway, যেমন:<pre>50c0ae0356812f49... 172.20.0.0/16 172.20.0.1</pre>ID-র প্রথম ১২ অক্ষর আর <code>br-</code>-এর পরের অংশ একই। gateway মানে bridge-এর নিজের IP।</div>
+
+  <h3>৪. Port publish করো, DNAT rule খুঁজে বের করো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker run -d --name pub -p 18081:80 nginx:1.29-alpine
+docker port pub
+curl.exe -s http://localhost:18081 | Select-String "&lt;title&gt;"
+docker run --rm --privileged --net=host alpine:3.24 sh -c "apk add -q iptables &amp;&amp; iptables -t nat -S DOCKER"</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><pre>80/tcp -> 0.0.0.0:18081
+80/tcp -> [::]:18081
+&lt;title&gt;Welcome to nginx!&lt;/title&gt;
+-A DOCKER -p tcp -m tcp --dport 18081 -j DNAT --to-destination 172.17.0.x:80</pre>শেষ লাইনের <code>172.17.0.x</code> তোমার <code>pub</code>-এর IP। শেষ command-টা শুধু পড়ে (<code>-S</code> = দেখাও), কিছু বদলায় না, আর <code>--rm</code> থাকায় কাজ শেষে container নিজেই মুছে যায়।</div>
+
+  <h3>৫. অন্যের namespace-এ ঢোকো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker run --rm --network container:web busybox:1.37 sh -c "ip -o -4 addr show eth0; wget -qO- localhost | grep title"</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>web</code>-এর একই IP (যেমন <code>172.20.0.2/16</code>), আর <code>localhost</code>-এই nginx উত্তর দেয়। Kubernetes Pod-এর container-রা ঠিক এভাবে থাকে।</div>
+
+  <h3>পরিষ্কার করো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">PowerShell</span><span class="ch-d">শুধু এই ল্যাবের জিনিস</span></span></figcaption>
+<pre><code>docker rm -f web pub; docker network rm labnet</code></pre>
+  </figure>
+
+  <p class="keep"><b>মনে রাখো:</b>নাম চললে DNS ঠিক আছে, <code>iflink</code> দিয়ে তার মেলে, আর <code>iptables -t nat -S DOCKER</code>-এ প্রতিটা <code>-p</code>-এর একটা করে লাইন।</p>
+</section>
+
+<section class="sec" id="recap">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--gr)"><b>✓</b><span>সারাংশ</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>নিজেকে প্রশ্ন</h2>
+      <p class="analog">আগে মনে মনে উত্তর দাও, তারপর খুলে মেলাও</p>
+    </div>
+  </header>
+
+  <div class="qa">
+    <details>
+      <summary>container-এর <code>eth0</code>-এর অন্য মাথা কোথায়?</summary>
+      <p>host-এ (Docker Desktop-এ Linux VM-এ), একটা <code>veth…</code> interface হয়ে bridge-এ লাগানো: <code>docker0</code> বা <code>br-xxxx</code>। container-এর <code>iflink</code> নম্বর দিয়ে মেলানো যায়।</p>
+    </details>
+    <details>
+      <summary><code>-p 8080:80</code>-এ কোন সংখ্যা কার?</summary>
+      <p>8080 host-এর, 80 container-এর। ভেতরে iptables-এর <code>DOCKER</code> chain-এ একটা DNAT rule বসে।</p>
+    </details>
+    <details>
+      <summary>Dockerfile-এ <code>EXPOSE 80</code> দিলে কি browser থেকে খোলা যায়?</summary>
+      <p>না। <code>EXPOSE</code> শুধু লেবেল। host-এ port খুলতে <code>-p</code> লাগে।</p>
+    </details>
+    <details>
+      <summary><code>curl: (52) Empty reply from server</code> দেখলে আগে কী দেখবে?</summary>
+      <p><code>-p</code>-এর দ্বিতীয় সংখ্যা। app container-এর ভেতরে আসলে কোন port-এ শোনে, সেটার সাথে মিলছে কিনা।</p>
+    </details>
+    <details>
+      <summary>default bridge-এ <code>wget http://web</code> কেন <code>bad address</code>?</summary>
+      <p>default bridge-এ Docker-এর DNS (<code>127.0.0.11</code>) নেই। নিজের network বানাও (<code>docker network create</code>), তখন নাম চলবে।</p>
+    </details>
+    <details>
+      <summary>Compose-এ <code>REDIS_HOST=redis</code> কাজ করে কেন?</summary>
+      <p>Compose <code>&lt;project&gt;_default</code> network বানায়, সব service সেখানে যোগ দেয়, আর service-এর নামই DNS নাম।</p>
+    </details>
+    <details>
+      <summary>Docker-এর কোন mode Kubernetes Pod-এর মতো?</summary>
+      <p><code>--network container:&lt;name&gt;</code>: একই netns, একই IP, একই <code>localhost</code>।</p>
+    </details>
+  </div>
+
+<footer>
+    <p>সব command আর output Docker Desktop 29.4.1-এ (WSL2, Compose v5.1.3) ৪ ডিসেম্বর ২০২৬-এ চালিয়ে মেলানো। <span class="unv">যাচাই করা হয়নি</span> ব্যাজ মানে ওই কথাটা এখানে চালিয়ে দেখা হয়নি।</p>
+    <p>পুরো পথ: <a href="../roadmap.html">Docker roadmap</a>, পাঠ <a href="../documentation/level-1/03-network.html">৩. Port + Network</a>, পাঠ <a href="../documentation/level-3/14-network-inside.html">১৪. Network-এর ভেতর</a></p>
+  </footer>
+</section>
+</div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Image আর layer" href="02-docker-image.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০২ Image আর layer</span></a><a rel="next" aria-label="পরের নোট: Container-এর দেয়াল আর data" href="04-docker-isolation-storage.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৪ Container-এর দেয়াল আর data</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#ek-minute" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক মিনিটে</a></li><li><a href="#modes" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Network driver</a></li><li><a href="#bridge" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">veth আর bridge</a></li><li><a href="#publish" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Port publish</a></li><li><a href="#dns" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">নাম দিয়ে খোঁজা</a></li><li><a href="#compose-net" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Compose network</a></li><li><a href="#k8s" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Kubernetes-এর সাথে</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">নিজে চালাও</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">নিজেকে প্রশ্ন</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Docker রোডম্যাপ: ভুলে যাওয়া Docker আবার হাতে আনার recap।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<script>
+(function(){
+'use strict';
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function hl(src){
+  return src.split('\n').map(line => {
+    let code = line, cm = '';
+    const m = line.match(/(^|\s)#(\s|$).*$/);
+    if (m) { const i = m.index + m[1].length; code = line.slice(0, i); cm = line.slice(i); }
+    let h = esc(code);
+    if (/^\s*(docker|curl\.exe)\b/.test(code)) {
+      h = '<span class="tok-cmd">' + h + '</span>';
+    } else {
+      h = h.replace(/("[^"]*")/g, '<span class="tok-s">$1</span>');
+      h = h.replace(/^(\s*(?:-\s+)?)([A-Za-z0-9_.\/-]+)(:)(?=\s|$)/, '$1<span class="tok-k">$2</span>$3');
+      h = h.replace(/(:\s+)(\d[\w.%]*)(\s*)$/, '$1<span class="tok-n">$2</span>$3');
+    }
+    return h + (cm ? '<span class="tok-c">' + esc(cm) + '</span>' : '');
+  }).join('\n');
+}
+function selectText(el){ const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+document.querySelectorAll('figure.code').forEach(f => {
+  const code = f.querySelector('pre code'); if (!code) return;
+  const raw = code.textContent;
+  code.innerHTML = hl(raw);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'কপি করো';
+  b.addEventListener('click', () => {
+    const done = () => { b.textContent = 'কপি হয়েছে'; setTimeout(() => { b.textContent = 'কপি করো'; }, 1600); };
+    try { navigator.clipboard.writeText(raw).then(done, () => selectText(code)); } catch (e) { selectText(code); }
+  });
+  f.querySelector('.code-head').append(b);
+});
+
+})();
+</script>
+<script>
+(function(){var b=document.querySelector('.nb-bar');if(!b)return;var t=0;
+function u(){t=0;var d=document.documentElement,m=d.scrollHeight-innerHeight;b.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')';}
+addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(u)},{passive:true});addEventListener('resize',u);u();})();
+</script>
+<script>
+if (location.hash && document.fonts) document.fonts.ready.then(function () {
+  var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!t || t.classList.contains('view')) return;
+  var off = t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop || 0);
+  if (Math.abs(off) > 8) t.scrollIntoView({ behavior: 'instant' });
+});
+</script>
+</body>
+</html>

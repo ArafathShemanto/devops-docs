@@ -1,0 +1,1641 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../documentation/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator সহজপাঠ | Kubernetes নোট</title>
+<meta name="description" content="Deployment আর Helm দিয়ে একটা database চালু করা যায়। কিন্তু চালু রাখা আলাদা ব্যাপার: প্রতি রাতে backup, primary পড়ে গেলে failover, data না হারিয়ে version upgrade। এতদিন এগুলো করত একজন অভিজ্ঞ মানুষ। Operator হলো সেই মানুষের অভিজ্ঞতাকে code বানিয়ে cluster-এর ভেতরে বসিয়ে দেওয়া।">
+<meta name="theme-color" content="#161b26">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../documentation/assets/docs.css">
+<link rel="stylesheet" href="../documentation/assets/offline.css">
+<style>
+@scope (.nbody) {
+:where(:not(svg, svg *)){all:revert}
+:scope{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+:scope{--bg:#161b26; --surface:#1c2230; --surface-2:#252c3b; --ink:#eceff4; --muted:#a3adbd; --line:#2c3445;
+  --accent:#8ea2ff; --accent-soft:#2a3149;
+  --ok:#3fd0a0; --ok-soft:#20373d; --warn:#f2b84b; --warn-soft:#363433; --bad:#ff6b7d; --bad-soft:#372b39;
+  --code-bg:#0f141d; --code-line:#232b3a; --code-fg:#E5EBF4; --code-key:#82A9FF; --code-com:#FFC53D; --code-str:#3FD6A6; --code-dim:#9AA8BC; --code-err:#FF8A96;
+  --f-main:"Anek Bangla","Noto Sans Bengali","Nirmala UI","Vrinda",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono","Cascadia Code",Consolas,"Anek Bangla","Nirmala UI",monospace;}
+*{box-sizing:border-box}
+:scope{background:var(--bg);color:var(--ink);font-family:var(--f-main);font-size:18px;line-height:1.78;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--accent);text-underline-offset:3px}
+p{margin:0 0 1em}
+h1,h2,h3{margin:0}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;border-radius:6px}
+code{font-family:var(--f-mono);font-size:.84em;background:var(--surface-2);padding:.08em .38em;border-radius:5px}
+.mono{font-family:var(--f-mono);font-size:.86em}
+.wrap{max-width:46rem;margin-inline:auto}
+.mid{max-width:62rem;margin-inline:auto}
+.wide{max-width:76rem;margin-inline:auto}
+.s{padding-block:4.5rem 0;scroll-margin-top:1rem}
+.kicker{font-size:.92rem;font-weight:600;color:var(--accent);margin:0 0 .45rem;letter-spacing:.01em}
+h2{font-size:clamp(1.75rem,3.3vw,2.35rem);font-weight:700;font-stretch:90%;line-height:1.28;text-wrap:balance;margin-bottom:1rem}
+h3{font-size:1.28rem;font-weight:650;line-height:1.42;text-wrap:balance}
+strong,b{font-weight:650}
+.hero{padding-block:3.2rem 1rem}
+.hero-in{max-width:76rem;margin-inline:auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,3.5rem);align-items:center}
+.hero h1{font-size:clamp(2.1rem,4.7vw,3.55rem);font-weight:800;font-stretch:78%;line-height:1.16;letter-spacing:-.005em;text-wrap:balance;margin-bottom:1.25rem}
+.lead{font-size:1.16rem;line-height:1.85;max-width:38em}
+.jump{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.5rem}
+.jump a{display:inline-block;padding:.6rem 1.1rem;border-radius:10px;font-weight:600;text-decoration:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);line-height:1.4}
+.jump a:hover{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+.jump a.j-p{background:var(--ink);color:var(--bg);box-shadow:none}
+.jump a.j-p:hover{background:var(--accent);color:var(--bg)}
+.ring-fig{margin:0}
+.dial{aspect-ratio:1;max-width:100%;border-radius:50%;background-image:radial-gradient(var(--line) 1.1px, transparent 1.4px);background-size:16px 16px}
+.dial svg{display:block;width:100%;height:auto}
+.ring-fig figcaption{text-align:center;font-size:.95rem;color:var(--muted);margin-top:.5rem}
+@media (max-width:860px){
+.hero-in{grid-template-columns:1fr}
+.ring-fig{max-width:330px;width:100%;margin-inline:auto}
+}
+.sv text{fill:var(--ink);font-family:var(--f-main);font-size:13px}
+.sv .b{font-weight:650}
+.sv .h{font-size:15.5px;font-weight:700}
+.sv .sm{font-size:12px}
+.sv .xs{font-size:11px}
+.sv .mono{font-family:var(--f-mono);font-size:11.5px}
+.sv .mono.xs{font-size:10.5px}
+.sv .muted{fill:var(--muted)}
+.sv .lbl{fill:var(--muted);font-size:12px}
+.sv .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.sv .frame{transition:fill .3s,stroke .3s}
+.sv .link{fill:none;stroke:var(--muted);stroke-width:1.5}
+.sv .dash{stroke-dasharray:5 4}
+.sv .mk{fill:var(--muted)}
+.sv .ring{fill:none;stroke:var(--line);stroke-width:12;opacity:.55}
+.sv .arc{fill:none;stroke:var(--muted);stroke-width:1.75}
+.sv .dot{fill:var(--accent)}
+.hnode circle{fill:var(--surface);stroke:var(--accent);stroke-width:2;animation:hl 6s linear infinite}
+.sv .hnode text{animation:hlt 6s linear infinite}
+.hnode.n2 circle,.sv .hnode.n2 text{animation-delay:-4s}
+.hnode.n3 circle,.sv .hnode.n3 text{animation-delay:-2s}
+@keyframes hl{0%,6%{fill:var(--accent)}12%,90%{fill:var(--surface)}100%{fill:var(--accent)}}
+@keyframes hlt{0%,6%{fill:var(--bg)}12%,90%{fill:var(--ink)}100%{fill:var(--bg)}}
+.days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.8rem 0 .5rem}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.05rem 1.25rem}
+.day .tag{display:inline-block;font-family:var(--f-mono);font-size:.76rem;font-weight:600;padding:.1rem .5rem;border-radius:6px;background:var(--surface-2);color:var(--muted);margin-bottom:.35rem}
+.day.d2{border-color:var(--accent)}
+.day.d2 .tag{background:var(--accent);color:var(--bg)}
+.day p{margin:.3rem 0 0;font-size:.98rem;line-height:1.7}
+@media (max-width:620px){
+.days{grid-template-columns:1fr}
+}
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:1.6rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem;line-height:1.55}
+caption{caption-side:top;text-align:left;padding:.95rem 1rem .35rem;font-weight:650;font-size:1rem}
+th,td{padding:.7rem 1rem;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+thead th{font-size:.86rem;color:var(--muted);font-weight:600}
+tbody th{font-weight:600}
+.cmp{min-width:46rem}
+.cmp td small{display:block;color:var(--muted);font-size:.83rem;margin-top:.2rem;line-height:1.5}
+.cmp th:last-child,.cmp td:last-child{background:var(--accent-soft)}
+.cmp .d{display:inline-block;font-family:var(--f-mono);font-size:.68rem;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 .35rem;margin-left:.35rem;vertical-align:.12em}
+.c{display:inline-block;font-size:.82rem;font-weight:650;padding:.02rem .6rem;border-radius:999px;line-height:1.65;white-space:nowrap}
+.c-ok{background:var(--ok-soft);color:var(--ok)}
+.c-bad{background:var(--bad-soft);color:var(--bad)}
+.c-warn{background:var(--warn-soft);color:var(--warn)}
+.c-na{background:var(--surface-2);color:var(--muted)}
+td.dim{color:var(--muted)}
+.formula{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.3rem 0 1.4rem;font-size:1.08rem;font-weight:650}
+.formula span{padding:.22rem .75rem;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+.formula .f-s{background:none;border:0;padding:0 .05rem;color:var(--muted)}
+.formula .f-op{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.formula .f-k{border-color:var(--accent);color:var(--accent)}
+.block{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:1.25rem;padding-block:2.3rem;border-top:1px solid var(--line)}
+.num{font-size:3.3rem;font-weight:800;font-stretch:78%;color:var(--accent);line-height:1}
+.b-body{min-width:0}
+.b-body > h3{margin-bottom:.8rem}
+@media (max-width:620px){
+.block{grid-template-columns:1fr;gap:.3rem}
+.num{font-size:2.5rem}
+}
+.note{background:var(--surface-2);border-radius:12px;padding:.75rem 1rem;font-size:.97rem}
+.two{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:1.6rem;align-items:start}
+@media (max-width:720px){
+.two{grid-template-columns:1fr}
+}
+.slip{background:var(--surface);border-block:2px dashed var(--muted);padding:.9rem 1.15rem;font-size:.96rem;line-height:1.6;transform:rotate(-1.2deg);max-width:22rem}
+.slip-h{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:.35rem;margin-bottom:.35rem}
+.slip-h .mono{font-weight:400;color:var(--muted)}
+.slip-m{display:flex;gap:1rem;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
+.slip-m b{color:var(--ink)}
+.slip ul{margin:.45rem 0;padding-left:1.15rem}
+.slip-f{font-size:.86rem;color:var(--muted);margin:.4rem 0 0;border-top:1px solid var(--line);padding-top:.35rem}
+.steps3{list-style:none;padding:0;margin:1rem 0 1.3rem;display:grid;gap:.55rem}
+.steps3 li{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.8rem;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;line-height:1.65}
+.steps3 b{font-weight:700;color:var(--accent)}
+.steps3 b small{display:block;font-weight:500;color:var(--muted);font-size:.82rem}
+@media (max-width:520px){
+.steps3 li{grid-template-columns:1fr;gap:.15rem}
+}
+figure.fig{margin:1.6rem 0}
+.fig-box{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.75rem}
+.fig-box svg{display:block;width:100%;min-width:580px;height:auto}
+figcaption{font-size:.93rem;color:var(--muted);margin-top:.6rem;line-height:1.65}
+.aside{background:var(--warn-soft);border-radius:14px;padding:1rem 1.2rem;margin:1.3rem 0}
+.aside strong{display:block;margin-bottom:.15rem}
+.aside p{margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem;margin-top:1.5rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;min-width:0}
+.card .tg{font-family:var(--f-mono);font-size:.74rem;color:var(--accent);font-weight:600}
+.card h3{font-size:1.12rem;margin:.2rem 0 .45rem}
+.card p{font-size:.96rem;margin:0;line-height:1.72}
+.code{background:var(--code-bg);color:var(--code-fg);border-radius:14px;margin:1.2rem 0;overflow:hidden;border:1px solid var(--code-line)}
+.code-h{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.45rem .55rem .45rem 1rem;border-bottom:1px solid var(--code-line);font-size:.84rem;color:var(--code-dim);flex-wrap:wrap}
+.code-h .fn{font-family:var(--f-mono);font-size:.8rem;color:var(--code-fg)}
+.code pre{margin:0;padding:1rem 1.1rem 1.15rem;overflow-x:auto;font-family:var(--f-mono);font-size:13.5px;line-height:1.75;white-space:pre;tab-size:4}
+.copy{font:inherit;font-size:.8rem;background:transparent;color:var(--code-fg);border:1px solid var(--code-line);border-radius:8px;padding:.15rem .7rem;cursor:pointer;line-height:1.6}
+.copy:hover{border-color:var(--code-key)}
+.copy:focus-visible{outline-color:var(--code-key)}
+.y-k{color:var(--code-key)}
+.y-s{color:var(--code-str)}
+.y-c{color:var(--code-com)}
+.t-p{color:var(--code-dim);user-select:none}
+.t-err{color:var(--code-err)}
+.t-h{color:var(--code-dim)}
+.lv{min-width:44rem}
+.lv td:first-child{white-space:nowrap;font-weight:650}
+.lv td:nth-child(2){font-weight:650;white-space:nowrap}
+.bars{display:inline-flex;gap:2px;margin-left:.55rem;vertical-align:-.1em;align-items:flex-end;height:18px}
+.bars i{width:6px;border-radius:2px;background:var(--line)}
+.bars i:nth-child(1){height:6px}
+.bars i:nth-child(2){height:9px}
+.bars i:nth-child(3){height:12px}
+.bars i:nth-child(4){height:15px}
+.bars i:nth-child(5){height:18px}
+.bars i.f{background:var(--accent)}
+.sim{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:1.5rem}
+.tabs{display:flex;gap:.3rem;padding:.5rem;background:var(--surface-2);border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{flex:1 0 auto;font:inherit;font-weight:600;font-size:.98rem;padding:.55rem 1rem;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;line-height:1.45;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.panel{padding:1.25rem 1.25rem 1.5rem}
+.p-head{display:flex;flex-wrap:wrap;gap:.9rem 2rem;align-items:flex-end;justify-content:space-between;margin-bottom:1rem}
+.p-head > div:first-child{flex:1 1 24rem;min-width:0}
+.p-head h3{font-size:1.35rem}
+.p-head p{margin:.25rem 0 0;color:var(--muted);font-size:.98rem;line-height:1.65}
+.ctrls{display:flex;flex-wrap:wrap;gap:.5rem}
+.btn{font:inherit;font-size:.96rem;font-weight:600;padding:.5rem 1rem;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;line-height:1.45}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn.primary:hover:not(:disabled){color:var(--bg);filter:brightness(1.1)}
+.btn.risk{border-color:var(--bad);color:var(--bad)}
+.btn.risk:hover:not(:disabled){background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.btn.ghost{background:transparent;color:var(--muted);border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.btn[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.p-body{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:1rem;align-items:start}
+@media (max-width:940px){
+.p-body{grid-template-columns:1fr}
+}
+.stage{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.stage svg{display:block;width:100%;min-width:660px;height:auto}
+.side{display:flex;flex-direction:column;gap:.75rem;min-width:0}
+.say{border-radius:12px;padding:.75rem 1rem;border:1.5px solid var(--accent);background:var(--accent-soft);transition:background .3s,border-color .3s}
+.say[data-k="ok"]{background:var(--ok-soft);border-color:var(--ok)}
+.say[data-k="warn"]{background:var(--warn-soft);border-color:var(--warn)}
+.say[data-k="bad"]{background:var(--bad-soft);border-color:var(--bad)}
+.say-h{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:.15rem}
+.say-text{margin:0;font-size:1rem;line-height:1.65;min-height:3.3em}
+.log-wrap{border:1px solid var(--line);border-radius:12px;padding:.65rem .8rem;background:var(--bg);min-width:0}
+.log{list-style:none;margin:.2rem 0 0;padding:0;max-height:19rem;overflow-y:auto;font-size:.88rem;line-height:1.55;display:flex;flex-direction:column;gap:.45rem}
+.log:empty::before{content:"এখনো কোনো event নেই";color:var(--muted)}
+.log li{display:grid;grid-template-columns:2.7rem minmax(0,1fr);gap:.4rem;align-items:baseline}
+.log .ts{font-family:var(--f-mono);font-size:.7rem;color:var(--muted)}
+.log .src{display:inline-block;font-family:var(--f-mono);font-size:.68rem;font-weight:600;padding:0 .4rem;border-radius:5px;background:var(--surface-2);color:var(--muted);margin-right:.35rem;white-space:nowrap;line-height:1.7}
+.log .msg{overflow-wrap:anywhere}
+.log li[data-k="ok"] .src{background:var(--ok-soft);color:var(--ok)}
+.log li[data-k="warn"] .src{background:var(--warn-soft);color:var(--warn)}
+.log li[data-k="bad"] .src{background:var(--bad-soft);color:var(--bad)}
+.log li[data-k="bad"] .msg{color:var(--bad)}
+.log li[data-k="cmd"] .src{background:var(--ink);color:var(--bg)}
+.log li[data-k="cmd"] .msg{font-family:var(--f-mono);font-size:.8rem}
+.sv .kind rect{fill:var(--surface-2)}
+.sv .kind.new rect{fill:none;stroke:var(--muted);stroke-dasharray:4 3;transition:fill .35s}
+.sv .kind.new text{fill:var(--muted)}
+.sv .kind.new.on rect{fill:var(--accent);stroke:var(--accent);stroke-dasharray:0}
+.sv .kind.new.on text{fill:var(--bg);font-weight:600}
+.sv #t1-api .frame{stroke:var(--accent)}
+.sv #t1-api.flash-ok .frame{stroke:var(--ok);fill:var(--ok-soft)}
+.sv #t1-api.flash-bad .frame{stroke:var(--bad);fill:var(--bad-soft)}
+.sv #t1-op .frame{stroke:var(--line)}
+.sv #t1-op[data-s="watch"] .frame,.sv #t1-op[data-s="ok"] .frame{stroke:var(--accent)}
+.sv #t1-op[data-s="work"] .frame{stroke:var(--warn)}
+.sv .op-dot{fill:var(--muted)}
+.sv [data-s="watch"] .op-dot{fill:var(--accent)}
+.sv [data-s="work"] .op-dot{fill:var(--warn);animation:pulse .8s ease-in-out infinite}
+.sv [data-s="ok"] .op-dot{fill:var(--ok)}
+@keyframes pulse{50%{opacity:.25}}
+.sv .slot rect{fill:none;stroke:var(--muted);stroke-dasharray:4 3}
+.sv .slot text{fill:var(--muted)}
+.sv .slot.on rect{fill:var(--accent-soft);stroke:var(--accent);stroke-dasharray:0}
+.sv .slot.on text{fill:var(--ink)}
+.sv .band{fill:none;stroke:var(--muted);stroke-width:1.25;stroke-dasharray:7 5}
+.sv .chip rect{fill:none;stroke:var(--muted);stroke-width:1.25;stroke-dasharray:4 4;transition:fill .35s,stroke .35s}
+.sv .chip text{fill:var(--muted)}
+.sv .chip.on rect{fill:var(--accent-soft);stroke:var(--accent);stroke-dasharray:0;stroke-width:1.5}
+.sv .chip.on text{fill:var(--ink)}
+.sv .pod.on rect{fill:var(--ok-soft);stroke:var(--ok)}
+.sv .pod.on.warn rect{fill:var(--warn-soft);stroke:var(--warn)}
+.sv .bus{fill:none;stroke:var(--muted);stroke-width:1.25;stroke-dasharray:3 3}
+.sv .bus.on{stroke-dasharray:0}
+.sv .pkt rect{fill:var(--accent)}
+.sv .pkt text{fill:var(--bg);font-family:var(--f-mono);font-size:11px;font-weight:600}
+.sv .pkt-bad rect{fill:var(--bad)}
+.sv .pkt-ok rect{fill:var(--ok)}
+.sv .node circle{fill:var(--surface);stroke:var(--accent);stroke-width:2;transition:fill .25s}
+.sv .node.active circle{fill:var(--accent)}
+.sv .node.active text{fill:var(--bg)}
+.sv #t2-desired .frame{stroke:var(--accent)}
+.sv #t2-current[data-m="ok"] .frame{stroke:var(--ok)}
+.sv #t2-current[data-m="bad"] .frame{stroke:var(--bad);fill:var(--bad-soft)}
+.sv text.bad{fill:var(--bad)}
+.sv .pod2 .body{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.5;transition:fill .3s,stroke .3s}
+.sv .pod2[data-s="warn"] .body{fill:var(--warn-soft);stroke:var(--warn)}
+.sv .pod2[data-s="bad"] .body{fill:var(--bad-soft);stroke:var(--bad)}
+.sv .pod2[data-s="gone"] .body{fill:none;stroke:var(--muted);stroke-dasharray:5 4}
+.sv .pod2[data-s="gone"] text{fill:var(--muted)}
+.sv .pod2 .role{fill:var(--surface);stroke:var(--line)}
+.sv .pod2[data-r="primary"] .role{fill:var(--accent);stroke:var(--accent)}
+.sv .pod2[data-r="primary"] .role-t{fill:var(--bg);font-weight:600}
+.sv .pod2[data-s="gone"] .role{fill:none;stroke:var(--line)}
+.sv .pod2[data-s="gone"][data-r="primary"] .role-t{fill:var(--muted)}
+.sv .pod2[data-s="ok"] .st{fill:var(--ok)}
+.sv .pod2[data-s="warn"] .st{fill:var(--warn)}
+.sv .pod2[data-s="bad"] .st{fill:var(--bad)}
+.sv #t2-svc-link{stroke-width:2}
+.sv #t2-svc-link[data-s="ok"]{stroke:var(--ok)}
+.sv #t2-svc-link[data-s="bad"]{stroke:var(--bad);stroke-dasharray:4 4}
+.sv #t2-svc-lbl[data-s="ok"]{fill:var(--ok)}
+.sv #t2-svc-lbl[data-s="bad"]{fill:var(--bad)}
+.sv #t2-bk-link{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4}
+.sv .lg{stroke-width:1.5}
+.sv .lg.ok{fill:var(--ok-soft);stroke:var(--ok)}
+.sv .lg.warn{fill:var(--warn-soft);stroke:var(--warn)}
+.sv .lg.bad{fill:var(--bad-soft);stroke:var(--bad)}
+.sv .lg.gone{fill:none;stroke:var(--muted);stroke-dasharray:3 2}
+.lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+@media (max-width:780px){
+.lanes{grid-template-columns:1fr}
+}
+.lane{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:1rem;display:flex;flex-direction:column;gap:.85rem;min-width:0}
+.lane.op{border-color:var(--accent)}
+.lane-h{display:flex;align-items:baseline;justify-content:space-between;gap:.25rem .75rem;flex-wrap:wrap}
+.lane-h strong{font-size:1.3rem;font-weight:750;font-stretch:90%}
+.lane-h span{font-size:.86rem;color:var(--muted)}
+.mpods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.mp{border:1.5px solid var(--ok);background:var(--ok-soft);border-radius:9px;padding:.35rem .4rem;text-align:center;line-height:1.35;transition:background .3s,border-color .3s;min-width:0}
+.mp .n{display:block;font-family:var(--f-mono);font-size:.7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp .r{display:block;font-size:.8rem;font-weight:600;color:var(--ok)}
+.mp[data-r="primary"][data-s="ok"] .r{color:var(--accent)}
+.mp[data-s="ghost"]{border-style:dashed;border-color:var(--muted);background:transparent}
+.mp[data-s="ghost"] .r,.mp[data-s="ghost"] .n{color:var(--muted)}
+.mp[data-s="warn"]{border-color:var(--warn);background:var(--warn-soft)}
+.mp[data-s="warn"] .r{color:var(--warn)}
+.mp[data-s="bad"]{border-color:var(--bad);background:var(--bad-soft)}
+.mp[data-s="bad"] .r{color:var(--bad)}
+.lsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem;min-height:11.5rem;font-size:.95rem;line-height:1.58}
+.lsteps:empty::before{content:"ঘটনা বেছে নিলে এখানে ধাপগুলো একে একে দেখা যাবে।";color:var(--muted)}
+.lsteps li{display:grid;grid-template-columns:.75rem minmax(0,1fr);gap:.55rem;align-items:baseline;animation:rise .35s ease both}
+.lsteps li::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:var(--muted)}
+.lsteps li[data-k="ok"]::before{background:var(--ok)}
+.lsteps li[data-k="warn"]::before{background:var(--warn)}
+.lsteps li[data-k="bad"]::before{background:var(--bad)}
+.lsteps li[data-k="bad"] > *{color:var(--bad)}
+.lsteps code{font-size:.8rem;overflow-wrap:anywhere}
+@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.verdict{border-radius:10px;padding:.55rem .85rem;display:flex;justify-content:space-between;align-items:baseline;gap:.25rem .75rem;flex-wrap:wrap;font-size:.95rem;background:var(--surface-2);color:var(--muted);min-height:2.7rem}
+.verdict strong{font-weight:700}
+.verdict[data-k="ok"]{background:var(--ok-soft);color:var(--ok)}
+.verdict[data-k="bad"]{background:var(--bad-soft);color:var(--bad)}
+.verdict[data-k="warn"]{background:var(--warn-soft);color:var(--warn)}
+.lesson{margin:1rem 0 0;font-size:1rem;min-height:1.7em}
+.score{margin-top:1rem}
+.score table{min-width:34rem}
+.score tfoot th,.score tfoot td{font-weight:700}
+.aside-note{font-size:.95rem;color:var(--muted);margin:.8rem 0 0}
+.sum{list-style:none;padding:0;margin:1rem 0}
+.sum li{display:grid;grid-template-columns:10rem minmax(0,1fr);gap:1rem;padding:.75rem 0;border-top:1px solid var(--line)}
+.sum li:last-child{border-bottom:1px solid var(--line)}
+.sum b{font-weight:700}
+@media (max-width:560px){
+.sum li{grid-template-columns:1fr;gap:.1rem}
+}
+.when{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.15rem 1.3rem;margin-top:1.6rem}
+.when h3{font-size:1.15rem;margin-bottom:.3rem}
+.when ul{margin:.3rem 0 0;padding-left:1.2rem}
+.when li{margin:.3rem 0}
+footer{padding-block:4.5rem 3rem;color:var(--muted);font-size:.92rem}
+footer p{margin:0}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{animation:none!important;transition:none!important}
+.slip{transform:none}
+}
+:scope{color-scheme:dark}
+:scope{color:#cdd3dd}
+h1,h2,h3,h4{color:var(--ink)}
+a{color:#b4c1ff}
+::selection{background:rgb(142 162 255 / .32);color:#fff}
+.hero h1{font-weight:760}
+.kicker{display:none}
+.hero-in{grid-template-columns:1fr;max-width:46rem}
+.ring-fig{max-width:400px}
+.dial{background-image:none}
+.hero h1{font-size:clamp(2rem,4vw,2.8rem);font-weight:700;font-stretch:100%;line-height:1.25}
+h2,h3{font-stretch:100%}
+.jump{gap:.5rem 1.6rem}
+.jump a,.jump a.j-p,.jump a:hover,.jump a.j-p:hover{padding:0;box-shadow:none;background:none;border-radius:0;color:#b4c1ff;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgb(180 193 255 / .35);text-underline-offset:5px}
+.jump a:hover{text-decoration-color:currentColor}
+svg text{letter-spacing:0!important}
+}
+</style>
+<link rel="stylesheet" href="notes.css">
+<style>
+@scope (.nbody) {
+:scope{padding:0;
+  --bg:#161b26;--surface-2:#232a38;--line:#2c3445;--muted:#9aa3b2;
+  --accent:var(--n-acc);--accent-soft:color-mix(in srgb,var(--n-acc) 14%,#1a1f2b);
+  --ok:var(--n-ok);--ok-soft:color-mix(in srgb,var(--n-ok) 13%,#1a1f2b);--warn:var(--n-warn);--warn-soft:color-mix(in srgb,var(--n-warn) 12%,#1a1f2b);--bad:var(--n-bad);--bad-soft:color-mix(in srgb,var(--n-bad) 13%,#1a1f2b);
+  --code-key:var(--n-acc-ink);--code-com:#8b95a7;--code-str:var(--n-ok-ink);
+  --f-main:var(--n-sans)}
+.sv text{font-family:"Anek Bangla","Noto Sans Bengali","Nirmala UI",system-ui,sans-serif}
+.wrap,.mid,.wide{max-width:none;margin-inline:0}
+.wrap > p,.wrap > ul,.wrap > ol{max-width:46rem}
+.hero{padding-block:0}
+.hero > .hero-in{display:block;max-width:none;margin-inline:0}
+.lead{margin-top:22px;max-width:none;font-size:17px;line-height:1.85;color:var(--n-text)}
+.jump{gap:6px 24px;margin-top:16px}
+.jump a,.jump a.j-p{padding:0;border-radius:0;background:none;box-shadow:none;color:var(--n-ink);font-size:15.5px;font-weight:500;text-decoration:underline;text-decoration-color:var(--n-acc);text-decoration-thickness:1px;text-underline-offset:4px}
+.jump a:hover,.jump a.j-p:hover{background:none;box-shadow:none;color:var(--n-ink);text-decoration-thickness:2px}
+.ring-fig{max-width:none;margin:36px 0 0;padding:26px 24px 18px;border-radius:12px;background:var(--n-card);box-shadow:inset 0 0 0 1px var(--n-ring)}
+.dial{max-width:330px;margin-inline:auto}
+.s{padding-block:80px 0}
+.s h2{position:relative;margin:0 0 20px;padding-top:26px;border-top:1px solid var(--n-rule);font-size:24px;line-height:1.4;font-weight:600;letter-spacing:-.01em}
+.s h2::before{content:"";position:absolute;left:0;top:-1px;width:40px;height:2px;background:var(--n-acc)}
+.s h2 .h-anchor{top:26px}
+.s h2:hover .h-anchor{opacity:1}
+.s h3{font-size:19px;line-height:1.5;font-weight:600}
+.code pre{font-size:13.5px}
+.p-body{grid-template-columns:minmax(0,1fr)}
+@media (min-width:40rem){.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+footer{margin-top:72px}
+footer .wrap{padding:0}
+}
+</style>
+<script src="../documentation/assets/search-index.js" defer></script>
+<script src="../documentation/assets/perfect-scrollbar.min.js" defer></script>
+<script src="../documentation/assets/docs.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Kubernetes নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Kubernetes</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">১০টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০৫ Operator সহজপাঠ</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="00-k8s-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০০</span> Kubernetes-এর নকশা</a></li><li class="-ms-px flex"><a href="01-k8s-node-components.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Worker Node-এর রান্নাঘর</a></li><li class="-ms-px flex"><a href="02-k8s-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> RBAC সহজ পথ</a></li><li class="-ms-px flex"><a href="03-k8s-workloads.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Workload আর Controller Pattern</a></li><li class="-ms-px flex"><a href="04-k8s-networking.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Kubernetes Networking</a></li><li class="-ms-px flex"><a href="05-k8s-operator.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৫</span> Operator সহজপাঠ</a></li><li class="-ms-px flex"><a href="06-k8s-incidents.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৬</span> রাতের ডিউটি: নয়টা incident</a></li><li class="-ms-px flex"><a href="07-k8s-controller-runtime.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৭</span> Controller-এর কলকবজা</a></li><li class="-ms-px flex"><a href="08-k8s-controller-patterns.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৮</span> Controller-এর উন্নত কৌশল</a></li><li class="-ms-px flex"><a href="09-k8s-controller-deploy.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৯</span> Controller-কে cluster-এ বসানো</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Kubernetes নোট ০৫</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">রাত ৩টায় যে কাজের জন্য তোমার ঘুম ভাঙত, Operator সেটা নিজেই করে</h1>
+<div class="nbody">
+<section class="hero" id="top">
+  <div class="hero-in">
+    <div>
+      <p class="nmeta">পড়তে প্রায় ২০ মিনিট, ৭টা অংশ</p>
+      <p class="lead">Deployment আর Helm দিয়ে একটা database চালু করা যায়। কিন্তু চালু রাখা আলাদা ব্যাপার: প্রতি রাতে backup, primary পড়ে গেলে failover, data না হারিয়ে version upgrade। এতদিন এগুলো করত একজন অভিজ্ঞ মানুষ। Operator হলো সেই মানুষের অভিজ্ঞতাকে code বানিয়ে cluster-এর ভেতরে বসিয়ে দেওয়া।</p>
+      <nav class="jump" aria-label="এই পাতায়">
+        <a class="j-p" href="#sim">সরাসরি simulation</a>
+        <a href="#story">গল্প দিয়ে শুরু</a>
+        <a href="#yaml">YAML দেখো</a>
+      </nav>
+    </div>
+    <figure class="ring-fig">
+      <div class="dial">
+        <svg id="heroRing" class="sv" viewBox="0 0 320 320" role="img" aria-label="Observe থেকে Diff, Diff থেকে Act, Act থেকে আবার Observe: Reconciliation Loop-এর চক্র">
+          <defs><marker id="ha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0,1 L9,5 L0,9 z"/></marker></defs>
+          <circle class="ring" cx="160" cy="160" r="110"/>
+          <path class="arc" d="M204.7,59.5 A110,110 0 0 1 269.4,171.5" marker-end="url(#ha)"/>
+          <path class="arc" d="M224.7,249 A110,110 0 0 1 95.3,249" marker-end="url(#ha)"/>
+          <path class="arc" d="M50.6,171.5 A110,110 0 0 1 115.3,59.5" marker-end="url(#ha)"/>
+          <circle class="dot" r="7"><animateMotion dur="6s" repeatCount="indefinite" path="M160,50 A110,110 0 0 1 160,270 A110,110 0 0 1 160,50"/></circle>
+          <g class="hnode n1"><circle cx="160" cy="50" r="36"/><text x="160" y="47" text-anchor="middle" class="b">Observe</text><text x="160" y="65" text-anchor="middle" class="sm">দেখো</text></g>
+          <g class="hnode n2"><circle cx="255.3" cy="215" r="36"/><text x="255.3" y="212" text-anchor="middle" class="b">Diff</text><text x="255.3" y="230" text-anchor="middle" class="sm">মেলাও</text></g>
+          <g class="hnode n3"><circle cx="64.7" cy="215" r="36"/><text x="64.7" y="212" text-anchor="middle" class="b">Act</text><text x="64.7" y="230" text-anchor="middle" class="sm">ঠিক করো</text></g>
+          <text x="160" y="150" text-anchor="middle" class="b">Reconciliation</text>
+          <text x="160" y="169" text-anchor="middle" class="b">Loop</text>
+          <text x="160" y="192" text-anchor="middle" class="sm muted">Desired = Current?</text>
+        </svg>
+      </div>
+      <figcaption>Operator-এর পুরো জীবন এই একটা চক্র: দেখো, মেলাও, ঠিক করো, আবার দেখো।</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="s" id="story">
+  <div class="wrap">
+    <p class="kicker">গল্প</p>
+    <h2><a class="h-anchor" href="#story" aria-hidden="true" tabindex="-1">#</a>একটা রেস্টুরেন্টের রান্নাঘর</h2>
+    <p>ধরো তুমি একটা রেস্টুরেন্ট খুলছ। উদ্বোধনের দিন একজন contractor এসে নকশা দেখে চুলা, ফ্রিজ, টেবিল সব জায়গামতো বসিয়ে দিল, বিল নিল, চলে গেল। এই contractor হলো <b>Helm</b>। নিখুঁত setup করে, কিন্তু কাজ শেষে আর রান্নাঘরের দিকে ফিরেও তাকায় না।</p>
+    <p>রান্নাঘরের দেয়ালে একটা নিয়মও টাঙানো আছে: সবসময় ৩ জন রাঁধুনি থাকবে। কেউ চলে গেলে আরেকজনকে এনে দাঁড় করানো হয়। এটা <b>Deployment</b>। চা বানানোর মতো কাজে যেকোনো রাঁধুনি চলে, তাই web server-এর মতো stateless app-এর জন্য এটুকুই যথেষ্ট।</p>
+    <p>ঝামেলা head chef-কে নিয়ে। তার কাছে রেসিপির আসল খাতা। সে হঠাৎ অসুস্থ হলে যে কাউকে দাঁড় করালে চলে না। জানতে হয় কোন sous chef সব রেসিপি জানে, খাতার সর্বশেষ কপি কোথায়, নতুন লোককে কীভাবে শিখিয়ে নিতে হয়। Database ঠিক এরকম stateful জিনিস। কে primary, কার কাছে সর্বশেষ data, replication কোথায় দাঁড়িয়ে আছে, এসব না জেনে Pod restart করলে লাভ হয় না।</p>
+    <p>এবার ভাবো একজন অভিজ্ঞ kitchen manager-এর কথা, যে ২৪ ঘণ্টা রান্নাঘরেই থাকে। প্রতি রাতে খাতার কপি করে আলমারিতে তোলে (backup)। head chef অসুস্থ হলে সাথে সাথে sous chef-কে দায়িত্ব দেয় (failover)। রেস্টুরেন্ট বন্ধ না করেই নতুন menu চালু করে (upgrade)। ভিড় বাড়লে নতুন station খোলে (scaling)। কাউকে ডাকতে হয় না। এই manager-ই <b>Operator</b>।</p>
+    <div class="days">
+      <div class="day"><span class="tag">Day-1</span><h3>প্রথমবার বসানো</h3><p>install আর প্রাথমিক config। একবারের কাজ, Helm এখানে দারুণ।</p></div>
+      <div class="day d2"><span class="tag">Day-2</span><h3>বসানোর পরের প্রতিটা দিন</h3><p>backup, restore, failover, upgrade, scaling, monitoring। এই কাজ কখনো শেষ হয় না। Operator-এর আসল জায়গা এখানেই।</p></div>
+    </div>
+  </div>
+  <div class="mid">
+    <div class="tbl-wrap">
+      <table class="cmp">
+        <caption>Database চালানোর কাজ: কে কতটুকু নিজে থেকে পারে</caption>
+        <thead><tr><th scope="col">কাজ</th><th scope="col">Deployment / StatefulSet</th><th scope="col">Helm</th><th scope="col">Operator</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">প্রথমবার install<span class="d">Day-1</span></th>
+            <td><span class="c c-ok">পারে</span><small>হাতে লেখা অনেকগুলো YAML দিয়ে</small></td>
+            <td><span class="c c-ok">পারে</span><small>এক command-এ, template দিয়ে</small></td>
+            <td><span class="c c-ok">পারে</span><small>একটা ছোট CR দিয়ে</small></td></tr>
+          <tr><th scope="row">Pod মরে গেলে নতুন Pod<span class="d">Day-2</span></th>
+            <td><span class="c c-ok">পারে</span><small>controller নিজেই নতুন Pod আনে</small></td>
+            <td><span class="c c-na">নিজে না</span><small>কাজটা করে StatefulSet</small></td>
+            <td><span class="c c-ok">পারে</span><small>Pod-এর সাথে replication-ও মিলিয়ে নেয়</small></td></tr>
+          <tr><th scope="row">Primary crash হলে failover<span class="d">Day-2</span></th>
+            <td><span class="c c-bad">পারে না</span><small>কে primary, জানেই না</small></td>
+            <td><span class="c c-bad">পারে না</span><small>install-এর পর আর দেখে না</small></td>
+            <td><span class="c c-ok">পারে</span><small>সেরা replica-কে primary বানায়</small></td></tr>
+          <tr><th scope="row">নিয়মিত backup ও restore<span class="d">Day-2</span></th>
+            <td><span class="c c-bad">পারে না</span><small>backup-এর ধারণাই নেই</small></td>
+            <td><span class="c c-bad">পারে না</span><small>আলাদা CronJob নিজে লিখতে হয়</small></td>
+            <td><span class="c c-ok">পারে</span><small>schedule মেনে, retention সহ</small></td></tr>
+          <tr><th scope="row">Major version upgrade<span class="d">Day-2</span></th>
+            <td><span class="c c-bad">পারে না</span><small>শুধু image বদলায়</small></td>
+            <td><span class="c c-warn">আংশিক</span><small>image বদলায়, data migrate করে না</small></td>
+            <td><span class="c c-ok">পারে</span><small>ঠিক ক্রমে, data সহ</small></td></tr>
+          <tr><th scope="row">কেউ হাতে কিছু বদলালে ঠিক করা<span class="d">Day-2</span></th>
+            <td><span class="c c-warn">আংশিক</span><small>Pod-এর সংখ্যা ঠিক রাখে, নিজের spec নয়</small></td>
+            <td><span class="c c-bad">পারে না</span><small>পরের helm upgrade পর্যন্ত বদলটা থেকে যায়</small></td>
+            <td><span class="c c-ok">পারে</span><small>CR-এ যা লেখা, সেটাই শেষ কথা</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="blocks">
+  <div class="wrap">
+    <p class="kicker">মূল তিনটা অংশ</p>
+    <h2><a class="h-anchor" href="#blocks" aria-hidden="true" tabindex="-1">#</a>Operator তিনটা জিনিস জুড়ে তৈরি</h2>
+    <p class="formula" aria-label="Operator সমান CRD যোগ Custom Controller যোগ মানুষের অভিজ্ঞতা"><span class="f-op">Operator</span><span class="f-s">=</span><span>CRD</span><span class="f-s">+</span><span>Custom Controller</span><span class="f-s">+</span><span class="f-k">মানুষের অভিজ্ঞতা</span></p>
+    <p>Operator কোনো আলাদা জাদু নয়। Kubernetes নিজেই দুটো সুবিধা দেয়: নতুন resource type বানানোর সুযোগ, আর সেই resource দেখে কাজ করার জন্য controller লেখার সুযোগ। এর সাথে যোগ হয় database চালানোর বাস্তব অভিজ্ঞতা। অংশগুলো যে ক্রমে কাজ করে, সেই ক্রমেই দেখা যাক।</p>
+
+    <article class="block">
+      <div class="num" aria-hidden="true">১</div>
+      <div class="b-body">
+        <h3>CRD (CustomResourceDefinition): Kubernetes-কে নতুন শব্দ শেখানো</h3>
+        <p>Kubernetes জন্ম থেকেই কিছু kind চেনে: Pod, Service, Deployment, StatefulSet, Secret। তুমি যদি <code>kind: MyDatabase</code> লিখে apply করো, API Server বলবে, এটা আবার কী?</p>
+        <p>CRD দিয়ে API Server-এ একটা নতুন resource type register করা হয়: তার নাম কী, কোন API group-এ থাকবে, কোন কোন field নেওয়া যাবে, প্রতিটা field-এর নিয়ম কী। রান্নাঘরের ভাষায়, menu card-এ নতুন একটা item ছাপানো, সাথে কোন কোন উপকরণ দিয়ে অর্ডার করা যাবে তার তালিকা।</p>
+        <div class="code">
+          <div class="code-h"><span class="fn">terminal</span><span>CRD apply করার আগে ও পরে</span></div>
+<pre><span class="t-p">$ </span>kubectl get mydatabases
+<span class="t-err">error: the server doesn't have a resource type "mydatabases"</span>
+
+<span class="t-p">$ </span>kubectl apply -f mydatabase-crd.yaml
+customresourcedefinition.apiextensions.k8s.io/mydatabases.db.example.com created
+
+<span class="t-p">$ </span>kubectl get mydatabases
+No resources found in default namespace.</pre>
+        </div>
+        <p class="note"><b>খেয়াল করো:</b> CRD নিজে কিছুই চালায় না। অভিধানে শুধু একটা নতুন শব্দ যোগ হলো, আর API Server-এ নতুন একটা endpoint খুলল। একটা Pod-ও তৈরি হয়নি।</p>
+      </div>
+    </article>
+
+    <article class="block">
+      <div class="num" aria-hidden="true">২</div>
+      <div class="b-body">
+        <h3>CR (Custom Resource): অর্ডার স্লিপ জমা দেওয়া</h3>
+        <div class="two">
+          <div>
+            <p>CRD যদি ফর্মের ছাঁচ হয়, CR হলো সেই ফর্ম পূরণ করে জমা দেওয়া। তুমি লিখলে: আমাকে ৩টা replica আর প্রতি রাতে auto-backup সহ একটা Postgres cluster দাও। API Server schema মিলিয়ে দেখে (replicas কি সংখ্যা? অন্তত ১?), তারপর etcd-তে রেখে দেয়।</p>
+            <p>এটাই <b>Desired State</b>। CR শুধু বলে তুমি কী চাও। কীভাবে করতে হবে, কোন Pod আগে উঠবে, password কোথায় থাকবে, এসব CR-এ নেই। ওগুলো জানে Controller।</p>
+          </div>
+          <div class="slip" role="note" aria-label="অর্ডার স্লিপের উদাহরণ">
+            <div class="slip-h"><span>অর্ডার স্লিপ</span><span class="mono">kind: MyDatabase</span></div>
+            <div class="slip-m"><span>নাম: <b class="mono">orders-db</b></span><span>টেবিল: <b class="mono">shop</b></span></div>
+            <ul>
+              <li>Postgres <b>16.4</b></li>
+              <li><b>৩</b>টা replica</li>
+              <li>প্রতিটায় <b>20Gi</b> disk</li>
+              <li>রোজ রাত <b>২টায়</b> backup</li>
+            </ul>
+            <p class="slip-f">কীভাবে রান্না হবে, স্লিপে তা লেখা থাকে না।</p>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="block">
+      <div class="num" aria-hidden="true">৩</div>
+      <div class="b-body">
+        <h3>Custom Controller ও Reconciliation Loop: যে আসলে কাজটা করে</h3>
+        <p>Controller একটা সাধারণ প্রোগ্রাম, বেশিরভাগ সময় Go-তে লেখা, যা cluster-এর ভেতরেই একটা Pod হিসেবে চলে। সে API Server-কে watch করে, আর তার পুরো জীবন একটা চক্রে বাঁধা:</p>
+        <ol class="steps3">
+          <li><b>Observe<small>দেখো</small></b><span>CR থেকে Desired State পড়ে, cluster থেকে Current State পড়ে।</span></li>
+          <li><b>Diff<small>মেলাও</small></b><span>দুটোর পার্থক্য বের করে। যেমন ৩টা replica চাওয়া, চলছে ২টা।</span></li>
+          <li><b>Act<small>ঠিক করো</small></b><span>পার্থক্য মেটাতে ঠিক যতটুকু দরকার ততটুকু করে, তারপর CR-এর status-এ লিখে রাখে এখন কী অবস্থা।</span></li>
+        </ol>
+        <p>তারপর আবার Observe। পার্থক্য না থাকলে কিছুই করে না, চুপচাপ পাহারা দেয়।</p>
+      </div>
+    </article>
+  </div>
+
+  <div class="mid">
+    <figure class="fig">
+      <div class="fig-box">
+        <svg class="sv" viewBox="0 0 720 252" role="img" aria-label="Desired State আর Current State দুটোই Observe করে Diff-এ যায়; পার্থক্য থাকলে Act cluster বদলায়, আর বদলানো cluster আবার Current State হয়ে Observe-এ ফেরে">
+          <defs><marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0,1 L9,5 L0,9 z"/></marker></defs>
+          <rect class="box" x="20" y="20" width="200" height="80" rx="10" style="stroke:var(--accent)"/>
+          <text x="36" y="46" class="b">Desired State</text>
+          <text x="36" y="66" class="sm muted">CR-এ যা লেখা</text>
+          <text x="36" y="88" class="mono">spec.replicas: 3</text>
+          <rect class="box" x="20" y="140" width="200" height="80" rx="10" style="stroke:var(--warn)"/>
+          <text x="36" y="166" class="b">Current State</text>
+          <text x="36" y="186" class="sm muted">cluster-এ যা চলছে</text>
+          <text x="36" y="208" class="mono">readyReplicas: 2</text>
+          <path class="link" d="M220,60 H298" marker-end="url(#fa)"/>
+          <text class="lbl" x="259" y="52" text-anchor="middle">Observe</text>
+          <path class="link" d="M220,180 H298" marker-end="url(#fa)"/>
+          <text class="lbl" x="259" y="172" text-anchor="middle">Observe</text>
+          <rect class="box" x="300" y="30" width="130" height="180" rx="10"/>
+          <text x="365" y="100" text-anchor="middle" class="h">Diff</text>
+          <text x="365" y="126" text-anchor="middle" class="mono">3 − 2 = 1</text>
+          <text x="365" y="148" text-anchor="middle" class="sm muted">১টা Pod কম</text>
+          <path class="link" d="M430,120 H508" marker-end="url(#fa)"/>
+          <text class="lbl" x="469" y="111" text-anchor="middle">পার্থক্য আছে</text>
+          <rect class="box" x="510" y="80" width="190" height="80" rx="10" style="stroke:var(--ok)"/>
+          <text x="526" y="106" class="h">Act</text>
+          <text x="526" y="128" class="sm">StatefulSet দিয়ে ১টা</text>
+          <text x="526" y="147" class="sm">নতুন Pod বানাও</text>
+          <path class="link" d="M605,160 V236 H120 V224" marker-end="url(#fa)"/>
+          <text class="lbl" x="362" y="229" text-anchor="middle">cluster বদলায়, আবার Observe</text>
+        </svg>
+      </div>
+      <figcaption>Act সরাসরি Desired State-কে ছোঁয় না, cluster বদলায়। বদলানো cluster আবার Current State হয়ে loop-এ ফেরে। পার্থক্য শূন্য হলে Act ধাপে আর কিছু করার থাকে না।</figcaption>
+    </figure>
+  </div>
+
+  <div class="wrap">
+    <div class="aside">
+      <strong>AC-র thermostat ঠিক এভাবেই কাজ করে</strong>
+      <p>তুমি সেট করলে ২৪°C, এটা Desired State। ঘরে এখন ২৮°C, এটা Current State। thermostat পার্থক্য দেখে compressor চালায়, ২৪°C-তে পৌঁছালে থামায়। কেউ জানালা খুলে দিলে আবার চালায়। তোমাকে বারবার remote টিপতে হয় না।</p>
+    </div>
+    <p>তাহলে মানুষের অভিজ্ঞতা কোথায় ঢুকল? Act ধাপে। Kubernetes-এর নিজের Deployment controller-ও এই একই loop চালায়, কিন্তু সে জানে শুধু Pod গুনতে। Postgres Operator-এর Act-এ লেখা থাকে কোন replica-কে primary বানাতে হয়, কোন ক্রমে upgrade করতে হয়, backup থেকে কীভাবে restore করতে হয়। এই জ্ঞানটুকুই একটা সাধারণ controller-কে Operator বানায়।</p>
+  </div>
+</section>
+
+<section class="s" id="deep">
+  <div class="wide">
+    <div class="wrap" style="margin-inline:0">
+      <p class="kicker">একটু গভীরে</p>
+      <h2><a class="h-anchor" href="#deep" aria-hidden="true" tabindex="-1">#</a>ছয়টা জিনিস জানলে Operator পরিষ্কার হয়ে যায়</h2>
+      <p>এগুলো না জেনেও Operator ব্যবহার করা যায়। কিন্তু জানলে বুঝবে কেন Operator এত নির্ভরযোগ্য, আর কোনো সমস্যা হলে কোথায় খুঁজতে হবে।</p>
+    </div>
+    <div class="cards">
+      <div class="card"><span class="tg">List + Watch, Informer</span><h3>জিজ্ঞেস করে না, শুনে থাকে</h3><p>Controller প্রতি সেকেন্ডে API Server-কে প্রশ্ন করে না। শুরুতে একবার সব List করে, তারপর একটা Watch connection খোলা রাখে। কিছু বদলালেই API Server নিজে event পাঠায়। Informer নামের অংশটা এগুলো local cache-এ রাখে, তাই পড়ার জন্য বারবার API Server-এ যেতে হয় না।</p></div>
+      <div class="card"><span class="tg">workqueue</span><h3>Event আসে, নাম জমে</h3><p>Event এলেই Controller কাজে ঝাঁপায় না। object-এর নাম (যেমন <code>shop/orders-db</code>) একটা queue-তে রাখে। একই object-এর দশটা event এলেও queue-তে নাম থাকে একবার। কাজ ব্যর্থ হলে নামটা একটু দেরিতে আবার queue-তে ফেরে (exponential backoff)।</p></div>
+      <div class="card"><span class="tg">level-triggered</span><h3>এখনকার অবস্থাই আসল</h3><p>Controller সিদ্ধান্ত নেয় এই মুহূর্তের পুরো অবস্থা দেখে, কোন event এসেছিল তা দেখে নয়। মাঝখানে কয়েকটা event হারিয়ে গেলেও ক্ষতি নেই, পরের reconcile-এ সব মিলিয়ে নেবে। Operator Pod নিজে restart হলেও তাই কিছু গোলমাল হয় না।</p></div>
+      <div class="card"><span class="tg">idempotent</span><h3>দশবার চালালেও একই ফল</h3><p>একই reconcile বারবার চললেও ফলাফল বদলায় না। Secret আগে থেকে থাকলে আবার বানায় না, শুধু মিলিয়ে দেখে। এজন্যই নিশ্চিন্তে যতবার খুশি loop চালানো যায়।</p></div>
+      <div class="card"><span class="tg">spec, status</span><h3>এক object, দুই মালিক</h3><p>spec লেখে user, মানে কী চাই। status লেখে Operator, মানে এখন কী আছে। status subresource চালু থাকলে দুটোর update আলাদা পথে যায়, একজনের লেখা আরেকজন ভুল করে মুছে দেয় না। <code>kubectl get mydb</code>-র PHASE কলাম আসে status থেকেই।</p></div>
+      <div class="card"><span class="tg">ownerReferences, finalizers</span><h3>পরিষ্কার করে বিদায়</h3><p>Operator যা বানায় তার গায়ে ownerReference লাগায়। তাই CR মুছলে StatefulSet, Service, Secret নিজে থেকেই মুছে যায় (garbage collection)। Finalizer থাকলে মোছার আগে Operator শেষ কাজটা সেরে নেয়, যেমন একটা শেষ backup।</p></div>
+    </div>
+  </div>
+  <div class="mid">
+    <h3 style="margin-top:2.5rem">Code-এ এই loop দেখতে কেমন</h3>
+    <p style="margin-top:.4rem">Kubebuilder বা Operator SDK দিয়ে বানানো Operator-এ পুরো যুক্তি থাকে একটা <code>Reconcile</code> function-এ। নিচেরটা ছোট করে লেখা, কিন্তু আকারটা আসলের মতোই।</p>
+    <div class="code">
+      <div class="code-h"><span class="fn">mydatabase_controller.go</span><button class="copy" type="button" data-for="c-go">কপি করো</button></div>
+<pre id="c-go" data-hl="go">func (r *MyDatabaseReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+    // Observe ১: CR পড়ো, মানে Desired State
+    var db dbv1.MyDatabase
+    if err := r.Get(ctx, req.NamespacedName, &amp;db); err != nil {
+        return ctrl.Result{}, client.IgnoreNotFound(err) // CR মুছে গেছে, কিছু করার নেই
+    }
+
+    // Observe ২: cluster-এ এখন কী আছে, মানে Current State
+    var sts appsv1.StatefulSet
+    err := r.Get(ctx, req.NamespacedName, &amp;sts)
+
+    // Diff + Act: StatefulSet নেই? বানাও
+    if apierrors.IsNotFound(err) {
+        return ctrl.Result{}, r.Create(ctx, r.statefulSetFor(&amp;db)) // ownerReference সহ
+    } else if err != nil {
+        return ctrl.Result{}, err // ব্যর্থ হলে controller-runtime একটু পরে আবার চেষ্টা করবে
+    }
+
+    // Diff + Act: আছে, কিন্তু অমিল? মিলিয়ে দাও
+    if *sts.Spec.Replicas != db.Spec.Replicas {
+        sts.Spec.Replicas = &amp;db.Spec.Replicas
+        if err := r.Update(ctx, &amp;sts); err != nil {
+            return ctrl.Result{}, err
+        }
+    }
+
+    // শেষে status-এ লিখে রাখো এখন কী অবস্থা
+    db.Status.ReadyReplicas = sts.Status.ReadyReplicas
+    return ctrl.Result{RequeueAfter: time.Minute}, r.Status().Update(ctx, &amp;db)
+}</pre>
+    </div>
+    <p class="note">Reconcile-কে কখনো বলা হয় না কী ঘটেছে। শুধু বলা হয় কোন object দেখতে হবে (<code>req.NamespacedName</code>, মানে namespace/name)। তাই প্রতিবার সে পুরো অবস্থা নতুন করে পড়ে আর মিলিয়ে দেখে। আগের কার্ডের level-triggered কথাটার মানে এটাই।</p>
+  </div>
+</section>
+
+<section class="s" id="yaml">
+  <div class="mid">
+    <p class="kicker">YAML</p>
+    <h2><a class="h-anchor" href="#yaml" aria-hidden="true" tabindex="-1">#</a>ছোট্ট একটা CRD আর CR</h2>
+    <p>নিচের দুটো file সত্যিকারের cluster-এ apply করা যায়। প্রথমটা নতুন kind শেখায়, দ্বিতীয়টা সেই kind দিয়ে একটা database চায়। হলুদ লেখাগুলো comment, প্রতিটা গুরুত্বপূর্ণ লাইনের পাশে।</p>
+    <div class="code">
+      <div class="code-h"><span class="fn"><span class="ch-k">mydatabase-crd.yaml</span><span class="ch-d">CRD</span></span><button class="copy" type="button" data-for="y-crd">কপি করো</button></div>
+<pre id="y-crd" data-hl="yaml">apiVersion: apiextensions.k8s.io/v1 # CRD নিজেও Kubernetes-এর একটা built-in resource
+kind: CustomResourceDefinition
+metadata:
+  name: mydatabases.db.example.com # নাম বানানোর নিয়ম: &lt;plural&gt;.&lt;group&gt;
+spec:
+  group: db.example.com # আমাদের নিজস্ব API group
+  scope: Namespaced # প্রতিটা namespace-এ আলাদা database রাখা যাবে
+  names:
+    kind: MyDatabase # YAML-এ এই নামেই লিখব
+    plural: mydatabases # kubectl get mydatabases
+    singular: mydatabase
+    shortNames: ["mydb"] # শর্টকাট: kubectl get mydb
+  versions:
+    - name: v1
+      served: true # API Server এই version-এ request নেবে
+      storage: true # etcd-তে এই version-এ জমা হবে
+      subresources:
+        status: {} # status আলাদা পথে: user লেখে spec, Operator লেখে status
+      additionalPrinterColumns: # kubectl get mydb করলে বাড়তি কলাম
+        - name: Replicas
+          type: integer
+          jsonPath: .spec.replicas
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+      schema:
+        openAPIV3Schema: # কোন field দেওয়া যাবে, তার নিয়ম
+          type: object
+          properties:
+            spec:
+              type: object
+              required: ["replicas", "version"]
+              properties:
+                replicas:
+                  type: integer
+                  minimum: 1 # 0 দিলে API Server নিজেই আটকে দেবে
+                version:
+                  type: string # Postgres version, যেমন "16.4"
+                storage:
+                  type: string # প্রতিটা Pod-এর disk, যেমন 20Gi
+                backup:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                    schedule:
+                      type: string # cron format, "0 2 * * *" মানে রোজ রাত ২টা
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true # Operator নিজের মতো status লিখবে</pre>
+    </div>
+
+    <div class="code">
+      <div class="code-h"><span class="fn"><span class="ch-k">orders-db.yaml</span><span class="ch-d">CR</span></span><button class="copy" type="button" data-for="y-cr">কপি করো</button></div>
+<pre id="y-cr" data-hl="yaml">apiVersion: db.example.com/v1 # CRD-তে যে group আর version register করেছি
+kind: MyDatabase # API Server এখন এই kind চেনে
+metadata:
+  name: orders-db
+  namespace: shop
+spec: # এটাই Desired State: আমি কী চাই
+  replicas: 3 # ১টা primary + ২টা replica
+  version: "16.4" # বদলে দিলে Operator নিজেই নিরাপদে upgrade করবে
+  storage: 20Gi # প্রতিটা Pod পাবে নিজের PersistentVolume
+  backup:
+    enabled: true # backup চালু
+    schedule: "0 2 * * *" # রোজ রাত ২টায়
+# status অংশটা তুমি লিখবে না। Operator নিজে সেখানে Current State লিখে রাখে।</pre>
+    </div>
+
+    <h3 style="margin-top:2rem">Operator কাজ শেষ করার পর</h3>
+    <p style="margin-top:.4rem">তুমি apply করেছিলে মাত্র ১২ লাইনের একটা CR। বাকি সব Operator বানিয়েছে, প্রতিটার গায়ে ownerReference লাগিয়ে।</p>
+    <div class="code">
+      <div class="code-h"><span class="fn">terminal</span><span>Operator যা বানিয়ে দিল</span></div>
+<pre><span class="t-p">$ </span>kubectl get mydb -n shop
+<span class="t-h">NAME        REPLICAS   PHASE</span>
+orders-db   3          Running
+
+<span class="t-p">$ </span>kubectl get statefulset,service,secret,cronjob -n shop
+<span class="t-h">NAME                         READY   AGE</span>
+statefulset.apps/orders-db   3/3     2m
+
+<span class="t-h">NAME                TYPE        CLUSTER-IP    PORT(S)    AGE</span>
+service/orders-db   ClusterIP   10.96.41.12   5432/TCP   2m
+
+<span class="t-h">NAME                           TYPE     DATA   AGE</span>
+secret/orders-db-credentials   Opaque   2      2m
+
+<span class="t-h">NAME                             SCHEDULE    SUSPEND   ACTIVE   LAST SCHEDULE   AGE</span>
+cronjob.batch/orders-db-backup   0 2 * * *   False     0        &lt;none&gt;          2m</pre>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="levels">
+  <div class="mid">
+    <p class="kicker">Operator Capability Levels</p>
+    <h2><a class="h-anchor" href="#levels" aria-hidden="true" tabindex="-1">#</a>সব Operator সমান বুদ্ধিমান নয়</h2>
+    <p>Operator Framework একটা মাপকাঠি দিয়েছে, Level 1 থেকে Level 5। প্রতিটা level আগের level-এর সব পারে, সাথে আরও কিছু।</p>
+    <div class="tbl-wrap">
+      <table class="lv">
+        <thead><tr><th scope="col">Level</th><th scope="col">নাম</th><th scope="col">Operator কী পারে</th><th scope="col">Postgres-এ উদাহরণ</th></tr></thead>
+        <tbody>
+          <tr><td>Level 1<span class="bars" aria-hidden="true"><i class="f"></i><i></i><i></i><i></i><i></i></span></td><td>Basic Install</td><td>CR দিলে app install আর config করে দেয়</td><td>CR apply করলেই StatefulSet, Service, Secret তৈরি</td></tr>
+          <tr><td>Level 2<span class="bars" aria-hidden="true"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></td><td>Seamless Upgrades</td><td>নিজেকে আর app-কে নিরাপদে upgrade করে</td><td>16.4 থেকে 16.6: আগে replica, পরে primary</td></tr>
+          <tr><td>Level 3<span class="bars" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></td><td>Full Lifecycle</td><td>backup, restore, failover, scaling সামলায়</td><td>রাত ২টার backup, primary পড়লে replica promote</td></tr>
+          <tr><td>Level 4<span class="bars" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td>Deep Insights</td><td>metrics, alert আর log দিয়ে ভেতরের অবস্থা জানায়</td><td>replication lag আর disk ব্যবহার Prometheus-এ পাঠায়</td></tr>
+          <tr><td>Level 5<span class="bars" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td>Auto Pilot</td><td>নিজে থেকে scale, tune আর অস্বাভাবিকতা ঠিক করে</td><td>load বাড়লে replica বাড়ায়, ধীর query দেখে config বদলায়</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Helm chart থেকে বানানো Operator (Operator SDK-র Helm-based ধরন) সাধারণত Level 2 পর্যন্ত যায়। Level 3 বা তার ওপরে যেতে Go বা Ansible-এ আসল যুক্তি লিখতে হয়। OperatorHub-এ প্রতিটা Operator-এর পাশে তার capability level লেখা থাকে, বেছে নেওয়ার সময় এটা দেখে নিও।</p>
+  </div>
+</section>
+
+<section class="s" id="sim">
+  <div class="wide">
+    <div class="wrap" style="margin-inline:0">
+      <p class="kicker">Simulation</p>
+      <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে চালিয়ে দেখো</h2>
+      <p>তিনটা tab, তিনটা গল্প। বোতাম চাপো আর দেখো Operator কী করে। ডানদিকের Event log-এ প্রতিটা ধাপ সময়সহ লেখা থাকবে। সময় আর downtime-এর সংখ্যাগুলো বোঝানোর জন্য উদাহরণ।</p>
+    </div>
+
+    <div class="sim">
+      <div class="tabs" role="tablist" aria-label="Simulation-এর tab">
+        <button class="tab" role="tab" id="tab-1" aria-controls="p-1" aria-selected="true">১. CRD + CR Registration</button>
+        <button class="tab" role="tab" id="tab-2" aria-controls="p-2" aria-selected="false" tabindex="-1">২. Reconciliation Loop ও Self-Healing</button>
+        <button class="tab" role="tab" id="tab-3" aria-controls="p-3" aria-selected="false" tabindex="-1">৩. Helm বনাম Operator</button>
+      </div>
+
+      
+      <section class="panel" role="tabpanel" id="p-1" aria-labelledby="tab-1">
+        <div class="p-head">
+          <div><h3>CRD + CR Registration</h3><p>CRD দিয়ে API Server-কে নতুন kind শেখাও, তারপর CR দিয়ে database চাও। দেখো Operator নিজে থেকে কী কী বানায়।</p></div>
+          <div class="ctrls">
+            <button class="btn primary" type="button" data-act="crd">CRD apply করো</button>
+            <button class="btn" type="button" data-act="cr">CR apply করো</button>
+            <button class="btn ghost" type="button" data-act="reset">আবার শুরু</button>
+          </div>
+        </div>
+        <div class="p-body">
+          <div class="stage">
+            <svg class="sv" id="t1svg" viewBox="0 0 720 460" role="img" aria-label="kubectl থেকে API Server, etcd, Operator আর namespace shop পর্যন্ত CRD ও CR যাওয়ার সচল চিত্র">
+              <defs><marker id="t1a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0,1 L9,5 L0,9 z"/></marker></defs>
+              <path class="link" d="M170,76 H257" marker-end="url(#t1a)"/>
+              <text class="lbl" x="214" y="67" text-anchor="middle">apply</text>
+              <path class="link" d="M260,205 H175" marker-end="url(#t1a)"/>
+              <text class="lbl" x="217" y="196" text-anchor="middle">জমা রাখে</text>
+              <path class="link dash" d="M460,58 H537" marker-end="url(#t1a)"/>
+              <text class="lbl" x="499" y="49" text-anchor="middle">watch</text>
+              <path class="link" d="M540,100 H463" marker-end="url(#t1a)"/>
+              <text class="lbl" x="501" y="119" text-anchor="middle">create</text>
+              <path class="link" d="M360,260 V287" marker-end="url(#t1a)"/>
+              <text class="lbl" x="370" y="279">নতুন object</text>
+
+              <g><rect class="box" x="20" y="40" width="150" height="72" rx="10"/>
+                <text x="95" y="70" text-anchor="middle" class="b">তুমি</text>
+                <text x="95" y="92" text-anchor="middle" class="mono muted">kubectl apply</text></g>
+
+              <g><rect class="box" x="40" y="172" width="132" height="72" rx="10"/>
+                <text x="106" y="196" text-anchor="middle" class="b">etcd</text>
+                <g class="slot" id="t1-slot"><rect x="48" y="208" width="116" height="24" rx="5"/><text id="t1-slot-t" x="106" y="224" text-anchor="middle" class="mono xs">খালি</text></g></g>
+
+              <g id="t1-api"><rect class="box frame" x="260" y="24" width="200" height="236" rx="12"/>
+                <text x="360" y="50" text-anchor="middle" class="h">API Server</text>
+                <text x="360" y="70" text-anchor="middle" class="sm muted">যে kind-গুলো চেনে</text>
+                <g class="kind"><rect x="276" y="84" width="168" height="22" rx="5"/><text x="288" y="99" class="mono">Pod</text></g>
+                <g class="kind"><rect x="276" y="110" width="168" height="22" rx="5"/><text x="288" y="125" class="mono">Service</text></g>
+                <g class="kind"><rect x="276" y="136" width="168" height="22" rx="5"/><text x="288" y="151" class="mono">Secret</text></g>
+                <g class="kind"><rect x="276" y="162" width="168" height="22" rx="5"/><text x="288" y="177" class="mono">StatefulSet</text></g>
+                <g class="kind"><rect x="276" y="188" width="168" height="22" rx="5"/><text x="288" y="203" class="mono">Deployment</text></g>
+                <g class="kind new" id="t1-newkind"><rect x="276" y="216" width="168" height="26" rx="5"/><text id="t1-newkind-t" x="288" y="233" class="mono">???</text><text id="t1-newkind-b" x="432" y="233" text-anchor="end" class="xs"></text></g></g>
+
+              <g id="t1-op" data-s="wait"><rect class="box frame" x="540" y="24" width="160" height="96" rx="12"/>
+                <text x="620" y="50" text-anchor="middle" class="h">Operator</text>
+                <text x="620" y="70" text-anchor="middle" class="sm muted">Custom Controller</text>
+                <circle class="op-dot" cx="562" cy="96" r="5"/>
+                <text id="t1-op-st" x="574" y="100" class="sm">CRD-র অপেক্ষায়</text></g>
+
+              <rect class="band" x="20" y="290" width="680" height="156" rx="14"/>
+              <text x="36" y="312" class="mono muted">namespace: shop</text>
+              <g class="chip" id="t1-secret"><rect x="36" y="322" width="150" height="46" rx="8"/><text x="111" y="341" text-anchor="middle" class="b sm">Secret</text><text x="111" y="358" text-anchor="middle" class="mono xs">orders-db-credentials</text></g>
+              <g class="chip" id="t1-service"><rect x="198" y="322" width="150" height="46" rx="8"/><text x="273" y="341" text-anchor="middle" class="b sm">Service</text><text x="273" y="358" text-anchor="middle" class="mono xs">orders-db</text></g>
+              <g class="chip" id="t1-sts"><rect x="360" y="322" width="160" height="46" rx="8"/><text x="440" y="341" text-anchor="middle" class="b sm">StatefulSet</text><text x="440" y="358" text-anchor="middle" class="mono xs">orders-db</text></g>
+              <g class="chip" id="t1-cron"><rect x="532" y="322" width="152" height="46" rx="8"/><text x="608" y="341" text-anchor="middle" class="b sm">CronJob</text><text x="608" y="358" text-anchor="middle" class="mono xs">orders-db-backup</text></g>
+              <path class="bus" id="t1-bus" d="M440,368 V380 M340,380 H540 M340,380 V392 M440,380 V392 M540,380 V392"/>
+              <g class="chip pod" id="t1-pod0"><rect x="294" y="392" width="92" height="40" rx="8"/><text x="340" y="416" text-anchor="middle" class="mono xs">orders-db-0</text></g>
+              <g class="chip pod" id="t1-pod1"><rect x="394" y="392" width="92" height="40" rx="8"/><text x="440" y="416" text-anchor="middle" class="mono xs">orders-db-1</text></g>
+              <g class="chip pod" id="t1-pod2"><rect x="494" y="392" width="92" height="40" rx="8"/><text x="540" y="416" text-anchor="middle" class="mono xs">orders-db-2</text></g>
+              <text id="t1-hint" x="36" y="418" class="sm muted">এখনো কিছু নেই</text>
+              <g id="t1-fx"></g>
+            </svg>
+          </div>
+          <aside class="side">
+            <div class="say" data-k="info" aria-live="polite"><span class="say-h">এখন কী হচ্ছে</span><p class="say-text">API Server এখনো MyDatabase চেনে না। প্রথমে CRD apply করো। চাইলে আগে CR apply করে দেখো কী error আসে।</p></div>
+            <div class="log-wrap"><span class="say-h">Event log</span><ol class="log"></ol></div>
+          </aside>
+        </div>
+      </section>
+
+      
+      <section class="panel" role="tabpanel" id="p-2" aria-labelledby="tab-2" hidden>
+        <div class="p-head">
+          <div><h3>Reconciliation Loop ও Self-Healing</h3><p>cluster-এ ঝামেলা বাধাও। বাঁদিকের চক্রে দেখো Observe → Diff → Act কীভাবে ঘোরে, আর Desired State কীভাবে ফিরে আসে।</p></div>
+          <div class="ctrls">
+            <button class="btn risk" type="button" data-act="del">replica Pod delete করো</button>
+            <button class="btn risk" type="button" data-act="crash">primary crash করাও</button>
+            <button class="btn risk" type="button" data-act="drift">হাতে drift তৈরি করো</button>
+            <button class="btn" type="button" data-act="backup">রাত ২টা: auto-backup</button>
+            <button class="btn ghost" type="button" data-act="reset">আবার শুরু</button>
+          </div>
+        </div>
+        <div class="p-body">
+          <div class="stage">
+            <svg class="sv" id="t2svg" viewBox="0 0 720 410" role="img" aria-label="বাঁয়ে Operator-এর Reconciliation Loop, ডানে Desired State, Current State, Service, তিনটা database Pod আর Backup Store">
+              <defs><marker id="t2a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0,1 L9,5 L0,9 z"/></marker></defs>
+              <text x="150" y="34" text-anchor="middle" class="sm muted">Operator-এর মাথার ভেতর</text>
+              <circle class="ring" cx="150" cy="200" r="110"/>
+              <path class="arc" d="M194.7,99.5 A110,110 0 0 1 259.4,211.5" marker-end="url(#t2a)"/>
+              <path class="arc" d="M214.7,289 A110,110 0 0 1 85.3,289" marker-end="url(#t2a)"/>
+              <path class="arc" d="M40.6,211.5 A110,110 0 0 1 105.3,99.5" marker-end="url(#t2a)"/>
+              <circle id="t2-dot" class="dot" cx="150" cy="90" r="7" style="opacity:0"/>
+              <g class="node" id="n-observe"><circle cx="150" cy="90" r="38"/><text x="150" y="88" text-anchor="middle" class="b">Observe</text><text x="150" y="106" text-anchor="middle" class="sm">দেখো</text></g>
+              <g class="node" id="n-diff"><circle cx="245.3" cy="255" r="38"/><text x="245.3" y="253" text-anchor="middle" class="b">Diff</text><text x="245.3" y="271" text-anchor="middle" class="sm">মেলাও</text></g>
+              <g class="node" id="n-act"><circle cx="54.7" cy="255" r="38"/><text x="54.7" y="253" text-anchor="middle" class="b">Act</text><text x="54.7" y="271" text-anchor="middle" class="sm">ঠিক করো</text></g>
+              <text x="150" y="194" text-anchor="middle" class="b">Reconciliation</text>
+              <text x="150" y="212" text-anchor="middle" class="b">Loop</text>
+              <text id="t2-count" x="150" y="236" text-anchor="middle" class="sm muted">reconcile: ০ বার</text>
+              <g transform="translate(30,350)">
+                <rect class="lg ok" x="0" y="0" width="12" height="12" rx="3"/><text x="18" y="11" class="sm">Running</text>
+                <rect class="lg warn" x="104" y="0" width="12" height="12" rx="3"/><text x="122" y="11" class="sm">ঠিক হচ্ছে</text>
+                <rect class="lg bad" x="0" y="26" width="12" height="12" rx="3"/><text x="18" y="37" class="sm">সমস্যা</text>
+                <rect class="lg gone" x="104" y="26" width="12" height="12" rx="3"/><text x="122" y="37" class="sm">নেই</text>
+              </g>
+
+              <g id="t2-desired"><rect class="box frame" x="320" y="16" width="186" height="112" rx="10"/>
+                <text x="334" y="40" class="b">Desired State</text><text x="492" y="40" text-anchor="end" class="xs muted">CR spec</text>
+                <text x="334" y="66" class="mono">replicas: 3</text>
+                <text x="334" y="88" class="mono">primary: 1</text>
+                <text x="334" y="110" class="mono">backup: 0 2 * * *</text></g>
+              <g id="t2-current" data-m="ok"><rect class="box frame" x="520" y="16" width="186" height="112" rx="10"/>
+                <text x="534" y="40" class="b">Current State</text><text x="692" y="40" text-anchor="end" class="xs muted">cluster</text>
+                <text id="t2-c-ready" x="534" y="66" class="mono">ready: 3/3</text>
+                <text id="t2-c-primary" x="534" y="88" class="mono">primary: orders-db-0</text>
+                <text id="t2-c-backup" x="534" y="110" class="mono">backup: 11-26 02:00</text></g>
+
+              <g><rect class="box" x="425" y="146" width="180" height="30" rx="8"/><text x="515" y="166" text-anchor="middle" class="mono">Service: orders-db</text></g>
+              <text id="t2-svc-lbl" x="612" y="166" class="xs b" data-s="ok">write চালু</text>
+              <path id="t2-svc-link" class="link" d="M515,176 L387.5,197" data-s="ok" marker-end="url(#t2a)"/>
+
+              <g class="pod2" id="t2-p0" data-s="ok" data-r="primary"><rect class="body" x="330" y="200" width="115" height="88" rx="10"/>
+                <text x="387.5" y="224" text-anchor="middle" class="mono">orders-db-0</text>
+                <rect class="role" x="352.5" y="234" width="70" height="20" rx="10"/><text class="role-t xs" x="387.5" y="248" text-anchor="middle">primary</text>
+                <text class="st sm b" x="387.5" y="276" text-anchor="middle">Running</text></g>
+              <g class="pod2" id="t2-p1" data-s="ok" data-r="replica"><rect class="body" x="455" y="200" width="115" height="88" rx="10"/>
+                <text x="512.5" y="224" text-anchor="middle" class="mono">orders-db-1</text>
+                <rect class="role" x="477.5" y="234" width="70" height="20" rx="10"/><text class="role-t xs" x="512.5" y="248" text-anchor="middle">replica</text>
+                <text class="st sm b" x="512.5" y="276" text-anchor="middle">Running</text></g>
+              <g class="pod2" id="t2-p2" data-s="ok" data-r="replica"><rect class="body" x="580" y="200" width="115" height="88" rx="10"/>
+                <text x="637.5" y="224" text-anchor="middle" class="mono">orders-db-2</text>
+                <rect class="role" x="602.5" y="234" width="70" height="20" rx="10"/><text class="role-t xs" x="637.5" y="248" text-anchor="middle">replica</text>
+                <text class="st sm b" x="637.5" y="276" text-anchor="middle">Running</text></g>
+
+              <path id="t2-bk-link" d="M450,330 L387.5,290" hidden/>
+              <g><rect class="box" x="330" y="330" width="240" height="62" rx="10"/>
+                <text x="450" y="354" text-anchor="middle" class="b">Backup Store</text>
+                <text id="t2-bk-t" x="450" y="376" text-anchor="middle" class="xs muted">object storage, সর্বশেষ 11-26 02:00</text></g>
+              <g id="t2-fx"></g>
+            </svg>
+          </div>
+          <aside class="side">
+            <div class="say" data-k="ok" aria-live="polite"><span class="say-h">এখন কী হচ্ছে</span><p class="say-text">cluster সুস্থ: Desired State আর Current State মিলে আছে। এবার একটা ঝামেলা তৈরি করো।</p></div>
+            <div class="log-wrap"><span class="say-h">Event log</span><ol class="log"></ol></div>
+          </aside>
+        </div>
+      </section>
+
+      
+      <section class="panel" role="tabpanel" id="p-3" aria-labelledby="tab-3" hidden>
+        <div class="p-head">
+          <div><h3>Helm বনাম Operator</h3><p>একই ঘটনা দুই দিকে একসাথে ঘটবে। Day-1-এ দুজনেই সমান। Day-2-তে কে কোথায় থেমে যায়, দেখো।</p></div>
+          <div class="ctrls">
+            <button class="btn" type="button" data-act="install" aria-pressed="false">Day-1: install</button>
+            <button class="btn" type="button" data-act="crash" aria-pressed="false">Day-2: primary crash</button>
+            <button class="btn" type="button" data-act="upgrade" aria-pressed="false">Day-2: major upgrade</button>
+            <button class="btn" type="button" data-act="backup" aria-pressed="false">Day-2: রাত ২টার backup</button>
+            <button class="btn ghost" type="button" data-act="reset">আবার শুরু</button>
+          </div>
+        </div>
+        <div class="say" data-k="info" aria-live="polite"><span class="say-h">এখন কী হচ্ছে</span><p class="say-text">একটা ঘটনা বেছে নাও। একই ঘটনা দুই দিকে একসাথে ঘটবে: বাঁয়ে Helm, ডানে Operator।</p></div>
+        <div class="lanes">
+          <div class="lane">
+            <div class="lane-h"><strong>Helm</strong><span>package manager, install করে বিদায় নেয়</span></div>
+            <div class="mpods" id="t3-helm-pods"></div>
+            <ol class="lsteps" id="t3-helm-steps"></ol>
+            <div class="verdict" id="t3-helm-v">ফলাফল এখানে দেখা যাবে</div>
+          </div>
+          <div class="lane op">
+            <div class="lane-h"><strong>Operator</strong><span>cluster-এ সবসময় চলছে, Observe → Diff → Act</span></div>
+            <div class="mpods" id="t3-op-pods"></div>
+            <ol class="lsteps" id="t3-op-steps"></ol>
+            <div class="verdict" id="t3-op-v">ফলাফল এখানে দেখা যাবে</div>
+          </div>
+        </div>
+        <p class="lesson" id="t3-lesson"></p>
+        <div class="tbl-wrap score">
+          <table>
+            <caption>Scoreboard: কে নিজে থেকে সামলাল</caption>
+            <thead><tr><th scope="col">ঘটনা</th><th scope="col">Helm</th><th scope="col">Operator</th></tr></thead>
+            <tbody id="t3-score"></tbody>
+            <tfoot><tr><th scope="row">নিজে সামলেছে</th><td id="t3-tot-helm">—</td><td id="t3-tot-op">—</td></tr></tfoot>
+          </table>
+        </div>
+        <p class="aside-note">Helm আর Operator প্রতিদ্বন্দ্বী নয়। Helm একটা package manager, আর অনেক Operator নিজেই Helm chart দিয়ে install হয়। Helm বসায়, Operator চালিয়ে রাখে।</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="summary">
+  <div class="wrap">
+    <p class="kicker">সারাংশ</p>
+    <h2><a class="h-anchor" href="#summary" aria-hidden="true" tabindex="-1">#</a>এক নজরে মনে রাখো</h2>
+    <ul class="sum">
+      <li><b>CRD</b><span>Kubernetes-কে নতুন kind শেখায়। নিজে কিছু চালায় না।</span></li>
+      <li><b>CR</b><span>নতুন kind দিয়ে লেখা তোমার চাওয়া। এটাই Desired State।</span></li>
+      <li><b>Custom Controller</b><span>Observe → Diff → Act loop চালিয়ে Current State-কে Desired State-এর দিকে টেনে আনে।</span></li>
+      <li><b>Operator</b><span>CRD আর Controller-এর সাথে একজন অভিজ্ঞ মানুষের Day-2 জ্ঞান।</span></li>
+      <li><b>Helm বনাম Operator</b><span>Helm বসায়, Operator চালিয়ে রাখে। দুটো একসাথেও চলে।</span></li>
+    </ul>
+    <div class="when">
+      <h3>কখন Operator লাগবে না</h3>
+      <ul>
+        <li>web server বা API-র মতো stateless app-এ Deployment, HPA আর Helm-ই যথেষ্ট।</li>
+        <li>নিজে Operator লেখা মানে আরেকটা software বছরের পর বছর maintain করা। আগে OperatorHub দেখো: Postgres-এর জন্য CloudNativePG, Kafka-র জন্য Strimzi, monitoring-এর জন্য Prometheus Operator, TLS certificate-এর জন্য cert-manager।</li>
+        <li>নিজে লিখতেই চাইলে Kubebuilder বা Operator SDK দিয়ে শুরু করো। দুটোই controller-runtime-এর ওপর তৈরি। হাতে-কলমে: <a href="07-k8s-controller-runtime.html">07</a>, <a href="08-k8s-controller-patterns.html">08</a>, <a href="09-k8s-controller-deploy.html">09</a>।</li>
+      </ul>
+    </div>
+    <div class="when">
+      <h3>CKA-র প্রস্তুতির জন্য</h3>
+      <p style="margin:.2rem 0 0">CKA curriculum-এ CRD বোঝা আর Operator install ও configure করা আছে। হাতে চালিয়ে অভ্যাস করো: <code>kubectl get crd</code>, <code>kubectl api-resources | grep example</code>, <code>kubectl explain mydatabase.spec</code>। শেষেরটা CRD-র schema থেকেই field-এর বিবরণ দেখায়।</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap"><p>Kubernetes Operator সহজপাঠ, simulation-এর সময়, downtime আর IP ঠিকানাগুলো বোঝানোর জন্য বানানো উদাহরণ।</p></div>
+</footer>
+</div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Kubernetes Networking" href="04-k8s-networking.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৪ Kubernetes Networking</span></a><a rel="next" aria-label="পরের নোট: রাতের ডিউটি: নয়টা incident" href="06-k8s-incidents.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৬ রাতের ডিউটি: নয়টা incident</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#story" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">গল্প</a></li><li><a href="#blocks" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">মূল তিনটা অংশ</a></li><li><a href="#deep" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">একটু গভীরে</a></li><li><a href="#yaml" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">YAML</a></li><li><a href="#levels" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Operator Capability Levels</a></li><li><a href="#sim" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Simulation</a></li><li><a href="#summary" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">সারাংশ</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<script>
+(function(){
+'use strict';
+document.documentElement.lang = 'bn';
+var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+var SP = RM ? 0.7 : 1;
+var NS = 'http://www.w3.org/2000/svg';
+var CANCEL = { cancelled: true };
+function $(s, r){ return (r || document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function bn(n){ return String(n).replace(/\d/g, function(d){ return '০১২৩৪৫৬৭৮৯'[+d]; }); }
+function ease(p){ return p < .5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2)/2; }
+function svgEl(tag, attrs, parent){ var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+var hr = $('#heroRing');
+if (RM && hr && hr.pauseAnimations) { try { hr.pauseAnimations(); } catch(e){} }
+
+$$('pre[data-hl]').forEach(function(pre){
+  var lang = pre.getAttribute('data-hl');
+  var COL = 40;
+  var out = pre.textContent.split('\n').map(function(l){
+    var i = -1;
+    if (lang === 'yaml') { var m = l.match(/(^|\s)#(\s|$)/); if (m) i = m.index + m[1].length; }
+    else { i = l.indexOf('//'); }
+    var cpart = i < 0 ? l : l.slice(0, i);
+    var com = i < 0 ? '' : l.slice(i);
+    var hasCode = cpart.trim() !== '';
+    var c = hasCode ? cpart.replace(/\s+$/, '') : cpart;
+    var code = esc(c);
+    if (lang === 'yaml') {
+      code = code.replace(/^(\s*-?\s*)([\w.\-]+)(:)/, '$1<span class="y-k">$2</span>$3')
+                 .replace(/(&quot;.*?&quot;)/g, '<span class="y-s">$1</span>');
+    } else {
+      code = code.replace(/\b(func|return|if|else|var|nil)\b/g, '<span class="y-k">$1</span>');
+    }
+    if (!com) return code;
+    var pad = hasCode ? (lang === 'yaml' ? ' '.repeat(Math.max(2, COL - c.length)) : ' ') : '';
+    return code + pad + '<span class="y-c">' + esc(com) + '</span>';
+  });
+  pre.innerHTML = out.join('\n');
+});
+
+$$('.copy').forEach(function(b){
+  b.addEventListener('click', function(){
+    var pre = document.getElementById(b.getAttribute('data-for'));
+    var txt = pre.textContent;
+    var reset = function(ms){ setTimeout(function(){ b.textContent = 'কপি করো'; }, ms); };
+    var fallback = function(){
+      var r = document.createRange(); r.selectNodeContents(pre);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      b.textContent = 'select হয়েছে, Ctrl+C চাপো'; reset(2600);
+    };
+    try {
+      navigator.clipboard.writeText(txt).then(function(){ b.textContent = 'কপি হয়েছে'; reset(1600); }, fallback);
+    } catch(e) { fallback(); }
+  });
+});
+
+var tabs = $$('[role="tab"]');
+function selectTab(t, focus){
+  tabs.forEach(function(x){
+    var on = x === t;
+    x.setAttribute('aria-selected', on ? 'true' : 'false');
+    x.tabIndex = on ? 0 : -1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
+  });
+  if (focus) t.focus();
+  try { localStorage.setItem('op-sohojpath-tab', t.id); } catch(e){}
+}
+tabs.forEach(function(t, i){
+  t.addEventListener('click', function(){ selectTab(t); });
+  t.addEventListener('keydown', function(e){
+    var j = null;
+    if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = tabs.length - 1;
+    if (j !== null) { e.preventDefault(); selectTab(tabs[j], true); }
+  });
+});
+try { var saved = localStorage.getItem('op-sohojpath-tab'); var st = saved && document.getElementById(saved); if (st && st.getAttribute('role') === 'tab') selectTab(st); } catch(e){}
+
+class Sim {
+  constructor(panel){
+    this.panel = panel; this.tok = 0; this.busy = false; this.t0 = performance.now();
+    this.logEl = $('.log', panel); this.sayEl = $('.say-text', panel); this.sayBox = $('.say', panel);
+  }
+  wait(ms){ var t = this.tok, self = this; return new Promise(function(res, rej){ setTimeout(function(){ t === self.tok ? res() : rej(CANCEL); }, Math.max(0, ms * SP)); }); }
+  tween(ms, fn){
+    var t = this.tok, self = this;
+    if (RM) { fn(1); return this.wait(120); }
+    return new Promise(function(res, rej){
+      var s = performance.now(), d = Math.max(16, ms);
+      function tick(now){
+        if (t !== self.tok) { rej(CANCEL); return; }
+        var p = Math.min(1, (now - s) / d); fn(ease(p));
+        if (p < 1) requestAnimationFrame(tick); else res();
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+  say(text, kind){ this.sayEl.textContent = text; this.sayBox.setAttribute('data-k', kind || 'info'); }
+  log(src, msg, kind){
+    if (!this.logEl) return;
+    var li = document.createElement('li'); li.setAttribute('data-k', kind || 'info');
+    var s = Math.floor((performance.now() - this.t0) / 1000);
+    var ts = document.createElement('span'); ts.className = 'ts';
+    ts.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    var ln = document.createElement('span');
+    var sr = document.createElement('span'); sr.className = 'src'; sr.textContent = src;
+    var m = document.createElement('span'); m.className = 'msg'; m.textContent = msg;
+    ln.append(sr, m); li.append(ts, ln); this.logEl.appendChild(li);
+    this.logEl.scrollTop = this.logEl.scrollHeight;
+  }
+  clearLog(){ if (this.logEl) this.logEl.textContent = ''; this.t0 = performance.now(); }
+  async fly(layer, label, from, to, ms, kind){
+    var g = svgEl('g', { 'class': 'pkt pkt-' + (kind || 'info'), transform: 'translate(' + from[0] + ',' + from[1] + ')' }, layer);
+    var w = Math.max(40, label.length * 6.9 + 16);
+    svgEl('rect', { x: -w/2, y: -11, width: w, height: 22, rx: 6 }, g);
+    var tx = svgEl('text', { x: 0, y: 4, 'text-anchor': 'middle' }, g); tx.textContent = label;
+    try {
+      await this.tween(ms, function(p){ g.setAttribute('transform', 'translate(' + (from[0] + (to[0] - from[0]) * p).toFixed(1) + ',' + (from[1] + (to[1] - from[1]) * p).toFixed(1) + ')'); });
+    } finally { g.remove(); }
+  }
+  setBusy(b){ this.busy = b; this.sync(); }
+  sync(){}
+  async run(fn){
+    if (this.busy) return;
+    this.setBusy(true);
+    var t = ++this.tok;
+    try { await fn(); } catch(e) { if (e !== CANCEL) console.error(e); }
+    if (t === this.tok) this.setBusy(false);
+  }
+  stop(){ this.tok++; this.busy = false; }
+}
+
+class Tab1 extends Sim {
+  constructor(panel){
+    super(panel);
+    this.fx = $('#t1-fx');
+    var self = this;
+    panel.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
+      var a = b.getAttribute('data-act');
+      if (a === 'reset') self.reset();
+      else if (a === 'crd') self.run(function(){ return self.applyCRD(); });
+      else if (a === 'cr') self.run(function(){ return self.applyCR(); });
+    });
+    this.reset();
+  }
+  reset(){
+    this.stop(); this.crd = false; this.cr = false; this.fx.textContent = '';
+    $('#t1-newkind').classList.remove('on'); $('#t1-newkind-t').textContent = '???'; $('#t1-newkind-b').textContent = '';
+    $$('.chip', $('#t1svg')).forEach(function(c){ c.classList.remove('on', 'warn'); });
+    $('#t1-bus').classList.remove('on');
+    $('#t1-slot').classList.remove('on'); $('#t1-slot-t').textContent = 'খালি';
+    $('#t1-api').classList.remove('flash-ok', 'flash-bad');
+    $('#t1-hint').textContent = 'এখনো কিছু নেই';
+    this.opState('wait');
+    this.clearLog();
+    this.log('Operator', 'Pod চালু, কিন্তু MyDatabase kind এখনো নেই। অপেক্ষা করছে।', 'info');
+    this.say('API Server এখনো MyDatabase চেনে না। প্রথমে CRD apply করো। চাইলে আগে CR apply করে দেখো কী error আসে।', 'info');
+    this.sync();
+  }
+  sync(){
+    var p = this.panel;
+    var crd = $('button[data-act="crd"]', p), cr = $('button[data-act="cr"]', p);
+    crd.disabled = this.busy || this.crd; cr.disabled = this.busy || this.cr;
+    crd.classList.toggle('primary', !this.crd); cr.classList.toggle('primary', this.crd && !this.cr);
+  }
+  opState(s){
+    $('#t1-op').setAttribute('data-s', s);
+    $('#t1-op-st').textContent = { wait: 'CRD-র অপেক্ষায়', watch: 'watch চলছে', work: 'reconcile চলছে…', ok: 'সব ঠিক, পাহারায়' }[s];
+  }
+  flash(cls){ var a = $('#t1-api'); a.classList.add(cls); setTimeout(function(){ a.classList.remove(cls); }, 1000 * SP + 300); }
+  async applyCRD(){
+    this.log('kubectl', 'kubectl apply -f mydatabase-crd.yaml', 'cmd');
+    this.say('CRD পাঠানো হচ্ছে API Server-এর কাছে…', 'info');
+    await this.fly(this.fx, 'CRD', [120, 76], [360, 96], 900);
+    this.flash('flash-ok');
+    $('#t1-newkind').classList.add('on'); $('#t1-newkind-t').textContent = 'MyDatabase'; $('#t1-newkind-b').textContent = 'নতুন';
+    this.log('API Server', 'customresourcedefinition.apiextensions.k8s.io/mydatabases.db.example.com created', 'ok');
+    await this.wait(700);
+    this.log('API Server', 'নতুন endpoint চালু: /apis/db.example.com/v1/namespaces/*/mydatabases', 'info');
+    this.say('API Server এখন kind: MyDatabase চেনে। নতুন REST endpoint-ও খুলে গেছে। কিন্তু খেয়াল করো, namespace এখনো খালি।', 'ok');
+    await this.wait(1500);
+    await this.fly(this.fx, 'watch', [462, 58], [592, 58], 700);
+    this.opState('watch'); this.crd = true;
+    this.log('Operator', 'MyDatabase kind পাওয়া গেছে, watch শুরু', 'ok');
+    this.say('Operator Pod আগে থেকেই চলছিল, kind না থাকায় অপেক্ষা করছিল। এবার সে MyDatabase watch করছে। এখন CR apply করো।', 'ok');
+  }
+  async applyCR(){
+    this.log('kubectl', 'kubectl apply -f orders-db.yaml', 'cmd');
+    this.say('CR পাঠানো হচ্ছে API Server-এর কাছে…', 'info');
+    await this.fly(this.fx, 'CR: orders-db', [120, 76], [360, 96], 900);
+    if (!this.crd) {
+      this.flash('flash-bad');
+      this.log('API Server', 'error: resource mapping not found for name: "orders-db" namespace: "shop" from "orders-db.yaml": no matches for kind "MyDatabase" in version "db.example.com/v1"', 'bad');
+      this.log('kubectl', 'ensure CRDs are installed first', 'bad');
+      this.say('API Server এই kind চেনে না, তাই CR ফিরিয়ে দিল। আগে CRD দিয়ে শব্দটা শেখাতে হবে।', 'bad');
+      await this.fly(this.fx, 'CR: orders-db', [360, 96], [120, 76], 800, 'bad');
+      return;
+    }
+    this.flash('flash-ok');
+    this.log('API Server', 'schema validation ঠিক আছে: replicas=3, version="16.4"', 'ok');
+    await this.wait(600);
+    await this.fly(this.fx, 'orders-db', [300, 205], [106, 220], 800);
+    $('#t1-slot').classList.add('on'); $('#t1-slot-t').textContent = 'orders-db (CR)';
+    this.log('API Server', 'mydatabase.db.example.com/orders-db created', 'ok');
+    $('#t1-hint').textContent = 'CR জমা হয়েছে, Pod এখনো নেই';
+    this.say('CR etcd-তে জমা হলো, কিন্তু namespace এখনো খালি। CR শুধু ইচ্ছার কথা লিখে রাখে। কাজ করবে Operator।', 'warn');
+    await this.wait(2000);
+    await this.fly(this.fx, 'ADDED', [462, 58], [592, 58], 700);
+    this.opState('work');
+    this.log('API Server', 'watch event → Operator: ADDED shop/orders-db', 'info');
+    this.log('Operator', 'Diff: চাই ৩টা replica + backup, আছে কিছুই না', 'warn');
+    this.say('Operator event পেল। Desired State আর Current State মিলিয়ে দেখল: কিছুই নেই, সব বানাতে হবে।', 'info');
+    await this.wait(1400);
+    var items = [
+      ['t1-secret', 'create Secret', 'Secret তৈরি: orders-db-credentials (random password সহ)', [111, 345]],
+      ['t1-service', 'create Service', 'Service তৈরি: orders-db (port 5432)', [273, 345]],
+      ['t1-sts', 'create StatefulSet', 'StatefulSet তৈরি: orders-db (replicas=3, ownerReference সহ)', [440, 345]]
+    ];
+    for (var k = 0; k < items.length; k++) {
+      var it = items[k];
+      this.say('Act: ' + it[2], 'info');
+      await this.fly(this.fx, it[1], [600, 100], [462, 100], 550);
+      await this.fly(this.fx, it[1], [360, 266], it[3], 650);
+      $('#' + it[0]).classList.add('on'); this.log('Operator', it[2], 'ok');
+      await this.wait(350);
+    }
+    $('#t1-bus').classList.add('on');
+    this.say('এবার StatefulSet controller ক্রমানুসারে Pod বানাচ্ছে: আগেরটা Ready হলে তবেই পরেরটা।', 'info');
+    for (var i = 0; i < 3; i++) {
+      var p = $('#t1-pod' + i); p.classList.add('on', 'warn');
+      this.log('StatefulSet', 'orders-db-' + i + ' তৈরি হলো, Ready-র অপেক্ষা', 'info');
+      await this.wait(700);
+      p.classList.remove('warn'); this.log('kubelet', 'orders-db-' + i + ' Ready', 'ok');
+      await this.wait(250);
+    }
+    this.say('Act: CR-এ backup.enabled: true লেখা, তাই backup-এর জন্য CronJob বানানো হচ্ছে।', 'info');
+    await this.fly(this.fx, 'create CronJob', [600, 100], [462, 100], 550);
+    await this.fly(this.fx, 'create CronJob', [360, 266], [608, 345], 650);
+    $('#t1-cron').classList.add('on');
+    this.log('Operator', 'CronJob তৈরি: orders-db-backup (schedule "0 2 * * *")', 'ok');
+    await this.wait(400);
+    await this.fly(this.fx, 'status: Running', [600, 100], [462, 100], 650, 'ok');
+    $('#t1-slot-t').textContent = 'orders-db: Running';
+    this.log('Operator', 'status লেখা হলো: phase=Running, readyReplicas=3', 'ok');
+    this.opState('ok'); this.cr = true;
+    $('#t1-hint').textContent = 'সব Operator বানিয়েছে';
+    this.say('হয়ে গেল! তুমি লিখেছিলে শুধু একটা CR। Secret, Service, StatefulSet, ৩টা Pod আর backup CronJob, সব Operator বানিয়েছে। এখন সে চুপচাপ পাহারা দিচ্ছে।', 'ok');
+  }
+}
+
+class Tab2 extends Sim {
+  constructor(panel){
+    super(panel);
+    this.fx = $('#t2-fx'); this.dot = $('#t2-dot'); this.cx = [387.5, 512.5, 637.5];
+    this.L = { observe: 'Observe', diff: 'Diff', act: 'Act' };
+    var self = this;
+    panel.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
+      var a = b.getAttribute('data-act');
+      if (a === 'reset') self.reset();
+      else if (typeof self['sc_' + a] === 'function') self.run(function(){ return self['sc_' + a](); });
+    });
+    this.reset();
+  }
+  reset(){
+    this.stop(); this.fx.textContent = '';
+    this.pods = [{ r: 'primary', s: 'ok', t: 'Running' }, { r: 'replica', s: 'ok', t: 'Running' }, { r: 'replica', s: 'ok', t: 'Running' }];
+    this.primary = 0; this.day = 26; this.count = 0; this.ang = -90;
+    this.dot.style.opacity = 0; this.setActive('observe');
+    this.svcNow(0); this.hideBk(); this.render();
+    this.clearLog();
+    this.log('Operator', 'watch চলছে: MyDatabase, StatefulSet, Pod', 'info');
+    this.say('cluster সুস্থ: Desired State আর Current State মিলে আছে। এবার একটা ঝামেলা তৈরি করো।', 'ok');
+    this.sync();
+  }
+  sync(){ var self = this; $$('button[data-act]', this.panel).forEach(function(b){ if (b.getAttribute('data-act') !== 'reset') b.disabled = self.busy; }); }
+  render(){
+    var self = this;
+    this.pods.forEach(function(p, i){
+      var g = $('#t2-p' + i);
+      g.setAttribute('data-s', p.s); g.setAttribute('data-r', p.r);
+      $('.role-t', g).textContent = p.r; $('.st', g).textContent = p.t;
+    });
+    var ready = this.pods.filter(function(p){ return p.s === 'ok'; }).length;
+    var pr = this.pods[this.primary], prOk = pr.s === 'ok';
+    var rEl = $('#t2-c-ready'), pEl = $('#t2-c-primary');
+    rEl.textContent = 'ready: ' + ready + '/3'; rEl.classList.toggle('bad', ready < 3);
+    pEl.textContent = prOk ? 'primary: orders-db-' + this.primary : 'primary: নেই'; pEl.classList.toggle('bad', !prOk);
+    $('#t2-c-backup').textContent = 'backup: 11-' + this.day + ' 02:00';
+    $('#t2-bk-t').textContent = 'object storage, সর্বশেষ 11-' + this.day + ' 02:00';
+    $('#t2-current').setAttribute('data-m', (ready === 3 && prOk) ? 'ok' : 'bad');
+    $('#t2-svc-link').setAttribute('data-s', prOk ? 'ok' : 'bad');
+    var lbl = $('#t2-svc-lbl'); lbl.textContent = prOk ? 'write চালু' : 'write বন্ধ'; lbl.setAttribute('data-s', prOk ? 'ok' : 'bad');
+    $('#t2-count').textContent = 'reconcile: ' + bn(this.count) + ' বার';
+  }
+  setPod(i, s, t){ this.pods[i].s = s; this.pods[i].t = t; this.render(); }
+  setActive(n){ $$('#t2svg .node').forEach(function(g){ g.classList.toggle('active', g.id === 'n-' + n); }); }
+  async moveTo(n){
+    var T = { observe: -90, diff: 30, act: 150 };
+    var a0 = this.ang, a1 = T[n], d = (((a1 - a0) % 360) + 360) % 360, dot = this.dot;
+    this.setActive(null);
+    if (d > 0) {
+      dot.style.opacity = 1;
+      await this.tween(700 * d / 120, function(p){
+        var a = (a0 + d * p) * Math.PI / 180;
+        dot.setAttribute('cx', (150 + 110 * Math.cos(a)).toFixed(1));
+        dot.setAttribute('cy', (200 + 110 * Math.sin(a)).toFixed(1));
+      });
+    }
+    this.ang = a1; dot.style.opacity = 0; this.setActive(n);
+    if (n === 'observe') { this.count++; this.render(); }
+  }
+  async step(n, msg, sayMsg, kind){
+    await this.moveTo(n);
+    this.log('Operator', this.L[n] + ': ' + msg, kind || 'info');
+    this.say(sayMsg, kind || 'info');
+    await this.wait(1350);
+  }
+  setSvc(x){ $('#t2-svc-link').setAttribute('d', 'M515,176 L' + x.toFixed(1) + ',197'); }
+  svcNow(i){ this.svcX = this.cx[i]; this.setSvc(this.svcX); }
+  async moveSvc(i){ var self = this, x0 = this.svcX, x1 = this.cx[i]; await this.tween(650, function(p){ self.setSvc(x0 + (x1 - x0) * p); }); this.svcX = x1; }
+  showBk(i){ var l = $('#t2-bk-link'); l.setAttribute('d', 'M450,330 L' + this.cx[i] + ',291'); l.removeAttribute('hidden'); }
+  hideBk(){ $('#t2-bk-link').setAttribute('hidden', ''); }
+  lastReplica(){ for (var i = 2; i >= 0; i--) if (i !== this.primary) return i; return 2; }
+  pickPromote(p){ for (var i = 0; i < 3; i++) if (i !== p && this.pods[i].s === 'ok') return i; return (p + 1) % 3; }
+
+  async sc_del(){
+    var i = this.lastReplica(), name = 'orders-db-' + i;
+    this.log('kubectl', 'kubectl delete pod ' + name + ' -n shop', 'cmd');
+    this.setPod(i, 'bad', 'Terminating');
+    this.say(name + ' মুছে ফেলা হচ্ছে…', 'bad');
+    await this.wait(900);
+    this.setPod(i, 'gone', 'নেই');
+    this.say('একটা replica Pod নেই। Current State এখন ২/৩।', 'bad');
+    await this.wait(900);
+    await this.step('observe', 'watch event: Pod ' + name + ' DELETED', 'Observe: API Server থেকে event এল। Operator সাথে সাথে জানল, কাউকে খবর দিতে হয়নি।', 'info');
+    await this.step('diff', 'Desired replicas=3. Current ready=2 → ১টা কম', 'Diff: যা চাই আর যা আছে মিলছে না। একটা replica কম।', 'warn');
+    await this.step('act', 'StatefulSet ' + name + ' আবার বানাচ্ছে, পুরনো PVC (disk) সংযুক্ত', 'Act: একই নাম আর একই disk নিয়ে Pod ফিরছে। Pod মুছে যাওয়া মানে data মুছে যাওয়া নয়।', 'info');
+    this.setPod(i, 'warn', 'Starting');
+    await this.wait(700);
+    this.setPod(i, 'warn', 'WAL sync');
+    this.log('Operator', name + ': primary থেকে WAL নিয়ে পিছিয়ে থাকা data মেলানো হচ্ছে', 'info');
+    await this.fly(this.fx, 'WAL', [this.cx[this.primary], 244], [this.cx[i], 244], 900);
+    this.setPod(i, 'ok', 'Running');
+    this.log('Operator', name + ' replica হিসেবে Ready', 'ok');
+    await this.step('observe', 'আবার পুরো অবস্থা পড়া হলো: ready=3/3', 'Observe: কাজ শেষ হলেও loop থামে না, আবার সব পড়ে দেখে।', 'info');
+    await this.step('diff', 'পার্থক্য নেই', 'Diff: Desired State = Current State। কিছু করার নেই।', 'ok');
+    await this.moveTo('observe');
+    this.say('ঠিক হয়ে গেছে। কেউ একটা command-ও টাইপ করেনি। Operator আবার পাহারায়।', 'ok');
+  }
+
+  async sc_crash(){
+    var p = this.primary, pn = 'orders-db-' + p;
+    this.log('ঘটনা', pn + '-এর disk নষ্ট, Postgres crash করল', 'bad');
+    this.setPod(p, 'bad', 'CrashLoop');
+    this.say('Primary পড়ে গেছে! Service-এর পেছনে সুস্থ কেউ নেই, তাই সব write বন্ধ।', 'bad');
+    await this.wait(1300);
+    await this.step('observe', 'watch event: Pod ' + pn + ' NotReady, health check ব্যর্থ', 'Observe: Pod-এর অবস্থা বদলানোর event Operator-এর কাছে পৌঁছাল।', 'info');
+    await this.step('diff', 'Desired: ১টা সুস্থ primary, Current: primary নেই', 'Diff: সবচেয়ে বড় অমিল, primary নেই। আগে এটাই ঠিক করতে হবে।', 'warn');
+    var n = this.pickPromote(p), nn = 'orders-db-' + n;
+    await this.step('act', 'failover: ' + nn + '-কে primary বানানো হলো (সবচেয়ে কম replication lag)', 'Act: সবচেয়ে এগিয়ে থাকা replica-কে primary বানানো হলো।', 'info');
+    this.pods[n].r = 'primary'; this.pods[p].r = 'replica'; this.primary = n; this.render();
+    await this.moveSvc(n);
+    this.log('Operator', 'Service orders-db এখন ' + nn + '-কে দেখাচ্ছে, write চালু', 'ok');
+    this.say('Failover শেষ। ' + nn + ' এখন primary, write আবার চলছে। কিন্তু Desired State এখনো পুরো মেলেনি।', 'warn');
+    await this.wait(1500);
+    await this.step('observe', 'আবার দেখা: ' + pn + ' এখনো CrashLoop', 'Observe: loop আবার ঘুরল। একটা Pod এখনো অসুস্থ।', 'info');
+    await this.step('diff', 'Desired replicas=3. সুস্থ=2. ' + pn + '-এর disk নষ্ট', 'Diff: একটা replica কম, আর তার disk-এর data-কে আর বিশ্বাস করা যায় না।', 'warn');
+    await this.step('act', 'নষ্ট PVC সরিয়ে নতুন PVC, Backup Store থেকে 11-' + this.day + ' 02:00-এর backup restore', 'Act: সর্বশেষ backup থেকে Pod-টাকে নতুন করে বানানো হচ্ছে।', 'info');
+    this.setPod(p, 'warn', 'Restoring');
+    this.showBk(p);
+    await this.fly(this.fx, 'backup 02:00', [450, 330], [this.cx[p], 262], 1000);
+    await this.wait(500);
+    this.hideBk();
+    this.setPod(p, 'warn', 'WAL replay');
+    this.log('Operator', pn + ': backup-এর পরের সব পরিবর্তন WAL থেকে চালানো হচ্ছে', 'info');
+    await this.fly(this.fx, 'WAL', [this.cx[n], 244], [this.cx[p], 244], 900);
+    this.setPod(p, 'ok', 'Running');
+    this.log('Operator', pn + ' replica হিসেবে ফিরল, replication চালু', 'ok');
+    await this.step('observe', 'আবার পুরো অবস্থা পড়া হলো: ready=3/3, primary=' + nn, 'Observe: আবার সব পড়ে দেখা হলো।', 'info');
+    await this.step('diff', 'পার্থক্য নেই', 'Diff: Desired State = Current State।', 'ok');
+    await this.moveTo('observe');
+    this.say('পুরনো primary backup থেকে নতুন করে তৈরি হয়ে replica হিসেবে ফিরেছে। রাত ৩টায় কারও ঘুম ভাঙাতে হয়নি।', 'ok');
+  }
+
+  async sc_drift(){
+    var i = this.lastReplica(), name = 'orders-db-' + i;
+    this.log('kubectl', 'kubectl scale statefulset orders-db --replicas=1 -n shop', 'cmd');
+    this.say('কেউ হাতে StatefulSet ছোট করে দিল। Kubernetes নির্দেশ মেনে সবচেয়ে বড় নম্বরের Pod বন্ধ করছে।', 'warn');
+    this.setPod(i, 'bad', 'Terminating');
+    await this.wait(1000);
+    await this.step('observe', 'watch event: StatefulSet orders-db MODIFIED (replicas 3 → 1)', 'Observe: Operator নিজের বানানো StatefulSet-ও watch করে, তাই বদলটা সাথে সাথে চোখে পড়ল।', 'info');
+    await this.step('diff', 'CR বলছে replicas=3, StatefulSet বলছে 1 → drift', 'Diff: CR-এ যা লেখা আর cluster-এ যা আছে আলাদা হয়ে গেছে। একে বলে drift।', 'warn');
+    await this.step('act', 'StatefulSet-এর replicas আবার 3 করা হলো', 'Act: Operator CR-কেই শেষ কথা ধরে, তাই StatefulSet আগের মতো করে দিল।', 'info');
+    this.setPod(i, 'gone', 'নেই');
+    await this.wait(500);
+    this.setPod(i, 'warn', 'Starting');
+    await this.wait(800);
+    this.setPod(i, 'ok', 'Running');
+    this.log('StatefulSet', name + ' আবার Ready', 'ok');
+    await this.moveTo('observe');
+    this.say('Drift মুছে গেল। সত্যিই সংখ্যা বদলাতে চাইলে CR-এর spec.replicas বদলাও, তখন Operator সেটাই মানবে।', 'ok');
+  }
+
+  async sc_backup(){
+    this.log('ঘড়ি', 'রাত 02:00 বাজল', 'info');
+    this.say('রাত ২টা। CR-এ লেখা schedule "0 2 * * *" মিলে গেছে।', 'info');
+    await this.wait(800);
+    await this.step('observe', 'সময় হয়েছে: spec.backup.schedule মিলেছে', 'Observe: Operator শুধু Pod দেখে না, ঘড়িও দেখে।', 'info');
+    await this.step('diff', 'status.lastBackup = 11-' + this.day + ' → আজকের backup বাকি', 'Diff: আজকের backup এখনো হয়নি।', 'warn');
+    await this.step('act', 'primary থেকে base backup নিয়ে Backup Store-এ পাঠানো হচ্ছে', 'Act: database বন্ধ না করেই, চালু অবস্থায় backup নেওয়া হচ্ছে।', 'info');
+    await this.fly(this.fx, 'backup', [this.cx[this.primary], 290], [450, 342], 1000);
+    this.day++; this.render();
+    this.log('Operator', 'status.lastBackup = 2026-11-' + this.day + 'T02:00:00Z', 'ok');
+    this.log('Operator', 'retention: ৭ দিনের পুরনো backup মুছে ফেলা হলো', 'ok');
+    await this.moveTo('observe');
+    this.say('Backup নেওয়া, status-এ লেখা, পুরনো backup মোছা: সব Operator নিজে করল। পরের crash-এ এই backup থেকেই restore হবে।', 'ok');
+  }
+}
+
+var KEYS = ['install', 'crash', 'upgrade', 'backup'];
+var SCEN = {
+  install: {
+    name: 'Day-1: install',
+    intro: 'Day-1: দুই দিকেই একই Postgres cluster install হচ্ছে।',
+    lesson: 'Day-1-এ দুজনেই সমান। পার্থক্য শুরু হয় পরের দিন থেকে।',
+    helm: { steps: [
+      { k: 'info', c: 1, t: 'helm install orders-db ./postgres' },
+      { k: 'info', t: 'template থেকে YAML তৈরি: StatefulSet, Service, Secret' },
+      { k: 'ok', t: 'API Server-এ apply হলো, ৩টা Pod চালু', p: 'allok' },
+      { k: 'ok', t: 'release status: deployed। Helm-এর কাজ শেষ, process বন্ধ।' } ],
+      v: { k: 'ok', t: 'ঠিকঠাক install', d: 'downtime: নেই' } },
+    op: { steps: [
+      { k: 'info', c: 1, t: 'kubectl apply -f orders-db.yaml' },
+      { k: 'info', t: 'Diff: কিছুই নেই, সব বানাতে হবে' },
+      { k: 'ok', t: 'Secret, Service, StatefulSet তৈরি, ৩টা Pod চালু', p: 'allok' },
+      { k: 'ok', t: 'status: phase=Running। watch চলতেই থাকে।' } ],
+      v: { k: 'ok', t: 'ঠিকঠাক install', d: 'downtime: নেই' } }
+  },
+  crash: {
+    name: 'Day-2: primary crash',
+    intro: 'Day-2, রাত ৩টা: primary Pod-এর disk নষ্ট হয়ে গেল।',
+    lesson: 'Kubernetes Pod restart করতে জানে, কিন্তু database-এর নতুন primary কে হবে তা জানে না। এই জ্ঞানটুকু লেখা থাকে Operator-এর Act ধাপে।',
+    helm: { steps: [
+      { k: 'bad', t: 'orders-db-0 (primary) crash, disk নষ্ট', p: { 0: ['bad'] } },
+      { k: 'warn', t: 'StatefulSet Pod restart করল, একই নষ্ট disk নিয়ে আবার crash: CrashLoopBackOff' },
+      { k: 'bad', t: 'কোনো replica primary হলো না। সব write বন্ধ।' },
+      { k: 'warn', t: 'Helm জানেই না কী হয়েছে। install-এর পর সে আর cluster দেখে না।' },
+      { k: 'bad', t: 'on-call engineer-কে ঘুম থেকে তুলে হাতে failover করাতে হবে' } ],
+      v: { k: 'bad', t: 'থেমে গেছে: মানুষ লাগবে', d: 'downtime: প্রায় ৪০ মিনিট' } },
+    op: { steps: [
+      { k: 'bad', t: 'orders-db-0 (primary) crash, disk নষ্ট', p: { 0: ['bad'] } },
+      { k: 'info', t: 'Observe: primary-র health check ব্যর্থ' },
+      { k: 'ok', t: 'Act: orders-db-1 primary হলো, Service নতুন primary-তে', p: { 1: ['ok', 'primary'], 0: ['bad', 'replica'] } },
+      { k: 'ok', t: 'Act: orders-db-0 backup থেকে restore হয়ে replica হিসেবে ফিরল', p: { 0: ['ok', 'replica'] } } ],
+      v: { k: 'ok', t: 'নিজেই সামলেছে', d: 'downtime: প্রায় ১০ সেকেন্ড' } }
+  },
+  upgrade: {
+    name: 'Day-2: major upgrade',
+    intro: 'Day-2: Postgres 16.4 থেকে 17.2-তে major upgrade।',
+    lesson: 'image বদলানো আর database upgrade করা এক জিনিস নয়। major upgrade-এ data-কেও নতুন format-এ নিতে হয়, আর Operator সেই ক্রমটা জানে।',
+    helm: { steps: [
+      { k: 'info', c: 1, t: 'helm upgrade orders-db ./postgres --set image.tag=17.2' },
+      { k: 'info', t: 'StatefulSet rolling update: orders-db-2 নতুন image নিয়ে চালু হলো', p: { 2: ['warn'] } },
+      { k: 'bad', c: 1, t: 'FATAL: database files are incompatible with server', p: { 2: ['bad'] } },
+      { k: 'warn', t: 'data directory Postgres 16-এর, binary 17-এর। pg_upgrade কেউ চালায়নি।' },
+      { k: 'bad', t: 'rollout আটকে গেল। হাতে rollback বা migration করতে হবে।' } ],
+      v: { k: 'bad', t: 'আটকে গেছে', d: 'একটা replica বন্ধ, ঝুঁকি বাড়ল' } },
+    op: { steps: [
+      { k: 'info', c: 1, t: 'spec.version: "16.4" → "17.2"' },
+      { k: 'ok', t: 'Act: আগে একটা fresh backup' },
+      { k: 'ok', t: 'Act: replica-গুলোতে একে একে pg_upgrade চালিয়ে data migrate', p: { 2: ['warn'] } },
+      { k: 'ok', t: 'Act: switchover করে orders-db-1 primary, তারপর পুরনো primary upgrade', p: { 2: ['ok'], 1: ['ok', 'primary'], 0: ['warn', 'replica'] } },
+      { k: 'ok', t: 'status: version=17.2, phase=Running', p: { 0: ['ok'] } } ],
+      v: { k: 'ok', t: 'নিরাপদে upgrade', d: 'downtime: প্রায় ৫ সেকেন্ড (switchover)' } }
+  },
+  backup: {
+    name: 'Day-2: রাত ২টার backup',
+    intro: 'Day-2, রাত ২টা: প্রতিদিনের backup-এর সময়।',
+    lesson: 'Helm একবারের কাজ করে। backup রোজকার কাজ, তার জন্য cluster-এ সবসময় চলমান কিছু লাগে।',
+    helm: { steps: [
+      { k: 'info', t: 'ঘড়িতে রাত 02:00' },
+      { k: 'warn', t: 'Chart-এ backup-এর কোনো ধারণা নেই। আলাদা CronJob কেউ না লিখলে কিছুই ঘটে না।' },
+      { k: 'bad', t: 'backup হলো কি না, restore করা যায় কি না, কেউ যাচাই করে না' } ],
+      v: { k: 'warn', t: 'নিজে লিখতে হবে', d: 'ঝুঁকি: data হারানো' } },
+    op: { steps: [
+      { k: 'info', t: 'ঘড়িতে রাত 02:00: schedule "0 2 * * *" মিলেছে' },
+      { k: 'ok', t: 'Act: primary থেকে backup নিয়ে Backup Store-এ পাঠানো হলো' },
+      { k: 'ok', t: 'status.lastBackup আপডেট, ৭ দিনের পুরনো backup মোছা হলো' } ],
+      v: { k: 'ok', t: 'নিয়ম মেনে backup', d: 'downtime: নেই' } }
+  }
+};
+
+class Tab3 extends Sim {
+  constructor(panel){
+    super(panel);
+    var self = this;
+    this.score = {}; this.cur = null; this.pe = {}; this.lp = {};
+    ['helm', 'op'].forEach(function(l){
+      var box = $('#t3-' + l + '-pods');
+      self.pe[l] = [0, 1, 2].map(function(i){
+        var d = document.createElement('div'); d.className = 'mp';
+        var n = document.createElement('span'); n.className = 'n'; n.textContent = 'orders-db-' + i;
+        var r = document.createElement('span'); r.className = 'r';
+        d.append(n, r); box.appendChild(d); return d;
+      });
+    });
+    panel.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
+      var a = b.getAttribute('data-act');
+      if (a === 'reset') self.reset();
+      else if (SCEN[a]) self.run(function(){ return self.play(a); });
+    });
+    this.reset();
+  }
+  reset(){
+    this.stop(); this.score = {}; this.cur = null;
+    var self = this;
+    ['helm', 'op'].forEach(function(l){ self.setPods(l, 'ghost'); $('#t3-' + l + '-steps').textContent = ''; self.verdict(l, null); });
+    $('#t3-lesson').textContent = '';
+    this.renderScore();
+    this.say('একটা ঘটনা বেছে নাও। একই ঘটনা দুই দিকে একসাথে ঘটবে: বাঁয়ে Helm, ডানে Operator।', 'info');
+    this.sync();
+  }
+  sync(){
+    var self = this;
+    $$('button[data-act]', this.panel).forEach(function(b){
+      var a = b.getAttribute('data-act'); if (a === 'reset') return;
+      b.disabled = self.busy;
+      b.setAttribute('aria-pressed', a === self.cur ? 'true' : 'false');
+      b.classList.toggle('primary', !self.score[a] && KEYS.filter(function(k){ return !self.score[k]; })[0] === a && !self.busy);
+    });
+  }
+  setPods(l, mode){
+    this.lp[l] = [0, 1, 2].map(function(i){ return { s: mode === 'ghost' ? 'ghost' : 'ok', r: i === 0 ? 'primary' : 'replica' }; });
+    this.renderPods(l);
+  }
+  applyPods(l, spec){
+    var st = this.lp[l];
+    if (spec === 'allok') st.forEach(function(p, i){ p.s = 'ok'; p.r = i === 0 ? 'primary' : 'replica'; });
+    else for (var k in spec) { st[k].s = spec[k][0]; if (spec[k][1]) st[k].r = spec[k][1]; }
+    this.renderPods(l);
+  }
+  renderPods(l){
+    var st = this.lp[l];
+    this.pe[l].forEach(function(d, i){
+      d.setAttribute('data-s', st[i].s); d.setAttribute('data-r', st[i].r);
+      d.querySelector('.r').textContent = st[i].s === 'ghost' ? 'এখনো নেই' : st[i].r;
+    });
+  }
+  verdict(l, v){
+    var el = $('#t3-' + l + '-v');
+    el.textContent = '';
+    if (!v) { el.removeAttribute('data-k'); el.textContent = 'ফলাফল এখানে দেখা যাবে'; return; }
+    el.setAttribute('data-k', v.k);
+    var s = document.createElement('strong'); s.textContent = v.t;
+    var d = document.createElement('span'); d.textContent = v.d;
+    el.append(s, d);
+  }
+  async play(key){
+    var sc = SCEN[key], self = this;
+    this.cur = key; this.sync();
+    ['helm', 'op'].forEach(function(l){ self.setPods(l, key === 'install' ? 'ghost' : 'ok'); $('#t3-' + l + '-steps').textContent = ''; self.verdict(l, null); });
+    $('#t3-lesson').textContent = '';
+    this.say(sc.intro, 'info');
+    await this.wait(500);
+    await Promise.all(['helm', 'op'].map(function(l){ return self.lane(l, sc[l]); }));
+    this.score[key] = { helm: sc.helm.v, op: sc.op.v };
+    this.renderScore();
+    var lesson = $('#t3-lesson');
+    var b = document.createElement('strong'); b.textContent = 'শিক্ষা: ';
+    lesson.append(b, document.createTextNode(sc.lesson));
+    var left = KEYS.filter(function(k){ return !self.score[k]; });
+    this.say(left.length ? 'ফলাফল scoreboard-এ যোগ হলো। এবার পরের ঘটনা চালাও: ' + SCEN[left[0]].name + '।' : 'চারটা ঘটনাই দেখা শেষ। scoreboard-এ পুরো হিসাব আছে।', 'ok');
+  }
+  async lane(l, data){
+    var ol = $('#t3-' + l + '-steps');
+    for (var i = 0; i < data.steps.length; i++) {
+      var s = data.steps[i];
+      await this.wait(1000);
+      var li = document.createElement('li'); li.setAttribute('data-k', s.k);
+      var m = document.createElement(s.c ? 'code' : 'span'); m.textContent = s.t;
+      li.appendChild(m); ol.appendChild(li);
+      if (s.p) this.applyPods(l, s.p);
+    }
+    await this.wait(600);
+    this.verdict(l, data.v);
+  }
+  renderScore(){
+    var tb = $('#t3-score'), self = this, ho = 0, oo = 0, n = 0;
+    tb.textContent = '';
+    KEYS.forEach(function(k){
+      var tr = document.createElement('tr');
+      var th = document.createElement('th'); th.scope = 'row'; th.textContent = SCEN[k].name; tr.appendChild(th);
+      var r = self.score[k];
+      ['helm', 'op'].forEach(function(l){
+        var td = document.createElement('td');
+        if (r) { var c = document.createElement('span'); c.className = 'c c-' + r[l].k; c.textContent = r[l].t; td.appendChild(c); }
+        else { td.textContent = '—'; td.className = 'dim'; }
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+      if (r) { n++; if (r.helm.k === 'ok') ho++; if (r.op.k === 'ok') oo++; }
+    });
+    $('#t3-tot-helm').textContent = n ? bn(ho) + '/' + bn(n) : '—';
+    $('#t3-tot-op').textContent = n ? bn(oo) + '/' + bn(n) : '—';
+  }
+}
+
+new Tab1($('#p-1'));
+new Tab2($('#p-2'));
+new Tab3($('#p-3'));
+})();
+</script>
+<script>
+(function(){var b=document.querySelector('.nb-bar');if(!b)return;var t=0;
+function u(){t=0;var d=document.documentElement,m=d.scrollHeight-innerHeight;b.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')';}
+addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(u)},{passive:true});addEventListener('resize',u);u();})();
+</script>
+<script>
+if (location.hash && document.fonts) document.fonts.ready.then(function () {
+  var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!t || t.classList.contains('view')) return;
+  var off = t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop || 0);
+  if (Math.abs(off) > 8) t.scrollIntoView({ behavior: 'instant' });
+});
+</script>
+</body>
+</html>

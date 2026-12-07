@@ -1,0 +1,1058 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../documentation/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image আর layer | Docker নোট</title>
+<meta name="description" content="docker build-এর ফল একটা বড় file না: কয়েকটা read-only layer ওপর-নিচে বসানো, সাথে একটা ছোট config। এটুকু বুঝলে পরিষ্কার হয় build কখনো ২ সেকেন্ডে আর কখনো ২ মিনিটে কেন, image ছোট হয় কীভাবে, tag আর digest-এর তফাত কী, আর container-এর লেখা যায় কোথায়।">
+<meta name="theme-color" content="#161b26">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../documentation/assets/docs.css">
+<link rel="stylesheet" href="../documentation/assets/offline.css">
+<style>
+@scope (.nbody) {
+:where(:not(svg, svg *)){all:revert}
+:scope{--paper:#161b26; --surface:#1c2230; --ink:#eceff4; --ink-2:#a9b2c1; --ink-3:#8a94a6; --rule:#2c3445;
+  --l1:#f2b84b;
+  --l2:#38bdf8; --l2-ink:#7dd3fc; --l2-t:#1f3548;
+  --l3:#3fd0a0; --l3-ink:#7fe3c2; --l3-t:#20373d;
+  --l4:#ff6b7d; --l4-ink:#ff9fab; --l4-t:#372b39;
+  --l5:#b49bff; --l5-ink:#cdbeff; --l5-t:#2e3149;
+  --cri:#f5a96b; --cri-ink:#f8c49a; --cri-t:#363237;
+  --cfg:#9aa5b6; --cfg-t:#232a39;
+  --lab:#0f141d; --lab-2:#1C2636; --lab-3:#26334A; --lab-line:#34445E; --lab-ink:#E5EBF4; --lab-mute:#9AA8BC;
+  --b1:#FFC53D; --b2:#82A9FF; --b3:#3FD6A6; --b4:#FF5E72; --b5:#B49BFF; --b6:#4FD1E8; --b-cri:#F5A96B;
+  --font:"Anek Bangla","Noto Sans Bengali","Nirmala UI","Vrinda",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Anek Bangla","Nirmala UI",monospace;}
+*{box-sizing:border-box}
+:scope{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--l2);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--l2);outline-offset:2px;border-radius:4px}
+.lab :focus-visible{outline-color:var(--b1)}
+code{font-family:var(--mono);font-size:.84em;background:#2d323f;color:#cad7ea;padding:.08em .38em;border-radius:5px}
+.unv{display:inline-block;vertical-align:middle;margin-left:6px;font-size:13px;line-height:1.4;padding:1px 9px;border-radius:999px;background:var(--b1);color:#eceff4;font-weight:650;font-family:var(--font)}
+.hero{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:40px;align-items:center;padding:56px 0 16px}
+.hero h1{margin:0;font-weight:800;font-stretch:75%;font-size:clamp(46px,6vw,86px);line-height:.98;letter-spacing:-.012em;text-wrap:balance}
+.hero h1 .l2{display:block;margin-top:.5em;font-size:.34em;font-weight:500;font-stretch:100%;line-height:1.35;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:19.5px;line-height:1.8;max-width:33em;margin:28px 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.cta a{display:inline-block;padding:12px 20px;border-radius:12px;font-size:17px;font-weight:600;text-decoration:none;line-height:1.3}
+.cta .p{background:var(--ink);color:#0f1620}
+.cta .s{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.hero figure{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+@media (max-width:920px){
+.hero{grid-template-columns:1fr;padding-top:40px;gap:28px}
+}
+.plan{display:block;width:100%;height:auto}
+.plan text,.fig text{font-family:var(--font);font-size:14px;fill:var(--ink)}
+.plan .rk{font-size:17px;font-weight:650}
+.plan .rm{font-size:14px;fill:var(--ink-2)}
+.plan .mono,.fig .mono{font-family:var(--mono);font-size:12.5px}
+.plan .mono{font-size:13.5px}
+.ly{fill:var(--l2-t);stroke:var(--l2);stroke-width:1.6}
+.wr{fill:var(--cri-t);stroke:var(--cri);stroke-width:2;stroke-dasharray:7 5}
+.wrs{fill:var(--cri-t);stroke:var(--cri);stroke-width:1.8}
+.fig .w{fill:#1c2230}
+.cm{fill:var(--cfg-t);stroke:var(--cfg);stroke-width:1.6}
+.pu{fill:var(--l5-t);stroke:var(--l5);stroke-width:1.8}
+.pu.mv{stroke-dasharray:6 4;fill:#1c2230;stroke:var(--ink-3)}
+.fig{display:block;width:100%;min-width:720px;height:auto}
+.fig .t{font-size:15.5px;font-weight:650}
+.fig .m{font-size:13px;fill:var(--ink-2)}
+.fig .zl{font-size:13px;font-weight:600;fill:var(--ink-3);letter-spacing:.04em}
+.fig .al{font-size:13px;fill:var(--ink-2)}
+.fig .big{font-family:var(--mono);font-size:20px}
+.fig .df{fill:var(--ink-3);font-style:italic}
+.fig .node{fill:#212733;stroke:#5c6878;stroke-width:1.5;stroke-dasharray:7 6}
+.fig .dp{fill:#222734;stroke:var(--l2);stroke-width:2}
+.fig .mg{fill:#1c2230;stroke:var(--ink);stroke-width:1.5}
+.fig .ghost{fill:none;stroke:#545f6d;stroke-width:1.5;stroke-dasharray:5 4}
+.fig .bin{fill:#1c2230;stroke:var(--ink);stroke-width:2}
+.fig .wo{fill:#1c2230;stroke:var(--l4);stroke-width:2}
+.fig .br{fill:none;stroke:var(--ink-3);stroke-width:1.5}
+.fig .arrow{fill:none;stroke:var(--ink);stroke-width:1.8}
+.fig .arrow.b{stroke:var(--l2);stroke-dasharray:5 4}
+.fig .arrow.o{stroke:var(--cri)}
+.plan .c,.fig .c{text-anchor:middle}
+.plan .e,.fig .e{text-anchor:end}
+.fig .ah{fill:var(--ink)}
+.fig .ahb{fill:var(--l2)}
+.fig .aho{fill:var(--cri)}
+.sec{padding-top:112px}
+.sec > *{max-width:720px}
+.sec > .wide{max-width:none}
+.sec > .code,.sec > .duo,.sec > .tblwrap{max-width:880px}
+.sec > .diagram{max-width:960px}
+.sec > .floor-head{max-width:none}
+.sec h2{font-size:clamp(32px,4vw,44px);line-height:1.2;font-weight:750;font-stretch:85%;margin:0;text-wrap:balance}
+.sec h3{font-size:25px;line-height:1.4;font-weight:650;margin:64px 0 14px;text-wrap:balance}
+.sec p{margin:0 0 1.05em}
+.sec ul,.sec ol{padding-left:1.3em;margin:0 0 1.2em}
+.sec li{margin:.4em 0}
+.floor-head{display:flex;gap:22px;align-items:center;margin-bottom:36px}
+.tile{flex:none;width:88px;height:88px;border-radius:16px;background:var(--lc);color:#0f1620;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.tile b{font-size:46px;font-weight:800}
+.tile span{font-size:13px;margin-top:7px}
+.tile.word b{font-size:28px}
+.tile.dark{color:#0f1620}
+.analog{margin:8px 0 0;color:var(--ink-2);font-size:18px;line-height:1.5}
+.ask{font-size:19px;font-weight:600}
+.steps{list-style:none;padding:0 !important;margin:0 0 1.4em;counter-reset:s}
+.steps > li{counter-increment:s;position:relative;padding-left:50px;margin:0 0 16px}
+.steps > li::before{content:counter(s,bengali);position:absolute;left:0;top:1px;width:33px;height:33px;border-radius:50%;background:var(--sc,var(--ink));color:#0f1620;display:grid;place-items:center;font-weight:700;font-size:16px;line-height:1}
+.minute{margin-top:36px;max-width:820px;background:var(--surface);border:1px solid var(--rule);border-top:5px solid var(--ink);border-radius:16px;padding:22px 28px 18px}
+.minute h2{margin:0 0 10px;font-size:28px;line-height:1.3;font-weight:750;font-stretch:85%}
+.minute ul{margin:0 0 12px;padding-left:1.2em}
+.minute li{margin:.5em 0}
+.minute .stop{margin:0;font-size:15.5px;color:var(--ink-2)}
+.note{border-left:4px solid var(--nc,var(--ink-3));background:var(--nt,#2b303d);padding:14px 18px;border-radius:0 12px 12px 0;margin:26px 0;font-size:17px;line-height:1.7}
+.note > strong:first-child{display:block;margin-bottom:2px}
+.note p:last-child{margin-bottom:0}
+.note.tip{--nc:var(--l3);--nt:var(--l3-t)}
+.note.warn{--nc:var(--l4);--nt:var(--l4-t)}
+.note.deep{--nc:var(--l2);--nt:var(--l2-t)}
+.keep{margin:34px 0 6px;padding:12px 16px;border-radius:12px;background:#2b303d;font-size:17px;line-height:1.65}
+.keep > b:first-child{display:inline-block;margin-right:8px;padding:0 10px;border-radius:999px;background:var(--ink);color:#0f1620;font-size:14px;font-weight:650}
+.more{font-size:15.5px;color:var(--ink-2);margin:0 !important}
+.tblwrap{overflow-x:auto;margin:24px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;line-height:1.55;background:var(--surface);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.tbl thead th{background:#2d323f;font-weight:650}
+.tbl tbody th{font-weight:600;background:#212733}
+.tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
+.tbl small{display:block;color:var(--ink-2);font-size:14px;margin-top:4px}
+.map tr td:first-child,.map tr th:first-child{padding-left:22px;box-shadow:inset 5px 0 0 var(--rc,#424a55)}
+.map tr[data-l="2"]{--rc:var(--l2)}
+.map tr[data-l="k"]{--rc:#8F9BAD}
+.diagram{margin:28px 0;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 18px 14px}
+.diagram figcaption{font-size:15.5px;line-height:1.6;color:var(--ink-2);margin-top:10px}
+.dg-scroll{overflow-x:auto}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 28px}
+.duo > div{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;border-top:4px solid var(--dc,var(--rule))}
+.duo h4{margin:0 0 6px;font-size:19px;line-height:1.4;font-weight:650}
+.duo p{margin:0;font-size:16.5px;line-height:1.7}
+.duo p + p{margin-top:10px}
+.duo ul{margin:6px 0 0;padding-left:1.1em;font-size:16.5px;line-height:1.6}
+.duo li{margin:.25em 0}
+@media (max-width:700px){
+.duo{grid-template-columns:1fr}
+}
+.see{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--l3);border-radius:0 12px 12px 0;padding:12px 16px;font-size:16.5px;line-height:1.7}
+.see > b:first-child{display:block;color:var(--l3-ink)}
+.code{background:var(--lab);color:var(--lab-ink);border-radius:14px;margin:24px 0;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:#1A2332;color:var(--lab-mute);font-size:14px;line-height:1.4;min-height:41px}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;tab-size:2}
+.code pre code{background:none;color:inherit;padding:0;font-size:inherit;border-radius:0}
+.copy{font:inherit;font-size:13.5px;background:transparent;color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:7px;padding:3px 11px;cursor:pointer;flex:none}
+.copy:hover{background:#26334A}
+.tok-c{color:#F2C46B}
+.tok-k{color:#8DB3FF;font-weight:600}
+.tok-cmd{color:#FFFFFF;font-weight:600}
+.tok-o{color:#AEBBD0}
+.lab{background:var(--lab);color:var(--lab-ink);border-radius:20px;padding:20px;margin:24px 0 8px}
+.lab p{margin:0}
+.lab .hint{color:var(--lab-mute);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{font:inherit;font-size:16px;line-height:1.3;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--lab-line);background:var(--lab-2);color:var(--lab-ink)}
+.btn:hover{background:var(--lab-3)}
+.btn[aria-pressed="true"]{background:var(--b2);color:#0F1620;border-color:transparent;font-weight:650}
+.btn.tg{border-color:var(--b4);color:#FFD9DF}
+.btn.tg[aria-pressed="true"]{background:var(--b4);color:#0F1620}
+.cw-steps{list-style:none;margin:16px 0 0 !important;padding:0 !important;display:grid;gap:6px}
+.cw-steps li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;margin:0;background:var(--lab-2);border:1px solid var(--lab-line);border-left:5px solid var(--sc,var(--lab-line));border-radius:10px;padding:7px 12px;transition:border-color .2s}
+.cw-steps .n{font-family:var(--mono);font-size:13px;color:var(--lab-mute)}
+.cw-steps code{background:none;color:var(--lab-ink);padding:0;font-size:14px;overflow-wrap:anywhere}
+.cw-steps b{font-size:13.5px;padding:1px 10px;border-radius:999px;background:var(--sc);color:#0f1620;font-weight:650;white-space:nowrap}
+.cw-steps li[data-s="hit"]{--sc:var(--b3)}
+.cw-steps li[data-s="miss"]{--sc:var(--b-cri)}
+.cw-steps li[data-s="conf"]{--sc:#4A5A72}
+.cw-steps li[data-s="conf"] b{color:var(--lab-ink);background:#33425A;font-weight:500}
+.cw-steps li[data-s="idle"] b{visibility:hidden}
+.why{margin-top:14px !important;background:#0E1520;border:1px solid var(--lab-line);border-radius:10px;padding:10px 14px;font-size:16px;line-height:1.65}
+.qa{display:grid;gap:10px;margin:20px 0}
+.qa details{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 16px}
+.qa summary{cursor:pointer;font-weight:650;font-size:17px;line-height:1.5}
+.qa details p{margin:8px 0 0;font-size:16.5px;line-height:1.7}
+footer{margin-top:96px;padding-top:24px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:15px;max-width:720px}
+footer p{margin:0 0 .6em}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{transition:none !important;animation:none !important}
+}
+:scope{color-scheme:dark;--text:#cdd3dd;--board:#1a202c;--hair:rgb(255 255 255 / .07)}
+:scope{color:var(--text)}
+::selection{background:color-mix(in srgb,var(--l2) 32%,transparent);color:#fff}
+:is(h1,h2,h3,h4):not(:is(.call,.night,.lab,.minute,.stage,.code) *){color:var(--ink)}
+.hero .lead{color:var(--text)}
+a{color:var(--l2-ink)}
+.code,.lab{border:1px solid var(--hair)}
+.code-head{border-bottom:1px solid var(--hair)}
+.diagram,.trio > div,.duo > div,.myths li,.tbl{border-color:var(--rule)}
+.tbl{box-shadow:0 0 0 1px var(--rule)}
+.note{color:var(--text)}
+footer{border-top-color:var(--rule);color:var(--ink-3)}
+.myths .no,.myths .yes{color:var(--text)}
+.myths .no > b:first-child{color:var(--l4-ink)}
+.myths .yes > b:first-child{color:var(--l3-ink)}
+.pager a{box-shadow:inset 0 0 0 1px #3a4458}
+.pager a:hover{box-shadow:inset 0 0 0 1px var(--l2-ink)}
+:scope{--text:#c9d0db}
+:scope{font-size:17.5px;line-height:1.85}
+h1,h2,h3,h4{font-stretch:100%!important}
+svg text{letter-spacing:0!important}
+code{background:#252b38;color:#d5dbe5}
+.fig .arrow,.sv .arrow,.hfig .ar,.fig .ln,.fig .mg,.fig .phys,.fig .bin,.fig .dot,.sv .wl,.svgd .proc{stroke:#8792a6}
+.fig .ah,.sv .ah{fill:#8792a6}
+.plan .wall,.building .bwall,.building .bfloor,.building .ground{stroke:#56617a;stroke-width:2}
+.hero figure > svg{max-width:580px}
+.hero{display:block;padding:64px 0 0;max-width:880px}
+.hero > div{max-width:720px}
+.hero h1{font-size:clamp(34px,4vw,46px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.hero h1 .l2{margin-top:14px;font-size:clamp(18px,1.5vw,20px);line-height:1.55;font-weight:450;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:18px;line-height:1.85;margin:22px 0 18px;max-width:none}
+.cta{gap:8px 26px;margin-top:22px}
+.cta a,.cta button,.cta .p,.cta .s{padding:0;border-radius:0;background:none;box-shadow:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.cta a:hover,.cta button:hover,.cta .s:hover{box-shadow:none;text-decoration-color:currentColor}
+.hero figure{margin:44px 0 0;padding:28px 28px 20px;border:1px solid var(--rule);border-radius:14px;background:#191e2a}
+.hero figure > svg{max-width:640px;margin:0 auto}
+.legend{justify-content:center;margin-top:18px;font-size:14.5px}
+.legend i{width:9px;height:9px;border-radius:50%}
+.sec{padding-top:96px}
+.floor-head{position:relative;display:block;margin:0 0 30px;padding-top:28px;border-top:1px solid var(--rule);max-width:880px}
+.floor-head .tile{position:absolute;left:0;top:-1px;width:40px;height:2px;border-radius:0;padding:0;box-shadow:none;background:var(--lc)}
+.floor-head .tile > *{display:none}
+.sec h2{font-size:clamp(27px,2.6vw,33px);line-height:1.3;font-weight:680;letter-spacing:-.005em}
+.sec h3{font-size:21px;line-height:1.45;font-weight:650;margin-top:56px}
+.analog{margin:10px 0 0;font-size:16.5px;line-height:1.6;color:var(--ink-3)}
+.note{border:1px solid color-mix(in srgb,var(--nc,#8a94a6) 26%,transparent);background:color-mix(in srgb,var(--nc,#8a94a6) 6%,transparent);border-radius:12px;padding:16px 20px;font-size:16.5px;line-height:1.8}
+.note > strong:first-child{color:var(--nc,var(--ink))}
+.trio > div,.duo > div{border:1px solid var(--rule);border-radius:12px;background:#1a1f2b}
+.trio h4,.duo h4{display:flex;align-items:center;gap:10px;font-size:17.5px}
+.trio h4::before,.duo h4::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--dc,#5c6678)}
+.myths li{border-radius:10px;background:#1a1f2b}
+.tbl{background:transparent;box-shadow:none;border:1px solid var(--rule);border-collapse:separate;border-spacing:0;border-radius:12px;font-size:15.5px}
+.tbl thead th{background:#1a1f2b;color:var(--ink-2);font-size:14.5px;font-weight:600}
+.tbl tbody th{background:transparent}
+.map tr td:first-child,.map tr th:first-child{box-shadow:inset 2px 0 0 var(--rc,#3a4458);padding-left:18px}
+.steps > li{padding-left:44px}
+.steps > li::before{width:28px;height:28px;top:3px;background:transparent;border:1.5px solid var(--sc,#4a556b);color:var(--sc,var(--ink-2));font-size:14px;font-weight:650}
+.code{border-radius:12px;background:#10151e}
+.code-head{background:#151b26;font-size:13.5px;padding:8px 10px 8px 16px}
+.code-head .ch-k{font-weight:600;color:#d5dbe5}
+.code-head .ch-d{color:var(--lab-mute);margin-left:12px}
+.copy{font-size:12.5px;border-radius:6px;padding:3px 10px;color:var(--lab-mute)}
+.copy:hover{color:var(--lab-ink);background:#222a38}
+.lab{border-radius:16px}
+.labjump,.labjump:hover{padding:0;box-shadow:none;border-radius:0;background:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.labjump:hover{text-decoration-color:currentColor}
+.diagram{border-radius:14px;background:#191e2a;padding:22px 22px 16px}
+.diagram figcaption{font-size:15px;color:var(--ink-3)}
+.minute{border-top-width:1px;border-top-color:var(--rule)}
+.ek,.guess{border-width:1px;border-color:var(--rule)}
+.keep{border-left-width:2px}
+.keep > b:first-child{background:none;color:var(--ink);padding:0;margin-right:6px}
+@media (max-width:1099px){
+.hero{padding-top:40px}
+.hero figure{padding:18px 14px 14px}
+}
+}
+</style>
+<link rel="stylesheet" href="notes.css">
+<script src="../documentation/assets/search-index.js" defer></script>
+<script src="../documentation/assets/perfect-scrollbar.min.js" defer></script>
+<script src="../documentation/assets/docs.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Docker নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Docker</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">৪টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০২ Image আর layer</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="01-docker-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Docker-এর ভেতরের অংশ</a></li><li class="-ms-px flex"><a href="02-docker-image.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> Image আর layer</a></li><li class="-ms-px flex"><a href="03-docker-network.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Docker network</a></li><li class="-ms-px flex"><a href="04-docker-isolation-storage.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Container-এর দেয়াল আর data</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Docker নোট ০২</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Image আর layer</h1>
+<div class="nbody">
+<section class="hero" id="top">
+  <div>
+    <p class="nsub">image আসলে কী দিয়ে তৈরি, আর Dockerfile-এ লাইনের ক্রম কেন এত গুরুত্বপূর্ণ</p>
+    <p class="nmeta">পড়তে প্রায় ২০ মিনিট, ৯টা অংশ</p>
+    <p class="lead"><code>docker build</code>-এর ফল একটা বড় file না: কয়েকটা read-only layer ওপর-নিচে বসানো, সাথে একটা ছোট config। এটুকু বুঝলে পরিষ্কার হয় build কখনো ২ সেকেন্ডে আর কখনো ২ মিনিটে কেন, image ছোট হয় কীভাবে, tag আর digest-এর তফাত কী, আর container-এর লেখা যায় কোথায়।</p>
+    <div class="cta">
+      <a class="p" href="#ek-minute">এক মিনিটে পড়ো</a>
+      <a class="s" href="#lab">সরাসরি ল্যাবে যাও</a>
+    </div>
+  </div>
+  <figure>
+    <svg class="plan" viewBox="0 0 600 420" role="img" aria-labelledby="hpt hpd">
+      <title id="hpt">counter:v1 image-এর গঠন</title>
+      <desc id="hpd">ওপরে কমলা container-এর writable layer, নিচে নীল image layer-গুলো (সবার নিচে python:3.13-slim-এর ৪টা), ডানে ধূসর config আর বেগুনি নাম counter:v1।</desc>
+      <rect class="wr" x="20" y="16" width="360" height="60" rx="8"/>
+      <text class="rk" x="36" y="42">container-এর writable layer</text>
+      <text class="rm" x="36" y="64">docker run করলে আসে, docker rm করলে যায়</text>
+
+      <rect class="ly" x="20" y="96" width="360" height="44" rx="6"/>
+      <text class="mono" x="36" y="123">COPY . .</text><text class="mono e" x="366" y="123">20.5kB</text>
+      <rect class="ly" x="20" y="146" width="360" height="44" rx="6"/>
+      <text class="mono" x="36" y="173">RUN pip install …</text><text class="mono e" x="366" y="173">23MB</text>
+      <rect class="ly" x="20" y="196" width="360" height="44" rx="6"/>
+      <text class="mono" x="36" y="223">COPY requirements.txt .</text><text class="mono e" x="366" y="223">12.3kB</text>
+      <rect class="ly" x="20" y="246" width="360" height="44" rx="6"/>
+      <text class="mono" x="36" y="273">WORKDIR /app</text><text class="mono e" x="366" y="273">8.19kB</text>
+      <rect class="ly" x="20" y="296" width="360" height="110" rx="6"/>
+      <text class="rk" x="36" y="328">FROM python:3.13-slim</text>
+      <text class="rm" x="36" y="354">base image-এর ৪টা layer</text>
+      <text class="rm" x="36" y="378">Debian 13 আর Python 3.13</text>
+
+      <rect class="cm" x="400" y="96" width="180" height="200" rx="10"/>
+      <text class="rk" x="414" y="124">config</text>
+      <text class="rm" x="472" y="124">(0B)</text>
+      <text class="mono" x="414" y="156">Cmd  python app.py</text>
+      <text class="mono" x="414" y="182">Env  APP_NAME=…</text>
+      <text class="mono" x="414" y="208">Port 8000/tcp</text>
+      <text class="mono" x="414" y="234">Dir  /app</text>
+      <text class="mono" x="414" y="260">User</text><text class="rm" x="456" y="260">ফাঁকা = root</text>
+
+      <rect class="pu" x="400" y="316" width="180" height="90" rx="10"/>
+      <text class="rm" x="414" y="342">নাম (tag)</text>
+      <text class="mono" x="414" y="366">counter:v1</text>
+      <text class="rm" x="414" y="392">ছাপ: sha256:…</text>
+
+    </svg>
+    <ul class="legend" aria-label="রঙের মানে">
+      <li><i style="--c:var(--l2)"></i>image layer (read-only)</li>
+      <li><i style="--c:var(--cri)"></i>container-এর writable layer</li>
+      <li><i style="--c:var(--cfg)"></i>config, layer না</li>
+      <li><i style="--c:var(--l5)"></i>নাম আর digest</li>
+    </ul>
+  </figure>
+</section>
+
+<section class="minute" id="ek-minute" aria-labelledby="ek-h">
+  <h2 id="ek-h">এক মিনিটে</h2>
+  <ul>
+    <li>Image = কয়েকটা read-only <b>layer</b> + একটা ছোট <b>config</b> (Env, Cmd, User, port)। <code>nginx:1.29-alpine</code>-এ layer ৮টা।</li>
+    <li><code>FROM</code>, <code>RUN</code>, <code>COPY</code>, <code>ADD</code> (আর কখনো <code>WORKDIR</code>) layer বানায়। <code>ENV</code>, <code>CMD</code>, <code>EXPOSE</code>, <code>USER</code> শুধু config-এ লেখে, <code>docker history</code>-তে এরা 0B।</li>
+    <li>Build cache উপর থেকে নিচে মেলায়। একটা ধাপ বদলালে তার নিচের সব ধাপ আবার চলে। তাই আগে <code>requirements.txt</code> আর <code>pip install</code>, পরে <code>COPY . .</code>।</li>
+    <li>Multi-stage: বড় stage-এ build, ছোট stage-এ শুধু ফলটা। Go-র hello: 509MB থেকে 20.2MB।</li>
+    <li>Tag একটা নড়ানো যায় এমন লেবেল, digest content-এর ছাপ, বদলায় না। Production-এ version tag বা digest, <code>latest</code> না।</li>
+    <li>Container চালালে image-এর ওপর একটা পাতলা writable layer বসে (overlay)। সব লেখা সেখানে যায়, container মুছলে সেটাও যায়।</li>
+  </ul>
+  <p class="stop">এটুকুতে কাজ চললে এখানেই থামো। নিচে ব্যাখ্যা আর চালানো প্রমাণ।</p>
+</section>
+
+<section class="sec" id="layers">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l2)"><b>১</b><span>Layer</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#layers" aria-hidden="true" tabindex="-1">#</a>Image = layer-এর স্তূপ + একটা config</h2>
+      <p class="analog">স্বচ্ছ কাগজের স্তূপ: ওপরের পাতা নিচের লেখা ঢাকতে পারে, মুছতে পারে না</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশ বলে: image জিনিসটা আসলে কী দিয়ে তৈরি।</p>
+  <p>প্রতিটা layer file-এর একটা প্যাকেট (tar): আগের layer-এর তুলনায় কী যোগ হলো, বদলাল বা মুছল। Layer read-only, একবার তৈরি হলে আর বদলায় না। সব ওপর-নিচে বসালে যে folder tree দাঁড়ায়, সেটাই container-এর <code>/</code>।</p>
+  <p>সাথে থাকে <b>config</b>, একটা ছোট JSON: কোন command চলবে (<code>Cmd</code>, <code>Entrypoint</code>), কোন env (<code>Env</code>), কোন user (<code>User</code>), কোন port (<code>ExposedPorts</code>), কোন folder থেকে (<code>WorkingDir</code>)।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 340" role="img" aria-labelledby="lyt lyd">
+      <title id="lyt">nginx:1.29-alpine-এর ৮টা layer আর config</title>
+      <desc id="lyd">বাঁয়ে ৮টা নীল layer, নিচ থেকে: ADD alpine rootfs 9.11MB, RUN addgroup 5.59MB, পাঁচটা ছোট COPY, সবার ওপরে RUN 51.8MB। ডানে ধূসর config কার্ড: LABEL, ENV, ENTRYPOINT, CMD, EXPOSE, STOPSIGNAL, এরা 0B।</desc>
+      <text class="zl" x="20" y="18">Image layers: নতুনটা ওপরে</text>
+      <g>
+        <rect class="ly" x="20" y="28" width="500" height="32" rx="6"/><text class="mono" x="36" y="48.5">RUN set -x &amp;&amp; apkArch=…</text><text class="mono e" x="508" y="48.5">51.8MB</text>
+        <rect class="ly" x="20" y="66" width="500" height="32" rx="6"/><text class="mono" x="36" y="86.5">COPY 30-tune-worker-processes.sh</text><text class="mono e" x="508" y="86.5">16.4kB</text>
+        <rect class="ly" x="20" y="104" width="500" height="32" rx="6"/><text class="mono" x="36" y="124.5">COPY 20-envsubst-on-templates.sh</text><text class="mono e" x="508" y="124.5">12.3kB</text>
+        <rect class="ly" x="20" y="142" width="500" height="32" rx="6"/><text class="mono" x="36" y="162.5">COPY 15-local-resolvers.envsh</text><text class="mono e" x="508" y="162.5">12.3kB</text>
+        <rect class="ly" x="20" y="180" width="500" height="32" rx="6"/><text class="mono" x="36" y="200.5">COPY 10-listen-on-ipv6-by-default.sh</text><text class="mono e" x="508" y="200.5">12.3kB</text>
+        <rect class="ly" x="20" y="218" width="500" height="32" rx="6"/><text class="mono" x="36" y="238.5">COPY docker-entrypoint.sh</text><text class="mono e" x="508" y="238.5">8.19kB</text>
+        <rect class="ly" x="20" y="256" width="500" height="32" rx="6"/><text class="mono" x="36" y="276.5">RUN set -x &amp;&amp; addgroup -g 101 …</text><text class="mono e" x="508" y="276.5">5.59MB</text>
+        <rect class="ly" x="20" y="294" width="500" height="32" rx="6"/><text class="mono" x="36" y="314.5">ADD alpine-minirootfs-3.23.4 …</text><text class="mono e" x="508" y="314.5">9.11MB</text>
+      </g>
+      <rect class="cm" x="560" y="28" width="300" height="298" rx="12"/>
+      <text class="t" x="580" y="56">config (JSON)</text>
+      <text class="m" x="580" y="78">layer না, history-তে 0B</text>
+      <text class="mono" x="580" y="112">LABEL maintainer=…</text>
+      <text class="mono" x="580" y="140">ENV NGINX_VERSION=1.29.8</text>
+      <text class="mono" x="580" y="168">ENTRYPOINT ["/docker-entrypoint.sh"]</text>
+      <text class="mono" x="580" y="196">CMD ["nginx" "-g" "daemon off;"]</text>
+      <text class="mono" x="580" y="224">EXPOSE 80/tcp</text>
+      <text class="mono" x="580" y="252">STOPSIGNAL SIGQUIT</text>
+      <text class="m" x="580" y="300">User ফাঁকা, মানে root হিসেবে চালু</text>
+    </svg>
+    </div>
+    <figcaption><code>nginx:1.29-alpine</code>: নীল ৮টা layer (নিচেরটা সবচেয়ে পুরনো) আর ডানে config। ধূসর লাইনগুলো file বদলায় না, তাই layer না।</figcaption>
+  </figure>
+
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">PowerShell</span><span class="ch-d">যাচাই করা output</span></span></figcaption>
+<pre><code>docker image inspect nginx:1.29-alpine --format '{{len .RootFS.Layers}}'
+8
+docker image inspect nginx:1.29-alpine --format 'Cmd={{.Config.Cmd}} Entrypoint={{.Config.Entrypoint}} User={{.Config.User}}'
+Cmd=[nginx -g daemon off;] Entrypoint=[/docker-entrypoint.sh] User=
+docker images nginx:1.29-alpine        # DISK USAGE 93.5MB, CONTENT SIZE 26.9MB</code></pre>
+  </figure>
+
+  <p><b>CONTENT SIZE</b> = registry থেকে নামানো compressed layer। <b>DISK USAGE</b> = তার সাথে খুলে রাখা (unpacked) layer-ও। আর layer চেনা হয় content-এর sha256 দিয়ে, তাই দুটো image-এর নিচে একই base layer থাকলে disk-এ সেটা একবারই থাকে।</p>
+
+  <p class="keep"><b>মনে রাখো</b>Image = read-only layer-এর স্তূপ + config। <code>docker history</code>-তে 0B সারি মানে config, layer না।</p>
+  <p class="more">→ <a href="../documentation/level-3/15-layers.html">Lesson 15: Image layer + storage</a></p>
+</section>
+
+<section class="sec" id="dockerfile">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--cfg)"><b>২</b><span>Dockerfile</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#dockerfile" aria-hidden="true" tabindex="-1">#</a>Dockerfile-এর কোন লাইন layer বানায়</h2>
+      <p class="analog">কিছু লাইন file বদলায়, কিছু লাইন শুধু নির্দেশনা লিখে রাখে</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশ বলে: Dockerfile-এর প্রতিটা লাইন image-এ ঠিক কী রেখে যায়।</p>
+
+  <div class="duo">
+    <div style="--dc:var(--l2)">
+      <h4>Layer বানায় (file বদলায়)</h4>
+      <ul>
+        <li><code>FROM</code>: base image-এর সব layer নিয়ে আসে</li>
+        <li><code>RUN</code>, <code>COPY</code>, <code>ADD</code></li>
+        <li><code>WORKDIR</code>: folder না থাকলে বানায়, তাই ছোট একটা layer</li>
+      </ul>
+    </div>
+    <div style="--dc:var(--cfg)">
+      <h4>শুধু config (0B)</h4>
+      <ul>
+        <li><code>ENV</code>, <code>CMD</code>, <code>ENTRYPOINT</code>, <code>EXPOSE</code></li>
+        <li><code>USER</code>, <code>LABEL</code>, <code>ARG</code>, <code>HEALTHCHECK</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>counter:v1, লাইন ধরে ধরে</h3>
+  <p>Lesson 2-এর Dockerfile (v1), আর তার <code>docker history</code>। নিচের টেবিলে Dockerfile-এর লাইনগুলো ক্রমমতো, পাশে history-র সারি।</p>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">শুধু CREATED BY আর SIZE কলাম রাখা</span></span></figcaption>
+<pre><code>docker history counter:v1
+CMD ["python" "app.py"]                          0B
+EXPOSE [8000/tcp]                                0B
+ENV APP_NAME=counter                             0B
+COPY . . # buildkit                              20.5kB
+RUN /bin/sh -c pip install --no-cache-dir -r…    23MB
+COPY requirements.txt . # buildkit               12.3kB
+WORKDIR /app                                     8.19kB
+CMD ["python3"]                                  0B
+RUN /bin/sh -c set -eux;   savedAptMark="$(a…   40.5MB
+…
+# debian.sh --arch 'amd64' out/ 'trixie' '@1…   87.7MB</code></pre>
+  </figure>
+
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>Dockerfile-এর লাইন</th><th>history-র SIZE</th><th>কী রেখে গেল</th></tr></thead>
+      <tbody>
+        <tr data-l="2"><td><code>FROM python:3.13-slim</code></td><td>87.7MB, 40.5MB …</td><td>base image-এর ৪টা layer (Debian, Python)</td></tr>
+        <tr data-l="2"><td><code>WORKDIR /app</code></td><td>8.19kB</td><td><code>/app</code> folder</td></tr>
+        <tr data-l="2"><td><code>COPY requirements.txt .</code></td><td>12.3kB</td><td>২৪ byte-এর একটা file</td></tr>
+        <tr data-l="2"><td><code>RUN pip install …</code></td><td>23MB</td><td>Flask আর redis-py</td></tr>
+        <tr data-l="2"><td><code>COPY . .</code></td><td>20.5kB</td><td><code>app.py</code> আর বাকি file</td></tr>
+        <tr data-l="k"><td><code>ENV APP_NAME=counter</code></td><td>0B</td><td>config-এ <code>Env</code></td></tr>
+        <tr data-l="k"><td><code>EXPOSE 8000</code></td><td>0B</td><td>config-এ <code>ExposedPorts</code></td></tr>
+        <tr data-l="k"><td><code>CMD ["python", "app.py"]</code></td><td>0B</td><td>config-এ <code>Cmd</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>History উল্টো: শেষ লাইন (<code>CMD</code>) সবার ওপরে। ২৪ byte-এর file-ও 12.3kB, কারণ size গোনা হয় 4kB block ধরে (<code>COPY . .</code>-এর size তোমার folder অনুযায়ী আলাদা হবে)। Base-এর সারিতে IMAGE কলামে <code>&lt;missing&gt;</code> স্বাভাবিক: ওই ধাপ অন্য মেশিনে build হয়েছিল।</p>
+
+  <h3>CMD বনাম ENTRYPOINT</h3>
+  <p>দুটোই বলে container চালু হলে কী চলবে, তফাত ধরা পড়ে <code>docker run IMAGE x</code>-এ। লেখার ধরন দুটো: <b>exec form</b> <code>["python", "app.py"]</code> (program সরাসরি চলে) আর <b>shell form</b> <code>python app.py</code> (config-এ জমা হয় <code>["/bin/sh","-c","python app.py"]</code>)।</p>
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th><code>docker run IMAGE x</code><small>যাচাই: <code>echo hello</code> image, x = <code>date</code></small></th><th>exec form</th><th>shell form</th></tr></thead>
+      <tbody>
+        <tr><th>CMD</th><td>পুরো CMD বাদ, <code>x</code> চলে<small>যাচাই: <code>date</code> → তারিখ</small></td><td>একই: CMD বাদ, <code>x</code> চলে<small>যাচাই: <code>date</code> → তারিখ</small></td></tr>
+        <tr><th>ENTRYPOINT</th><td><code>x</code> শেষে argument হয়ে জোড়ে<small>যাচাই: <code>hello date</code></small></td><td><code>x</code> চুপচাপ বাদ পড়ে<small>যাচাই: শুধু <code>hello</code></small></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">counter-এ CMD বদলে দেওয়া</span></span></figcaption>
+<pre><code>docker run --rm counter:v1 python -c "print(1+1)"
+2</code></pre>
+  </figure>
+  <p>চেনা জুটি: ENTRYPOINT-এ program, CMD-এ default argument। <code>ENTRYPOINT ["echo","hello"]</code> + <code>CMD ["world"]</code> শুধু চালালে <code>hello world</code>, <code>date</code> দিলে <code>hello date</code>। ENTRYPOINT বদলাতে <code>--entrypoint</code>।</p>
+  <div class="note warn">
+    <strong>Shell form-এ সাবধান</strong>
+    <p>BuildKit warning দেয়: <code>JSONArgsRecommended: JSON arguments recommended for CMD to prevent unintended behavior related to OS signals</code>। Command একটু জটিল হলেই (যেমন <code>&amp;&amp;</code>) PID 1 হয় <code>/bin/sh</code>, app না, তাই <code>docker stop</code>-এর signal যায় sh-এর কাছে।</p>
+  </div>
+
+  <h3>ARG বনাম ENV</h3>
+  <p><code>ARG</code> থাকে শুধু build-এর সময়, বদলাও <code>--build-arg</code> দিয়ে। <code>ENV</code> থাকে build-এর পরের ধাপে আর চালানো container-এও, বদলাও <code>docker run -e</code> দিয়ে, দেখো <code>docker inspect</code>-এর <code>Config.Env</code>-এ।</p>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span>যাচাই করা: ARG build-এ আছে, run-এ নেই</span></figcaption>
+<pre><code># Dockerfile:  ARG VER=1.0   ENV MODE=prod   RUN echo "build: VER=$VER MODE=$MODE" > /build.txt
+build: VER=1.0 MODE=prod      # /build.txt, build-এর সময় লেখা
+run: VER= MODE=prod           # চালানো container-এ echo</code></pre>
+  </figure>
+  <p><code>ARG</code> <code>FROM</code>-এর আগেও বসে: <code>ARG PY=3.13</code> + <code>FROM python:${PY}-slim</code>, তারপর <code>--build-arg PY=3.12</code> দিলে Python 3.12.16।</p>
+  <div class="note warn">
+    <strong>ARG-এ password বা token দিও না</strong>
+    <p>Warning আসে: <code>SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ARG "TOKEN")</code>। আর image হাতে পেলে যে কেউ history-তে value পড়ে:</p>
+  </div>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">token ফাঁস</span></span></figcaption>
+<pre><code>docker history --no-trunc leak
+RUN |1 TOKEN=gopon123 /bin/sh -c echo "token is $TOKEN" > /tmp/t # buildkit
+ARG TOKEN=gopon123</code></pre>
+  </figure>
+  <p>নিরাপদ উপায় <code>RUN --mount=type=secret</code>: secret শুধু ওই একটা <code>RUN</code>-এর সময় <code>/run/secrets/&lt;id&gt;</code>-এ file হয়ে আসে।</p>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span>যাচাই করা: secret mount</span></figcaption>
+<pre><code># Dockerfile:  RUN --mount=type=secret,id=token wc -c /run/secrets/token > /len.txt
+docker build --secret id=token,src=token.txt -t sec .
+docker run --rm sec cat /len.txt
+8 /run/secrets/token            # build-এর সময় file ছিল
+docker run --rm sec ls /run/secrets
+ls: /run/secrets: No such file or directory</code></pre>
+  </figure>
+  <p>Image-এ file নেই, history-তে শুধু command, value না।</p>
+
+  <p class="keep"><b>মনে রাখো</b>File বদলায় এমন লাইন = layer, বাকিরা config। <code>x</code> দিলে CMD বদলে যায়, ENTRYPOINT-এ জোড়ে। ARG build-এ, ENV run-এও, secret কোনোটাতেই না।</p>
+  <p class="more">→ <a href="../documentation/level-1/02-dockerfile.html">Lesson 2: Dockerfile + build</a>, <a href="../documentation/level-1/05-env.html">Lesson 5: Env + config</a></p>
+</section>
+
+<section class="sec" id="cache">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l3)"><b>৩</b><span>Cache</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#cache" aria-hidden="true" tabindex="-1">#</a>Build cache: লাইনের ক্রম কেন এত গুরুত্বপূর্ণ</h2>
+      <p class="analog">উপর থেকে মেলাতে থাকো, প্রথম অমিলে থামো</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশ বলে: দ্বিতীয় build কেন কয়েক সেকেন্ডে শেষ হয়, আর কখন পুরোটা আবার চলে।</p>
+  <ol class="steps" style="--sc:var(--l3)">
+    <li>উপর থেকে নিচে: আগের ধাপ একই আর এই লাইনও একই হলে পুরনো layer-টাই নেয়, লেখে <code>CACHED</code>।</li>
+    <li><code>COPY</code>/<code>ADD</code>-এ file-এর <b>content</b> মেলায়। শুধু <code>touch</code> করলে cache থাকে, এক অক্ষর বদলালে যায়।</li>
+    <li><code>RUN</code>-এ শুধু command-এর লেখাটা মেলায়, বাইরে নতুন package এলেও জানে না।</li>
+    <li>একটা miss হলে <b>তার নিচের সব ধাপ</b> আবার চলে।</li>
+  </ol>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">app.py-তে এক লাইন বদলে আবার build</span></span></figcaption>
+<pre><code>docker build --progress=plain -t counter:v1 .
+#5 [1/5] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d…
+#6 [2/5] WORKDIR /app
+#6 CACHED
+#7 [3/5] COPY requirements.txt .
+#7 CACHED
+#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+#9 [5/5] COPY . .
+#9 DONE 0.1s</code></pre>
+  </figure>
+  <p>ধাপ মাত্র ৫টা: <code>ENV</code>, <code>EXPOSE</code>, <code>CMD</code> ধাপ না, শেষে config-এ বসে।</p>
+
+  <h3>ঠিক ক্রম বনাম ভুল ক্রম</h3>
+  <div class="duo">
+    <div style="--dc:var(--l3)">
+      <h4>ঠিক: আগে dependency</h4>
+      <p><code>COPY requirements.txt .</code> → <code>RUN pip install …</code> → <code>COPY . .</code></p>
+      <p><code>app.py</code> বদলালে শুধু শেষ ধাপ চলে। pip <code>CACHED</code>।</p>
+    </div>
+    <div style="--dc:var(--l4)">
+      <h4>ভুল: আগে সব code</h4>
+      <p><code>COPY . .</code> → <code>RUN pip install …</code></p>
+      <p><code>app.py</code> বদলালেও pip আবার চলে। যাচাই করা: <code>[4/4] RUN pip install …</code> <code>DONE 3.3s</code>, ধীর নেটে মিনিট।</p>
+    </div>
+  </div>
+
+  <div class="lab wide" id="cacheLab">
+    <p class="hint">কী বদলাবে, বেছে নাও:</p>
+    <div class="actions" role="group" aria-label="কী বদলাবে">
+      <button type="button" class="btn" data-ch="app" aria-pressed="false">app.py বদলাও</button>
+      <button type="button" class="btn" data-ch="req" aria-pressed="false">requirements.txt বদলাও</button>
+      <button type="button" class="btn" data-ch="from" aria-pressed="false">FROM-এর version বদলাও</button>
+      <button type="button" class="btn tg" data-order aria-pressed="false">ভুল ক্রম (COPY . . আগে)</button>
+    </div>
+    <ol class="cw-steps" aria-label="Dockerfile-এর ধাপ"></ol>
+    <p class="why" aria-live="polite"></p>
+  </div>
+
+  <div class="note tip">
+    <strong>দুটো ছোট অভ্যাস</strong>
+    <p><code>.dockerignore</code>-এ <code>.git</code>, <code>__pycache__</code> রাখো, যাতে তাদের বদলে <code>COPY . .</code> অকারণে miss না করে। আর cache ছাড়া পুরো build: <code>docker build --no-cache</code>।</p>
+  </div>
+
+  <p class="keep"><b>মনে রাখো</b>যা কম বদলায় তা ওপরে, যা বেশি বদলায় তা নিচে। প্রথম miss-এর পর সবকিছু আবার চলে।</p>
+  <p class="more">→ <a href="../documentation/level-1/02-dockerfile.html">Lesson 2: Dockerfile + build</a></p>
+</section>
+
+<section class="sec" id="multistage">
+  <header class="floor-head">
+    <div class="tile" style="--lc:#4fcde3"><b>৪</b><span>Stage</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#multistage" aria-hidden="true" tabindex="-1">#</a>Multi-stage: build-এর যন্ত্রপাতি পেছনে ফেলে আসা</h2>
+      <p class="analog">রান্নাঘরে হাঁড়ি-কড়াই থাকে, টেবিলে যায় শুধু খাবার</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশ বলে: compiler আর build tool ছাড়া ছোট image কীভাবে বানাই।</p>
+  <figure class="code" data-hl="df">
+    <figcaption class="code-head"><span>hello/Dockerfile</span></figcaption>
+<pre><code>FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY main.go .
+RUN CGO_ENABLED=0 go build -o /hello main.go
+
+FROM gcr.io/distroless/static-debian13:nonroot
+COPY --from=build /hello /hello
+EXPOSE 8080
+ENTRYPOINT ["/hello"]</code></pre>
+  </figure>
+  <p>দুটো <code>FROM</code> মানে দুটো stage। <code>build</code> stage-এ Go compiler দিয়ে binary বানানো হয়। দ্বিতীয়টা শুরু হয় একদম ছোট base থেকে, আর <code>COPY --from=build</code> দিয়ে শুধু <code>/hello</code> আনে। <b>শেষ stage-টাই image</b>, আগের stage-এর বাকি কিছু সাথে যায় না।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 316" role="img" aria-labelledby="mst msd">
+      <title id="mst">দুই stage, মাঝখান দিয়ে শুধু binary যায়</title>
+      <desc id="msd">বাঁয়ে ড্যাশ দেওয়া build stage: golang image, main.go, go build থেকে /hello; --target build দিলে hello:fat 509MB। ডানে নীল শেষ stage: distroless base, COPY --from=build /hello, User 65532; hello:slim 20.2MB। মাঝে একটাই তীর: শুধু /hello পার হয়।</desc>
+      <defs><marker id="ms-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
+      <rect class="node" x="16" y="30" width="380" height="270" rx="14"/>
+      <text class="zl" x="36" y="56">Stage build: ফেলে দেওয়া হয়</text>
+      <rect class="ly" x="36" y="72" width="340" height="40" rx="6"/><text class="mono" x="52" y="97">FROM golang:1.27-alpine</text><text class="m e" x="364" y="97">Go compiler</text>
+      <rect class="ly" x="36" y="120" width="340" height="40" rx="6"/><text class="mono" x="52" y="145">COPY main.go .</text>
+      <rect class="ly" x="36" y="168" width="340" height="40" rx="6"/><text class="mono" x="52" y="193">RUN go build -o /hello</text>
+      <rect class="bin" x="292" y="174" width="74" height="28" rx="6"/><text class="mono c" x="329" y="193">/hello</text>
+      <text class="m" x="36" y="246">compiler, source, cache: সব এখানেই থেকে যায়</text>
+      <text class="mono" x="36" y="278">--target build → hello:fat, 509MB</text>
+
+      <rect class="dp" x="484" y="30" width="380" height="270" rx="14"/>
+      <text class="zl" x="504" y="56">শেষ stage = তোমার image</text>
+      <rect class="ly" x="504" y="72" width="340" height="40" rx="6"/><text class="mono" x="518" y="97">FROM distroless/static-debian13:nonroot</text>
+      <rect class="ly" x="504" y="120" width="340" height="40" rx="6"/><text class="mono" x="518" y="145">COPY --from=build /hello /hello</text>
+      <rect class="cm" x="504" y="168" width="340" height="40" rx="6"/><text class="mono" x="518" y="193">ENTRYPOINT ["/hello"], User 65532</text>
+      <text class="m" x="504" y="246">shell নেই, package manager নেই</text>
+      <text class="mono" x="504" y="278">hello:slim, 20.2MB</text>
+
+      <path class="arrow" d="M366 188 C 430 188, 430 140, 500 140" marker-end="url(#ms-ah)"/>
+      <text class="al c" x="440" y="112">শুধু /hello</text>
+      <text class="al c" x="440" y="130">পার হয়</text>
+    </svg>
+    </div>
+    <figcaption>বাঁয়ের সবকিছু পেছনে পড়ে থাকে, ডানে আসে শুধু <code>COPY --from</code>-এর জিনিস।</figcaption>
+  </figure>
+
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">hello folder-এ</span></span></figcaption>
+<pre><code>docker build --target build -t hello:fat .
+docker build -t hello:slim .
+docker images hello
+IMAGE        ID             DISK USAGE   CONTENT SIZE
+hello:fat    afd668b562b3        509MB          102MB
+hello:slim   a743a9bc3cac       20.2MB         5.78MB</code></pre>
+  </figure>
+  <p><code>--target build</code> মানে ওই stage পর্যন্ত বানিয়ে থামো, তুলনা আর debug-এর জন্য।</p>
+  <div class="note deep">
+    <strong>পরের লাইনে <code>RUN rm</code> করে image ছোট হয় না</strong>
+    <p>যাচাই করা: এক <code>RUN</code>-এ 20MB file, পরের <code>RUN rm</code>-এ মোছা। দুটো layer-ই থাকে (21MB আর 4.1kB), image 13MB থেকে 33.9MB। উপায়: multi-stage, বা একই <code>RUN</code>-এ বানানো আর মোছা।</p>
+  </div>
+
+  <h3>distroless: ভেতরে shell নেই</h3>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span>যাচাই করা output</span></figcaption>
+<pre><code>docker exec hello sh
+… exec: "sh": executable file not found in $PATH        # exit code 127
+docker inspect hello --format '{{.Config.User}}'
+65532</code></pre>
+  </figure>
+  <p><code>/etc/passwd</code>-এ শুধু root, nobody আর nonroot (65532)। CA certificate আর timezone data আছে, <code>/bin</code>-এ একটাও program নেই। Debug: পাশে busybox বসাও একই network-এ, <code>docker run --rm --network container:hello busybox:1.37 wget -qO- localhost:8080</code> (<a href="../documentation/level-2/11-debug.html">Lesson 11</a>)।</p>
+
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th></th><th><code>python:3.13-slim</code></th><th><code>alpine:3.24</code></th><th><code>distroless/static</code></th></tr></thead>
+      <tbody>
+        <tr><th>ভেতরে কী</th><td>Debian 13, glibc 2.41, bash, apt-get</td><td>musl libc, busybox-এর sh, apk</td><td>কোনো shell বা package manager নেই; শুধু passwd, CA cert, timezone</td></tr>
+        <tr><th>DISK USAGE</th><td>178MB</td><td>13MB</td><td>20.2MB (hello binary সহ)</td></tr>
+        <tr><th>কখন</th><td>Python/Node app; package সহজে বসে, debug সহজ</td><td>ছোট দরকার, আর app musl-এ চলে। glibc-এর binary বা কিছু Python package ঝামেলা করতে পারে <span class="unv">যাচাই করা হয়নি</span></td><td>Go/Rust-এর static binary; ভেতরে ঢুকে debug করা যায় না</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="keep"><b>মনে রাখো</b>শেষ stage-টাই image। যা <code>COPY --from</code> দিয়ে আনোনি, তা নেই।</p>
+  <p class="more">→ <a href="../documentation/level-2/09-small-image.html">Lesson 9: ছোট + নিরাপদ image</a></p>
+</section>
+
+<section class="sec" id="registry">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l5)"><b>৫</b><span>Registry</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#registry" aria-hidden="true" tabindex="-1">#</a>Image-এর পুরো নাম: tag আর digest</h2>
+      <p class="analog">tag হলো তাকের লেবেল, digest হলো জিনিসটার আঙুলের ছাপ</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশ বলে: <code>ghcr.io/user/app:1.0.0@sha256:…</code>-এর প্রতিটা টুকরোর মানে, আর deploy-এ কোন নাম নিরাপদ।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 262" role="img" aria-labelledby="rgt rgd">
+      <title id="rgt">একটা image-এর পুরো নামের টুকরো</title>
+      <desc id="rgd">নাম ghcr.io/user/app:1.0.0@sha256:4275d9f8… টুকরো করে: registry (বেগুনি), namespace, repo, tag (ড্যাশ, সরানো যায়), digest (বেগুনি, বদলায় না)। নিচে: nginx লিখলে Docker বানায় docker.io/library/nginx:latest।</desc>
+      <rect class="pu" x="80" y="40" width="108" height="44" rx="8"/><text class="big c" x="134" y="69">ghcr.io</text>
+      <text class="big c" x="200" y="69">/</text>
+      <rect class="cm" x="212" y="40" width="72" height="44" rx="8"/><text class="big c" x="248" y="69">user</text>
+      <text class="big c" x="296" y="69">/</text>
+      <rect class="ly" x="308" y="40" width="60" height="44" rx="8"/><text class="big c" x="338" y="69">app</text>
+      <text class="big c" x="380" y="69">:</text>
+      <rect class="pu mv" x="392" y="40" width="84" height="44" rx="8"/><text class="big c" x="434" y="69">1.0.0</text>
+      <text class="big c" x="488" y="69">@</text>
+      <rect class="pu" x="500" y="40" width="216" height="44" rx="8"/><text class="big c" x="608" y="69">sha256:4275d9f8…</text>
+
+      <path class="br" d="M86 94 v6 h96 v-6"/><text class="t c" x="134" y="122">registry</text><text class="m c" x="134" y="142">কোথায় রাখা</text>
+      <path class="br" d="M216 94 v6 h64 v-6"/><text class="t c" x="248" y="122">namespace</text><text class="m c" x="248" y="142">কার</text>
+      <path class="br" d="M312 94 v6 h52 v-6"/><text class="t c" x="338" y="122">repo</text><text class="m c" x="338" y="142">কোন app</text>
+      <path class="br" d="M396 94 v6 h76 v-6"/><text class="t c" x="434" y="122">tag</text><text class="m c" x="434" y="142">নড়ানো যায়</text>
+      <path class="br" d="M506 94 v6 h204 v-6"/><text class="t c" x="608" y="122">digest</text><text class="m c" x="608" y="142">content-এর ছাপ, বদলায় না</text>
+
+      <text class="t" x="80" y="196">শুধু নাম দিলে Docker বাকিটা বসিয়ে নেয়:</text>
+      <text class="big" x="80" y="236">nginx  →  <tspan class="df">docker.io/library/</tspan>nginx<tspan class="df">:latest</tspan></text>
+    </svg>
+    </div>
+    <figcaption>বেগুনি = registry আর digest। ড্যাশ দেওয়া tag সরানো যায়। ধূসর অংশ Docker নিজে বসায়।</figcaption>
+  </figure>
+
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">default-গুলো</span></span></figcaption>
+<pre><code>docker buildx imagetools inspect nginx
+Name:      docker.io/library/nginx:latest
+MediaType: application/vnd.oci.image.index.v1+json
+docker run nginx:bhul
+docker: Error response from daemon: failed to resolve reference "docker.io/library/nginx:bhul": … not found</code></pre>
+  </figure>
+  <p>Registry না দিলে <code>docker.io</code>, namespace না দিলে <code>library</code> (official image), tag না দিলে <code>latest</code>।</p>
+
+  <h3>Tag নড়ে, digest নড়ে না</h3>
+  <div class="duo">
+    <div style="--dc:var(--ink-3)">
+      <h4>Tag = লেবেল</h4>
+      <p>নতুন push লেবেলটা অন্য content-এ সরিয়ে দেয়। একই <code>1.0.0</code> দুবার push, মাঝে code বদলে: আগে <code>sha256:4275d9f8…</code>, পরে <code>sha256:6221c4d7…</code>।</p>
+    </div>
+    <div style="--dc:var(--l5)">
+      <h4>Digest = ছাপ</h4>
+      <p>Content-এর sha256: এক byte বদলালেই নতুন digest, তাই একই digest = হুবহু একই image। Tag আর digest দুটো দিলে digest জেতে: <code>nginx:bhul@sha256:5616…</code> ঠিকই পাওয়া গেছে, যদিও <code>bhul</code> tag নেই।</p>
+    </div>
+  </div>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">local registry (registry:3)</span></span></figcaption>
+<pre><code>docker push localhost:15000/counter:1.0.0
+1.0.0: digest: sha256:4275d9f8… size: 856
+docker push localhost:15000/counter:1.0.0        # code বদলে, একই tag আবার
+1.0.0: digest: sha256:6221c4d7…</code></pre>
+  </figure>
+  <p>উল্টোটাও হয়, দুই নাম এক জিনিস: এখন <code>nginx:1.29-alpine</code> আর <code>nginx:1.29.8-alpine</code> দুটোরই digest <code>sha256:5616878291a2…</code>।</p>
+
+  <h3>ভেতরে: index → manifest → config + layer</h3>
+  <p>Tag সাধারণত দেখায় একটা <b>image index</b>-কে: প্রতি platform-এর একটা manifest-এর তালিকা। মেশিন নিজের platform (এখানে <code>linux/amd64</code>) বেছে নেয়। Manifest-এ থাকে config আর প্রতিটা layer-এর digest।</p>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">ছোট করে</span></span></figcaption>
+<pre><code>docker buildx imagetools inspect nginx:1.29-alpine
+Name:      docker.io/library/nginx:1.29-alpine
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+Manifests:
+  Name:        docker.io/library/nginx:1.29-alpine@sha256:3bcf852a…
+  Platform:    linux/amd64
+  …</code></pre>
+  </figure>
+  <ul>
+    <li><b>index</b> <code>sha256:5616…</code>: ৮টা platform (amd64, arm64 …) আর attestation manifest (<code>unknown/unknown</code>)।</li>
+    <li><b>manifest</b> (amd64) <code>sha256:3bcf…</code>: একটা config (<code>sha256:812d…</code>) আর ৮টা gzip layer।</li>
+    <li>Local IMAGE ID <code>5616878291a2</code> = index digest (containerd image store-এ)।</li>
+  </ul>
+
+  <h3>Production-এ কোন নাম?</h3>
+  <p><code>latest</code> মানে “সবচেয়ে নতুন” না, শুধু default নাম। আজ এক জিনিস, কাল আরেক; দুই server দুই রকম পায়; rollback-এ কোথায় ফিরবে জানা নেই। তাই:</p>
+  <ul>
+    <li>কমপক্ষে পুরো version: <code>nginx:1.29.8-alpine</code>, নিজের app-এ <code>1.0.0</code> বা git sha (<a href="../documentation/level-4/16-ci.html">Lesson 16</a>)।</li>
+    <li>সবচেয়ে কড়া: digest pin, <code>nginx:1.29-alpine@sha256:5616878291a2…</code>।</li>
+    <li>নিজের release tag কখনো overwrite কোরো না।</li>
+  </ul>
+
+  <p class="keep"><b>মনে রাখো</b>Tag নড়ানো যায় এমন লেবেল, digest content-এর ছাপ। Deploy-এ <code>latest</code> না।</p>
+  <p class="more">→ <a href="../documentation/level-2/08-registry.html">Lesson 8: Registry + tag</a>, <a href="../documentation/level-4/16-ci.html">Lesson 16: CI-তে image build</a></p>
+</section>
+
+<section class="sec" id="overlay">
+  <header class="floor-head">
+    <div class="tile dark" style="--lc:var(--cri)"><b>৬</b><span>Overlay</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#overlay" aria-hidden="true" tabindex="-1">#</a>Container চালালে: overlay আর writable layer</h2>
+      <p class="analog">ছবির ওপর ট্রেসিং পেপার: নিচের ছবি অক্ষত, আঁকিবুকি সব ওপরের পাতায়</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশ বলে: image read-only হলে container ভেতরে লেখে কোথায়, আর মুছলে কী হয়।</p>
+  <p>Container চালু হলে Docker image-এর ওপর একটা খালি, লেখা যায় এমন layer বসায়। Linux-এর <b>overlay</b> সব মিলিয়ে একটা folder tree দেখায়: <b>lowerdir</b> (নিচের read-only layer), <b>upperdir</b> (container-এর writable layer, সব লেখা এখানে), <b>merged</b> (দুটো মিলিয়ে, container-এর <code>/</code>)।</p>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">nginx container-এর ভেতরে, ছোট করে</span></span></figcaption>
+<pre><code>docker exec web grep ' / overlay' /proc/mounts
+overlay / overlay rw,relatime,lowerdir=/var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/851/fs:…/543/fs:…(মোট ৯টা),upperdir=…/snapshots/852/fs,workdir=…/snapshots/852/work 0 0</code></pre>
+  </figure>
+  <p>Image-এ layer ৮টা, lowerdir ৯টা। বাড়তিটা Docker-এর একটা ছোট <b>init layer</b>, প্রতি container-এ একটা। প্রমাণ: <code>/.dockerenv</code> container-এ আছে, অথচ image-এর ৮টা layer-এ নেই, <code>docker diff</code>-এও নেই (মানে upperdir-এ না)।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 384" role="img" aria-labelledby="ovt ovd">
+      <title id="ovt">lowerdir, upperdir আর merged</title>
+      <desc id="ovd">তিন স্তর: নিচে নীল lowerdir (image layer আর পাতলা init layer), মাঝে কমলা upperdir, ওপরে merged। /bin/sh নিচ থেকে সরাসরি দেখা যায়। default.conf বদলালে ওপরে কপি হয়। /tmp/new.txt শুধু upperdir-এ। মোছা index.html নিচে থেকে যায়, upperdir-এ whiteout, merged-এ নেই।</desc>
+      <defs>
+        <marker id="ov-ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ahb"/></marker>
+        <marker id="ov-ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="aho"/></marker>
+      </defs>
+      <text class="zl c" x="278" y="22">ছোঁয়া হয়নি</text>
+      <text class="zl c" x="446" y="22">বদলানো</text>
+      <text class="zl c" x="614" y="22">নতুন file</text>
+      <text class="zl c" x="782" y="22">মুছে ফেলা</text>
+
+      <rect class="mg" x="190" y="32" width="674" height="64" rx="10"/>
+      <text class="t" x="20" y="60">merged</text><text class="m" x="20" y="80">container এটাই দেখে</text>
+      <rect class="ly" x="206" y="48" width="144" height="32" rx="6"/><text class="mono c" x="278" y="69">/bin/sh</text>
+      <rect class="wrs" x="374" y="48" width="144" height="32" rx="6"/><text class="mono c" x="446" y="69">default.conf</text>
+      <rect class="wrs" x="542" y="48" width="144" height="32" rx="6"/><text class="mono c" x="614" y="69">/tmp/new.txt</text>
+      <rect class="ghost" x="710" y="48" width="144" height="32" rx="6"/><text class="m c" x="782" y="69">দেখা যায় না</text>
+
+      <rect class="wrs" x="190" y="156" width="674" height="64" rx="10"/>
+      <text class="t" x="20" y="184">upperdir</text><text class="m" x="20" y="204">container-এর লেখা</text>
+      <rect class="wrs w" x="374" y="172" width="144" height="32" rx="6"/><text class="mono c" x="446" y="193">default.conf</text>
+      <rect class="wrs w" x="542" y="172" width="144" height="32" rx="6"/><text class="mono c" x="614" y="193">new.txt</text>
+      <rect class="wo" x="710" y="172" width="144" height="32" rx="6"/><text class="t c" x="782" y="193" style="fill:var(--l4-ink)">✕ whiteout</text>
+
+      <rect class="ly" x="190" y="276" width="674" height="96" rx="10"/>
+      <text class="t" x="20" y="306">lowerdir</text><text class="m" x="20" y="326">image + init</text><text class="m" x="20" y="344">read-only</text>
+      <rect class="cm" x="200" y="286" width="654" height="22" rx="5"/><text class="m" x="212" y="302">init layer (Docker-এর, প্রতি container-এ একটা; যেমন /.dockerenv)</text>
+      <rect class="ly w" x="206" y="326" width="144" height="32" rx="6"/><text class="mono c" x="278" y="347">/bin/sh</text>
+      <rect class="ly w" x="374" y="326" width="144" height="32" rx="6"/><text class="mono c" x="446" y="347">default.conf</text>
+      <text class="m c" x="614" y="347">নেই</text>
+      <rect class="ly w" x="710" y="326" width="144" height="32" rx="6"/><text class="mono c" x="782" y="347">index.html</text>
+
+      <path class="arrow b" d="M278 324 V 84" marker-end="url(#ov-ab)"/>
+      <path class="arrow o" d="M446 324 V 208" marker-end="url(#ov-ao)"/>
+      <text class="al" x="454" y="256">copy-up</text>
+      <path class="arrow o" d="M446 170 V 84" marker-end="url(#ov-ao)"/>
+      <path class="arrow o" d="M614 170 V 84" marker-end="url(#ov-ao)"/>
+      <path class="arrow" d="M782 324 V 206" style="stroke:var(--ink-3);stroke-dasharray:4 4"/>
+      <text class="al" x="790" y="256">rm</text>
+    </svg>
+    </div>
+    <figcaption>নীল = image থেকে, কমলা = container-এর লেখা। বদলালে file আগে ওপরে কপি হয়; মুছলে নিচেরটা থেকে যায়।</figcaption>
+  </figure>
+
+  <h3>Copy-on-write আর whiteout</h3>
+  <ul>
+    <li><b>বদলানো:</b> lowerdir-এর file বদলাতে গেলে overlay আগে সেটা upperdir-এ কপি করে (copy-up), তারপর কপিটা বদলায়। nginx-এর entrypoint চালু হতেই <code>default.conf</code> একটু বদলায়, তাই নতুন container-এও <code>docker diff</code>-এ <code>C /etc/nginx/conf.d/default.conf</code>।</li>
+    <li><b>মোছা:</b> নিচের file সত্যি মোছা যায় না, সেটা read-only। overlay upperdir-এ একটা <b>whiteout</b> চিহ্ন রাখে, যেটা বলে “নিচেরটা দেখিও না” <span class="unv">যাচাই করা হয়নি</span>। <code>docker diff</code>-এর <code>D</code> এই মোছার হিসাব।</li>
+  </ul>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">A = যোগ, C = বদল, D = মোছা</span></span></figcaption>
+<pre><code>docker exec web sh -c "echo hi > /tmp/new.txt; rm /etc/nginx/conf.d/default.conf"
+docker diff web
+C /tmp
+A /tmp/new.txt
+C /etc/nginx/conf.d
+D /etc/nginx/conf.d/default.conf
+A /run/nginx.pid
+A /var/cache/nginx/client_temp
+…</code></pre>
+  </figure>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">writable layer-এর size</span></span></figcaption>
+<pre><code>docker ps -s --filter name=web --format '{{.Size}}'
+86kB (virtual 66.7MB)
+docker exec web dd if=/dev/zero of=/big.bin bs=1M count=50
+docker ps -s --filter name=web --format '{{.Size}}'
+52.5MB (virtual 119MB)
+docker exec web rm /big.bin
+docker ps -s --filter name=web --format '{{.Size}}'
+86kB (virtual 66.7MB)</code></pre>
+  </figure>
+  <p>প্রথম সংখ্যা শুধু upperdir, <code>virtual</code> = image + upperdir। <code>/big.bin</code> upperdir-এই জন্মেছিল, তাই মুছলে জায়গা ফেরে। Image-এর file মুছলে ফেরে না, শুধু whiteout বসে।</p>
+
+  <h3>containerd image store বনাম পুরনো overlay2</h3>
+  <figure class="code" data-hl="out">
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">Docker Desktop 29.4.1</span></span></figcaption>
+<pre><code>docker info --format '{{.Driver}} {{json .DriverStatus}}'
+overlayfs [["driver-type","io.containerd.snapshotter.v1"]]</code></pre>
+  </figure>
+  <p>পুরনো Docker-এ driver ছিল <code>overlay2</code>, layer থাকত <code>/var/lib/docker/overlay2</code>-এ <span class="unv">যাচাই করা হয়নি</span>। এখন containerd image store: layer হলো containerd-এর “snapshot” (<code>snapshots/851/fs</code>, Docker Desktop-এর VM-এর ভেতরে), <code>docker inspect</code>-এ <code>GraphDriver</code> <code>null</code>। নিয়ম একই: lower, upper, merged।</p>
+
+  <p class="keep"><b>মনে রাখো</b>Container-এর সব লেখা upperdir-এ। Container মুছলে upperdir-ও যায়। ডেটা রাখতে চাইলে volume (<a href="../documentation/level-1/04-volume.html">Lesson 4</a>)।</p>
+  <p class="more">→ <a href="../documentation/level-3/15-layers.html">Lesson 15: Image layer + storage</a></p>
+</section>
+
+<section class="sec" id="lab">
+  <header class="floor-head">
+    <div class="tile word dark" style="--lc:var(--l1)"><b>⌨</b><span>ল্যাব</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের মেশিনে দেখো</h2>
+      <p class="analog">PowerShell-এ, ধাপে ধাপে</p>
+    </div>
+  </header>
+  <p class="ask">এই অংশে ওপরের সবকিছু নিজের চোখে, অল্প কয়েকটা command-এ।</p>
+  <p>ধাপ ২ <code>counter</code> folder-এ (আগে একবার <code>counter:v1</code> build করা থাকতে হবে), ধাপ ৩ <code>hello</code> folder-এ, বাকিগুলো যেকোনো জায়গায়।</p>
+
+  <h3>১. Layer গোনো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker image inspect nginx:1.29-alpine --format '{{len .RootFS.Layers}}'
+docker history nginx:1.29-alpine</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>8</code>। history-তে <code>CMD</code>, <code>EXPOSE</code>, <code>ENTRYPOINT</code>, <code>ENV</code>-এর সারি 0B, সবচেয়ে বড় সারি <code>RUN … 51.8MB</code>।</div>
+
+  <h3>২. Cache কাজ করছে কি না</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">PowerShell</span><span class="ch-d">counter folder-এ, আগে app.py-তে একটা লাইন বদলাও</span></span></figcaption>
+<pre><code>docker build --progress=plain -t counter:v1 .</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>[2/5]</code>, <code>[3/5]</code>, <code>[4/5]</code>-এর নিচে <code>CACHED</code>, শুধু <code>[5/5] COPY . .</code> নতুন করে চলে।</div>
+
+  <h3>৩. Multi-stage: মোটা বনাম চিকন</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">PowerShell</span><span class="ch-d">hello folder-এ</span></span></figcaption>
+<pre><code>docker build --target build -t hello:fat .
+docker build -t hello:slim .
+docker images hello</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>hello:fat</code> DISK USAGE 509MB, <code>hello:slim</code> 20.2MB।</div>
+
+  <h3>৪. পুরো নাম আর index</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker buildx imagetools inspect nginx</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>Name: docker.io/library/nginx:latest</code>, MediaType-এ <code>image.index</code>, নিচে platform-ভিত্তিক manifest।</div>
+
+  <h3>৫. Overlay: lowerdir গোনো, লেখো, মোছো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker run -d --name ovl nginx:1.29-alpine
+docker exec ovl sh -c "grep ' / overlay' /proc/mounts | grep -o 'lowerdir=[^,]*' | tr ':' '\n' | wc -l"
+docker exec ovl sh -c "echo hi > /tmp/new.txt; rm /etc/nginx/conf.d/default.conf; dd if=/dev/zero of=/big.bin bs=1M count=50 2>/dev/null"
+docker diff ovl
+docker ps -s --filter name=ovl
+docker rm -f ovl</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>প্রথমে <code>9</code> (৮টা image layer + init layer)। diff-এ <code>A /big.bin</code>, <code>A /tmp/new.txt</code>, <code>D /etc/nginx/conf.d/default.conf</code>। SIZE প্রায় 52.5MB (virtual 119MB)। শেষ লাইনে container আর তার upperdir দুটোই যায়, image থাকে।</div>
+</section>
+
+<section class="sec" id="recap">
+  <header class="floor-head">
+    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>নিজেকে প্রশ্ন</h2>
+      <p class="analog">প্রশ্নে চাপো, উত্তর খুলবে</p>
+    </div>
+  </header>
+  <div class="qa">
+    <details><summary>Image-এর ভেতরে আসলে কী থাকে?</summary><p>কয়েকটা read-only layer আর একটা config JSON (Env, Cmd, User, ExposedPorts …)। history-র 0B সারিগুলো এই config-এর লাইন।</p></details>
+    <details><summary><code>docker run IMAGE x</code>: exec form-এর CMD আর ENTRYPOINT-এর কী হয়?</summary><p>CMD পুরোটা বাদ পড়ে, <code>x</code> চলে। ENTRYPOINT থেকে যায়, <code>x</code> তার শেষে argument হয়ে জোড়ে।</p></details>
+    <details><summary><code>app.py</code> বদলালে <code>pip install</code> কেন আবার চলে না?</summary><p><code>requirements.txt</code> আর pip আগে, <code>app.py</code> ঢোকে শুধু শেষের <code>COPY . .</code>-এ। তাই ওপরের সব ধাপ CACHED।</p></details>
+    <details><summary>ARG-এ token দিলে কী সমস্যা?</summary><p><code>docker history --no-trunc</code>-এ value খোলাখুলি দেখা যায়। Secret দাও <code>RUN --mount=type=secret</code> দিয়ে।</p></details>
+    <details><summary>একই tag, দুই digest: কীভাবে সম্ভব?</summary><p>Tag লেবেল, নতুন push তাকে সরিয়ে দেয়; digest content-এর ছাপ। তাই deploy-এ version tag বা digest।</p></details>
+    <details><summary>Container-এর ভেতরে image-এর একটা file মুছলে disk-এ জায়গা কমে?</summary><p>না। File নিচের layer-এ থেকে যায়, upperdir-এ শুধু whiteout বসে। Container-এর নিজের বানানো file মুছলে তবেই জায়গা ফেরে।</p></details>
+  </div>
+
+<footer>
+    <p>Docker recap-এর note ২. <a href="../roadmap.html">roadmap-এ ফেরো</a></p>
+    <p>সব output ৪ ডিসেম্বর ২০২৬-এ Docker Desktop 29.4.1-এ (containerd image store, WSL2) চালিয়ে দেখা। যা চালানো যায়নি, তার পাশে হলুদ “যাচাই করা হয়নি”।</p>
+  </footer>
+</section>
+</div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Docker-এর ভেতরের অংশ" href="01-docker-architecture.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০১ Docker-এর ভেতরের অংশ</span></a><a rel="next" aria-label="পরের নোট: Docker network" href="03-docker-network.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৩ Docker network</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#ek-minute" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক মিনিটে</a></li><li><a href="#layers" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Layer + config</a></li><li><a href="#dockerfile" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Dockerfile</a></li><li><a href="#cache" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Build cache</a></li><li><a href="#multistage" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Multi-stage</a></li><li><a href="#registry" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Tag আর digest</a></li><li><a href="#overlay" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Overlay</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">ল্যাব</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">নিজেকে প্রশ্ন</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Docker রোডম্যাপ: ভুলে যাওয়া Docker আবার হাতে আনার recap।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<script>
+(function(){
+'use strict';
+const BD = '০১২৩৪৫৬৭৮৯';
+const bn = n => String(n).replace(/\d/g, d => BD[d]);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+const CMD = /^\s*(docker|cd|Add-Content)\b/;
+const KW = /^(FROM|WORKDIR|COPY|RUN|ENV|EXPOSE|CMD|ENTRYPOINT|ARG|USER|ADD|LABEL|HEALTHCHECK)\b/;
+function hl(src, mode){
+  return src.split('\n').map(line => {
+    let code = line, cm = '';
+    const m = line.match(/(^|\s{2,})#\s.*$/);
+    if (m) { const i = m.index + m[1].length; code = line.slice(0, i); cm = line.slice(i); }
+    let h = esc(code);
+    if (CMD.test(code)) h = '<span class="tok-cmd">' + h + '</span>';
+    else if (mode === 'df' && KW.test(code)) h = h.replace(/^(\w+)/, '<span class="tok-k">$1</span>');
+    else if (mode === 'out' && code) h = '<span class="tok-o">' + h + '</span>';
+    return h + (cm ? '<span class="tok-c">' + esc(cm) + '</span>' : '');
+  }).join('\n');
+}
+function selectText(el){ const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+document.querySelectorAll('figure.code').forEach(f => {
+  const code = f.querySelector('pre code'); if (!code) return;
+  const mode = f.dataset.hl || 'sh';
+  const raw = code.textContent;
+  code.innerHTML = hl(raw, mode);
+  const text = mode === 'out' ? raw.split('\n').filter(l => CMD.test(l)).join('\n') : raw;
+  if (!text) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'কপি করো';
+  b.addEventListener('click', () => {
+    const done = () => { b.textContent = 'কপি হয়েছে'; setTimeout(() => { b.textContent = 'কপি করো'; }, 1600); };
+    try { navigator.clipboard.writeText(text).then(done, () => selectText(code)); } catch (e) { selectText(code); }
+  });
+  f.querySelector('.code-head').append(b);
+});
+
+const cw = document.getElementById('cacheLab');
+if (cw) {
+  const PIP = 'RUN pip install --no-cache-dir -r requirements.txt';
+  const GOOD = [['FROM python:3.13-slim','from'], ['WORKDIR /app',''], ['COPY requirements.txt .','req'], [PIP,''], ['COPY . .','app req']];
+  const BAD = [['FROM python:3.13-slim','from'], ['WORKDIR /app',''], ['COPY . .','app req'], [PIP,'']];
+  const CONF = ['ENV APP_NAME=counter', 'EXPOSE 8000', 'CMD ["python", "app.py"]'];
+  const WHY = {
+    'good-app': 'app.py ঢোকে শুধু শেষের COPY . .-এ, তাই pip install আর চলে না। কয়েক সেকেন্ডের build।',
+    'good-req': 'COPY requirements.txt miss করে, তাই pip আবার চলে। এটাই চাই: নতুন package বসাতে হবে।',
+    'good-from': 'Base বদলালে সবার নিচের মাটিই বদলায়, কিছুই cache থেকে আসে না।',
+    'bad-app': 'COPY . . ওপরে, তাই app.py-এর এক লাইনেও pip আবার চলে। প্রতিবার package নামানো, সময় নষ্ট।',
+    'bad-req': 'requirements বদলালে pip চলবেই। ভুল ক্রমের দাম দিতে হয় app.py বদলানোর সময়।',
+    'bad-from': 'Base বদলালে সব আবার চলে, ক্রম যা-ই হোক।'
+  };
+  const list = cw.querySelector('.cw-steps'), why = cw.querySelector('.why');
+  const btns = Array.from(cw.querySelectorAll('[data-ch]')), tog = cw.querySelector('[data-order]');
+  let ch = null, bad = false;
+  function draw(){
+    const st = bad ? BAD : GOOD;
+    const first = ch ? st.findIndex(s => s[1].split(' ').includes(ch)) : -1;
+    let hit = 0, miss = 0;
+    list.innerHTML = st.map((s, i) => {
+      const state = !ch ? 'idle' : i >= first ? 'miss' : 'hit';
+      if (state === 'hit') hit++; if (state === 'miss') miss++;
+      const lab = state === 'miss' ? 'আবার চলবে' : i === 0 ? 'আগের মতো' : 'CACHED';
+      return '<li data-s="' + state + '"><span class="n">[' + (i + 1) + '/' + st.length + ']</span><code>' + esc(s[0]) + '</code><b>' + lab + '</b></li>';
+    }).join('') + CONF.map(c => '<li data-s="conf"><span class="n">config</span><code>' + esc(c) + '</code><b>ধাপ না</b></li>').join('');
+    why.textContent = ch
+      ? bn(hit) + 'টা ধাপ cache থেকে, ' + bn(miss) + 'টা আবার চলবে। ' + WHY[(bad ? 'bad-' : 'good-') + ch]
+      : 'একটা বোতাম চাপো: কোন ধাপ cache থেকে আসে, কোনটা আবার চলে, এখানে দেখবে।';
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ch === ch)));
+    tog.setAttribute('aria-pressed', String(bad));
+  }
+  btns.forEach(b => b.addEventListener('click', () => { ch = b.dataset.ch; draw(); }));
+  tog.addEventListener('click', () => { bad = !bad; draw(); });
+  draw();
+}
+
+})();
+</script>
+<script>
+(function(){var b=document.querySelector('.nb-bar');if(!b)return;var t=0;
+function u(){t=0;var d=document.documentElement,m=d.scrollHeight-innerHeight;b.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')';}
+addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(u)},{passive:true});addEventListener('resize',u);u();})();
+</script>
+<script>
+if (location.hash && document.fonts) document.fonts.ready.then(function () {
+  var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!t || t.classList.contains('view')) return;
+  var off = t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop || 0);
+  if (Math.abs(off) > 8) t.scrollIntoView({ behavior: 'instant' });
+});
+</script>
+</body>
+</html>
