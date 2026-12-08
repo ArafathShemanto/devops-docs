@@ -1,0 +1,409 @@
+/*
+ * The Database set's own pieces, on top of docs.css and offline.css: the
+ * moving figures (anim.js), the "pick one" figures, the output of a command,
+ * and the one-line "মনে রাখো". One meaning, one colour, as in the notes:
+ * teal = the thing to look at, emerald = fine, rose = error, amber = careful,
+ * violet = what happens inside.
+ */
+:root {
+  --a-accent: #2dd4bf;
+  --a-accent-2: #5eead4;
+  --a-ok: #34d399;
+  --a-bad: #fb7185;
+  --a-warn: #fbbf24;
+  --a-deep: #a78bfa;
+  --a-ink: #eceff4;
+  --a-text: #cdd3dd;
+  --a-mute: #9aa3b2;
+  --a-line: rgb(255 255 255 / 0.16);
+  --a-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+}
+
+/* ------------------------------------------------------------ the frame */
+
+.anim,
+.pick {
+  margin: 1.75rem 0;
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  padding: 0.25rem;
+}
+.anim-title {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.5rem;
+  font-size: 14px;
+  line-height: 1.6;
+  font-weight: 600;
+  color: var(--a-ink);
+}
+.anim-stage {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: rgb(8 11 18 / 0.45);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  padding: 0.75rem 0.5rem;
+}
+.anim-stage svg {
+  display: block;
+  width: 100%;
+  min-width: 540px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* ------------------------------------------------------------- controls */
+
+.anim-bar,
+.pick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.6rem 0.2rem;
+}
+.anim-btn,
+.pick-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  color: var(--a-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s, box-shadow 0.15s, color 0.15s;
+}
+.anim-btn:hover,
+.pick-bar button:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.anim-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.anim-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.anim-btn.anim-play {
+  background: var(--a-accent);
+  box-shadow: none;
+  color: #0b1f1c;
+  font-weight: 600;
+}
+.anim-btn.anim-play:hover {
+  background: var(--a-accent-2);
+}
+.pick-bar button[aria-pressed="true"] {
+  background: rgb(45 212 191 / 0.16);
+  box-shadow: inset 0 0 0 1.5px var(--a-accent);
+  color: #fff;
+}
+.anim-btn:focus-visible,
+.anim-dot:focus-visible,
+.pick-bar button:focus-visible {
+  outline: 2px solid var(--a-accent);
+  outline-offset: 2px;
+}
+.anim-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-inline-start: 0.25rem;
+}
+.anim-dot {
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+.anim-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0.45rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.22);
+  transition: background-color 0.2s, inset 0.2s;
+}
+.anim-dot[aria-current]::after {
+  inset: 0.35rem;
+  background: var(--a-accent);
+}
+.anim-count {
+  margin-inline-start: auto;
+  font-family: var(--a-mono);
+  font-size: 12px;
+  color: var(--a-mute);
+}
+.anim-caps {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0.85rem 0.85rem;
+  min-height: 4.2em;
+}
+.anim-caps > li {
+  display: none;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--a-text);
+}
+.anim-caps > li.is-cur {
+  display: block;
+  animation: a-cap 0.35s ease-out;
+}
+.anim-caps code,
+.pick-say code {
+  font-family: var(--a-mono);
+  font-size: 0.88em;
+  color: var(--a-ink);
+  background: rgb(255 255 255 / 0.07);
+  border-radius: 0.3rem;
+  padding: 0.05rem 0.3rem;
+}
+@keyframes a-cap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.pick-say {
+  margin: 0;
+  padding: 0.35rem 0.85rem 0.85rem;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--a-text);
+}
+.pick-say[hidden] {
+  display: none;
+}
+
+/* ----------------------------------------------------------- inside SVG */
+
+.anim svg,
+.pick svg {
+  font-family: inherit;
+}
+.anim svg text,
+.pick svg text {
+  fill: var(--a-text);
+  font-size: 14px;
+}
+.anim svg .tm,
+.pick svg .tm {
+  font-family: var(--a-mono);
+  font-size: 13px;
+}
+.anim svg .th,
+.pick svg .th {
+  fill: var(--a-ink);
+  font-weight: 600;
+}
+.anim svg .ts,
+.pick svg .ts {
+  font-size: 12px;
+  fill: var(--a-mute);
+}
+.anim svg .tl,
+.pick svg .tl {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--a-ink);
+}
+.anim svg .tacc,
+.pick svg .tacc {
+  fill: var(--a-accent-2);
+}
+.anim svg .tok-t,
+.pick svg .tok-t {
+  fill: var(--a-ok);
+}
+.anim svg .tbad,
+.pick svg .tbad {
+  fill: var(--a-bad);
+}
+.anim svg .twarn,
+.pick svg .twarn {
+  fill: var(--a-warn);
+}
+.anim svg .tdeep,
+.pick svg .tdeep {
+  fill: var(--a-deep);
+}
+.anim svg rect,
+.pick svg rect {
+  fill: rgb(255 255 255 / 0.035);
+  stroke: var(--a-line);
+  stroke-width: 1;
+  transition: fill 0.4s, stroke 0.4s;
+}
+.anim svg rect.hd,
+.pick svg rect.hd {
+  fill: rgb(255 255 255 / 0.08);
+}
+.anim svg rect.zone,
+.pick svg rect.zone {
+  fill: rgb(255 255 255 / 0.015);
+  stroke-dasharray: 5 5;
+}
+.anim svg rect.solid,
+.pick svg rect.solid {
+  fill: rgb(45 212 191 / 0.14);
+  stroke: var(--a-accent);
+}
+.anim svg .ln,
+.pick svg .ln {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.35);
+  stroke-width: 1.6;
+  transition: stroke 0.4s, opacity 0.45s;
+}
+.anim svg .ln.acc,
+.pick svg .ln.acc {
+  stroke: var(--a-accent);
+}
+.anim svg .ln.okl {
+  stroke: var(--a-ok);
+}
+.anim svg .ln.badl {
+  stroke: var(--a-bad);
+}
+.anim svg .ln.warnl {
+  stroke: var(--a-warn);
+}
+.anim svg .ln.deepl {
+  stroke: var(--a-deep);
+}
+.anim svg .ln.flow {
+  stroke-dasharray: 6 6;
+  animation: a-flow 0.9s linear infinite;
+}
+@keyframes a-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+.anim svg .ah {
+  fill: rgb(255 255 255 / 0.5);
+}
+.anim svg .ah-acc {
+  fill: var(--a-accent);
+}
+.anim svg .ah-ok {
+  fill: var(--a-ok);
+}
+.anim svg .ah-bad {
+  fill: var(--a-bad);
+}
+.anim svg .ah-deep {
+  fill: var(--a-deep);
+}
+.anim svg rect.veil {
+  fill: rgb(12 16 24 / 0.78);
+  stroke: none;
+}
+.anim svg circle.dot {
+  fill: var(--a-accent);
+}
+
+/* States: on a group they colour its own boxes; on a box, the box. */
+.anim svg .hl > rect,
+.anim svg rect.hl,
+.pick svg .hl > rect,
+.pick svg rect.hl {
+  fill: rgb(45 212 191 / 0.16);
+  stroke: var(--a-accent);
+}
+.anim svg .ok > rect,
+.anim svg rect.ok {
+  fill: rgb(52 211 153 / 0.15);
+  stroke: var(--a-ok);
+}
+.anim svg .bad > rect,
+.anim svg rect.bad {
+  fill: rgb(251 113 133 / 0.16);
+  stroke: var(--a-bad);
+}
+.anim svg .warn > rect,
+.anim svg rect.warn {
+  fill: rgb(251 191 36 / 0.14);
+  stroke: var(--a-warn);
+}
+.anim svg .deep > rect,
+.anim svg rect.deep {
+  fill: rgb(167 139 250 / 0.16);
+  stroke: var(--a-deep);
+}
+.anim svg .hl > text,
+.anim svg .ok > text,
+.anim svg .bad > text,
+.anim svg .warn > text,
+.anim svg .deep > text,
+.pick svg .hl > text {
+  fill: var(--a-ink);
+}
+.anim svg .ln.hl {
+  stroke: var(--a-accent);
+}
+.anim svg .ln.ok {
+  stroke: var(--a-ok);
+}
+.anim svg .ln.bad {
+  stroke: var(--a-bad);
+}
+
+/* What the steps change, and how fast. */
+.anim svg [data-on],
+.anim svg [data-c],
+.anim svg [data-m],
+.pick svg [data-when],
+.pick svg [data-show] {
+  transition: opacity 0.45s ease, transform 0.75s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.anim svg .dim,
+.pick svg .dim {
+  opacity: 0.25;
+}
+.anim svg .a-off,
+.pick svg .a-off,
+.anim svg .dim.a-off {
+  opacity: 0;
+}
+
+/* --------------------------------------------------- output and keep */
+
+[data-slot="docs-out"] pre code {
+  color: var(--a-mute);
+}
+.out-label {
+  color: var(--a-ok);
+}
+.keep {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-inline-start: 3px solid var(--a-accent);
+  border-radius: 0 0.6rem 0.6rem 0;
+  background: rgb(45 212 191 / 0.07);
+  font-size: 16px;
+  line-height: 1.85;
+  color: var(--a-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim *,
+  .pick * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>পাতাটা পাওয়া যায়নি | DevOps রোডম্যাপ</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030712">
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg: #030712; --ring: rgb(255 255 255 / 0.1); --ring-2: rgb(255 255 255 / 0.2); --text: #e5e7eb; --mute: #9ca3af; --faint: #6b7280;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 3rem 1.5rem; color: var(--text); font: 15px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, p, ul { margin: 0; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid #b4c1ff; outline-offset: 2px; border-radius: 6px; }
+  main { width: 100%; max-width: 30rem; }
+  .code { font: 600 13px/1 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; color: #b4c1ff; letter-spacing: 0.08em; }
+  h1 { margin-top: 0.75rem; font-size: 2rem; line-height: 1.25; letter-spacing: -0.02em; color: #fff; }
+  .lede { margin-top: 0.75rem; color: var(--mute); }
+  .home { display: inline-flex; margin-top: 1.5rem; font: 600 14px/1 var(--sans); color: var(--bg); background: #8ea2ff; text-decoration: none; border-radius: 0.5rem; padding: 0.7rem 1rem; }
+  .home:hover { background: #b4c1ff; }
+  ul { list-style: none; margin-top: 2rem; padding: 0; border-top: 1px solid var(--ring); }
+  li a { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.25rem; border-bottom: 1px solid var(--ring); text-decoration: none; color: var(--mute); }
+  li a:hover { color: #fff; }
+  li i { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex: none; }
+</style>
+</head>
+<body>
+<main>
+  <p class="code">404</p>
+  <h1>এই পাতাটা নেই</h1>
+  <p class="lede">Link হয়তো বদলেছে, বা ঠিকানায় ভুল আছে। শুরুর পাতা থেকে আবার খোঁজো, বা সরাসরি একটা রোডম্যাপে যাও।</p>
+  <a class="home" data-path="" href="/devops-k8s-z/">শুরুর পাতা</a>
+  <ul>
+    <li><a data-path="k8s/roadmap.html" href="/devops-k8s-z/k8s/roadmap.html"><i style="background:#8ea2ff"></i>Kubernetes রোডম্যাপ</a></li>
+    <li><a data-path="docker/roadmap.html" href="/devops-k8s-z/docker/roadmap.html"><i style="background:#38bdf8"></i>Docker রোডম্যাপ</a></li>
+    <li><a data-path="cicd/roadmap.html" href="/devops-k8s-z/cicd/roadmap.html"><i style="background:#e879f9"></i>CI/CD রোডম্যাপ</a></li>
+    <li><a data-path="database/roadmap.html" href="/devops-k8s-z/database/roadmap.html"><i style="background:#2dd4bf"></i>Database রোডম্যাপ</a></li>
+    <li><a data-path="golang/roadmap.html" href="/devops-k8s-z/golang/roadmap.html"><i style="background:#a3e635"></i>Go রোডম্যাপ</a></li>
+  </ul>
+</main>
+<script>
+  // GitHub Pages serves this file at whatever path was missing, so links are built from the site's base, not from this file.
+  function siteBase(loc) {
+    if (loc.protocol === "file:") return loc.href.slice(0, loc.href.lastIndexOf("/") + 1);
+    if (/\.github\.io$/i.test(loc.hostname)) {
+      const first = loc.pathname.split("/")[1];
+      return first ? "/" + first + "/" : "/";
+    }
+    return "/";
+  }
+  const base = siteBase(location);
+  const home = location.protocol === "file:" ? "index.html" : "";
+  document.querySelectorAll("[data-path]").forEach(a => { a.href = base + (a.dataset.path || home); });
+</script>
+</body>
+</html>

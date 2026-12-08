@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Go রোডম্যাপ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030712">
+<style>
+  /* The look of the documentation (Tailwind docs, dark): gray-950 page, white/10 rings, the set's accent (lime for Go) for "now", emerald-400 for done.
+     Inter comes from the documentation's own font file; without it the system font takes over. */
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("documentation/assets/fonts/inter-latin.woff2") format("woff2");
+  }
+  :root {
+    --bg: #030712;
+    --panel: rgb(255 255 255 / 0.025);
+    --panel-2: rgb(255 255 255 / 0.05);
+    --ring: rgb(255 255 255 / 0.1);
+    --ring-2: rgb(255 255 255 / 0.2);
+    --text: #e5e7eb;
+    --text-2: #d1d5db;
+    --mute: #9ca3af;
+    --faint: #6b7280;
+    --sky: #a3e635;
+    --sky-2: #bef264;
+    --done: #34d399;
+    --done-2: #6ee7b7;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    --head: 3.5rem;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--head) + 1rem); background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ul, ol, pre, dl, dd { margin: 0; }
+  a { color: inherit; }
+  ::selection { background: rgb(163 230 53 / 0.3); }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+  code { font: 400 0.875em var(--mono); color: #f3f4f6; background: rgb(255 255 255 / 0.08); padding: 0.125rem 0.3rem; border-radius: 0.25rem; overflow-wrap: anywhere; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 1rem; top: 0.75rem; z-index: 60; background: #111827; color: #fff; padding: 0.5rem 0.75rem; border-radius: 0.375rem; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 40; height: var(--head);
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0 max(1.5rem, env(safe-area-inset-right, 0px)) 0 max(1.5rem, env(safe-area-inset-left, 0px));
+    background: rgb(3 7 18 / 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ring);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .home { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; height: 2rem; margin-right: -0.5rem; border-radius: 0.5rem; color: var(--mute); text-decoration: none; box-shadow: inset 0 0 0 1px var(--ring); }
+  .home:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .home svg { width: 1rem; height: 1rem; }
+  .badge { display: inline-flex; align-items: center; border-radius: 1rem; background: rgb(255 255 255 / 0.1); padding: 0 0.625rem; font-size: 12px; line-height: 20px; font-weight: 500; }
+  .prog { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; font-size: 13px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar { display: block; width: 7rem; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--done); transition: width 0.3s ease; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring); }
+  .seg button { font: 500 13px/1 var(--sans); color: var(--mute); background: transparent; border: 0; border-radius: 0.375rem; padding: 0.5rem 0.7rem; cursor: pointer; }
+  .seg button:hover { color: #fff; }
+  .seg button[aria-pressed="true"] { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font: 500 13px/1 var(--sans); color: #fff; text-decoration: none; white-space: nowrap;
+    background: transparent; border: 0; border-radius: 0.5rem; padding: 0.6rem 0.8rem; cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .btn:hover { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .btn.primary { background: var(--sky); color: var(--bg); font-weight: 600; box-shadow: none; }
+  .btn.primary:hover { background: var(--sky-2); }
+  .btn.bn { color: var(--sky-2); box-shadow: inset 0 0 0 1px rgb(163 230 53 / 0.35); }
+  @media (max-width: 1199px) { .prog .bar { display: none; } }
+
+  /* ---------- page: sidebar, striped gutters, main column ---------- */
+  .shell { display: grid; grid-template-columns: 17.5rem 1.5rem minmax(0, 1fr) 1.5rem; max-width: 92rem; margin: 0 auto; }
+  .side { position: sticky; top: var(--head); height: calc(100dvh - var(--head)); overflow-y: auto; padding: 2rem 1.25rem 4rem 1.5rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+  .gutter { border-inline: 1px solid var(--ring); background-image: repeating-linear-gradient(315deg, rgb(255 255 255 / 0.05) 0 1px, transparent 0 50%); background-size: 10px 10px; }
+  main { min-width: 0; padding: 2.75rem clamp(1rem, 4vw, 3rem) 6rem; }
+  .inner { max-width: 48rem; margin: 0 auto; }
+
+  .side section + section { margin-top: 1.75rem; }
+  .gh { display: flex; justify-content: space-between; gap: 0.75rem; font: 500 12px/24px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+  .gh .n { letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--faint); }
+  .side ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; border-left: 1px solid rgb(255 255 255 / 0.15); }
+  .side a { margin-left: -1px; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.2rem 0 0.2rem 1rem; border-left: 1px solid transparent; font-size: 14px; line-height: 1.5rem; color: var(--text-2); text-decoration: none; }
+  .side a:hover { color: #fff; border-left-color: rgb(255 255 255 / 0.3); }
+  .side a[aria-current] { color: #fff; font-weight: 600; border-left-color: #fff; }
+  .side a.done { color: var(--mute); }
+  .mk { flex: none; align-self: flex-start; margin-top: 0.45rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #4b5563; }
+  .done .mk { background: var(--done); box-shadow: none; }
+  .next .mk { background: var(--sky); box-shadow: 0 0 0 3px rgb(163 230 53 / 0.25); }
+  .side a.next { color: #fff; }
+
+  @media (max-width: 1023px) {
+    .top { position: static; height: auto; flex-wrap: wrap; row-gap: 0.75rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .tools { width: 100%; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side, .gutter { display: none; }
+    html { scroll-padding-top: 1rem; }
+  }
+  @media (max-width: 479px) { .badge { display: none; } .top { column-gap: 0.75rem; } }
+
+  /* ---------- hero: title, the 40-step track, the "now" card ---------- */
+  .hero h1 { font-size: clamp(1.9rem, 4.2vw, 2.5rem); line-height: 1.2; font-weight: 500; letter-spacing: -0.025em; color: #fff; text-wrap: balance; }
+  .lede { margin-top: 1rem; max-width: 40rem; font-size: 16px; line-height: 1.75rem; color: var(--text-2); text-wrap: pretty; }
+
+  .track { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; padding: 1.1rem 1.25rem 1rem; border-radius: 0.75rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .tg { display: flex; flex-direction: column; gap: 0.4rem; }
+  .tg b { font-size: 12px; line-height: 1rem; font-weight: 500; color: var(--mute); }
+  .tg ol, .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .cell {
+    display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.375rem;
+    font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mute); text-decoration: none;
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  a.cell:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .cell.done { color: var(--done-2); background: rgb(52 211 153 / 0.15); box-shadow: inset 0 0 0 1px rgb(52 211 153 / 0.35); }
+  .cell.next { color: #fff; background: rgb(163 230 53 / 0.15); box-shadow: inset 0 0 0 2px var(--sky); }
+  .legend { flex-basis: 100%; gap: 0.4rem 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--ring); font-size: 13px; color: var(--mute); }
+  .legend li { display: flex; align-items: center; gap: 0.5rem; }
+  .legend .cell { width: 0.875rem; height: 0.875rem; border-radius: 0.2rem; }
+
+  .now { margin-top: 1.25rem; padding: 1.25rem 1.5rem 1.4rem; border-radius: 0.75rem; background: rgb(163 230 53 / 0.05); box-shadow: inset 0 0 0 1px rgb(163 230 53 / 0.3); }
+  .now .lbl { font-size: 13px; font-weight: 600; color: var(--sky-2); }
+  .now h2 { margin-top: 0.2rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
+  .now .meta { font-size: 13px; color: var(--mute); }
+  .now .why { margin-top: 0.75rem; color: var(--text-2); }
+  .now .pass { margin-top: 0.5rem; color: var(--text-2); }
+  .now .pass b { color: #fff; font-weight: 600; }
+  .acts { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* On a phone the next lesson comes before the 40-step track. */
+  @media (max-width: 767px) {
+    .hero { display: flex; flex-direction: column; }
+    .now { order: 1; margin-top: 1.75rem; }
+    .track { order: 2; margin-top: 1.25rem; }
+  }
+
+  /* ---------- levels ---------- */
+  .lv { margin-top: 4.5rem; }
+  .lv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ring); }
+  .lv-head h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+  .lv-head .meta { margin-top: 0.15rem; font-size: 14px; color: var(--mute); }
+  .lv-prog { display: flex; align-items: center; gap: 0.65rem; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lv-prog .bar { width: 6rem; }
+
+  .lessons { list-style: none; margin: 0; padding: 0; }
+  .lesson { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 0.9rem; padding: 0.85rem 0; border-bottom: 1px solid var(--ring); }
+  .tick {
+    appearance: none; -webkit-appearance: none; margin: 0.2rem 0 0; width: 1.625rem; height: 1.625rem; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; background: transparent;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.25); transition: background 0.15s, box-shadow 0.15s;
+  }
+  .tick:hover { box-shadow: inset 0 0 0 2px var(--sky); }
+  .is-next .tick:not(:checked) { box-shadow: inset 0 0 0 2px var(--sky); }
+  .tick::after, .box::after { content: ""; border: solid var(--bg); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform 0.15s ease-out; }
+  .tick::after { width: 0.35rem; height: 0.7rem; }
+  .tick:checked, .box:checked { background: var(--done); box-shadow: none; }
+  .tick:checked::after, .box:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+
+  details { min-width: 0; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; border-radius: 0.375rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.65rem; font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  summary .num { flex: none; min-width: 1.4rem; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .is-done summary h3 { color: var(--mute); font-weight: 500; }
+  summary:hover h3 { color: #fff; }
+  .tag { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; color: var(--sky-2); background: rgb(163 230 53 / 0.1); box-shadow: inset 0 0 0 1px rgb(163 230 53 / 0.3); }
+  .chev { flex: none; width: 1rem; height: 1rem; color: var(--faint); transition: transform 0.2s ease; }
+  summary:hover .chev { color: #fff; }
+  details[open] .chev { transform: rotate(180deg); }
+
+  .body { padding: 0.9rem 0 0.4rem; }
+  .body dl { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 0.7rem 1rem; }
+  .body dt { font-size: 13px; line-height: 1.625rem; font-weight: 500; color: var(--mute); }
+  .body dd { min-width: 0; color: var(--text-2); }
+  .body dd.pass { color: #fff; padding: 0.45rem 0.85rem; border-left: 2px solid var(--sky); border-radius: 0 0.375rem 0.375rem 0; background: rgb(163 230 53 / 0.06); }
+  @media (max-width: 639px) {
+    .body { margin-left: -2.65rem; }
+    .body dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+    .body dd { margin-bottom: 0.7rem; }
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip { display: inline-flex; align-items: center; font-size: 13px; line-height: 1.25rem; padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--text); text-decoration: none; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .chip:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .chip.bn { color: var(--sky-2); background: rgb(163 230 53 / 0.06); box-shadow: inset 0 0 0 1px rgb(163 230 53 / 0.35); }
+
+  .code { position: relative; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05); }
+  .code pre { overflow-x: auto; padding: 0.85rem 4.75rem 0.85rem 1rem; font: 400 13px/1.7 var(--mono); color: var(--text); }
+  .code code { all: unset; }
+  .code .c { color: var(--faint); }
+  .copy { position: absolute; top: 0.45rem; right: 0.45rem; font: 500 12px/1 var(--sans); color: var(--mute); background: #111827; border: 0; border-radius: 0.375rem; padding: 0.45rem 0.6rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+  .copy:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+
+  /* ---------- Level 0 and "Er por" ---------- */
+  .sub { margin-top: 2.25rem; }
+  .sub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+  .sub-head h3 { font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  .bnlink { font-size: 13px; font-weight: 500; color: var(--sky-2); text-decoration: none; }
+  .bnlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rules { padding-left: 1.3rem; display: grid; gap: 0.45rem; color: var(--text-2); }
+  .rules li::marker { color: var(--faint); }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; }
+  @media (max-width: 767px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .checks { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
+  .checks li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 1rem; }
+  .chk { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; cursor: pointer; color: var(--text-2); }
+  .box {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0.25rem 0 0; width: 1.125rem; height: 1.125rem; border-radius: 0.3rem;
+    display: grid; place-items: center; cursor: pointer; background: transparent; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3);
+  }
+  .box:hover { box-shadow: inset 0 0 0 1.5px var(--sky); }
+  .box::after { width: 0.28rem; height: 0.56rem; }
+  .box:checked + span { color: var(--mute); }
+  .box:checked + span .shekho { color: var(--sky-2); }
+  .shekho { margin-left: 0.35rem; font-size: 13px; color: var(--sky-2); text-decoration: underline; text-decoration-color: rgb(163 230 53 / 0.4); text-underline-offset: 3px; }
+  .shekho:hover { text-decoration-color: var(--sky-2); }
+  .muted { color: var(--mute); }
+  .files .code + .code { margin-top: 0.6rem; }
+  .fname { display: block; padding: 0.55rem 1rem 0; font: 500 12px/1.5 var(--mono); color: var(--mute); }
+  .clusters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .clusters p { margin-bottom: 0.45rem; color: var(--text-2); }
+
+  .toast:empty { display: none; }
+  .toast {
+    position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
+    max-width: min(36rem, calc(100vw - 2rem)); padding: 0.65rem 1rem; border-radius: 0.5rem;
+    background: #111827; color: #fff; font-size: 14px; line-height: 1.5; user-select: text;
+    box-shadow: inset 0 0 0 1px var(--ring-2), 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যাও</a>
+
+<header class="top">
+  <a class="home" href="../index.html" lang="bn" aria-label="সব রোডম্যাপ" title="সব রোডম্যাপ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+  <a class="brand" href="#top" lang="bn">Go রোডম্যাপ <span class="badge">১৫টা lesson</span></a>
+  <div class="prog">
+    <span id="count"></span>
+    <span class="bar" id="bar" role="progressbar" aria-label="মোট progress" aria-valuemin="0"><i></i></span>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Goal">
+      <button type="button" data-goal="all" aria-pressed="true">সব lesson</button>
+      <button type="button" data-goal="fast" aria-pressed="false">শুধু দ্রুত recap</button>
+    </div>
+    <button class="btn" type="button" id="toggle">সব খোলো</button>
+    <button class="btn" type="button" id="copy">Progress copy করো</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="Lesson-এর list"></nav>
+  <div class="gutter" aria-hidden="true"></div>
+  <main id="main">
+    <div class="inner">
+      <section class="hero" id="top">
+        <h1 lang="bn">Go রোডম্যাপ</h1>
+        <p class="lede">ভুলে যাওয়া Go আবার হাতে আনার recap, আর শেষে নিজের MiniShop backend-এ নতুন feature। প্রতিটা lesson ১৫-২৫ মিনিট: এক মিনিটের সারকথা, চোখে দেখার animation, code আর আসল output। তাড়া নেই: দিনে একটা lesson, ক্লান্ত দিনে শুধু cheat sheet। “শুধু দ্রুত recap” বাছলে Level 1-2-এর ৯টা lesson থাকে।</p>
+        <nav class="track" id="track" aria-label="সব lesson"></nav>
+        <div class="now" id="now"></div>
+      </section>
+      <div id="levels"></div>
+    </div>
+  </main>
+  <div class="gutter" aria-hidden="true"></div>
+</div>
+
+<p class="toast" id="toast" role="status" lang="bn"></p>
+
+<script>
+const K = "https://go.dev/";
+const BASE = [["b1", "Terminal: PowerShell-এ command চালানো, folder বদলানো (`cd`, `ls`)"], ["b2", "যেকোনো একটা ভাষায় একটু programming: variable, if, loop, function", "https://go.dev/tour/"], ["b3", "HTTP আর JSON: request, response, status code (Level 3-এর জন্য)", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview"], ["b4", "Docker-এর basic: image, container, `docker run` (Lesson 11, 14, 15-এর জন্য)", "../docker/roadmap.html"]];
+const SETUP = [["s1", "Go 1.27 install, `go version`-এ `go1.27` দেখায়", "https://go.dev/doc/install"], ["s2", "VS Code-এ Go extension (gopls সহ), save করলেই format হয়", "https://code.visualstudio.com/docs/languages/go"], ["s3", "Docker Desktop চালু, `docker version`-এ Server দেখায়", "https://docs.docker.com/get-started/get-docker/"], ["s4", "Git install, `git --version` চলে", "https://git-scm.com/downloads"]];
+const QUICK = [["q1", "Docs না দেখে একটা function লিখতে পারো যেটা `(int, error)` ফেরত দেয়"], ["q2", "`var x int` আর `x := 0`-এর পার্থক্য বলতে পারো"], ["q3", "নতুন folder-এ `go mod init` করে `go run .` চালাতে পারো"], ["q4", "বড় হাতের আর ছোট হাতের নামের পার্থক্য (exported) বলতে পারো"], ["q5", "`defer` কখন চলে বলতে পারো"]];
+const RULES = ["দিনে একটা lesson, ১৫-২৫ মিনিট। ক্লান্ত দিনে শুধু cheat sheet-এ চোখ বুলাও, সেটাও গোনা হবে। নিয়ম একটাই: পরপর ২ দিন বাদ না।", "প্রতিটা পাতায় আগে ছবিটা চালিয়ে দেখো, তারপর code নিজে type করো, copy না। হাতে লিখলে আঙুলও মনে রাখে।", "প্রতিটা lesson-এর নিজের folder রাখো `golang/`-এর ভেতরে: `golang/01-hello`, `golang/02-basics`। প্রতিটা folder-এ আলাদা `go mod init`।", "প্রতিটা lesson-এ ৩টা কাজ: বানাও, ইচ্ছা করে ভাঙো, error পড়ে ঠিক করো।", "Pass-এর কাজটা না দেখে পারলে তবেই tick দাও।", "আটকে গেলে আগে নিজে ১০ মিনিট: error-এর প্রথম লাইনটা পড়ো (file:line বলে দেয় কোথায়), `go vet ./...` চালাও। তারপরও না হলে পরের lesson ধরো, পরে ফিরে এসো।", "PowerShell-এ `curl`-এর জায়গায় `curl.exe` লেখো। MiniShop চালু থাকলে 8080, 3000, 5432 ব্যস্ত, তাই এই set-এর server চলে 8090-এ।"];
+const CLEAN = [["Build আর test-এর cache কোথায় আর কত বড়", "go env GOCACHE GOMODCACHE\ngo clean -cache\ngo clean -testcache"], ["Code-এ আর লাগে না এমন module go.mod থেকে সরাও, লাগে এমনটা যোগ করো", "go mod tidy"], ["`go build`-এর বানানো `.exe` মোছো (folder-এ জমে যায়)", "Remove-Item *.exe"], ["Lesson 11-এর race detector image আর না লাগলে", "docker rmi golang:1.27"], ["সাবধান: download করা সব module মোছে। পরের build-এ আবার internet থেকে নামবে।", "go clean -modcache"]];
+const LEVELS = [
+ {
+  "n": 1,
+  "name": "Core recap",
+  "time": "সপ্তাহ ১",
+  "lessons": [
+   {
+    "k": "hello",
+    "t": "Hello + go tool",
+    "why": "Go-তে সব কাজ একটা `go` command দিয়ে: চালানো, build, format, test। আগে এই tool-টা হাতে আনো, বাকি সব lesson এর ওপর দাঁড়ানো।",
+    "topic": "module, `go mod init`, `package main`, `func main()`, `go run .`, `go build`, `gofmt`, `go vet`, `go doc`, বড় হাতের নাম (exported)",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Hello, Go!\")\n\tfmt.Println(greet(\"MiniShop\"))\n}\n\nfunc greet(name string) string {\n\treturn \"Hello, \" + name\n}"
+     ]
+    ],
+    "cmd": "mkdir 01-hello\ncd 01-hello\ngo mod init example.com/hello\ngo run .\ngo build\n.\\hello.exe\ngo doc fmt.Println",
+    "lab": "`greet`-এর মতো আরেকটা function লেখো, `bye(name string) string`, যেটা `\"Bye, \" + name` ফেরত দেয়। `main` থেকে ডাকো, `go run .` দাও। তারপর `go build` করে `.\\hello.exe` নিজে চালাও।",
+    "brk": "অব্যবহৃত `\"os\"` import আর `x := 5` রেখে `go run .` দাও: build হয় না। `%d`-এ string দিয়ে `go vet .` চালাও। `main`-কে `Main` লিখে দেখো।",
+    "ms": "`go.mod`-এ `module minishop`, আর `cmd/api/main.go`-তে `package main` আর `func main()`",
+    "pass": "নতুন folder-এ docs না দেখে `go mod init`, একটা `main.go`, তারপর `go run .` আর `go build` করতে পারো, আর দুটোর পার্থক্য বলতে পারো",
+    "docs": [
+     [
+      "Tutorial: Get started with Go",
+      "https://go.dev/doc/tutorial/getting-started"
+     ],
+     [
+      "How to Write Go Code",
+      "https://go.dev/doc/code"
+     ],
+     [
+      "go command",
+      "https://pkg.go.dev/cmd/go"
+     ]
+    ]
+   },
+   {
+    "k": "basics",
+    "t": "Variable, type, loop",
+    "why": "Variable, type আর loop সব code-এর ইট। Go এখানে কয়েক জায়গায় অন্য ভাষার থেকে আলাদা: মান না দিলেও zero value, int আর float নিজে মেশে না, string মানে byte। এগুলো মাথায় থাকলে ছোট ভুলে আর আটকাবে না।",
+    "topic": "`var` বনাম `:=`, zero value, `const` আর `iota`, string বনাম byte বনাম rune, type conversion, init statement সহ `if`, `for` (আর `for i := range 3`), `break` ছাড়া `switch`, fmt verb (`%v %T %d %.2f %q`)",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"fmt\"\n\t\"strconv\"\n)\n\ntype Size int\n\nconst (\n\tSmall Size = iota\n\tMedium\n\tLarge\n)\n\nfunc main() {\n\tvar count int\n\tvar name string\n\tvar inStock bool\n\tfmt.Printf(\"%d %q %t\\n\", count, name, inStock)\n\n\tprice := 3999\n\tdollars := float64(price) / 100\n\tfmt.Printf(\"%d cents = $%.2f (%T)\\n\", price, dollars, dollars)\n\n\tn, err := strconv.Atoi(\"42\")\n\tfmt.Println(n+1, err)\n\n\tword := \"café\"\n\tfmt.Println(len(word), \"bytes\")\n\tfor i, r := range word {\n\t\tfmt.Printf(\"%d:%c \", i, r)\n\t}\n\tfmt.Println()\n\n\tfor i := range 3 {\n\t\tfmt.Print(i, \" \")\n\t}\n\tfmt.Println()\n\n\tif stock := 0; stock == 0 {\n\t\tfmt.Println(\"out of stock\")\n\t}\n\n\tsize := Medium\n\tswitch size {\n\tcase Small:\n\t\tfmt.Println(\"small box\")\n\tcase Medium, Large:\n\t\tfmt.Println(\"big box, size\", size)\n\t}\n}"
+     ]
+    ],
+    "cmd": "go run .",
+    "lab": "`Size`-এ `XL` যোগ করো আর `switch`-এ তার জন্য নতুন `case` লেখো। তারপর `word`-এ নিজের নাম Bangla-য় লেখো, আর `len(word)` ও `utf8.RuneCountInString(word)` পাশাপাশি ছাপো (import `\"unicode/utf8\"`)। পার্থক্যটা কত, কেন?",
+    "brk": "`var dollars float64 = price / 100` লিখে type error দেখো। `price / 100` ছেপে দেখো দশমিক কাটে। আগে থেকে থাকা `count`-এ আবার `:=` দাও।",
+    "ms": "`getenv`-এ `if v := os.Getenv(key); v != \"\"`, আর `validateOrder`-এ condition ছাড়া `switch` আর `utf8.RuneCountInString`",
+    "pass": "docs না দেখে বলতে পারো `var s string`, `var n int`, `var err error`-এর মান কী, `3999 / 100` কত হয়, আর `len(\"café\")` কেন 5 অথচ `range` ঘোরে ৪ বার",
+    "docs": [
+     [
+      "A Tour of Go: Basics",
+      "https://go.dev/tour/basics/1"
+     ],
+     [
+      "Strings, bytes, runes and characters in Go",
+      "https://go.dev/blog/strings"
+     ],
+     [
+      "fmt package",
+      "https://pkg.go.dev/fmt"
+     ]
+    ]
+   },
+   {
+    "k": "func",
+    "t": "Function, closure, defer",
+    "why": "Go-তে error আসে function-এর ফেরত মান হয়ে, আর পরিষ্কারের কাজ হয় `defer` দিয়ে। এই দুটো না বুঝলে MiniShop-এর প্রায় কোনো function পড়া যায় না।",
+    "topic": "একাধিক return `(int, error)`, variadic `...int` আর `s...`, function value, closure (counter), `defer`: function শেষে, উল্টো ক্রমে (LIFO), argument হিসাব হয় `defer` লাইনেই",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"strings\"\n)\n\nfunc divide(a, b int) (int, error) {\n\tif b == 0 {\n\t\treturn 0, errors.New(\"divide by zero\")\n\t}\n\treturn a / b, nil\n}\n\nfunc sum(nums ...int) int {\n\ttotal := 0\n\tfor _, n := range nums {\n\t\ttotal += n\n\t}\n\treturn total\n}\n\nfunc counter() func() int {\n\tn := 0\n\treturn func() int {\n\t\tn++\n\t\treturn n\n\t}\n}\n\nfunc work() {\n\tx := 1\n\tdefer fmt.Println(\"defer 1, x =\", x)\n\tdefer fmt.Println(\"defer 2\")\n\tdefer fmt.Println(\"defer 3\")\n\tx = 2\n\tfmt.Println(\"working, x =\", x)\n}\n\nfunc main() {\n\tq, err := divide(10, 3)\n\tfmt.Println(q, err)\n\tif _, err := divide(1, 0); err != nil {\n\t\tfmt.Println(\"error:\", err)\n\t}\n\n\tfmt.Println(sum(1, 2, 3))\n\tprices := []int{4, 5}\n\tfmt.Println(sum(prices...))\n\n\tnext := counter()\n\tfmt.Println(next(), next(), next())\n\n\tshout := strings.ToUpper\n\tfmt.Println(shout(\"go\"))\n\n\twork()\n\tfmt.Println(\"main ends\")\n}"
+     ]
+    ],
+    "cmd": "go run .",
+    "lab": "`counter`-এর মতো `adder(step int) func() int` লেখো: `a := adder(10)` করলে `a()` প্রথমবার 10, তারপর 20 দেবে। তারপর `work()`-এ `x = 2`-এর পরে চতুর্থ একটা `defer fmt.Println(\"defer 4, x =\", x)` যোগ করো। চালানোর আগে লিখে রাখো কোন ক্রমে আর কোন x ছাপা হবে, তারপর মেলাও।",
+    "brk": "`q := divide(10, 3)` দিয়ে `assignment mismatch` দেখো, `if`-এর বাইরে `return` ছাড়া `missing return`, আর `...` ছাড়া `sum(prices)`।",
+    "ms": "`config.Load()`-এর `required` closure একই `errs`-এ `append` করে, শেষে `errors.Join(errs...)`; `run`-এ `defer stop()` আর `defer pool.Close()`",
+    "pass": "docs না দেখে একটা `counter()` closure লিখতে পারো, আর বলতে পারো তিনটা `defer` কোন ক্রমে চলে আর `defer fmt.Println(x)` কোন `x` ছাপে",
+    "docs": [
+     [
+      "Defer, Panic, and Recover",
+      "https://go.dev/blog/defer-panic-and-recover"
+     ],
+     [
+      "Go by Example: Closures",
+      "https://gobyexample.com/closures"
+     ],
+     [
+      "Go by Example: Variadic Functions",
+      "https://gobyexample.com/variadic-functions"
+     ]
+    ]
+   },
+   {
+    "k": "project-1",
+    "t": "Package + Project 1",
+    "why": "এ পর্যন্ত সব ছিল এক file-এ। আসল project-এ code ভাগ হয় package-এ, আর কোন নাম বাইরে যাবে সেটা ঠিক করে নামের প্রথম অক্ষর। এখানে প্রথম ছোট project: দুটো package-এ একটা `wordcount` CLI।",
+    "topic": "package মানে folder, exported (বড় হাত) বনাম unexported, `internal/`, `cmd/` রীতি, `go get`, `go.sum`, `go mod tidy`, `flag` package, `go build -o`, Project 1: `wordcount` CLI",
+    "files": [
+     [
+      "internal/count/count.go",
+      "// Package count counts lines, words and characters.\npackage count\n\nimport (\n\t\"bufio\"\n\t\"io\"\n\t\"strings\"\n\t\"unicode/utf8\"\n)\n\n// Stats is what Count found.\ntype Stats struct {\n\tLines, Words, Chars int\n}\n\n// Count reads r to the end.\nfunc Count(r io.Reader) (Stats, error) {\n\tvar s Stats\n\tsc := bufio.NewScanner(r)\n\tfor sc.Scan() {\n\t\tline := sc.Text()\n\t\ts.Lines++\n\t\ts.Words += countWords(line)\n\t\ts.Chars += utf8.RuneCountInString(line)\n\t}\n\treturn s, sc.Err()\n}\n\nfunc countWords(line string) int {\n\treturn len(strings.Fields(line))\n}"
+     ],
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"flag\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"example.com/wordcount/internal/count\"\n)\n\nfunc main() {\n\twordsOnly := flag.Bool(\"w\", false, \"print only the word count\")\n\tflag.Parse()\n\tif flag.NArg() != 1 {\n\t\tfmt.Fprintln(os.Stderr, \"usage: wordcount [-w] FILE\")\n\t\tos.Exit(2)\n\t}\n\n\tf, err := os.Open(flag.Arg(0))\n\tif err != nil {\n\t\tfmt.Fprintln(os.Stderr, err)\n\t\tos.Exit(1)\n\t}\n\tdefer f.Close()\n\n\ts, err := count.Count(f)\n\tif err != nil {\n\t\tfmt.Fprintln(os.Stderr, err)\n\t\tos.Exit(1)\n\t}\n\tif *wordsOnly {\n\t\tfmt.Println(s.Words)\n\t\treturn\n\t}\n\tfmt.Printf(\"%d lines, %d words, %d chars\\n\", s.Lines, s.Words, s.Chars)\n}"
+     ],
+     [
+      "note.txt",
+      "Go is simple.\nGo is fast\nand fun."
+     ]
+    ],
+    "cmd": "mkdir 04-project-1\ncd 04-project-1\ngo mod init example.com/wordcount\ngo run . note.txt\ngo run . -w note.txt\ngo build -o wc.exe .\n.\\wc.exe note.txt\n.\\wc.exe -h\ngo get golang.org/x/text@latest\ngo mod tidy",
+    "lab": "`-l` flag যোগ করো, যেটা শুধু line সংখ্যা ছাপে, তারপর `go build -o wc.exe .` আবার দিয়ে `.\\wc.exe -h`-এ নতুন flag দেখো। শেষে `note.txt`-এ একটা Bangla লাইন যোগ করে চালাও: `chars` গোনা হয় `utf8.RuneCountInString` দিয়ে, তাই আসে rune-এর সংখ্যা, byte-এর না।",
+    "brk": "`main` থেকে `count.countWords` ডাকো: `undefined`। File ছাড়া আর না-থাকা file দিয়ে চালিয়ে `exit status 2` আর `1` দেখো।",
+    "ms": "`cmd/api`-এ `package main`, বাকি সব `internal/config`, `internal/handler`, `internal/repository`, `internal/db`-এ, import হয় `minishop/internal/...` দিয়ে",
+    "pass": "docs না দেখে `internal/` সহ দুই package-এর একটা ছোট CLI বানাতে পারো, আর বলতে পারো কেন `count.countWords` ডাকা যায় না আর `go.sum` কী রাখে",
+    "docs": [
+     [
+      "Organizing a Go module",
+      "https://go.dev/doc/modules/layout"
+     ],
+     [
+      "Managing dependencies",
+      "https://go.dev/doc/modules/managing-dependencies"
+     ],
+     [
+      "flag package",
+      "https://pkg.go.dev/flag"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "name": "Go-এর নিজস্ব জিনিস",
+  "time": "সপ্তাহ ২",
+  "lessons": [
+   {
+    "k": "slice",
+    "t": "Slice",
+    "why": "Go-তে list মানেই slice, আর slice-এর ভুলগুলো চুপচাপ ঘটে: error আসে না, শুধু অন্য জায়গার data বদলে যায়। ভেতরের তিনটা মান বুঝলে এই ভুল আর হয় না।",
+    "topic": "array বনাম slice, slice header (ptr, len, cap), একই array ভাগাভাগি, `append` আর নতুন array, `copy`, `slices.Clone`, nil বনাম empty (JSON `null` বনাম `[]`), `slices` package",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"slices\"\n)\n\nfunc main() {\n\tarr := [5]int{10, 20, 30, 40, 50}\n\ts := arr[1:3]\n\tfmt.Println(s, len(s), cap(s))\n\n\ts[0] = 99\n\tfmt.Println(arr)\n\n\ts = append(s, 7)\n\tfmt.Println(arr)\n\n\tvar nums []int\n\tfor i := range 5 {\n\t\tnums = append(nums, i)\n\t\tfmt.Printf(\"len=%d cap=%d\\n\", len(nums), cap(nums))\n\t}\n\n\ta := []int{1, 2, 3}\n\tb := a\n\tc := slices.Clone(a)\n\tb[0] = 100\n\tfmt.Println(a, c)\n\n\tvar none []string\n\tempty := []string{}\n\tj1, _ := json.Marshal(none)\n\tj2, _ := json.Marshal(empty)\n\tfmt.Println(none == nil, string(j1), string(j2))\n\n\tnames := []string{\"pen\", \"cup\", \"bag\"}\n\tslices.Sort(names)\n\tfmt.Println(names, slices.Contains(names, \"cup\"), slices.Index(names, \"pen\"))\n}"
+     ]
+    ],
+    "cmd": "go run .",
+    "lab": "একটা function লেখো `last3(s []int) []int` যেটা শেষ তিনটা ফেরত দেয় (তিনটার কম থাকলে যা আছে)। ফেরত পাওয়া slice-এ `[0] = 0` করে দেখো মূল slice বদলায় কিনা। বদলালে `slices.Clone` দিয়ে ঠিক করো।",
+    "brk": "`s[5]` দিয়ে `index out of range` panic দেখো। `first := orig[:2]` করে `append` দাও: `orig` চুপচাপ বদলে যায়, `orig[:2:2]` দিয়ে ঠিক করো।",
+    "ms": "`PlaceOrder`-এ `make([]int64, 0, n)` + `append` + `slices.Sort`, আর `sqlc.yaml`-এ `emit_empty_slices` যাতে JSON-এ `[]` আসে",
+    "pass": "ছবিটা না দেখে খাতায় এঁকে বলতে পারো `s := arr[1:3]`-এর পর `append` কখন arr বদলায় আর কখন নতুন array নেয়, আর JSON-এ `null` আর `[]` কোথা থেকে আসে",
+    "docs": [
+     [
+      "Go Slices: usage and internals",
+      "https://go.dev/blog/slices-intro"
+     ],
+     [
+      "slices package",
+      "https://pkg.go.dev/slices"
+     ],
+     [
+      "A Tour of Go: Slices",
+      "https://go.dev/tour/moretypes/7"
+     ]
+    ]
+   },
+   {
+    "k": "map-struct",
+    "t": "Map, struct, JSON",
+    "why": "API-তে যা আসে আর যায় সব JSON, আর Go-তে JSON মানে struct আর map। এখানকার ভুলগুলো চুপচাপ: tag-এ একটা space বা ছোট হাতের একটা field, error আসে না, শুধু data হারায়।",
+    "topic": "map literal আর `make`, comma-ok `v, ok := m[k]`, `delete`, nil map-এ লেখা panic, এলোমেলো ক্রম আর `slices.Sorted(maps.Keys(m))`, struct, struct tag `json:\"name,omitempty\"`, `encoding/json` Marshal/Unmarshal, unexported field বাদ, anonymous struct",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"maps\"\n\t\"slices\"\n)\n\ntype Product struct {\n\tID         int64  `json:\"id\"`\n\tName       string `json:\"name\"`\n\tPriceCents int64  `json:\"price_cents\"`\n\tImageURL   string `json:\"image_url,omitempty\"`\n\tnote       string\n}\n\nfunc main() {\n\tstock := map[string]int{\"pen\": 10, \"cup\": 0}\n\tstock[\"bag\"] = 5\n\tn, ok := stock[\"lamp\"]\n\tfmt.Println(n, ok)\n\tif n, ok := stock[\"cup\"]; ok {\n\t\tfmt.Println(\"cup is known, stock\", n)\n\t}\n\tdelete(stock, \"pen\")\n\tfor _, k := range slices.Sorted(maps.Keys(stock)) {\n\t\tfmt.Println(k, stock[k])\n\t}\n\n\tp := Product{ID: 1, Name: \"Pen\", PriceCents: 199, note: \"hidden\"}\n\tfmt.Printf(\"%+v\\n\", p)\n\tb, _ := json.Marshal(p)\n\tfmt.Println(string(b))\n\n\tvar back Product\n\terr := json.Unmarshal([]byte(`{\"id\":2,\"name\":\"Cup\",\"price_cents\":499}`), &back)\n\tfmt.Printf(\"%+v %v\\n\", back, err)\n\n\tpoint := struct{ X, Y int }{1, 2}\n\tfmt.Println(point.X + point.Y)\n}"
+     ]
+    ],
+    "cmd": "go run .",
+    "lab": "`map[string][]string` বানাও: category থেকে জিনিসের নামের list (`\"pen\"` আর `\"marker\"` যাবে `\"office\"`-এ)। Category-গুলো সাজানো ক্রমে print করো। তারপর `Order` struct লেখো (`CustomerName`, `Items []string`, আর `Note string` যেটা খালি হলে JSON-এ আসবে না)। `json.Marshal` করে দেখো key-গুলো `customer_name`-এর মতো আসে কিনা।",
+    "brk": "nil map-এ লিখে `assignment to entry in nil map` panic দেখো। ছোট হাতের field দিয়ে `json.Marshal` করো: `{}`। Tag-এ comma-র পরে space দিয়ে `go vet .` চালাও।",
+    "ms": "`store.go`-তে `NewOrder`-এর json tag, `setStock`-এ anonymous struct, `validateOrder`-এ `make(map[int64]int32)` আর `+=`",
+    "pass": "না দেখে এমন struct লিখতে পারো যার JSON হয় `{\"id\":1,\"name\":\"Pen\"}` আর খালি `image_url` বাদ যায়, আর বলতে পারো nil map-এ কোন কাজ চলে আর কোনটায় panic",
+    "docs": [
+     [
+      "Go maps in action",
+      "https://go.dev/blog/maps"
+     ],
+     [
+      "JSON and Go",
+      "https://go.dev/blog/json"
+     ],
+     [
+      "encoding/json package",
+      "https://pkg.go.dev/encoding/json"
+     ]
+    ]
+   },
+   {
+    "k": "pointer-method",
+    "t": "Pointer, method",
+    "why": "Go-তে function-এ কিছু দিলে তার copy যায়। কখন আসল জিনিসটা বদলায় আর কখন শুধু copy, এটা না বুঝলে code চলে কিন্তু কাজ হয় না, error-ও আসে না। MiniShop-এর store আর handler দুটোই pointer দিয়ে চলে।",
+    "topic": "struct দিলে copy, `&` আর `*`, value বনাম pointer receiver, constructor `NewX() *X`, nil pointer panic, optional field-এ pointer (`*int32` nil মানে পাঠানো হয়নি), Go 1.26-এর `new(expr)`",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n)\n\ntype Cart struct {\n\tItems int\n}\n\nfunc addValue(c Cart)    { c.Items++ }\nfunc addPointer(c *Cart) { c.Items++ }\n\nfunc (c Cart) Count() int { return c.Items }\nfunc (c *Cart) Add(n int) { c.Items += n }\n\ntype Store struct {\n\tname  string\n\tsales int\n}\n\nfunc NewStore(name string) *Store {\n\treturn &Store{name: name}\n}\n\nfunc (s *Store) Sell() { s.sales++ }\n\nfunc main() {\n\tc := Cart{}\n\taddValue(c)\n\tfmt.Println(\"after addValue:\", c.Items)\n\taddPointer(&c)\n\tfmt.Println(\"after addPointer:\", c.Items)\n\tc.Add(2)\n\tfmt.Println(\"Count:\", c.Count())\n\n\tp := &c\n\tp.Items = 10\n\tfmt.Println(c.Items, *p == c)\n\n\ts := NewStore(\"minishop\")\n\ts.Sell()\n\ts.Sell()\n\tfmt.Println(s.name, s.sales)\n\n\tvar req struct {\n\t\tStock *int32 `json:\"stock\"`\n\t}\n\tjson.Unmarshal([]byte(`{}`), &req)\n\tfmt.Println(\"stock sent?\", req.Stock != nil)\n\tjson.Unmarshal([]byte(`{\"stock\":0}`), &req)\n\tfmt.Println(\"stock sent?\", req.Stock != nil, \"value\", *req.Stock)\n\n\tlimit := new(int32(5))\n\tfmt.Println(*limit)\n}"
+     ]
+    ],
+    "cmd": "go run .",
+    "lab": "`type Counter struct{ n int }` লেখো, method দাও `Inc()` আর `Value() int`। প্রথমে `Inc`-এ value receiver দিয়ে তিনবার ডাকো আর `Value()` print করো। তারপর `Inc`-কে pointer receiver করে আবার চালাও। শেষে `NewCounter(start int) *Counter` লেখো আর সেটা দিয়ে শুরু করো।",
+    "brk": "`var s *Store` করে `s.Sell()`: nil pointer panic। `Sell`-কে value receiver করো: বিক্রি চুপচাপ হারায়। না-পাঠানো `stock`-এ `*req.Stock` পড়ে আবার panic দেখো।",
+    "ms": "`NewPostgresStore` ফেরত দেয় `*PostgresStore`, সব method-এ `*PostgresStore` receiver, `setStock`-এ `Stock *int32` আর `if in.Stock == nil`",
+    "pass": "না দেখে বলতে পারো `addValue(c)` আর `addPointer(&c)`-এর পর `c.Items` কত হয় আর কেন, আর `*int32` দিয়ে JSON-এর \"পাঠায়নি\" আর \"0 পাঠিয়েছে\" আলাদা করে দেখাতে পারো",
+    "docs": [
+     [
+      "A Tour of Go: Pointer receivers",
+      "https://go.dev/tour/methods/4"
+     ],
+     [
+      "Go FAQ: methods on values or pointers",
+      "https://go.dev/doc/faq#methods_on_values_or_pointers"
+     ],
+     [
+      "Go 1.26 release notes",
+      "https://go.dev/doc/go1.26"
+     ]
+    ]
+   },
+   {
+    "k": "interface",
+    "t": "Interface",
+    "why": "MiniShop-এর handler জানে না data Postgres থেকে আসে নাকি test-এর বানানো store থেকে: সে শুধু একটা interface চেনে। এই এক কৌশলে database ছাড়াই test চলে, আর store বদলালেও handler বদলাতে হয় না।",
+    "topic": "interface, `implements` ছাড়াই মেলা, ছোট interface, dependency হিসেবে interface, test-এর fake, embedding, type switch, nil interface-এর ফাঁদ, generics-এর ঝলক (`Map[T, U any]`, `slices.Contains`-এর signature)",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"slices\"\n\t\"strconv\"\n)\n\ntype Product struct {\n\tName  string\n\tStock int\n}\n\n// String makes Product a fmt.Stringer.\nfunc (p Product) String() string {\n\treturn fmt.Sprintf(\"%s (%d left)\", p.Name, p.Stock)\n}\n\n// Store is all that report needs.\ntype Store interface {\n\tList() ([]Product, error)\n}\n\ntype memoryStore struct{ items []Product }\n\nfunc (m memoryStore) List() ([]Product, error) { return m.items, nil }\n\ntype brokenStore struct{}\n\nfunc (brokenStore) List() ([]Product, error) {\n\treturn nil, errors.New(\"database down\")\n}\n\nfunc report(s Store) {\n\titems, err := s.List()\n\tif err != nil {\n\t\tfmt.Println(\"error:\", err)\n\t\treturn\n\t}\n\tfor _, p := range items {\n\t\tfmt.Println(p)\n\t}\n}\n\nfunc describe(v any) string {\n\tswitch x := v.(type) {\n\tcase int:\n\t\treturn \"int \" + strconv.Itoa(x)\n\tcase string:\n\t\treturn \"string \" + x\n\tcase fmt.Stringer:\n\t\treturn \"Stringer \" + x.String()\n\tdefault:\n\t\treturn fmt.Sprintf(\"other %T\", x)\n\t}\n}\n\ntype Logger struct{ prefix string }\n\nfunc (l Logger) Log(msg string) { fmt.Println(l.prefix + msg) }\n\ntype Shop struct {\n\tLogger\n\tName string\n}\n\nfunc Map[T, U any](in []T, f func(T) U) []U {\n\tout := make([]U, 0, len(in))\n\tfor _, v := range in {\n\t\tout = append(out, f(v))\n\t}\n\treturn out\n}\n\nfunc main() {\n\treport(memoryStore{items: []Product{{\"pen\", 10}, {\"cup\", 0}}})\n\treport(brokenStore{})\n\n\tfmt.Println(describe(42))\n\tfmt.Println(describe(\"hi\"))\n\tfmt.Println(describe(Product{\"lamp\", 1}))\n\tfmt.Println(describe(3.5))\n\n\tshop := Shop{Logger: Logger{prefix: \"[shop] \"}, Name: \"mini\"}\n\tshop.Log(\"open\")\n\n\tvar missing *brokenStore\n\tvar s Store = missing\n\tfmt.Println(missing == nil, s == nil)\n\n\tfmt.Println(slices.Contains([]string{\"pen\", \"cup\"}, \"cup\"))\n\tfmt.Println(Map([]int{1, 2, 3}, func(n int) string { return strconv.Itoa(n * n) }))\n}"
+     ]
+    ],
+    "cmd": "go run .",
+    "lab": "`Notifier` interface বানাও, একটাই method: `Notify(msg string) error`। দুটো type লেখো: `consoleNotifier` (message print করে) আর `fakeNotifier` (পাওয়া message একটা slice-এ জমায়)। `func checkout(n Notifier)` দুটো দিয়েই ডাকো, শেষে `fakeNotifier`-এর slice দেখে বলো `checkout` ঠিক message পাঠিয়েছে কিনা। `fakeNotifier`-এ pointer receiver লাগে কেন, সেটাও ভাবো।",
+    "brk": "`List`-কে `Lst` লিখে `missing method List` দেখো। Receiver pointer করে value দাও: `method List has pointer receiver`। nil `*NotFoundError` ফেরত দিয়ে `err == nil` false দেখো।",
+    "note": "Embed করা struct-এর field Go 1.27 থেকে সরাসরি literal-এ লেখা যায়: `Shop{prefix: \"[new] \", Name: \"mini\"}` চলে আর ছাপে `[new] Go 1.27 key`। একই code-এ `go.mod`-এর `go` লাইন `go 1.26` করলে compiler বলে `use of promoted field Logger.prefix in struct literal of type Shop requires go1.27 or later (-lang was set to go1.26; check go.mod)`। নতুন language feature চালু হয় `go.mod`-এর ওই লাইন দেখে।",
+    "ms": "`store.go`-তে `Store` interface, `handler_test.go`-তে `fakeStore`, `middleware.go`-তে `statusRecorder` embed করে `http.ResponseWriter`",
+    "pass": "না দেখে এক method-এর একটা interface, তার দুটো type (একটা fake) আর সেটা নেওয়া একটা function লিখতে পারো, আর বলতে পারো nil pointer ভরা interface কেন nil না",
+    "docs": [
+     [
+      "Effective Go: Interfaces",
+      "https://go.dev/doc/effective_go#interfaces"
+     ],
+     [
+      "Go FAQ: Why is my nil error value not equal to nil?",
+      "https://go.dev/doc/faq#nil_error"
+     ],
+     [
+      "Tutorial: Getting started with generics",
+      "https://go.dev/doc/tutorial/generics"
+     ]
+    ]
+   },
+   {
+    "k": "error",
+    "t": "Error",
+    "why": "Go-তে exception নেই: error একটা সাধারণ মান, function সেটা ফেরত দেয় আর তুমি দেখো। MiniShop-এর store ভুল করলে 400, 404, 409 না 500, সেটা ঠিক হয় error চিনে নিয়ে, তাই error মোড়ানো আর চেনা দুটোই জানতে হবে।",
+    "topic": "error একটা মান, `errors.New`, sentinel error, `fmt.Errorf(\"...: %w\", err)` দিয়ে মোড়ানো, `errors.Is`, Go 1.26-এর `errors.AsType[*T](err)` (আগে `errors.As`), `errors.Join`, panic শুধু bug-এর জন্য, ভুল হলে আগেই ফেরো",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"io/fs\"\n\t\"os\"\n)\n\nvar (\n\tErrNotFound = errors.New(\"product not found\")\n\tErrNoStock  = errors.New(\"insufficient stock\")\n)\n\n// ValidationError says which field was wrong.\ntype ValidationError struct {\n\tField string\n}\n\nfunc (e *ValidationError) Error() string { return e.Field + \" is invalid\" }\n\nfunc buy(id, qty int) error {\n\tif qty <= 0 {\n\t\treturn &ValidationError{Field: \"quantity\"}\n\t}\n\tif id != 1 {\n\t\treturn fmt.Errorf(\"buy %d: %w\", id, ErrNotFound)\n\t}\n\tif qty > 3 {\n\t\treturn fmt.Errorf(\"buy %d x%d: %w\", id, qty, ErrNoStock)\n\t}\n\treturn nil\n}\n\nfunc status(err error) int {\n\tif err == nil {\n\t\treturn 201\n\t}\n\tif _, ok := errors.AsType[*ValidationError](err); ok {\n\t\treturn 400\n\t}\n\tswitch {\n\tcase errors.Is(err, ErrNotFound):\n\t\treturn 404\n\tcase errors.Is(err, ErrNoStock):\n\t\treturn 409\n\tdefault:\n\t\treturn 500\n\t}\n}\n\nfunc main() {\n\ttries := []struct{ id, qty int }{{1, 2}, {7, 1}, {1, 9}, {1, 0}}\n\tfor _, t := range tries {\n\t\terr := buy(t.id, t.qty)\n\t\tfmt.Println(status(err), err)\n\t}\n\n\t_, err := os.Open(\"nai.txt\")\n\tif pe, ok := errors.AsType[*fs.PathError](err); ok {\n\t\tfmt.Println(\"op:\", pe.Op, \"path:\", pe.Path)\n\t}\n\n\terr = errors.Join(\n\t\terrors.New(\"DB_HOST is required\"),\n\t\terrors.New(\"PORT must be a number\"),\n\t)\n\tfmt.Println(err)\n}"
+     ]
+    ],
+    "cmd": "go run .",
+    "lab": "`withdraw(balance, amount int) (int, error)` লেখো। `amount <= 0` হলে ফেরত দাও `&AmountError{Amount: amount}`, balance কম হলে `fmt.Errorf(\"withdraw %d: %w\", amount, ErrInsufficientFunds)`। `main`-এ তিনটা ঘটনা চালাও, আর `errors.Is` ও `errors.AsType` দিয়ে প্রতিটার জন্য আলাদা message print করো।",
+    "brk": "`errors.Is`-এর জায়গায় `err == ErrNotFound` দিয়ে 404-কে 500 হতে দেখো। `%w`-এর জায়গায় `%v` দিয়ে আবার 500। `AsType[ValidationError]`-এ `*` বাদ দিয়ে compile error পড়ো।",
+    "ms": "`store.go`-এর sentinel `var (...)`, `SetStock`-এ `%w` দিয়ে মোড়ানো, `writeStoreError`-এ `errors.Is` থেকে 400/404/409/500, `config.Load()`-এ `errors.Join`",
+    "pass": "না দেখে একটা sentinel error বানিয়ে `%w` দিয়ে মোড়াতে পারো, `errors.Is` দিয়ে চিনে HTTP status বাছতে পারো, আর বলতে পারো `%v` দিলে কী হারায়",
+    "docs": [
+     [
+      "Working with Errors in Go 1.13",
+      "https://go.dev/blog/go1.13-errors"
+     ],
+     [
+      "Error handling and Go",
+      "https://go.dev/blog/error-handling-and-go"
+     ],
+     [
+      "errors package",
+      "https://pkg.go.dev/errors"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "name": "Test, concurrency, web",
+  "time": "সপ্তাহ ৩",
+  "after": true,
+  "lessons": [
+   {
+    "k": "test",
+    "t": "Test",
+    "why": "Test হলো code-এর নিজের পাহারাদার: একবার লেখো, তারপর প্রতিটা বদলের পর এক command-এ জানো কিছু ভাঙল কিনা। MiniShop-এর test পড়তে আর নতুন feature-এর test লিখতে এই ছাঁচটাই লাগবে।",
+    "topic": "`_test.go` file, `func TestX(t *testing.T)`, `t.Errorf` বনাম `t.Fatalf`, table-driven test আর `t.Run`, `go test ./...`, `-v`, `-run`, `-cover`, `t.Context()`",
+    "files": [
+     [
+      "price.go",
+      "// Package price formats money and reads quantities.\npackage price\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"strconv\"\n)\n\nvar ErrBadQuantity = errors.New(\"bad quantity\")\n\n// FormatCents turns 3999 into \"$39.99\".\nfunc FormatCents(c int64) string {\n\tsign := \"\"\n\tif c < 0 {\n\t\tsign = \"-\"\n\t\tc = -c\n\t}\n\treturn fmt.Sprintf(\"%s$%d.%02d\", sign, c/100, c%100)\n}\n\n// ParseQuantity accepts 1 to 99.\nfunc ParseQuantity(s string) (int, error) {\n\tn, err := strconv.Atoi(s)\n\tif err != nil || n < 1 || n > 99 {\n\t\treturn 0, fmt.Errorf(\"%w: %q\", ErrBadQuantity, s)\n\t}\n\treturn n, nil\n}"
+     ],
+     [
+      "price_test.go",
+      "package price\n\nimport (\n\t\"errors\"\n\t\"testing\"\n)\n\nfunc TestFormatCents(t *testing.T) {\n\ttests := []struct {\n\t\tname string\n\t\tin   int64\n\t\twant string\n\t}{\n\t\t{\"normal\", 3999, \"$39.99\"},\n\t\t{\"cents only\", 5, \"$0.05\"},\n\t\t{\"zero\", 0, \"$0.00\"},\n\t\t{\"negative\", -150, \"-$1.50\"},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tif got := FormatCents(tt.in); got != tt.want {\n\t\t\t\tt.Errorf(\"FormatCents(%d) = %q, want %q\", tt.in, got, tt.want)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestParseQuantity(t *testing.T) {\n\tif n, err := ParseQuantity(\"3\"); n != 3 || err != nil {\n\t\tt.Fatalf(\"ParseQuantity(\\\"3\\\") = %d, %v; want 3, nil\", n, err)\n\t}\n\tfor _, bad := range []string{\"0\", \"100\", \"abc\", \"\"} {\n\t\tif _, err := ParseQuantity(bad); !errors.Is(err, ErrBadQuantity) {\n\t\t\tt.Errorf(\"ParseQuantity(%q) error = %v, want ErrBadQuantity\", bad, err)\n\t\t}\n\t}\n}"
+     ]
+    ],
+    "cmd": "go test ./...\ngo test -v ./...\ngo test -run 'TestFormatCents/negative' -v ./...\ngo test -cover ./...",
+    "lab": "`price.go`-তে `Discount(cents int64, percent int) int64` লেখো (1000-এ 10% মানে 900)। অন্তত চার row-এর table-driven test লেখো: 0%, 100%, একটা সাধারণ, আর একটা যেখানে ভাগে দশমিক আসে (যেমন 999-এ 10%), সেখানে কী আশা করবে আগে ঠিক করো। তারপর `go test -cover ./...`।",
+    "brk": "`%02d`-কে `%d` করে `go test ./...` দাও: দুটো row FAIL, message পড়ো। `-run TestFormatcents` দিয়ে দেখো `[no tests to run]` কেন PASS না।",
+    "ms": "`handler_test.go`-এর `TestPlaceOrderStatus` table (fake store দিয়ে status মেলানো), আর `postgres_test.go`-এর `TestValidateOrder`",
+    "pass": "Docs না দেখে `ParseQuantity`-এর জন্য table-driven test লিখতে পারো (ভালো আর খারাপ input মিলিয়ে), আর `-run` দিয়ে শুধু একটা row চালাতে পারো",
+    "docs": [
+     [
+      "testing package",
+      "https://pkg.go.dev/testing"
+     ],
+     [
+      "Using Subtests and Sub-benchmarks",
+      "https://go.dev/blog/subtests"
+     ],
+     [
+      "Go by Example: Testing and Benchmarking",
+      "https://gobyexample.com/testing-and-benchmarking"
+     ]
+    ]
+   },
+   {
+    "k": "goroutine",
+    "t": "Goroutine, channel",
+    "why": "MiniShop-এর server প্রতিটা request আলাদা goroutine-এ চালায়, আর shutdown-ও চলে channel আর `select` দিয়ে। কয়েকটা নিয়ম জানলে deadlock আর data race দেখে চিনতে পারবে, ভয় লাগবে না।",
+    "topic": "`go f()`, main শেষ মানে সব শেষ, `sync.WaitGroup` আর `wg.Go` (Go 1.25), unbuffered আর buffered channel, `close` + `range`, `select` আর `time.After`, `sync.Mutex`, deadlock, data race আর `-race`",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n\t\"time\"\n)\n\nfunc main() {\n\tvar wg sync.WaitGroup\n\tfor i := range 3 {\n\t\twg.Go(func() {\n\t\t\ttime.Sleep(time.Duration(3-i) * 20 * time.Millisecond)\n\t\t\tfmt.Println(\"worker\", i, \"done\")\n\t\t})\n\t}\n\twg.Wait()\n\n\torders := make(chan string)\n\tgo func() { orders <- \"order #1\" }()\n\tfmt.Println(\"got\", <-orders)\n\n\tjobs := make(chan int, 3)\n\tfor j := range 3 {\n\t\tjobs <- j + 1\n\t}\n\tclose(jobs)\n\tfor j := range jobs {\n\t\tfmt.Println(\"job\", j)\n\t}\n\n\tslow := make(chan string, 1)\n\tgo func() {\n\t\ttime.Sleep(200 * time.Millisecond)\n\t\tslow <- \"late answer\"\n\t}()\n\tselect {\n\tcase msg := <-slow:\n\t\tfmt.Println(msg)\n\tcase <-time.After(50 * time.Millisecond):\n\t\tfmt.Println(\"timeout\")\n\t}\n\n\tvar mu sync.Mutex\n\thits := 0\n\tvar all sync.WaitGroup\n\tfor range 1000 {\n\t\tall.Go(func() {\n\t\t\tmu.Lock()\n\t\t\thits++\n\t\t\tmu.Unlock()\n\t\t})\n\t}\n\tall.Wait()\n\tfmt.Println(\"hits\", hits)\n}"
+     ],
+     [
+      "race/main.go",
+      "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n)\n\nfunc main() {\n\thits := 0\n\tvar wg sync.WaitGroup\n\tfor range 1000 {\n\t\twg.Go(func() {\n\t\t\thits++\n\t\t})\n\t}\n\twg.Wait()\n\tfmt.Println(\"hits\", hits)\n}"
+     ]
+    ],
+    "cmd": "go run .\ngo run ./race\ngo run ./race\ngo run ./race\ngo run -race ./race\ndocker run --rm -v \"${PWD}:/src\" -w /src golang:1.27 go run -race ./race",
+    "lab": "একটা `Counter` struct বানাও: ভেতরে `mu sync.Mutex` আর `n int`, আর pointer receiver-এ `Inc()` method (Lesson 7)। ১০০০টা goroutine-এ `Inc()` ডাকো, `Wait()`-এর পর `n` ছাপাও: সব সময় 1000। তারপর receiver-কে value (`func (c Counter) Inc()`) করে দেখো ফল কী আসে, আর `go vet .` কী বলে।",
+    "brk": "শুধু `main` থেকে unbuffered channel-এ পাঠাও: `all goroutines are asleep - deadlock!`। `go fmt.Println(...)`-এর পরেই `main` শেষ করো: goroutine-এর লাইন আসে না।",
+    "ms": "`main.go`-তে `serveErr` channel + `go func()` + `select`, আর `handler.go`-তে `ready atomic.Bool`",
+    "pass": "না দেখে বলতে পারো unbuffered আর buffered channel-এ পাঠানো কখন আটকায়, আর `wg.Go` দিয়ে ১০টা goroutine চালিয়ে সবগুলোর জন্য অপেক্ষা করতে পারো",
+    "docs": [
+     [
+      "A Tour of Go: Goroutines",
+      "https://go.dev/tour/concurrency/1"
+     ],
+     [
+      "Data Race Detector",
+      "https://go.dev/doc/articles/race_detector"
+     ],
+     [
+      "Go by Example: Select",
+      "https://gobyexample.com/select"
+     ]
+    ]
+   },
+   {
+    "k": "context",
+    "t": "Context, graceful shutdown",
+    "why": "একটা কাজ বাতিল হলে (user চলে গেল, সময় ফুরাল, server বন্ধ হচ্ছে) তার নিচের সব কাজকে থামার খবর দিতে হয়। Go-তে সেই খবর বয়ে নেয় `context`, আর MiniShop-এর graceful shutdown পুরোটা এর ওপর দাঁড়ানো।",
+    "topic": "`context.Context` প্রথম parameter, `WithTimeout`, `WithCancel`, `defer cancel()`, `ctx.Done()`, `ctx.Err()`, cancel গাছ ধরে নিচে নামে, `r.Context()`, `signal.NotifyContext`, `http.Server.Shutdown`",
+    "files": [
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"fmt\"\n\t\"os\"\n\t\"os/signal\"\n\t\"time\"\n)\n\nfunc slowQuery(ctx context.Context, d time.Duration) error {\n\tselect {\n\tcase <-time.After(d):\n\t\treturn nil\n\tcase <-ctx.Done():\n\t\treturn ctx.Err()\n\t}\n}\n\nfunc main() {\n\tctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)\n\tdefer cancel()\n\tfmt.Println(\"fast:\", slowQuery(ctx, 10*time.Millisecond))\n\terr := slowQuery(ctx, time.Second)\n\tfmt.Println(\"slow:\", err, errors.Is(err, context.DeadlineExceeded))\n\n\tparent, stopAll := context.WithCancel(context.Background())\n\tchild, cancelChild := context.WithTimeout(parent, time.Hour)\n\tdefer cancelChild()\n\tstopAll()\n\t<-child.Done()\n\tfmt.Println(\"child:\", child.Err())\n\n\tsig, stop := signal.NotifyContext(context.Background(), os.Interrupt)\n\tdefer stop()\n\tfmt.Println(\"working for 5s, press Ctrl+C to stop early\")\n\tif err := slowQuery(sig, 5*time.Second); err != nil {\n\t\tfmt.Println(\"stopped:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"finished\")\n}"
+     ],
+     [
+      "server/main.go",
+      "package main\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"fmt\"\n\t\"log/slog\"\n\t\"net/http\"\n\t\"os\"\n\t\"os/signal\"\n\t\"syscall\"\n\t\"time\"\n)\n\nfunc slow(w http.ResponseWriter, r *http.Request) {\n\tselect {\n\tcase <-time.After(3 * time.Second):\n\t\tfmt.Fprintln(w, \"slow answer done\")\n\tcase <-r.Context().Done():\n\t\tslog.Info(\"client gave up\", \"err\", r.Context().Err())\n\t}\n}\n\nfunc main() {\n\tmux := http.NewServeMux()\n\tmux.HandleFunc(\"GET /slow\", slow)\n\tsrv := &http.Server{Addr: \":8090\", Handler: mux}\n\n\tctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)\n\tdefer stop()\n\n\tgo func() {\n\t\tif err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {\n\t\t\tslog.Error(\"server\", \"err\", err)\n\t\t\tos.Exit(1)\n\t\t}\n\t}()\n\tslog.Info(\"listening\", \"addr\", srv.Addr)\n\n\t<-ctx.Done()\n\tslog.Info(\"shutting down, waiting for open requests\")\n\tshutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)\n\tdefer cancel()\n\tif err := srv.Shutdown(shutdownCtx); err != nil {\n\t\tslog.Error(\"shutdown\", \"err\", err)\n\t\treturn\n\t}\n\tslog.Info(\"stopped\")\n}"
+     ]
+    ],
+    "cmd": "go run .\ngo run .\ngo run ./server\ncurl.exe localhost:8090/slow",
+    "lab": "Server চালু রেখে `curl.exe localhost:8090/slow` দাও, আর ১ সেকেন্ড পরে curl-এর terminal-এ Ctrl+C চাপো। Server-এর log-এ `client gave up` লাইনটা আসে কিনা আর `err`-এ কী লেখা, দেখো। তারপর `slow`-এ `context.WithTimeout(r.Context(), time.Second)` দিয়ে handler-কে নিজেই ১ সেকেন্ডে থামাও।",
+    "brk": "`ctx, _ := context.WithTimeout(...)` লিখে `go vet .` দাও: context leak। `slowQuery`-কে শুধু `time.Sleep` করাও: timeout আর Ctrl+C কিছুই থামায় না।",
+    "ms": "`main.go`-তে `signal.NotifyContext`, `h.MarkNotReady()`, `time.Sleep(cfg.ShutdownDelay)`, `srv.Shutdown(shutdownCtx)`; `Connect`-এ child ctx আর `select`",
+    "pass": "না দেখে একটা server লিখতে পারো যেটা Ctrl+C পেলে `Shutdown` দিয়ে চলমান request শেষ করে থামে, আর বলতে পারো `context canceled` আর `context deadline exceeded` কখন আসে",
+    "docs": [
+     [
+      "context package",
+      "https://pkg.go.dev/context"
+     ],
+     [
+      "Go Concurrency Patterns: Context",
+      "https://go.dev/blog/context"
+     ],
+     [
+      "http.Server.Shutdown",
+      "https://pkg.go.dev/net/http#Server.Shutdown"
+     ]
+    ]
+   },
+   {
+    "k": "project-2",
+    "t": "Project 2: Todo API",
+    "why": "এ পর্যন্ত যা শিখলে (struct, JSON, error, mutex, test) সব একসাথে একটা ছোট HTTP API-তে। MiniShop-এর handler এই ছাঁচেরই বড় রূপ, তাই এটা নিজে বানালে পরের lesson-এ MiniShop পড়া সহজ হবে।",
+    "topic": "`net/http` server, ServeMux-এ method আর path pattern (`GET /todos/{id}`, `r.PathValue`, Go 1.22), JSON body decode, status code সহ JSON উত্তর, 400/404/201/204, logging middleware, mutex দিয়ে map store, `httptest`, `log/slog`",
+    "files": [
+     [
+      "store.go",
+      "package main\n\nimport (\n\t\"errors\"\n\t\"slices\"\n\t\"strings\"\n\t\"sync\"\n)\n\nvar (\n\tErrNotFound = errors.New(\"todo not found\")\n\tErrNoTitle  = errors.New(\"title is required\")\n)\n\ntype Todo struct {\n\tID    int    `json:\"id\"`\n\tTitle string `json:\"title\"`\n\tDone  bool   `json:\"done\"`\n}\n\n// Store keeps todos in memory. The mutex lets many requests use it at once.\ntype Store struct {\n\tmu    sync.Mutex\n\tnext  int\n\titems map[int]Todo\n}\n\nfunc NewStore() *Store {\n\treturn &Store{next: 1, items: map[int]Todo{}}\n}\n\nfunc (s *Store) Add(title string) (Todo, error) {\n\ttitle = strings.TrimSpace(title)\n\tif title == \"\" {\n\t\treturn Todo{}, ErrNoTitle\n\t}\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\tt := Todo{ID: s.next, Title: title}\n\ts.items[t.ID] = t\n\ts.next++\n\treturn t, nil\n}\n\nfunc (s *Store) Get(id int) (Todo, error) {\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\tt, ok := s.items[id]\n\tif !ok {\n\t\treturn Todo{}, ErrNotFound\n\t}\n\treturn t, nil\n}\n\nfunc (s *Store) List() []Todo {\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\tout := make([]Todo, 0, len(s.items))\n\tfor _, t := range s.items {\n\t\tout = append(out, t)\n\t}\n\tslices.SortFunc(out, func(a, b Todo) int { return a.ID - b.ID })\n\treturn out\n}\n\nfunc (s *Store) Delete(id int) error {\n\ts.mu.Lock()\n\tdefer s.mu.Unlock()\n\tif _, ok := s.items[id]; !ok {\n\t\treturn ErrNotFound\n\t}\n\tdelete(s.items, id)\n\treturn nil\n}"
+     ],
+     [
+      "handler.go",
+      "package main\n\nimport (\n\t\"encoding/json\"\n\t\"errors\"\n\t\"log/slog\"\n\t\"net/http\"\n\t\"strconv\"\n\t\"time\"\n)\n\nfunc newHandler(store *Store) http.Handler {\n\tmux := http.NewServeMux()\n\tmux.HandleFunc(\"GET /todos\", func(w http.ResponseWriter, r *http.Request) {\n\t\twriteJSON(w, http.StatusOK, store.List())\n\t})\n\tmux.HandleFunc(\"POST /todos\", func(w http.ResponseWriter, r *http.Request) {\n\t\tvar in struct {\n\t\t\tTitle string `json:\"title\"`\n\t\t}\n\t\tif err := json.NewDecoder(r.Body).Decode(&in); err != nil {\n\t\t\twriteError(w, http.StatusBadRequest, \"invalid JSON body\")\n\t\t\treturn\n\t\t}\n\t\tt, err := store.Add(in.Title)\n\t\tif err != nil {\n\t\t\twriteError(w, http.StatusBadRequest, err.Error())\n\t\t\treturn\n\t\t}\n\t\twriteJSON(w, http.StatusCreated, t)\n\t})\n\tmux.HandleFunc(\"GET /todos/{id}\", func(w http.ResponseWriter, r *http.Request) {\n\t\tid, err := strconv.Atoi(r.PathValue(\"id\"))\n\t\tif err != nil {\n\t\t\twriteError(w, http.StatusBadRequest, \"id must be a number\")\n\t\t\treturn\n\t\t}\n\t\tt, err := store.Get(id)\n\t\tif errors.Is(err, ErrNotFound) {\n\t\t\twriteError(w, http.StatusNotFound, err.Error())\n\t\t\treturn\n\t\t}\n\t\twriteJSON(w, http.StatusOK, t)\n\t})\n\tmux.HandleFunc(\"DELETE /todos/{id}\", func(w http.ResponseWriter, r *http.Request) {\n\t\tid, err := strconv.Atoi(r.PathValue(\"id\"))\n\t\tif err != nil {\n\t\t\twriteError(w, http.StatusBadRequest, \"id must be a number\")\n\t\t\treturn\n\t\t}\n\t\tif err := store.Delete(id); err != nil {\n\t\t\twriteError(w, http.StatusNotFound, err.Error())\n\t\t\treturn\n\t\t}\n\t\tw.WriteHeader(http.StatusNoContent)\n\t})\n\treturn logRequests(mux)\n}\n\nfunc writeJSON(w http.ResponseWriter, status int, v any) {\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\tw.WriteHeader(status)\n\tjson.NewEncoder(w).Encode(v)\n}\n\nfunc writeError(w http.ResponseWriter, status int, msg string) {\n\twriteJSON(w, status, map[string]string{\"error\": msg})\n}\n\n// logRequests wraps any handler and logs one line per request.\nfunc logRequests(next http.Handler) http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tstart := time.Now()\n\t\tnext.ServeHTTP(w, r)\n\t\tslog.Info(\"request\", \"method\", r.Method, \"path\", r.URL.Path, \"took\", time.Since(start).Round(time.Microsecond))\n\t})\n}"
+     ],
+     [
+      "main.go",
+      "package main\n\nimport (\n\t\"log/slog\"\n\t\"net/http\"\n\t\"os\"\n)\n\nfunc main() {\n\tstore := NewStore()\n\tslog.Info(\"listening\", \"addr\", \":8090\")\n\tif err := http.ListenAndServe(\":8090\", newHandler(store)); err != nil {\n\t\tslog.Error(\"server stopped\", \"err\", err)\n\t\tos.Exit(1)\n\t}\n}"
+     ],
+     [
+      "handler_test.go",
+      "package main\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestTodoAPI(t *testing.T) {\n\th := newHandler(NewStore())\n\ttests := []struct {\n\t\tname, method, path, body string\n\t\twant                     int\n\t}{\n\t\t{\"create\", \"POST\", \"/todos\", `{\"title\":\"learn go\"}`, http.StatusCreated},\n\t\t{\"empty title\", \"POST\", \"/todos\", `{\"title\":\"  \"}`, http.StatusBadRequest},\n\t\t{\"broken json\", \"POST\", \"/todos\", `{\"title\":`, http.StatusBadRequest},\n\t\t{\"get one\", \"GET\", \"/todos/1\", \"\", http.StatusOK},\n\t\t{\"missing\", \"GET\", \"/todos/99\", \"\", http.StatusNotFound},\n\t\t{\"bad id\", \"GET\", \"/todos/abc\", \"\", http.StatusBadRequest},\n\t\t{\"wrong method\", \"PUT\", \"/todos/1\", \"\", http.StatusMethodNotAllowed},\n\t\t{\"delete\", \"DELETE\", \"/todos/1\", \"\", http.StatusNoContent},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\trec := httptest.NewRecorder()\n\t\t\treq := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))\n\t\t\th.ServeHTTP(rec, req)\n\t\t\tif rec.Code != tt.want {\n\t\t\t\tt.Errorf(\"%s %s = %d, want %d\", tt.method, tt.path, rec.Code, tt.want)\n\t\t\t}\n\t\t})\n\t}\n}"
+     ]
+    ],
+    "cmd": "go test ./...\ngo run .\nInvoke-RestMethod -Method Post -Uri http://localhost:8090/todos -ContentType \"application/json\" -Body '{\"title\":\"learn go\"}'\ncurl.exe -s -X POST http://localhost:8090/todos -d '{}'\ncurl.exe -s http://localhost:8090/todos\ncurl.exe -si http://localhost:8090/todos/1\ncurl.exe -s http://localhost:8090/todos/99\ncurl.exe -s http://localhost:8090/todos/abc\ncurl.exe -si -X PUT http://localhost:8090/todos/1\ncurl.exe -s -o NUL -w \"%{http_code}`n\" -X DELETE http://localhost:8090/todos/1\ncurl.exe -s http://localhost:8090/todos",
+    "lab": "Todo-কে done করার route যোগ করো: `PATCH /todos/{id}`, body `{\"done\":true}`। Store-এ `SetDone(id int, done bool) (Todo, error)` লেখো (mutex ভুলো না), handler-এ 400, 404 আর 200, আর test table-এ তিনটা row: ঠিক আছে, ভুল id, নেই এমন id।",
+    "brk": "`r.PathValue(\"ID\")` লিখে `go test ./...` দাও: `get one` আর `missing` FAIL। Error-এর পর `return` মুছে `/todos/abc` চাও: body-তে দুটো JSON আর `superfluous response.WriteHeader`।",
+    "ms": "`handler.go`-এর `New(...)`-এ route table আর `logRequests(serverHeaders(...))`, `respond.go`-তে `writeJSON`",
+    "pass": "চারটা file না দেখে আবার লিখতে পারো (store, handler, main, test), আর নতুন একটা route যোগ করে তার test row লিখতে পারো",
+    "docs": [
+     [
+      "Routing Enhancements for Go 1.22",
+      "https://go.dev/blog/routing-enhancements"
+     ],
+     [
+      "net/http/httptest package",
+      "https://pkg.go.dev/net/http/httptest"
+     ],
+     [
+      "Structured Logging with slog",
+      "https://go.dev/blog/slog"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "name": "MiniShop",
+  "time": "সপ্তাহ ৪",
+  "after": true,
+  "lessons": [
+   {
+    "k": "minishop-tour",
+    "t": "MiniShop tour",
+    "why": "এবার নিজের app। আগের ১৩টা lesson-এর প্রায় সব জিনিস MiniShop backend-এ আছে। আজ কিছু লিখবে না: চালাবে, একটা request-এর পেছনে পেছনে file ঘুরবে, আর ইচ্ছা করে ভেঙে git দিয়ে ফেরাবে।",
+    "topic": "git দিয়ে safety net, `go vet ./...`, `go test ./...`, `docker compose up -d postgres`, env দিয়ে config, `go run ./cmd/api`, একটা request-এর পথ: middleware, `ServeMux`, handler, `Store` interface, sqlc, PostgreSQL",
+    "cmd": "cd backend\ngit init\ngit add .\ngit commit -m \"before go lessons\"\ngo vet ./...\ngo test ./...\ncd ..\ndocker compose up -d postgres\ncd backend\n$env:DB_HOST=\"localhost\"; $env:DB_USER=\"minishop\"; $env:DB_PASSWORD=\"minishop\"; $env:DB_NAME=\"minishop\"\n$env:PORT=\"8090\"\ngo run ./cmd/api\n# arekta terminal e:\ncurl.exe -s \"http://localhost:8090/api/products?brand=Sony\"\ncurl.exe -s http://localhost:8090/healthz",
+    "lab": "এবার নিজে পথ ধরো: `POST /api/orders` কোন handler-এ যায়, সেটা `Store`-এর কোন method ডাকে, আর stock কম থাকলে কোন HTTP status ফেরত আসে, শুধু file খুলে খুঁজে বের করো। উত্তর মেলাও: `placeOrder`, `PlaceOrder`, 409। MiniShop না থাকলে Lesson 13-এর todo API-তে `DELETE /todos/{id}`-এর পথ ধরো।",
+    "brk": "`respond.go`-তে stock কম হলে 409-এর জায়গায় 400 দাও: `go test` বলে `status = 400, want 409`। `git diff` দেখো, `git restore` দিয়ে ফেরাও।",
+    "note": "MiniShop না থাকলে এই lesson-টা Lesson 13-এর todo API দিয়েই করো: চালাও, একটা request-এর পথ middleware থেকে store পর্যন্ত ধরো, তারপর একটা status code বদলে test ভাঙো আর git দিয়ে ফেরাও।",
+    "ms": "পুরো lesson-টাই MiniShop: `handler.go`-র `New`, `middleware.go`, `listProducts`, `postgres.go`, `db/queries.sql`",
+    "folder": "MiniShop-এর `backend`",
+    "pass": "না দেখে বলতে পারো `GET /api/products` কোন ছয়টা জায়গা দিয়ে যায়, আর একটা file ভেঙে `git diff` আর `git restore` দিয়ে ফেরাতে পারো",
+    "docs": [
+     [
+      "Routing enhancements for Go 1.22",
+      "https://go.dev/blog/routing-enhancements"
+     ],
+     [
+      "log/slog",
+      "https://pkg.go.dev/log/slog"
+     ],
+     [
+      "sqlc documentation",
+      "https://docs.sqlc.dev/en/latest/"
+     ]
+    ]
+   },
+   {
+    "k": "minishop-feature",
+    "t": "MiniShop-এ নতুন endpoint",
+    "why": "এবার নিজের হাতে feature: id দিয়ে একটা product চাইলে শুধু সেটা ফেরত দেবে, `GET /api/products/{id}`। প্রতিটা ধাপ আগের কোনো lesson, আর compiler নিজেই বলে দেয় পরের কোন file-এ হাত দিতে হবে।",
+    "topic": "README-এর \"Adding a feature\" ধাপ: `queries.sql`-এ `:one` query, Docker-এ sqlc generate, `Store` interface-এ method, `PostgresStore`-এ `pgx.ErrNoRows` থেকে `ErrProductNotFound`, route আর handler, `fakeStore` আর table test, `curl.exe`",
+    "files": [
+     [
+      "backend/db/queries.sql (add at the end)",
+      "-- name: GetProduct :one\nSELECT id, name, brand, category, price_cents, stock, image_url\nFROM products\nWHERE id = $1;"
+     ],
+     [
+      "backend/internal/repository/store.go (add the second line)",
+      "\tListProducts(ctx context.Context, category, brand string) ([]Product, error)\n\tGetProduct(ctx context.Context, id int64) (Product, error)"
+     ],
+     [
+      "backend/internal/repository/postgres.go (after ListProducts)",
+      "func (s *PostgresStore) GetProduct(ctx context.Context, id int64) (Product, error) {\n\tp, err := s.queries.GetProduct(ctx, id)\n\tif errors.Is(err, pgx.ErrNoRows) {\n\t\treturn Product{}, fmt.Errorf(\"%w: id %d\", ErrProductNotFound, id)\n\t}\n\treturn p, err\n}"
+     ],
+     [
+      "backend/internal/handler/handler.go",
+      "\tmux.HandleFunc(\"GET /api/products\", h.listProducts)\n\tmux.HandleFunc(\"GET /api/products/{id}\", h.getProduct)\n\n// ...\n\nfunc (h *Handler) getProduct(w http.ResponseWriter, r *http.Request) {\n\tid, ok := productID(w, r)\n\tif !ok {\n\t\treturn\n\t}\n\tproduct, err := h.store.GetProduct(r.Context(), id)\n\tif err != nil {\n\t\twriteStoreError(w, r, err)\n\t\treturn\n\t}\n\twriteJSON(w, http.StatusOK, product)\n}"
+     ],
+     [
+      "backend/internal/handler/handler_test.go",
+      "func (f fakeStore) GetProduct(_ context.Context, id int64) (repository.Product, error) {\n\treturn repository.Product{ID: id, Name: \"Pen\"}, f.productErr\n}\n\n// ... and in TestProductAdminStatus, next to the \"set stock\" rows:\n\n\t\t{\"get\", http.MethodGet, \"/api/products/1\", \"\", nil, http.StatusOK},\n\t\t{\"get unknown product\", http.MethodGet, \"/api/products/9\", \"\", notFound, http.StatusNotFound},\n\t\t{\"get bad id\", http.MethodGet, \"/api/products/abc\", \"\", nil, http.StatusBadRequest},"
+     ]
+    ],
+    "cmd": "docker run --rm -v \"${PWD}:/src\" -w /src sqlc/sqlc:1.31.1 generate\ngo build ./...\ngo test -run 'TestProductAdminStatus/get' -v ./internal/handler/\ngo vet ./...\ngo test ./...\n# server chalu rekhe arekta terminal e:\ncurl.exe -si http://localhost:8090/api/products/2\ncurl.exe -s http://localhost:8090/api/products/999\ncurl.exe -s http://localhost:8090/api/products/abc\nInvoke-RestMethod http://localhost:8090/api/products/4",
+    "lab": "একই ছয় ধাপে আরেকটা endpoint: `GET /api/brands`, যেটা সব brand-এর নাম সাজিয়ে দেয়। Query: `SELECT DISTINCT brand FROM products ORDER BY brand;` (`:many`, sqlc তখন `[]string` দেবে)। `fakeStore`-এ method আর একটা 200-এর test row দিতে ভুলো না। MiniShop না থাকলে Lesson 13-এর todo API-তে `PUT /todos/{id}` যোগ করো, store থেকে test পর্যন্ত।",
+    "brk": "`fakeStore`-এ method না দিলে `go build` চুপ, কিন্তু `go test` বলে `missing method GetProduct`। Route-এ `/api/product/{id}` লিখলে test-এ `405, want 200`।",
+    "ms": "পুরো lesson-টাই MiniShop: `queries.sql`, `internal/db`, `store.go`, `postgres.go`, `handler.go`, `handler_test.go`; নকশা নাও `deleteProduct` আর `productID` থেকে",
+    "folder": "MiniShop-এর `backend`",
+    "pass": "Docs না দেখে ছয় ধাপের ক্রমটা বলতে পারো, আর `GET /api/brands` (বা নিজের API-তে একটা নতুন endpoint) test সহ যোগ করে commit করতে পারো",
+    "docs": [
+     [
+      "sqlc: Getting started with PostgreSQL",
+      "https://docs.sqlc.dev/en/latest/tutorials/getting-started-postgresql.html"
+     ],
+     [
+      "pgx: ErrNoRows",
+      "https://pkg.go.dev/github.com/jackc/pgx/v5#ErrNoRows"
+     ],
+     [
+      "net/http: ServeMux patterns",
+      "https://pkg.go.dev/net/http#hdr-Patterns-ServeMux"
+     ]
+    ]
+   }
+  ]
+ }
+];
+const BOSS = [["x1", "MiniShop-কে Kubernetes-এ: Kubernetes রোডম্যাপ, Lesson 1 থেকে", "../k8s/roadmap.html"], ["x2", "Go app-এর ছোট, নিরাপদ image: Docker রোডম্যাপের Lesson 9", "../docker/roadmap.html#lesson-9"], ["x3", "Push করলেই `go test`: CI/CD রোডম্যাপের Lesson 2", "../cicd/roadmap.html#lesson-2"], ["x8", "Database রোডম্যাপ: SQL, index, transaction, MiniShop-এর DB", "../database/roadmap.html"], ["x4", "Generics আরেকটু গভীরে: type parameter, constraint", "https://go.dev/doc/tutorial/generics"], ["x5", "Iterator: `range` দিয়ে নিজের function-এর ওপর loop", "https://go.dev/blog/range-functions"], ["x6", "`encoding/json/v2`: Go 1.27-এর নতুন JSON", "https://go.dev/doc/jsonv2-migration"], ["x7", "Profiling: `pprof` দিয়ে কোথায় সময় যায়", "https://go.dev/doc/diagnostics"]];
+const RESOURCES = [["A Tour of Go: browser-এ চালিয়ে শেখা", "https://go.dev/tour/"], ["Go by Example", "https://gobyexample.com/"], ["Effective Go", "https://go.dev/doc/effective_go"], ["Standard library (pkg.go.dev)", "https://pkg.go.dev/std"], ["Go 1.27 release notes", "https://go.dev/doc/go1.27"], ["Learn Go with Tests", "https://quii.gitbook.io/learn-go-with-tests"], ["Go Playground: install ছাড়া চালাও", "https://go.dev/play/"]];
+
+const ALL = LEVELS.flatMap(lv => lv.lessons.map(x => Object.assign(x, { after: !!lv.after, lv })));
+ALL.forEach((l, i) => { l.n = i + 1; l.d = String(i + 1).padStart(2, "0") + "-" + l.k; });
+// The notes and documentation folders sit next to this page locally and on GitHub Pages. A lone copy shared anywhere else has neither, so their links stay off there.
+const LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname) || /\.github\.io$/i.test(location.hostname);
+const DOC = "documentation/";
+const LEVEL0 = [["niyom", "নিয়ম"], ["age-ja-jana-lagbe", "আগে যা জানা লাগবে"], ["setup", "Setup"], ["age-kichu-shikhecho", "আগে কিছু শিখেছ?"], ["porishkar-rakho", "পরিষ্কার রাখো"], ["cheat-sheet", "Cheat sheet"]];
+
+const KEY = "go-roadmap-v1";
+let state = { done: {}, goal: "all" };
+let canSave = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && saved.done) state = { done: saved.done, goal: saved.goal === "fast" ? "fast" : "all" };
+} catch (e) { canSave = false; }
+const $ = id => document.getElementById(id);
+let toastTimer;
+const say = (m, keep) => {
+  clearTimeout(toastTimer);
+  $("toast").textContent = m;
+  if (!keep) toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 4000);
+};
+const NOSAVE = "এই browser progress save করতে দিচ্ছে না। Progress copy করে রাখো।";
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { say(NOSAVE, true); }
+}
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const full = u => /^https/.test(u) ? u : K + u;
+const link = (t, u, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const bnLink = (page, cls) => LOCAL ? link("বাংলায় পড়ো", DOC + page, cls) : "";
+const CHEV = `<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const codeHtml = (s, name) => `<div class="code">${name ? `<span class="fname">${esc(name)}</span>` : ""}<pre><code>${s.split("\n").map(x => /^\s*#/.test(x) ? `<span class="c">${esc(x)}</span>` : esc(x)).join("\n")}</code></pre><button class="copy" type="button">Copy</button></div>`;
+const check = ([id, text, url]) =>
+  `<li><label class="chk" for="c-${id}"><input class="box" type="checkbox" id="c-${id}" data-id="${id}"><span>${fmt(text)}${url ? " " + link("শেখো", url, "shekho") : ""}</span></label></li>`;
+
+function lessonHtml(l) {
+  const row = (k, v, c) => v ? `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>` : "";
+  const f = v => v && fmt(v);
+  const subs = l.subs && `<ul class="checks">${l.subs.map((s, i) => check([`${l.k}-${i}`, s])).join("")}</ul>`;
+  const read = [bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
+  const notes = LOCAL && l.notes && l.notes.map(([t, u]) => link(t, "notes/" + u, "chip")).join("");
+  return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}">
+    <input class="tick" type="checkbox" id="c-${l.k}" data-id="${l.k}" aria-label="Lesson ${l.n}, ${esc(l.t)}: শেষ">
+    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3><span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
+      <div class="body"><dl>${row("কেন", f(l.why))}${row("বিষয়", f(l.topic))}${row("File", l.files && `<div class="files">${l.files.map(([n, c]) => codeHtml(c, n)).join("")}</div>`)}${row("Command", l.cmd && codeHtml(l.cmd))}${row("Lab", f(l.lab))}${row("তালিকা", subs)}${row("ভাঙো", f(l.brk))}${row("নোট", f(l.note))}${row("MiniShop", f(l.ms))}${row("Pass", f(l.pass), "pass")}${row("Docs", read && `<div class="chips">${read}</div>`)}${row("Notes", notes && `<div class="chips">${notes}</div>`)}${row("Folder", l.folder ? f(l.folder) : `<code>${l.d}</code>`)}</dl></div>
+    </details></li>`;
+}
+
+function build() {
+  const sub = (id, title, inner, page) => `<div class="sub" id="${id}"><div class="sub-head"><h3>${title}</h3>${bnLink(page || `level-0/${id}.html`, "bnlink")}</div>${inner}</div>`;
+  let html = `<section class="lv" id="level-0"><div class="lv-head"><h2>Level 0: প্রস্তুতি</h2></div>
+    ${sub("niyom", "নিয়ম", `<ol class="rules">${RULES.map(r => `<li>${fmt(r)}</li>`).join("")}</ol>`)}
+    <div class="two">${sub("age-ja-jana-lagbe", "আগে যা জানা লাগবে", `<ul class="checks">${BASE.map(check).join("")}</ul>`)}${sub("setup", "Setup", `<ul class="checks">${SETUP.map(check).join("")}</ul>`)}</div>
+    ${sub("age-kichu-shikhecho", "আগে কিছু শিখেছ?", `<p class="muted">Docs না দেখে ৫টাই পারলে Lesson 5 থেকে শুরু করো।</p><ul class="checks" style="margin-top:.75rem">${QUICK.map(check).join("")}</ul>`)}
+    ${sub("porishkar-rakho", "পরিষ্কার রাখো", `<div class="clusters">${CLEAN.map(([t, c]) => `<div><p>${fmt(t)}</p>${codeHtml(c)}</div>`).join("")}</div>`)}
+    ${sub("cheat-sheet", "Cheat sheet", `<p class="muted">সব দরকারি syntax, <code>go</code> command আর error-এর মানে এক পাতায়। ক্লান্ত দিনে শুধু এটুকু পড়লেও চলবে।</p>`)}
+  </section>`;
+  LEVELS.forEach(lv => {
+    const a = lv.lessons[0].n, b = lv.lessons[lv.lessons.length - 1].n;
+    html += `<section class="lv" id="level-${lv.n}" data-level="${lv.n}">
+      <div class="lv-head"><div><h2>Level ${lv.n}: ${esc(lv.name)}</h2><p class="meta">Lesson ${a}-${b}, ${esc(lv.time)}</p></div>
+        <div class="lv-prog"><span data-level-count="${lv.n}"></span><span class="bar"><i data-level-bar="${lv.n}"></i></span></div></div>
+      <ol class="lessons">${lv.lessons.map(lessonHtml).join("")}</ol></section>`;
+  });
+  html += `<section class="lv" id="er-por"><div class="lv-head"><div><h2>এরপর</h2><p class="meta">দরকার হলে</p></div>${bnLink("er-por/er-por.html", "bnlink")}</div>
+    <ul class="checks" style="margin-top:1.25rem">${BOSS.map(check).join("")}</ul>
+    ${sub("resources", "সব সময় কাজে লাগবে", `<div class="chips">${RESOURCES.map(([t, u]) => link(t, u, "chip")).join("")}</div>`, "er-por/resources.html")}</section>`;
+  $("levels").innerHTML = html;
+
+  let side = `<section><p class="gh"><span>Level 0: প্রস্তুতি</span></p><ul>${LEVEL0.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></section>`;
+  LEVELS.forEach(lv => {
+    side += `<section data-level="${lv.n}"><p class="gh"><span>Level ${lv.n}: ${esc(lv.name)}</span><span class="n" data-side-count="${lv.n}"></span></p><ul>${lv.lessons.map(l =>
+      `<li><a href="#lesson-${l.n}" data-open="${l.n}" data-side="${l.n}"><i class="mk"></i><span>${l.n}. ${esc(l.t)}</span></a></li>`).join("")}</ul></section>`;
+  });
+  side += `<section><p class="gh"><span>এরপর</span></p><ul><li><a href="#er-por">দরকার হলে</a></li><li><a href="#resources">সব সময় কাজে লাগবে</a></li></ul></section>`;
+  $("side").innerHTML = side;
+
+  $("track").innerHTML = LEVELS.map(lv => `<div class="tg" data-level="${lv.n}"><b>Level ${lv.n}</b><ol>${lv.lessons.map(l =>
+    `<li><a class="cell" href="#lesson-${l.n}" data-open="${l.n}" data-cell="${l.n}">${l.n}</a></li>`).join("")}</ol></div>`).join("") +
+    `<ul class="legend" aria-hidden="true"><li><i class="cell done"></i>শেষ</li><li><i class="cell next"></i>এখন</li><li><i class="cell"></i>বাকি</li></ul>`;
+}
+
+const nowHtml = l => `<p class="lbl">এখন</p><h2>Lesson ${l.n}: ${esc(l.t)}</h2><p class="meta">Level ${l.lv.n}: ${esc(l.lv.name)}</p>
+  <p class="why">${fmt(l.why)}</p><p class="pass"><b>Pass:</b> ${fmt(l.pass)}</p>
+  <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
+
+function paint() {
+  const mine = ALL.filter(l => state.goal === "all" || !l.after);
+  const isDone = l => !!state.done[l.k];
+  const next = mine.find(l => !isDone(l));
+  const done = mine.filter(isDone).length;
+  document.querySelectorAll("input[data-id]").forEach(c => { c.checked = !!state.done[c.dataset.id]; });
+  ALL.forEach(l => {
+    const st = isDone(l) ? "done" : l === next ? "next" : "";
+    const li = $("lesson-" + l.n);
+    li.classList.toggle("is-done", isDone(l));
+    li.classList.toggle("is-next", l === next);
+    li.querySelector("[data-now]").hidden = l !== next;
+    const cell = document.querySelector(`[data-cell="${l.n}"]`);
+    cell.className = "cell" + (st ? " " + st : "");
+    cell.setAttribute("aria-label", `Lesson ${l.n}, ${l.t}, ${isDone(l) ? "শেষ" : l === next ? "এখন" : "বাকি"}`);
+    cell.title = l.t;
+    const s = document.querySelector(`[data-side="${l.n}"]`);
+    s.classList.toggle("done", isDone(l));
+    s.classList.toggle("next", l === next);
+  });
+  LEVELS.forEach(lv => {
+    const hide = state.goal === "fast" && !!lv.after;
+    document.querySelectorAll(`[data-level="${lv.n}"]`).forEach(e => { e.hidden = hide; });
+    const d = lv.lessons.filter(isDone).length, t = lv.lessons.length;
+    document.querySelector(`[data-level-count="${lv.n}"]`).textContent = `${d} / ${t} শেষ`;
+    document.querySelector(`[data-level-bar="${lv.n}"]`).style.width = (100 * d / t) + "%";
+    document.querySelector(`[data-side-count="${lv.n}"]`).textContent = `${d}/${t}`;
+  });
+  $("count").textContent = `${done} / ${mine.length} lesson শেষ`;
+  $("bar").firstElementChild.style.width = (100 * done / mine.length) + "%";
+  $("bar").setAttribute("aria-valuemax", mine.length);
+  $("bar").setAttribute("aria-valuenow", done);
+  document.querySelectorAll("[data-goal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.goal === state.goal)));
+  const fast = state.goal === "fast";
+  $("now").innerHTML = next ? nowHtml(next)
+    : `<p class="lbl">সব শেষ</p><h2>${fast ? "দ্রুত recap-এর সব lesson শেষ।" : "সব lesson শেষ।"}</h2>
+       <p class="why">${fast ? "Level 3-4 দেখতে উপরে “সব lesson” বাছো।" : "নিচের list থেকে পরের কাজ বাছো।"}</p>
+       <div class="acts"><a class="btn" href="#er-por">এরপর দেখো</a></div>`;
+  return next;
+}
+function openLesson(n) { const li = $("lesson-" + n); if (li) li.querySelector("details").open = true; }
+function setDone(id, on) { if (on) state.done[id] = true; else delete state.done[id]; save(); }
+
+async function copyCode(b) {
+  const pre = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Copy হয়েছে"; }
+  catch (err) {
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    b.textContent = "Select হয়েছে, Ctrl+C দাও";
+  }
+  setTimeout(() => { b.textContent = "Copy"; }, 1800);
+}
+
+build();
+const first = paint();
+const fromHash = (location.hash.match(/^#lesson-(\d+)$/) || [])[1];
+if (fromHash) openLesson(fromHash); else if (first) openLesson(first.n);
+if (!canSave) say(NOSAVE, true);
+
+document.addEventListener("change", e => {
+  if (!e.target.matches("input[data-id]")) return;
+  setDone(e.target.dataset.id, e.target.checked);
+  const next = paint();
+  if (next) openLesson(next.n);
+});
+document.addEventListener("click", e => {
+  const open = e.target.closest("[data-open]");
+  if (open) openLesson(open.dataset.open);
+  const goal = e.target.closest("[data-goal]");
+  if (goal) { state.goal = goal.dataset.goal; save(); paint(); }
+  const fin = e.target.closest("[data-finish]");
+  if (fin) {
+    const l = ALL.find(x => x.k === fin.dataset.finish);
+    setDone(l.k, true);
+    const next = paint();
+    if (next) openLesson(next.n);
+    say(next ? `Lesson ${l.n} শেষ। এখন Lesson ${next.n}।` : `Lesson ${l.n} শেষ।`);
+    const again = $("now").querySelector("[data-finish], .btn");
+    if (again) again.focus();
+  }
+  const cp = e.target.closest(".copy");
+  if (cp) copyCode(cp);
+});
+$("toggle").addEventListener("click", () => {
+  const all = [...document.querySelectorAll(".lesson details")];
+  const open = all.some(d => !d.open);
+  all.forEach(d => { d.open = open; });
+  $("toggle").textContent = open ? "সব বন্ধ করো" : "সব খোলো";
+});
+$("copy").addEventListener("click", async () => {
+  const nums = ALL.filter(l => state.done[l.k]).map(l => l.n);
+  const other = [...BASE, ...SETUP, ...QUICK, ...BOSS].filter(([id]) => state.done[id]).map(([id]) => id);
+  const subs = ALL.flatMap(l => (l.subs || []).map((s, i) => `${l.k}-${i}`).filter(id => state.done[id]));
+  let text = `go roadmap progress. Sesh lesson: ${nums.length ? nums.join(", ") : "ekhono na"}.`;
+  if (other.length) text += ` Aro: ${other.join(", ")}.`;
+  if (subs.length) text += ` Bhanga-thik: ${subs.join(", ")}.`;
+  try { await navigator.clipboard.writeText(text); say("Copy হয়েছে।"); }
+  catch (err) { say(text, true); }
+});
+
+// The sidebar marks the lesson or part that is on screen now.
+const side = $("side");
+const atBottom = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || atBottom()) return;
+    const a = side.querySelector(`a[href="#${e.target.id}"]`);
+    if (!a) return;
+    side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+    a.setAttribute("aria-current", "location");
+    if (side.offsetParent) {
+      const r = a.getBoundingClientRect(), sr = side.getBoundingClientRect();
+      if (r.top < sr.top + 48 || r.bottom > sr.bottom - 48) side.scrollTop += r.top - sr.top - sr.height / 3;
+    }
+  }), { rootMargin: "-25% 0px -70% 0px" });
+  document.querySelectorAll(".lesson, .sub, #er-por").forEach(el => io.observe(el));
+  // At the very bottom the last part never reaches the marked band, so mark it here.
+  addEventListener("scroll", () => {
+    if (!atBottom()) return;
+    const last = [...document.querySelectorAll(".sub, #er-por")].filter(el => el.getBoundingClientRect().top < innerHeight).pop();
+    const a = last && side.querySelector(`a[href="#${last.id}"]`);
+    if (a && !a.hasAttribute("aria-current")) {
+      side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+      a.setAttribute("aria-current", "location");
+    }
+  }, { passive: true });
+}
+</script>
+</body>
+</html>

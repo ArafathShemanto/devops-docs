@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Database রোডম্যাপ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030712">
+<style>
+  /* The look of the documentation (Tailwind docs, dark): gray-950 page, white/10 rings, emerald-400 for done.
+     "Now" is this set's accent: teal for Database (CI/CD fuchsia, Kubernetes periwinkle, Docker sky). The documentation itself
+     uses a softer "Dim" slate surface for reading (documentation/assets/offline.css), so the two look different.
+     Inter comes from the documentation's own font file; without it the system font takes over. */
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("documentation/assets/fonts/inter-latin.woff2") format("woff2");
+  }
+  :root {
+    --bg: #030712;
+    --panel: rgb(255 255 255 / 0.025);
+    --panel-2: rgb(255 255 255 / 0.05);
+    --ring: rgb(255 255 255 / 0.1);
+    --ring-2: rgb(255 255 255 / 0.2);
+    --text: #e5e7eb;
+    --text-2: #d1d5db;
+    --mute: #9ca3af;
+    --faint: #6b7280;
+    --sky: #2dd4bf;
+    --sky-2: #5eead4;
+    --done: #34d399;
+    --done-2: #6ee7b7;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    --head: 3.5rem;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--head) + 1rem); background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ul, ol, pre, dl, dd { margin: 0; }
+  a { color: inherit; }
+  ::selection { background: rgb(45 212 191 / 0.3); }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+  code { font: 400 0.875em var(--mono); color: #f3f4f6; background: rgb(255 255 255 / 0.08); padding: 0.125rem 0.3rem; border-radius: 0.25rem; overflow-wrap: anywhere; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 1rem; top: 0.75rem; z-index: 60; background: #111827; color: #fff; padding: 0.5rem 0.75rem; border-radius: 0.375rem; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 40; height: var(--head);
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0 max(1.5rem, env(safe-area-inset-right, 0px)) 0 max(1.5rem, env(safe-area-inset-left, 0px));
+    background: rgb(3 7 18 / 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ring);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .home { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; height: 2rem; margin-right: -0.5rem; border-radius: 0.5rem; color: var(--mute); text-decoration: none; box-shadow: inset 0 0 0 1px var(--ring); }
+  .home:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .home svg { width: 1rem; height: 1rem; }
+  .badge { display: inline-flex; align-items: center; border-radius: 1rem; background: rgb(255 255 255 / 0.1); padding: 0 0.625rem; font-size: 12px; line-height: 20px; font-weight: 500; }
+  .prog { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; font-size: 13px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar { display: block; width: 7rem; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--done); transition: width 0.3s ease; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring); }
+  .seg button { font: 500 13px/1 var(--sans); color: var(--mute); background: transparent; border: 0; border-radius: 0.375rem; padding: 0.5rem 0.7rem; cursor: pointer; }
+  .seg button:hover { color: #fff; }
+  .seg button[aria-pressed="true"] { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font: 500 13px/1 var(--sans); color: #fff; text-decoration: none; white-space: nowrap;
+    background: transparent; border: 0; border-radius: 0.5rem; padding: 0.6rem 0.8rem; cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .btn:hover { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .btn.primary { background: var(--sky); color: var(--bg); font-weight: 600; box-shadow: none; }
+  .btn.primary:hover { background: var(--sky-2); }
+  .btn.bn { color: var(--sky-2); box-shadow: inset 0 0 0 1px rgb(45 212 191 / 0.35); }
+  @media (max-width: 1199px) { .prog .bar { display: none; } }
+
+  /* ---------- page: sidebar, striped gutters, main column ---------- */
+  .shell { display: grid; grid-template-columns: 17.5rem 1.5rem minmax(0, 1fr) 1.5rem; max-width: 92rem; margin: 0 auto; }
+  .side { position: sticky; top: var(--head); height: calc(100dvh - var(--head)); overflow-y: auto; padding: 2rem 1.25rem 4rem 1.5rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+  .gutter { border-inline: 1px solid var(--ring); background-image: repeating-linear-gradient(315deg, rgb(255 255 255 / 0.05) 0 1px, transparent 0 50%); background-size: 10px 10px; }
+  main { min-width: 0; padding: 2.75rem clamp(1rem, 4vw, 3rem) 6rem; }
+  .inner { max-width: 48rem; margin: 0 auto; }
+
+  .side section + section { margin-top: 1.75rem; }
+  .gh { display: flex; justify-content: space-between; gap: 0.75rem; font: 500 12px/24px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+  .gh .n { letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--faint); }
+  .side ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; border-left: 1px solid rgb(255 255 255 / 0.15); }
+  .side a { margin-left: -1px; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.2rem 0 0.2rem 1rem; border-left: 1px solid transparent; font-size: 14px; line-height: 1.5rem; color: var(--text-2); text-decoration: none; }
+  .side a:hover { color: #fff; border-left-color: rgb(255 255 255 / 0.3); }
+  .side a[aria-current] { color: #fff; font-weight: 600; border-left-color: #fff; }
+  .side a.done { color: var(--mute); }
+  .mk { flex: none; align-self: flex-start; margin-top: 0.45rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #4b5563; }
+  .done .mk { background: var(--done); box-shadow: none; }
+  .next .mk { background: var(--sky); box-shadow: 0 0 0 3px rgb(45 212 191 / 0.25); }
+  .side a.next { color: #fff; }
+
+  @media (max-width: 1023px) {
+    .top { position: static; height: auto; flex-wrap: wrap; row-gap: 0.75rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .tools { width: 100%; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side, .gutter { display: none; }
+    html { scroll-padding-top: 1rem; }
+  }
+  @media (max-width: 479px) { .badge { display: none; } .top { column-gap: 0.75rem; } }
+
+  /* ---------- hero: title, the 40-step track, the "now" card ---------- */
+  .hero h1 { font-size: clamp(1.9rem, 4.2vw, 2.5rem); line-height: 1.2; font-weight: 500; letter-spacing: -0.025em; color: #fff; text-wrap: balance; }
+  .lede { margin-top: 1rem; max-width: 40rem; font-size: 16px; line-height: 1.75rem; color: var(--text-2); text-wrap: pretty; }
+
+  .track { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; padding: 1.1rem 1.25rem 1rem; border-radius: 0.75rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .tg { display: flex; flex-direction: column; gap: 0.4rem; }
+  .tg b { font-size: 12px; line-height: 1rem; font-weight: 500; color: var(--mute); }
+  .tg ol, .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .cell {
+    display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.375rem;
+    font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mute); text-decoration: none;
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  a.cell:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .cell.done { color: var(--done-2); background: rgb(52 211 153 / 0.15); box-shadow: inset 0 0 0 1px rgb(52 211 153 / 0.35); }
+  .cell.next { color: #fff; background: rgb(45 212 191 / 0.15); box-shadow: inset 0 0 0 2px var(--sky); }
+  .legend { flex-basis: 100%; gap: 0.4rem 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--ring); font-size: 13px; color: var(--mute); }
+  .legend li { display: flex; align-items: center; gap: 0.5rem; }
+  .legend .cell { width: 0.875rem; height: 0.875rem; border-radius: 0.2rem; }
+
+  .now { margin-top: 1.25rem; padding: 1.25rem 1.5rem 1.4rem; border-radius: 0.75rem; background: rgb(45 212 191 / 0.05); box-shadow: inset 0 0 0 1px rgb(45 212 191 / 0.3); }
+  .now .lbl { font-size: 13px; font-weight: 600; color: var(--sky-2); }
+  .now h2 { margin-top: 0.2rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
+  .now .meta { font-size: 13px; color: var(--mute); }
+  .now .why { margin-top: 0.75rem; color: var(--text-2); }
+  .now .pass { margin-top: 0.5rem; color: var(--text-2); }
+  .now .pass b { color: #fff; font-weight: 600; }
+  .acts { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* On a phone the next lesson comes before the 40-step track. */
+  @media (max-width: 767px) {
+    .hero { display: flex; flex-direction: column; }
+    .now { order: 1; margin-top: 1.75rem; }
+    .track { order: 2; margin-top: 1.25rem; }
+  }
+
+  /* ---------- levels ---------- */
+  .lv { margin-top: 4.5rem; }
+  .lv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ring); }
+  .lv-head h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+  .lv-head .meta { margin-top: 0.15rem; font-size: 14px; color: var(--mute); }
+  .lv-prog { display: flex; align-items: center; gap: 0.65rem; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lv-prog .bar { width: 6rem; }
+
+  .lessons { list-style: none; margin: 0; padding: 0; }
+  .lesson { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 0.9rem; padding: 0.85rem 0; border-bottom: 1px solid var(--ring); }
+  .tick {
+    appearance: none; -webkit-appearance: none; margin: 0.2rem 0 0; width: 1.625rem; height: 1.625rem; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; background: transparent;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.25); transition: background 0.15s, box-shadow 0.15s;
+  }
+  .tick:hover { box-shadow: inset 0 0 0 2px var(--sky); }
+  .is-next .tick:not(:checked) { box-shadow: inset 0 0 0 2px var(--sky); }
+  .tick::after, .box::after { content: ""; border: solid var(--bg); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform 0.15s ease-out; }
+  .tick::after { width: 0.35rem; height: 0.7rem; }
+  .tick:checked, .box:checked { background: var(--done); box-shadow: none; }
+  .tick:checked::after, .box:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+
+  details { min-width: 0; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; border-radius: 0.375rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.65rem; font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  summary .num { flex: none; min-width: 1.4rem; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .is-done summary h3 { color: var(--mute); font-weight: 500; }
+  summary:hover h3 { color: #fff; }
+  .tag { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; color: var(--sky-2); background: rgb(45 212 191 / 0.1); box-shadow: inset 0 0 0 1px rgb(45 212 191 / 0.3); }
+  .chev { flex: none; width: 1rem; height: 1rem; color: var(--faint); transition: transform 0.2s ease; }
+  summary:hover .chev { color: #fff; }
+  details[open] .chev { transform: rotate(180deg); }
+
+  .body { padding: 0.9rem 0 0.4rem; }
+  .body dl { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 0.7rem 1rem; }
+  .body dt { font-size: 13px; line-height: 1.625rem; font-weight: 500; color: var(--mute); }
+  .body dd { min-width: 0; color: var(--text-2); }
+  .body dd.pass { color: #fff; padding: 0.45rem 0.85rem; border-left: 2px solid var(--sky); border-radius: 0 0.375rem 0.375rem 0; background: rgb(45 212 191 / 0.06); }
+  @media (max-width: 639px) {
+    .body { margin-left: -2.65rem; }
+    .body dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+    .body dd { margin-bottom: 0.7rem; }
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip { display: inline-flex; align-items: center; font-size: 13px; line-height: 1.25rem; padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--text); text-decoration: none; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .chip:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .chip.bn { color: var(--sky-2); background: rgb(45 212 191 / 0.06); box-shadow: inset 0 0 0 1px rgb(45 212 191 / 0.35); }
+
+  .code { position: relative; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05); }
+  .code pre { overflow-x: auto; padding: 0.85rem 4.75rem 0.85rem 1rem; font: 400 13px/1.7 var(--mono); color: var(--text); }
+  .code code { all: unset; }
+  .code .c { color: var(--faint); }
+  .copy { position: absolute; top: 0.45rem; right: 0.45rem; font: 500 12px/1 var(--sans); color: var(--mute); background: #111827; border: 0; border-radius: 0.375rem; padding: 0.45rem 0.6rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+  .copy:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+
+  /* ---------- Level 0 and "Er por" ---------- */
+  .sub { margin-top: 2.25rem; }
+  .sub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+  .sub-head h3 { font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  .bnlink { font-size: 13px; font-weight: 500; color: var(--sky-2); text-decoration: none; }
+  .bnlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rules { padding-left: 1.3rem; display: grid; gap: 0.45rem; color: var(--text-2); }
+  .rules li::marker { color: var(--faint); }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; }
+  @media (max-width: 767px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .checks { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
+  .checks li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 1rem; }
+  .chk { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; cursor: pointer; color: var(--text-2); }
+  .box {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0.25rem 0 0; width: 1.125rem; height: 1.125rem; border-radius: 0.3rem;
+    display: grid; place-items: center; cursor: pointer; background: transparent; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3);
+  }
+  .box:hover { box-shadow: inset 0 0 0 1.5px var(--sky); }
+  .box::after { width: 0.28rem; height: 0.56rem; }
+  .box:checked + span { color: var(--mute); }
+  .box:checked + span .shekho { color: var(--sky-2); }
+  .shekho { margin-left: 0.35rem; font-size: 13px; color: var(--sky-2); text-decoration: underline; text-decoration-color: rgb(45 212 191 / 0.4); text-underline-offset: 3px; }
+  .shekho:hover { text-decoration-color: var(--sky-2); }
+  .muted { color: var(--mute); }
+  .files .code + .code { margin-top: 0.6rem; }
+  .fname { display: block; padding: 0.55rem 1rem 0; font: 500 12px/1.5 var(--mono); color: var(--mute); }
+  .clusters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .clusters p { margin-bottom: 0.45rem; color: var(--text-2); }
+
+  .toast:empty { display: none; }
+  .toast {
+    position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
+    max-width: min(36rem, calc(100vw - 2rem)); padding: 0.65rem 1rem; border-radius: 0.5rem;
+    background: #111827; color: #fff; font-size: 14px; line-height: 1.5; user-select: text;
+    box-shadow: inset 0 0 0 1px var(--ring-2), 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যাও</a>
+
+<header class="top">
+  <a class="home" href="../index.html" lang="bn" aria-label="সব রোডম্যাপ" title="সব রোডম্যাপ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+  <a class="brand" href="#top" lang="bn">Database রোডম্যাপ <span class="badge">২০টা lesson</span></a>
+  <div class="prog">
+    <span id="count"></span>
+    <span class="bar" id="bar" role="progressbar" aria-label="মোট progress" aria-valuemin="0"><i></i></span>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Goal">
+      <button type="button" data-goal="all" aria-pressed="true">সব lesson</button>
+      <button type="button" data-goal="sql" aria-pressed="false">শুধু SQL</button>
+    </div>
+    <button class="btn" type="button" id="toggle">সব খোলো</button>
+    <button class="btn" type="button" id="copy">Progress copy করো</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="Lesson-এর list"></nav>
+  <div class="gutter" aria-hidden="true"></div>
+  <main id="main">
+    <div class="inner">
+      <section class="hero" id="top">
+        <h1 lang="bn">Database রোডম্যাপ</h1>
+        <p class="lede">PostgreSQL দিয়ে database: প্রথম SELECT থেকে table design, index, transaction, আর শেষে নিজের app-এর database চালানো। প্রতিটা lesson ১৫-২৫ মিনিট: ধাপে ধাপে নড়া ছবি, আসল ফলসহ SQL, ভাঙার কাজ আর pass করার শর্ত। তাড়া নেই: দিনে একটা lesson, ক্লান্ত দিনে শুধু cheat sheet। “শুধু SQL” বাছলে Level 1 আর 2-এর ১২টা lesson থাকে।</p>
+        <nav class="track" id="track" aria-label="সব lesson"></nav>
+        <div class="now" id="now"></div>
+      </section>
+      <div id="levels"></div>
+    </div>
+  </main>
+  <div class="gutter" aria-hidden="true"></div>
+</div>
+
+<p class="toast" id="toast" role="status" lang="bn"></p>
+
+<script>
+const K = "https://www.postgresql.org/docs/current/";
+const BASE = [["b1", "Terminal: PowerShell বা bash-এ command চালানো, `cd` দিয়ে folder বদলানো"], ["b2", "Docker: `docker run`, `docker exec`, volume (Docker রোডম্যাপের Lesson 1 আর 4)", "../docker/roadmap.html"], ["b3", "Level 4-এর জন্য: কোনো একটা ভাষায় একটা function লেখা (না জানলেও Level 1 থেকে 3 চলে)"]];
+const SETUP = [["s1", "Docker চলে: `docker ps` error দেখায় না"], ["s2", "`dblab` container চলছে: `docker run -d --name dblab -p 5433:5432 -e POSTGRES_PASSWORD=lab -e POSTGRES_DB=shop -v dblab-data:/var/lib/postgresql/data postgres:16.16-alpine3.24`", "https://hub.docker.com/_/postgres"], ["s3", "`lab/shop.sql` দিয়ে data ভরা (`docker cp` তারপর `psql -f`): `\\dt`-এ ৪টা table"], ["s4", "`docker exec -it dblab psql -U postgres -d shop`-এ `shop=#` দেখা যায়"]];
+const QUICK = [["q1", "৫০০ থেকে ২০০০ টাকার পণ্য, দাম বেশি থেকে কম, প্রথম ৩টা: না দেখে লিখতে পারো"], ["q2", "category-প্রতি পণ্যের সংখ্যা আর গড় দাম, শুধু যেখানে ২টার বেশি পণ্য (`GROUP BY`, `HAVING`)"], ["q3", "`CREATE TABLE`-এ ঠিক type, `NOT NULL` আর `DEFAULT` বেছে নিতে পারো"], ["q4", "UPDATE বা DELETE কেন আগে `BEGIN`-এর ভেতরে, আর `WHERE` ভুলে গেলে কী হয়, বলতে পারো"], ["q5", "SQL আসলে কোন ক্রমে চলে বলতে পারো: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT"]];
+const RULES = ["দিনে একটা lesson, ১৫-২৫ মিনিট। ক্লান্ত দিনে শুধু cheat sheet-এ চোখ বুলাও, সেটাও গোনা হবে। নিয়ম একটাই: পরপর ২ দিন বাদ না।", "আগে ছবি, তারপর হাত: lesson-এর পাতায় “চোখে দেখো”-র ছবিটা ধাপে ধাপে চালাও, তারপর SQL।", "SQL নিজে type করো, copy না। বানানের ভুল আর তার error পড়াও শেখার অংশ।", "UPDATE বা DELETE-এর আগে `BEGIN`, ফল দেখে তবে `COMMIT`, নয়তো `ROLLBACK`।", "প্রতিটা lesson-এ ৩টা কাজ: বানাও, ভাঙো, ঠিক করো।", "Pass-এর কাজটা না দেখে পারলে তবেই tick দাও।", "Error দেখলে আগে `ERROR` আর `DETAIL`-এর লাইন, তারপর cheat sheet-এর error table। নিজে ১০ মিনিট; তারপরও না হলে পরের lesson ধরো, পরে ফিরে এসো।"];
+const CLEAN = [["shop নতুন করে (data গুলিয়ে গেলে): এই set-এর folder থেকে", "docker exec dblab psql -U postgres -d postgres -c \"DROP DATABASE shop WITH (FORCE)\" -c \"CREATE DATABASE shop\"\ndocker cp lab/shop.sql dblab:/shop.sql\ndocker exec dblab psql -U postgres -d shop -f /shop.sql"], ["থামাও, আবার চালাও: data volume-এ থাকে", "docker stop dblab\ndocker start dblab"], ["সব মুছে ফেলো: lab-এর data চিরতরে যাবে", "docker rm -f dblab\ndocker volume rm dblab-data"]];
+const LEVELS = [{"n": 1, "name": "প্রথম SQL", "time": "সপ্তাহ ১", "lessons": [{"k": "database-ki", "t": "Database কী, কেন", "why": "প্রায় সব app-এর পেছনে একটা database থাকে: user, order, message সব সেখানে। শুরুতে বুঝে নাও database আসলে কী, তারপর নিজের machine-এ একটা চালিয়ে প্রথম প্রশ্নটা করো।", "topic": "database আর DBMS, server-client, table, row, column, SQL, PostgreSQL, `psql`, `\\dt`, `SELECT * FROM`", "cmd": "docker exec -it dblab psql -U postgres -d shop\n\n\\dt\n\nSELECT * FROM customers;", "lab": "`docker exec -it dblab psql -U postgres -d shop`, তারপর `\\dt`, `SELECT * FROM customers;`, শেষে `\\q`।", "brk": "`;` ছাড়া Enter দাও: prompt `shop-#` হয়। Table-এর নাম ভুল দাও: `does not exist`।", "docs": [["PostgreSQL tutorial: concepts", "https://www.postgresql.org/docs/current/tutorial-concepts.html"], ["psql", "https://www.postgresql.org/docs/current/app-psql.html"]], "pass": "না দেখে psql-এ ঢুকে `\\dt` দিয়ে table-এর list আর যেকোনো table-এর সব row দেখাতে পারো"}, {"k": "table", "t": "Table বানানো: CREATE TABLE আর INSERT", "why": "Lab-এর table আগে থেকে বানানো। এবার নিজে একটা বানাও: column-এর নাম আর type দাও, তারপর row ঢোকাও। Type ঠিক দিলে ভুল data database নিজেই আটকায়।", "topic": "`CREATE TABLE`, data type (`integer`, `text`, `numeric`, `boolean`, `date`, `timestamptz`, `serial`), `NOT NULL`, `DEFAULT`, `NULL`, `INSERT INTO ... VALUES`, `\\d`", "cmd": "CREATE TABLE reviews (\n    id         serial PRIMARY KEY,\n    product_id integer NOT NULL,\n    stars      integer NOT NULL,\n    comment    text,\n    created_at timestamptz NOT NULL DEFAULT now()\n);\n\n\\d reviews\n\nINSERT INTO reviews (product_id, stars, comment)\nVALUES (1, 5, 'Very smooth'),\n       (2, 4, NULL),\n       (3, 5, 'Bright screen');", "lab": "`reviews` table বানাও, `\\d reviews` দেখো, তিনটা row INSERT করো।", "brk": "`stars`-এ `'five'` দাও: `invalid input syntax for type integer`। `product_id` বাদ দাও: `violates not-null constraint`।", "docs": [["Creating a new table", "https://www.postgresql.org/docs/current/tutorial-table.html"], ["Data types", "https://www.postgresql.org/docs/current/datatype.html"]], "pass": "নিজে একটা table বানাতে পারো (ঠিক type, একটা `NOT NULL`, একটা `DEFAULT`), আর `NULL` আর `''`-এর পার্থক্য বলতে পারো"}, {"k": "select", "t": "Data পড়া: SELECT, WHERE, ORDER BY, LIMIT", "why": "Database-এর সবচেয়ে বেশি কাজ পড়া। পুরো table না, ঠিক যেটুকু দরকার: কোন column, কোন row, কোন ক্রমে, কয়টা।", "topic": "`SELECT` column, `WHERE` (`=`, `<>`, `>`, `AND`, `OR`, `IN`, `BETWEEN`, `LIKE`, `ILIKE`, `IS NULL`), `ORDER BY ... DESC`, `LIMIT`, `AS`", "cmd": "SELECT name, price FROM products WHERE category = 'accessories';\n\nSELECT name, price FROM products WHERE price > 2000 ORDER BY price DESC;\n\nSELECT name, price FROM products ORDER BY price DESC LIMIT 3;", "lab": "WHERE, ORDER BY, LIMIT, IN, ILIKE, IS NULL দিয়ে ৭টা query।", "brk": "`category = \"accessories\"`: `column \"accessories\" does not exist`। `comment = NULL`: ০টা row, তাই `IS NULL`।", "docs": [["Querying a table", "https://www.postgresql.org/docs/current/tutorial-select.html"], ["Pattern matching (LIKE)", "https://www.postgresql.org/docs/current/functions-matching.html"]], "pass": "“Dhaka-র বাইরের ক্রেতা, নাম অনুযায়ী সাজানো” আর “stock শেষ হয়ে আসা ৩টা পণ্য” না দেখে লিখতে পারো"}, {"k": "update-delete", "t": "বদলানো আর মোছা: UPDATE, DELETE", "why": "Data বদলায়: দাম বাড়ে, stock কমে, ভুল row মুছতে হয়। এখানে একটা ভুলের দাম অনেক: WHERE ভুলে গেলে পুরো table বদলে যায়। তাই কাজের সাথে নিরাপদ অভ্যাসটাও শেখো।", "topic": "`UPDATE ... SET ... WHERE`, `DELETE FROM ... WHERE`, `RETURNING`, WHERE ছাড়া বিপদ, `BEGIN` / `ROLLBACK` / `COMMIT` দিয়ে নিরাপদে চালানো", "cmd": "BEGIN;\nUPDATE products SET price = 480 WHERE id = 1 RETURNING id, name, price;\nUPDATE products SET stock = stock - 1 WHERE id = 1 RETURNING name, stock;\nCOMMIT;\n\nDELETE FROM reviews WHERE stars < 5 RETURNING *;\n\nBEGIN;\nUPDATE products SET price = 0;\nSELECT name, price FROM products LIMIT 3;\nROLLBACK;", "lab": "BEGIN-এর ভেতরে UPDATE আর RETURNING, `stars < 5` review DELETE, WHERE ছাড়া UPDATE তারপর ROLLBACK।", "brk": "`DELETE FROM customers WHERE id = 1`: `violates foreign key constraint`, কারণ তার order আছে।", "docs": [["Updates", "https://www.postgresql.org/docs/current/tutorial-update.html"], ["Deletions", "https://www.postgresql.org/docs/current/tutorial-delete.html"], ["Returning data", "https://www.postgresql.org/docs/current/dml-returning.html"]], "note": "psql-এর `\\set AUTOCOMMIT off` দিলে প্রতিটা কাজ নিজে থেকেই transaction-এ থাকে, `COMMIT` না দেওয়া পর্যন্ত পাকা না। নতুন অবস্থায় BEGIN হাতে লেখার অভ্যাসটাই ভালো।", "pass": "BEGIN দিয়ে একটা ভুল UPDATE চালিয়ে ROLLBACK করে আগের অবস্থায় ফিরতে পারো, আর psql-এর `UPDATE n`-এর মানে বলতে পারো"}, {"k": "aggregate", "t": "হিসাব: COUNT, SUM, AVG, GROUP BY", "why": "“কতজন?”, “মোট কত?”, “গড়ে কত?” এই প্রশ্নগুলোই report-এর প্রাণ। অনেক row থেকে একটা সংখ্যা বানানো, আর দল ভাগ করে প্রতি দলের সংখ্যা।", "topic": "`count(*)`, `sum`, `avg`, `min`, `max`, `round`, `GROUP BY`, `HAVING`, WHERE বনাম HAVING, `ORDER BY` হিসাবের ওপর", "cmd": "SELECT count(*) FROM customers;\n\nSELECT city, count(*) FROM customers GROUP BY city ORDER BY count(*) DESC;\n\nSELECT category, count(*), sum(stock) AS total_stock, round(avg(price)) AS avg_price\nFROM products\nGROUP BY category\nORDER BY category;", "lab": "count, GROUP BY city, category-র হিসাব, HAVING দিয়ে ৩০০০-এর বেশি order।", "brk": "GROUP BY-র বাইরে `name`: `must appear in the GROUP BY clause or be used in an aggregate function`।", "docs": [["Aggregate functions (tutorial)", "https://www.postgresql.org/docs/current/tutorial-agg.html"], ["Aggregate functions (list)", "https://www.postgresql.org/docs/current/functions-aggregate.html"]], "pass": "“শহর অনুযায়ী ক্রেতার সংখ্যা, শুধু যেখানে ২ জনের বেশি” না দেখে লিখতে পারো, আর WHERE আর HAVING-এর পার্থক্য বলতে পারো"}, {"k": "project-1", "t": "Project 1: দোকানের report", "why": "Level 1-এর সব এক জায়গায়। দোকানের মালিক কয়েকটা প্রশ্ন করেছে, প্রতিটার উত্তর একটা query। শেষে বুঝবে SQL কোন ক্রমে চলে, তাতে অনেক error-এর মানে নিজেই ধরতে পারবে।", "topic": "Level 1-এর সব: SELECT, WHERE, ORDER BY, LIMIT, GROUP BY, HAVING; SQL চলার আসল ক্রম; `::date` দিয়ে তারিখ", "cmd": "SELECT status, count(*) FROM orders GROUP BY status ORDER BY count(*) DESC;\n\nSELECT name, price, stock FROM products WHERE stock > 0 ORDER BY price DESC LIMIT 3;\n\nSELECT city, count(*) AS customers FROM customers GROUP BY city ORDER BY customers DESC, city;", "lab": "নিচের তালিকার সবগুলো হলে tick দাও।", "brk": "`WHERE worth > 20000`: `column \"worth\" does not exist`, কারণ WHERE চলে SELECT-এর আগে।", "docs": [["SELECT (reference)", "https://www.postgresql.org/docs/current/sql-select.html"], ["Date/time functions", "https://www.postgresql.org/docs/current/functions-datetime.html"]], "subs": ["৬টা প্রশ্নের query নিজে লিখেছ, উত্তর মিলেছে", "প্রতিটা query একটা file-এ রেখেছ (যেমন `report.sql`), পরে আবার চালানো যায়", "SQL চলার ক্রম না দেখে বলতে পারো", "নিজের একটা নতুন প্রশ্ন বানিয়ে query লিখেছ"], "pass": "৬টা প্রশ্নের query না দেখে লিখতে পারো, আর `column \"worth\" does not exist` কেন আসে বোঝাতে পারো"}]}, {"n": 2, "name": "অনেক table", "time": "সপ্তাহ ২", "lessons": [{"k": "keys", "t": "Key আর নিয়ম: PRIMARY KEY, FOREIGN KEY, CHECK", "why": "Table একা থাকে না: order জানে সে কোন ক্রেতার, item জানে সে কোন পণ্যের। Key দিয়ে table জোড়া লাগে, আর নিয়ম (constraint) দিয়ে database নিজেই ভুল জোড়া আটকায়, app-এর code ভুল করলেও।", "topic": "`PRIMARY KEY`, `FOREIGN KEY ... REFERENCES`, `UNIQUE`, `NOT NULL`, `CHECK`, `ALTER TABLE ... ADD CONSTRAINT`, `ON DELETE CASCADE` / `RESTRICT`, `\\d`-এ constraint পড়া, `GENERATED ALWAYS AS IDENTITY`", "cmd": "\\d orders\n\nALTER TABLE reviews\n    ADD CONSTRAINT reviews_product_fk FOREIGN KEY (product_id) REFERENCES products (id);\nALTER TABLE reviews\n    ADD CONSTRAINT stars_range CHECK (stars BETWEEN 1 AND 5);\n\nINSERT INTO reviews (product_id, stars) VALUES (99, 5);", "lab": "`\\d orders` পড়ো, reviews-এ FOREIGN KEY আর CHECK বসাও, তিনটা ভাঙা INSERT, CASCADE দেখে ROLLBACK।", "brk": "`DELETE FROM products WHERE id = 1`: বিক্রি হওয়া পণ্য মোছা যায় না, foreign key আটকায়।", "docs": [["Constraints", "https://www.postgresql.org/docs/current/ddl-constraints.html"], ["Foreign keys (tutorial)", "https://www.postgresql.org/docs/current/tutorial-fk.html"]], "note": "নতুন table-এ `serial`-এর বদলে আজকাল লেখা হয় `id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY`। কাজ একই, তবে এটা SQL standard, আর হাতে ভুল করে id বসানো আটকায়। এই set-এ পড়তে সহজ বলে `serial`।", "pass": "নিজে একটা table-এ FOREIGN KEY আর CHECK বসিয়ে ভাঙা INSERT দিয়ে পরীক্ষা করতে পারো, আর RESTRICT আর CASCADE কোথায় দেবে বলতে পারো"}, {"k": "join", "t": "JOIN: দুই table পাশাপাশি", "why": "Order table-এ শুধু customer_id, নাম নেই। নাম আছে customers-এ। JOIN দুই table-কে key মিলিয়ে পাশাপাশি বসায়, তাতে এক query-তে পুরো ছবি: কে, কী, কত।", "topic": "`JOIN ... ON` (INNER), `LEFT JOIN`, table alias (`orders o`), তিন-চার table-এর JOIN, JOIN-এর পর GROUP BY, যারা নেই তাদের খোঁজা (`IS NULL`), cross join-এর বিপদ, ambiguous column", "cmd": "SELECT o.id, c.name, o.status\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nORDER BY o.id;\n\nSELECT c.name, o.id AS order_id\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nORDER BY c.id, o.id;\n\nSELECT c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;", "lab": "order আর নাম, LEFT JOIN, যারা কেনেনি, চার table-এর JOIN, কে কত কিনেছে, কোন পণ্য বিক্রি হয়নি।", "brk": "`FROM customers c, orders o`: ৮০ row (cross join)। দুই table-এর `id`: `column reference \"id\" is ambiguous`।", "docs": [["Joins between tables", "https://www.postgresql.org/docs/current/tutorial-join.html"], ["Joined tables (reference)", "https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN"]], "pass": "“প্রতিটা ক্রেতা কয়টা order দিয়েছে, ০ সহ” না দেখে লিখতে পারো (LEFT JOIN আর `count(o.id)`)"}, {"k": "relationship", "t": "সম্পর্ক: এক-থেকে-অনেক, অনেক-থেকে-অনেক", "why": "Table design-এর আসল প্রশ্ন: দুটো জিনিসের সম্পর্ক কেমন? একজন ক্রেতার অনেক order। একটা order-এ অনেক পণ্য, একটা পণ্য অনেক order-এ। সম্পর্ক চিনলে কোথায় কোন key বসবে, নিজেই বুঝবে।", "topic": "one-to-many (foreign key “অনেক”-এর দিকে), many-to-many (junction table, দুই দিকে foreign key, composite primary key), one-to-one (`UNIQUE` foreign key), ER diagram পড়া", "cmd": "\\d order_items\n\nSELECT o.id, count(*) AS lines, sum(oi.qty) AS pieces\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nGROUP BY o.id\nORDER BY o.id;\n\nSELECT p.name, count(oi.order_id) AS orders\nFROM products p\nLEFT JOIN order_items oi ON oi.product_id = p.id\nGROUP BY p.name\nORDER BY orders DESC, p.name;", "lab": "`\\d order_items`, order-প্রতি লাইন, পণ্য-প্রতি order, `customer_profiles` বানিয়ে দুবার INSERT।", "brk": "একই order-এ একই পণ্য আবার: `duplicate key value violates unique constraint \"order_items_pkey\"`।", "docs": [["Foreign keys", "https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK"], ["Database design primer (Wikipedia)", "https://en.wikipedia.org/wiki/Entity%E2%80%93relationship_model"]], "pass": "ছাত্র, কোর্স আর ভর্তির জন্য কাগজে ER diagram আঁকতে পারো, আর কোন table-এ কোন key বসবে বলতে পারো"}, {"k": "normalization", "t": "Normalization: এক তথ্য, এক জায়গা", "why": "একই তথ্য দুই জায়গায় লেখা থাকলে একদিন দুটো আলাদা হয়ে যাবেই। Normalization মানে প্রতিটা তথ্য এক জায়গায় রাখা। নামগুলো ভারী (1NF, 2NF, 3NF), ভাবনাটা সোজা।", "topic": "duplicate data-র তিন সমস্যা (update, insert, delete anomaly), 1NF (এক ঘরে এক মান), 2NF আর 3NF (তথ্য নিজের key-র ওপর), কখন ইচ্ছা করে নকল রাখা যায় (ইতিহাস, report, `JSONB`)", "cmd": "CREATE TABLE sales_flat AS\nSELECT o.id AS order_id, c.name AS customer, c.city, p.name AS product, oi.qty, oi.price\nFROM orders o\nJOIN customers c    ON c.id = o.customer_id\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p     ON p.id = oi.product_id;\n\nSELECT order_id, customer, city, product FROM sales_flat WHERE customer = 'Rahim';\n\nUPDATE sales_flat SET city = 'Chattogram' WHERE order_id = 1;\nSELECT DISTINCT customer, city FROM sales_flat WHERE customer = 'Rahim';", "lab": "`sales_flat` বানাও, এক row-এ শহর বদলে দুই শহর দেখো, customers-এ একই কাজ পেন্সিলে, তারপর DROP।", "brk": "এক ঘরে `'Mouse, USB Cable'`: `LIKE '%Mouse%'` Mouse Pad-ও আনে।", "docs": [["Database normalization (Wikipedia)", "https://en.wikipedia.org/wiki/Database_normalization"], ["JSON types", "https://www.postgresql.org/docs/current/datatype-json.html"]], "pass": "একটা নকল-ভরা table দেখে তিন anomaly-র উদাহরণ দিতে পারো, আর সেটা ভেঙে কোন কোন table হবে বলতে পারো"}, {"k": "subquery-cte", "t": "Subquery, CTE আর View", "why": "কিছু প্রশ্নের উত্তর দুই ধাপে: আগে একটা হিসাব, তারপর সেটা দিয়ে আসল প্রশ্ন। “গড়ের চেয়ে দামি পণ্য” বলতে আগে গড়টা লাগে। Subquery আর CTE দুই ধাপ এক query-তে লেখে, view সেটা নাম দিয়ে রেখে দেয়।", "topic": "scalar subquery, `IN (SELECT ...)`, `EXISTS` / `NOT EXISTS`, CTE (`WITH ... AS`), `CREATE VIEW`, view বনাম materialized view", "cmd": "SELECT name, price\nFROM products\nWHERE price > (SELECT avg(price) FROM products)\nORDER BY price DESC;\n\nSELECT name FROM customers\nWHERE id IN (SELECT customer_id FROM orders WHERE status = 'shipped');\n\nSELECT name FROM customers c\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);", "lab": "গড়ের চেয়ে দামি, IN, NOT EXISTS, CTE দিয়ে বড় ৩টা order, `order_totals` view।", "brk": "`id = (SELECT ... অনেক row)`: `more than one row returned by a subquery used as an expression`, তাই `IN`।", "docs": [["WITH queries (CTE)", "https://www.postgresql.org/docs/current/queries-with.html"], ["Subquery expressions", "https://www.postgresql.org/docs/current/functions-subquery.html"], ["Views", "https://www.postgresql.org/docs/current/tutorial-views.html"]], "pass": "“গড় order-এর চেয়ে বড় order-গুলো” CTE দিয়ে লিখতে পারো, আর view আর materialized view-এর পার্থক্য বলতে পারো"}, {"k": "project-2", "t": "Project 2: JSON-এর order থেকে ঠিকঠাক table", "why": "নিজে design করো। অনেক ছোট app order-এর সব পণ্য এক ঘরে JSON হিসেবে রাখে। চলে, কিন্তু “কোন পণ্য কতবার বিক্রি হলো” বা “এই পণ্য মুছলে কী হবে” জিজ্ঞেস করলেই আটকায়। এখানে সেরকম একটা table থেকে normalized design বানাবে আর data সরিয়ে আনবে।", "topic": "Level 2-এর সব: design আগে কাগজে, `CREATE TABLE` (PK, FK, CHECK), `jsonb_array_elements`, `->>` আর `::int`, `INSERT ... SELECT` দিয়ে data সরানো, মোট মিলিয়ে যাচাই", "cmd": "CREATE TABLE mini_orders (\n    id            serial PRIMARY KEY,\n    customer_name text    NOT NULL,\n    items         jsonb   NOT NULL,\n    total         integer NOT NULL\n);\nINSERT INTO mini_orders (customer_name, items, total) VALUES\n ('Rahim', '[{\"product_id\": 1, \"qty\": 1, \"price\": 450}, {\"product_id\": 4, \"qty\": 2, \"price\": 250}]', 950),\n ('Karim', '[{\"product_id\": 1, \"qty\": 2, \"price\": 450}]', 900),\n ('Mitu',  '[{\"product_id\": 7, \"qty\": 1, \"price\": 5200}, {\"product_id\": 8, \"qty\": 2, \"price\": 650}]', 6500);\n\nCREATE TABLE mini_order_items (\n    order_id   integer NOT NULL REFERENCES mini_orders (id) ON DELETE CASCADE,\n    product_id integer NOT NULL REFERENCES products (id),\n    qty        integer NOT NULL CHECK (qty > 0),\n    price      integer NOT NULL,\n    PRIMARY KEY (order_id, product_id)\n);", "lab": "নিচের তালিকার সবগুলো হলে tick দাও।", "brk": "`product_id` 99-ওয়ালা JSON: `violates foreign key constraint`। `NOT IN (SELECT id FROM products)` দিয়ে ভুলগুলো খোঁজো।", "docs": [["JSON functions", "https://www.postgresql.org/docs/current/functions-json.html"], ["INSERT ... SELECT", "https://www.postgresql.org/docs/current/sql-insert.html"]], "subs": ["ER diagram কাগজে এঁকেছ, PK আর FK চিহ্নিত", "`mini_order_items` নিজে লিখেছ, নিয়মসহ", "JSON থেকে data সরিয়েছ, মোট মিলেছে (`same` সব `t`)", "“কোন পণ্য কতটা বিক্রি” query নিজে লিখেছ", "ভাঙা JSON (নিচে) খুঁজে বের করার query লিখেছ"], "pass": "JSON থেকে normalized table-এ data সরাতে পারো, মোট মিলিয়ে প্রমাণ করতে পারো কিছু হারায়নি, আর ভাঙা JSON খুঁজে বের করতে পারো"}]}, {"n": 3, "name": "ভেতরে কী হয়", "time": "সপ্তাহ ৩", "lessons": [{"k": "query-path", "t": "Query কীভাবে চলে: planner, page, EXPLAIN", "why": "এতদিন query লিখেছ, উত্তর এসেছে। এবার ঢাকনা খোলো: query হাতে পেয়ে Postgres কী কী করে, data disk-এ কীভাবে থাকে, আর EXPLAIN দিয়ে তার পরিকল্পনা কীভাবে পড়বে। পরের lesson-এর index বুঝতে এটুকু লাগবে।", "topic": "parser, planner, executor; ৮ KB page, `pg_class.relpages`, shared buffers (memory cache); `EXPLAIN`, `EXPLAIN ANALYZE`, `BUFFERS`; Seq Scan, Hash Join; cost আর rows পড়া; `ANALYZE` (statistics)", "cmd": "EXPLAIN SELECT * FROM customers WHERE city = 'Dhaka';\n\nEXPLAIN ANALYZE SELECT * FROM customers WHERE city = 'Dhaka';\n\nANALYZE;\nSELECT relname, relpages, reltuples\nFROM pg_class\nWHERE relname IN ('customers', 'products', 'orders', 'order_items')\nORDER BY relname;", "lab": "EXPLAIN, EXPLAIN ANALYZE, `relpages`, JOIN-এর plan, `BUFFERS`।", "brk": "`SELEC`: syntax error, planner পর্যন্ত যায় না। `EXPLAIN ANALYZE DELETE` সত্যিই মোছে, তাই BEGIN আর ROLLBACK।", "docs": [["Using EXPLAIN", "https://www.postgresql.org/docs/current/using-explain.html"], ["How a query is processed", "https://www.postgresql.org/docs/current/query-path.html"]], "pass": "যেকোনো query-র EXPLAIN দেখে বলতে পারো পুরো table পড়ছে কিনা, আন্দাজি row কত, আর `EXPLAIN ANALYZE` কেন DELETE-এ বিপদ"}, {"k": "index", "t": "Index: খোঁজার শর্টকাট", "why": "১২টা row-এ সবই দ্রুত। ২ লাখ row-এ একটা খুঁজতে পুরো table পড়লে সময় লাগে, আর হাজার মানুষ একসাথে খুঁজলে server হাঁপায়। Index হলো খোঁজার শর্টকাট। কোথায় দিলে কাজে লাগে আর কোথায় শুধু বোঝা, এখানে দুটোই দেখবে।", "topic": "B-tree index, `CREATE INDEX`, Seq Scan বনাম Index Scan, `EXPLAIN ANALYZE` দিয়ে আগে-পরে, `generate_series` দিয়ে বড় data, index-এর আকার আর লেখার খরচ, কখন index কাজে লাগে না (`lower(email)`, কম বাছাই), expression index, composite index, foreign key column-এ index", "cmd": "CREATE TABLE users_big AS\nSELECT g AS id,\n       'user' || g || '@example.com' AS email,\n       (ARRAY['Dhaka', 'Chattogram', 'Sylhet', 'Khulna'])[1 + g % 4] AS city\nFROM generate_series(1, 200000) AS g;\nANALYZE users_big;\n\nEXPLAIN ANALYZE SELECT * FROM users_big WHERE email = 'user77777@example.com';\n\nCREATE INDEX users_big_email_idx ON users_big (email);", "lab": "২ লাখ row-এর `users_big`, index-এর আগে-পরে EXPLAIN ANALYZE, index-এর আকার, city-তে অকাজের index।", "brk": "`lower(email) = ...`: index থাকতেও Seq Scan। `lower(email)`-এর expression index দিলে আবার index-এর পথ।", "docs": [["Indexes", "https://www.postgresql.org/docs/current/indexes.html"], ["Use The Index, Luke", "https://use-the-index-luke.com/"], ["Indexes on expressions", "https://www.postgresql.org/docs/current/indexes-expressional.html"]], "pass": "ধীর query-র EXPLAIN ANALYZE দেখে Seq Scan চিনতে পারো, ঠিক column-এ index দিয়ে আগে-পরের সময় দেখাতে পারো, আর দুটো জায়গা বলতে পারো যেখানে index কাজে লাগে না"}, {"k": "transaction", "t": "Transaction: হয় সব, নয় কিছুই না", "why": "টাকা পাঠানো আসলে দুই কাজ: এক account থেকে কমানো, আরেকটায় বাড়ানো। মাঝখানে বিদ্যুৎ গেলে? টাকা উধাও। Transaction বলে: হয় দুটোই হবে, নয় একটাও না। Database-এর সবচেয়ে বড় প্রতিশ্রুতি এটাই।", "topic": "`BEGIN` / `COMMIT` / `ROLLBACK`, ACID, error হলে পুরো transaction বাতিল (`current transaction is aborted`), connection কেটে গেলে, `SAVEPOINT`, WAL (write-ahead log), autocommit", "cmd": "CREATE TABLE accounts (\n    id      serial PRIMARY KEY,\n    owner   text    NOT NULL,\n    balance integer NOT NULL CHECK (balance >= 0)\n);\nINSERT INTO accounts (owner, balance) VALUES ('Rahim', 5000), ('Karim', 1000);\n\nBEGIN;\nUPDATE accounts SET balance = balance - 2000 WHERE owner = 'Rahim';\nUPDATE accounts SET balance = balance + 2000 WHERE owner = 'Karim';\nCOMMIT;\nSELECT owner, balance FROM accounts ORDER BY id;\n\nBEGIN;\nUPDATE accounts SET balance = balance + 9000 WHERE owner = 'Karim';\nUPDATE accounts SET balance = balance - 9000 WHERE owner = 'Rahim';\nSELECT owner, balance FROM accounts;\nCOMMIT;", "lab": "`accounts` বানাও, ঠিকঠাক transfer, CHECK ভাঙা transfer, COMMIT ছাড়া connection কাটা।", "brk": "Error-এর পরের সব command: `current transaction is aborted, commands ignored until end of transaction block`।", "docs": [["Transactions (tutorial)", "https://www.postgresql.org/docs/current/tutorial-transactions.html"], ["Write-ahead logging", "https://www.postgresql.org/docs/current/wal-intro.html"]], "pass": "টাকা পাঠানোর transaction লিখতে পারো, error-এর পর কী হয় বলতে পারো, আর ACID-এর চার অক্ষর নিজের ভাষায় বোঝাতে পারো"}, {"k": "concurrency", "t": "একসাথে দুজন: lock, isolation, deadlock", "why": "Database-এ একসাথে অনেকে লেখে। দুজন একই মুহূর্তে শেষ জিনিসটা কিনলে কী হবে? Lock আর isolation এই দৌড় সামলায়। না বুঝলে stock minus-এ যায়, বা app অকারণে আটকে থাকে।", "topic": "lost update, row lock, `SELECT ... FOR UPDATE`, অপেক্ষা আর deadlock, isolation level (Read Committed, Repeatable Read, Serializable), MVCC: পড়া লেখাকে আটকায় না, `ctid` আর `xmin`, dead tuple আর VACUUM", "cmd": "-- Window A\nBEGIN;\nSELECT name, stock FROM products WHERE id = 11 FOR UPDATE;\n-- Window B\nUPDATE products SET stock = stock - 1 WHERE id = 11;\n-- Window A\nUPDATE products SET stock = stock - 1 WHERE id = 11;\nCOMMIT;\n-- Window B\nSELECT name, stock FROM products WHERE id = 11;\n\nSELECT ctid, xmin, name, stock FROM products WHERE id = 11;\nUPDATE products SET stock = stock WHERE id = 11;\nSELECT ctid, xmin, name, stock FROM products WHERE id = 11;\n\n-- Window A\nBEGIN ISOLATION LEVEL REPEATABLE READ;\nSELECT stock FROM products WHERE id = 2;\n-- Window B\nUPDATE products SET stock = 100 WHERE id = 2;\n-- Window A\nSELECT stock FROM products WHERE id = 2;\nCOMMIT;\nSELECT stock FROM products WHERE id = 2;\n-- Window B\nUPDATE products SET stock = 25 WHERE id = 2;", "lab": "দুই window: FOR UPDATE আর অপেক্ষা, `ctid`/`xmin`, Repeatable Read-এর ছবি।", "brk": "উল্টো ক্রমে দুই row ধরো: `ERROR: deadlock detected`, একজন থামে, অন্যজন এগোয়।", "docs": [["Explicit locking", "https://www.postgresql.org/docs/current/explicit-locking.html"], ["Transaction isolation", "https://www.postgresql.org/docs/current/transaction-iso.html"], ["MVCC introduction", "https://www.postgresql.org/docs/current/mvcc-intro.html"]], "pass": "দুই window-এ lost update আর FOR UPDATE দেখাতে পারো, deadlock বানিয়ে কে কেন থামল বলতে পারো, আর MVCC কেন পড়াকে আটকায় না বোঝাতে পারো"}], "after": true}, {"n": 4, "name": "App আর চালানো", "time": "সপ্তাহ ৪", "lessons": [{"k": "app-connect", "t": "App থেকে database: connection, pool, injection", "why": "এতদিন psql-এ হাতে SQL লিখেছ। আসল ব্যবহারকারী আসে app দিয়ে: app connect করে, query পাঠায়, ফল দেখায়। এখানে তিনটা জিনিস ঠিক না হলে বিপদ: connection-এর ঠিকানা, connection কতগুলো, আর ব্যবহারকারীর লেখা SQL-এ কীভাবে ঢোকে।", "topic": "connection string (`postgres://user:pass@host:port/db`), connection pool আর `max_connections`, `pg_stat_activity`, SQL injection, parameter (`$1`), `PREPARE` / `EXECUTE`, driver, query builder, ORM, sqlc", "cmd": "SHOW max_connections;\n\nSELECT pid, usename, application_name, state\nFROM pg_stat_activity\nWHERE datname = 'shop';\n\nSELECT id, name, email FROM customers WHERE email = 'rahim@example.com';", "lab": "`max_connections`, `pg_stat_activity`, জোড়া দেওয়া SQL-এ `OR '1'='1`, `PREPARE` আর `EXECUTE`।", "brk": "`'; DROP TABLE reviews; --` জোড়া দিলে DROP সত্যিই চলে (পেন্সিলে, ROLLBACK)। সমাধান parameter।", "docs": [["SQL injection (OWASP)", "https://owasp.org/www-community/attacks/SQL_Injection"], ["Connection strings", "https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-CONNSTRING"], ["node-postgres: pooling", "https://node-postgres.com/features/pooling"], ["pgxpool", "https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool"]], "pass": "নিজের ভাষার driver দিয়ে parameter-ওয়ালা query লিখতে পারো, injection-এর উদাহরণ দেখিয়ে বোঝাতে পারো, আর replica × pool যে `max_connections`-এর নিচে থাকতে হয় বলতে পারো"}, {"k": "migration", "t": "Migration: schema বদলানোর খাতা", "why": "App বড় হয়, table-এ নতুন column লাগে। কিন্তু database একটা না: তোমার laptop, বন্ধুর laptop, test server, আসল server। হাতে ALTER চালালে কোথাও বাদ পড়বেই। Migration হলো ক্রমিক নম্বর দেওয়া SQL ফাইল আর একটা খাতা, যাতে সব জায়গায় একই বদল, একই ক্রমে, একবারই চলে।", "topic": "versioned migration file, `schema_migrations` খাতা, transaction-এর ভেতরে migration, চালানো migration না বদলানো, নিরাপদ `ALTER TABLE` (column যোগ, `NOT NULL` ধাপে ধাপে), expand আর contract, `CREATE INDEX CONCURRENTLY`, tool (golang-migrate, Flyway, Prisma migrate)", "cmd": "CREATE TABLE schema_migrations (\n    version    text PRIMARY KEY,\n    applied_at timestamptz NOT NULL DEFAULT now()\n);\nINSERT INTO schema_migrations (version) VALUES ('001_create_tables');\n\nBEGIN;\nALTER TABLE products ADD COLUMN active boolean NOT NULL DEFAULT true;\nINSERT INTO schema_migrations (version) VALUES ('002_products_active');\nCOMMIT;\n\nALTER TABLE customers ADD COLUMN phone text NOT NULL;", "lab": "`schema_migrations` খাতা, 002 (`active`), 003 আর 004 (phone তিন ধাপে), `CREATE INDEX CONCURRENTLY`।", "brk": "002 দুবার: `column \"active\" of relation \"products\" already exists`, transaction মরে, COMMIT হয় ROLLBACK।", "docs": [["ALTER TABLE", "https://www.postgresql.org/docs/current/sql-altertable.html"], ["golang-migrate", "https://github.com/golang-migrate/migrate"], ["Building indexes concurrently", "https://www.postgresql.org/docs/current/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY"]], "pass": "নিজের app-এর জন্য দুটো migration ফাইল লিখে চালাতে পারো, `NOT NULL` column তিন ধাপে আনতে পারো, আর চালানো migration কেন বদলাতে নেই বোঝাতে পারো"}, {"k": "roles-backup", "t": "User, অধিকার আর backup", "why": "এতদিন সব করেছ `postgres` হয়ে, যে সব পারে: table মুছতে, database মুছতে। App-কে এই ক্ষমতা দিলে একটা ছোট বাগ বা injection সব শেষ করতে পারে। App পাবে শুধু যা দরকার। আর যত সাবধানই থাকো, একদিন কিছু মুছবেই: তখন backup, যেটা আগে একবার ফিরিয়ে দেখা।", "topic": "`CREATE ROLE ... LOGIN`, `GRANT` / `REVOKE`, schema আর sequence-এর অধিকার, `\\du`, `SET ROLE` দিয়ে পরীক্ষা, least privilege; `pg_dump -Fc`, `pg_restore`, একটা table ফেরানো, restore পরীক্ষা, logical বনাম physical backup", "cmd": "\\du\n\nCREATE ROLE shop_app LOGIN PASSWORD 'app-pass';\nGRANT CONNECT ON DATABASE shop TO shop_app;\nGRANT USAGE ON SCHEMA public TO shop_app;\nGRANT SELECT, INSERT, UPDATE ON customers, products, orders, order_items TO shop_app;\nGRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO shop_app;\n\nSET ROLE shop_app;\nSELECT current_user;\nSELECT count(*) FROM products;\nDELETE FROM products WHERE id = 12;\nSELECT count(*) FROM reviews;\nCREATE TABLE junk (id integer);\nRESET ROLE;", "lab": "`\\du`, `shop_app` role আর GRANT, `SET ROLE` দিয়ে চার পরীক্ষা, `pg_dump`, `docker cp`, `shop_restore`-এ ফেরানো।", "brk": "`DELETE FROM order_items`, তারপর `pg_restore --data-only -t order_items`: ১৬টা ফেরে।", "docs": [["Database roles", "https://www.postgresql.org/docs/current/user-manag.html"], ["GRANT", "https://www.postgresql.org/docs/current/sql-grant.html"], ["pg_dump", "https://www.postgresql.org/docs/current/app-pgdump.html"], ["pg_restore", "https://www.postgresql.org/docs/current/app-pgrestore.html"]], "pass": "App-এর জন্য কম ক্ষমতার role বানিয়ে `SET ROLE` দিয়ে প্রমাণ করতে পারো সে কী পারে না, আর dump নিয়ে নতুন database-এ ফিরিয়ে row গুনে মেলাতে পারো"}, {"k": "project-3", "t": "Project 3: নিজের app-এর database", "why": "শেষ কাজ: যা শিখলে, নিজের একটা app-এ লাগাও। App-এর database খুলে দেখো, design-এর দুর্বলতা খোঁজো, migration দিয়ে ঠিক করো, index দাও, app-কে কম ক্ষমতার user দাও, আর backup নিয়ে ফিরিয়ে দেখো। প্রথমে lab-এ মহড়া, তারপর নিজের app।", "topic": "পুরো set: `\\d`, ER diagram, normalization (JSONB থেকে table), migration, foreign key-র index, `EXPLAIN`, role আর `GRANT`, `pg_dump`/`pg_restore`, k8s-এ database (StatefulSet, PVC, Secret)", "cmd": "SELECT c.conrelid::regclass AS table_name, a.attname AS column_name\nFROM pg_constraint c\nJOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]\nWHERE c.contype = 'f'\n  AND NOT EXISTS (\n      SELECT 1 FROM pg_index i\n      WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1]\n  )\nORDER BY 1, 2;\n\nBEGIN;\nCREATE INDEX order_items_product_id_idx ON order_items (product_id);\nCREATE INDEX reviews_product_id_idx ON reviews (product_id);\nINSERT INTO schema_migrations (version) VALUES ('005_fk_indexes');\nCOMMIT;\n\nSELECT table_name, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privileges\nFROM information_schema.role_table_grants\nWHERE grantee = 'shop_app'\nGROUP BY table_name\nORDER BY table_name;", "lab": "নিচের তালিকার সবগুলো হলে tick দাও।", "brk": "Migration ছাড়া নতুন app: `column \"sku\" does not exist`। Deploy-এর আগে migration।", "docs": [["k8s Lesson 7: Storage (PV, PVC)", "../k8s/documentation/level-2/07-storage.html"], ["k8s Lesson 21: StatefulSet", "../k8s/documentation/level-4/21-statefulset.html"], ["k8s Lesson 5: Config, Secret", "../k8s/documentation/level-1/05-config.html"], ["CloudNativePG", "https://cloudnative-pg.io/"]], "subs": ["নিজের app-এর ER diagram এঁকেছ, দুর্বলতার list লিখেছ", "অন্তত দুটো migration ফাইল লিখে চালিয়েছ, খাতায় আছে", "Index ছাড়া foreign key ০টা, বা কেন রেখেছ জানো", "App চলছে নিজের user দিয়ে, যে DROP বা DELETE (যেখানে দরকার নেই) পারে না", "Backup নিয়ে নতুন database-এ ফিরিয়ে row গুনে মিলিয়েছ", "App k8s-এ চললে: database-এর data PVC-তে, connection string Secret-এ"], "pass": "নিজের app-এর database-এ ছয় ধাপের সবগুলো করেছ, আর কাউকে বুঝিয়ে বলতে পারো কোন বদল কেন"}], "after": true}];
+const BOSS = [["x1", "Window function: প্রতিটা row রেখে দলের হিসাব (rank, চলতি মোট)", "https://www.postgresql.org/docs/current/tutorial-window.html"], ["x2", "JSONB আর GIN index", "https://www.postgresql.org/docs/current/datatype-json.html"], ["x3", "Full-text search: `tsvector`, `to_tsquery`", "https://www.postgresql.org/docs/current/textsearch-intro.html"], ["x4", "Partitioning: কোটি row-এর table মাস ধরে ভাগ", "https://www.postgresql.org/docs/current/ddl-partitioning.html"], ["x5", "Replication আর failover", "https://www.postgresql.org/docs/current/high-availability.html"], ["x6", "PgBouncer: হাজার client, অল্প connection", "https://www.pgbouncer.org/"], ["x7", "Kubernetes রোডম্যাপ: Lesson 7 (PVC) আর 21 (StatefulSet)", "../k8s/roadmap.html"], ["x8", "CloudNativePG: k8s-এ Postgres-এর operator", "https://cloudnative-pg.io/"]];
+const RESOURCES = [["PostgreSQL tutorial", "https://www.postgresql.org/docs/current/tutorial.html"], ["SQL commands", "https://www.postgresql.org/docs/current/sql-commands.html"], ["PostgreSQL Exercises", "https://pgexercises.com/"], ["SQLBolt", "https://sqlbolt.com/"], ["Use The Index, Luke", "https://use-the-index-luke.com/"], ["The Internals of PostgreSQL", "https://www.interdb.jp/pg/"]];
+
+const ALL = LEVELS.flatMap(lv => lv.lessons.map(x => Object.assign(x, { after: !!lv.after, lv })));
+ALL.forEach((l, i) => { l.n = i + 1; l.d = String(i + 1).padStart(2, "0") + "-" + l.k; });
+// The documentation folder sits next to this page locally and on GitHub Pages. A lone copy shared anywhere else lacks it, so its links stay off there.
+const LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname) || /\.github\.io$/i.test(location.hostname);
+const DOC = "documentation/";
+const LEVEL0 = [["niyom", "নিয়ম"], ["age-ja-jana-lagbe", "আগে যা জানা লাগবে"], ["setup", "Setup"], ["age-kichu-shikhecho", "আগে কিছু শিখেছ?"], ["porishkar-rakho", "পরিষ্কার রাখো"], ["cheat-sheet", "Cheat sheet"]];
+
+const KEY = "db-roadmap-v1";
+let state = { done: {}, goal: "all" };
+let canSave = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && saved.done) state = { done: saved.done, goal: saved.goal === "sql" ? "sql" : "all" };
+} catch (e) { canSave = false; }
+const $ = id => document.getElementById(id);
+let toastTimer;
+const say = (m, keep) => {
+  clearTimeout(toastTimer);
+  $("toast").textContent = m;
+  if (!keep) toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 4000);
+};
+const NOSAVE = "এই browser progress save করতে দিচ্ছে না। Progress copy করে রাখো।";
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { say(NOSAVE, true); }
+}
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const full = u => /^(https|\.)/.test(u) ? u : K + u;
+const link = (t, u, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const bnLink = (page, cls) => LOCAL ? link("বাংলায় পড়ো", DOC + page, cls) : "";
+const CHEV = `<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const codeHtml = (s, name) => `<div class="code">${name ? `<span class="fname">${esc(name)}</span>` : ""}<pre><code>${s.split("\n").map(x => /^\s*#/.test(x) ? `<span class="c">${esc(x)}</span>` : esc(x)).join("\n")}</code></pre><button class="copy" type="button">Copy</button></div>`;
+const check = ([id, text, url]) =>
+  `<li><label class="chk" for="c-${id}"><input class="box" type="checkbox" id="c-${id}" data-id="${id}"><span>${fmt(text)}${url ? " " + link("শেখো", url, "shekho") : ""}</span></label></li>`;
+
+function lessonHtml(l) {
+  const row = (k, v, c) => v ? `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>` : "";
+  const f = v => v && fmt(v);
+  const subs = l.subs && `<ul class="checks">${l.subs.map((s, i) => check([`${l.k}-${i}`, s])).join("")}</ul>`;
+  const read = [bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
+  const notes = LOCAL && l.notes && l.notes.map(([t, u]) => link(t, "notes/" + u, "chip")).join("");
+  return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}">
+    <input class="tick" type="checkbox" id="c-${l.k}" data-id="${l.k}" aria-label="Lesson ${l.n}, ${esc(l.t)}: শেষ">
+    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3><span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
+      <div class="body"><dl>${row("কেন", f(l.why))}${row("বিষয়", f(l.topic))}${row("File", l.files && `<div class="files">${l.files.map(([n, c]) => codeHtml(c, n)).join("")}</div>`)}${row("SQL", l.cmd && codeHtml(l.cmd))}${row("Lab", f(l.lab))}${row("তালিকা", subs)}${row("ভাঙো", f(l.brk))}${row("নোট", f(l.note))}${row("Pass", f(l.pass), "pass")}${row("Docs", read && `<div class="chips">${read}</div>`)}${row("Notes", notes && `<div class="chips">${notes}</div>`)}</dl></div>
+    </details></li>`;
+}
+
+function build() {
+  const sub = (id, title, inner, page) => `<div class="sub" id="${id}"><div class="sub-head"><h3>${title}</h3>${bnLink(page || `level-0/${id}.html`, "bnlink")}</div>${inner}</div>`;
+  let html = `<section class="lv" id="level-0"><div class="lv-head"><h2>Level 0: প্রস্তুতি</h2></div>
+    ${sub("niyom", "নিয়ম", `<ol class="rules">${RULES.map(r => `<li>${fmt(r)}</li>`).join("")}</ol>`)}
+    <div class="two">${sub("age-ja-jana-lagbe", "আগে যা জানা লাগবে", `<ul class="checks">${BASE.map(check).join("")}</ul>`)}${sub("setup", "Setup", `<ul class="checks">${SETUP.map(check).join("")}</ul>`)}</div>
+    ${sub("age-kichu-shikhecho", "আগে কিছু শিখেছ?", `<p class="muted">Docs না দেখে ৫টাই পারলে Lesson 7 থেকে শুরু করো, আগে Lesson 2 আর 4-এর “হাতে করো” চালিয়ে (reviews table লাগবে)।</p><ul class="checks" style="margin-top:.75rem">${QUICK.map(check).join("")}</ul>`)}
+    ${sub("porishkar-rakho", "পরিষ্কার রাখো", `<div class="clusters">${CLEAN.map(([t, c]) => `<div><p>${fmt(t)}</p>${codeHtml(c)}</div>`).join("")}</div>`)}
+    ${sub("cheat-sheet", "Cheat sheet", `<p class="muted">SQL-এর চেনা রূপ, psql-এর <code>\</code> command, চেনা type আর error-এর মানে এক পাতায়। ক্লান্ত দিনে শুধু এটুকু পড়লেও চলবে।</p>`)}
+  </section>`;
+  LEVELS.forEach(lv => {
+    const a = lv.lessons[0].n, b = lv.lessons[lv.lessons.length - 1].n;
+    html += `<section class="lv" id="level-${lv.n}" data-level="${lv.n}">
+      <div class="lv-head"><div><h2>Level ${lv.n}: ${esc(lv.name)}</h2><p class="meta">Lesson ${a}-${b}, ${esc(lv.time)}</p></div>
+        <div class="lv-prog"><span data-level-count="${lv.n}"></span><span class="bar"><i data-level-bar="${lv.n}"></i></span></div></div>
+      <ol class="lessons">${lv.lessons.map(lessonHtml).join("")}</ol></section>`;
+  });
+  html += `<section class="lv" id="er-por"><div class="lv-head"><div><h2>এরপর</h2><p class="meta">দরকার হলে</p></div>${bnLink("er-por/er-por.html", "bnlink")}</div>
+    <ul class="checks" style="margin-top:1.25rem">${BOSS.map(check).join("")}</ul>
+    ${sub("resources", "সব সময় কাজে লাগবে", `<div class="chips">${RESOURCES.map(([t, u]) => link(t, u, "chip")).join("")}</div>`, "er-por/resources.html")}</section>`;
+  $("levels").innerHTML = html;
+
+  let side = `<section><p class="gh"><span>Level 0: প্রস্তুতি</span></p><ul>${LEVEL0.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></section>`;
+  LEVELS.forEach(lv => {
+    side += `<section data-level="${lv.n}"><p class="gh"><span>Level ${lv.n}: ${esc(lv.name)}</span><span class="n" data-side-count="${lv.n}"></span></p><ul>${lv.lessons.map(l =>
+      `<li><a href="#lesson-${l.n}" data-open="${l.n}" data-side="${l.n}"><i class="mk"></i><span>${l.n}. ${esc(l.t)}</span></a></li>`).join("")}</ul></section>`;
+  });
+  side += `<section><p class="gh"><span>এরপর</span></p><ul><li><a href="#er-por">দরকার হলে</a></li><li><a href="#resources">সব সময় কাজে লাগবে</a></li></ul></section>`;
+  $("side").innerHTML = side;
+
+  $("track").innerHTML = LEVELS.map(lv => `<div class="tg" data-level="${lv.n}"><b>Level ${lv.n}</b><ol>${lv.lessons.map(l =>
+    `<li><a class="cell" href="#lesson-${l.n}" data-open="${l.n}" data-cell="${l.n}">${l.n}</a></li>`).join("")}</ol></div>`).join("") +
+    `<ul class="legend" aria-hidden="true"><li><i class="cell done"></i>শেষ</li><li><i class="cell next"></i>এখন</li><li><i class="cell"></i>বাকি</li></ul>`;
+}
+
+const nowHtml = l => `<p class="lbl">এখন</p><h2>Lesson ${l.n}: ${esc(l.t)}</h2><p class="meta">Level ${l.lv.n}: ${esc(l.lv.name)}</p>
+  <p class="why">${fmt(l.why)}</p><p class="pass"><b>Pass:</b> ${fmt(l.pass)}</p>
+  <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
+
+function paint() {
+  const mine = ALL.filter(l => state.goal === "all" || !l.after);
+  const isDone = l => !!state.done[l.k];
+  const next = mine.find(l => !isDone(l));
+  const done = mine.filter(isDone).length;
+  document.querySelectorAll("input[data-id]").forEach(c => { c.checked = !!state.done[c.dataset.id]; });
+  ALL.forEach(l => {
+    const st = isDone(l) ? "done" : l === next ? "next" : "";
+    const li = $("lesson-" + l.n);
+    li.classList.toggle("is-done", isDone(l));
+    li.classList.toggle("is-next", l === next);
+    li.querySelector("[data-now]").hidden = l !== next;
+    const cell = document.querySelector(`[data-cell="${l.n}"]`);
+    cell.className = "cell" + (st ? " " + st : "");
+    cell.setAttribute("aria-label", `Lesson ${l.n}, ${l.t}, ${isDone(l) ? "শেষ" : l === next ? "এখন" : "বাকি"}`);
+    cell.title = l.t;
+    const s = document.querySelector(`[data-side="${l.n}"]`);
+    s.classList.toggle("done", isDone(l));
+    s.classList.toggle("next", l === next);
+  });
+  LEVELS.forEach(lv => {
+    const hide = state.goal === "sql" && !!lv.after;
+    document.querySelectorAll(`[data-level="${lv.n}"]`).forEach(e => { e.hidden = hide; });
+    const d = lv.lessons.filter(isDone).length, t = lv.lessons.length;
+    document.querySelector(`[data-level-count="${lv.n}"]`).textContent = `${d} / ${t} শেষ`;
+    document.querySelector(`[data-level-bar="${lv.n}"]`).style.width = (100 * d / t) + "%";
+    document.querySelector(`[data-side-count="${lv.n}"]`).textContent = `${d}/${t}`;
+  });
+  $("count").textContent = `${done} / ${mine.length} lesson শেষ`;
+  $("bar").firstElementChild.style.width = (100 * done / mine.length) + "%";
+  $("bar").setAttribute("aria-valuemax", mine.length);
+  $("bar").setAttribute("aria-valuenow", done);
+  document.querySelectorAll("[data-goal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.goal === state.goal)));
+  const ci = state.goal === "sql";
+  $("now").innerHTML = next ? nowHtml(next)
+    : `<p class="lbl">সব শেষ</p><h2>${ci ? "SQL-এর সব lesson শেষ।" : "সব lesson শেষ।"}</h2>
+       <p class="why">${ci ? "ভেতরের কাজ আর app দেখতে উপরে “সব lesson” বাছো।" : "নিচের list থেকে পরের কাজ বাছো।"}</p>
+       <div class="acts"><a class="btn" href="#er-por">এরপর দেখো</a></div>`;
+  return next;
+}
+function openLesson(n) { const li = $("lesson-" + n); if (li) li.querySelector("details").open = true; }
+function setDone(id, on) { if (on) state.done[id] = true; else delete state.done[id]; save(); }
+
+async function copyCode(b) {
+  const pre = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Copy হয়েছে"; }
+  catch (err) {
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    b.textContent = "Select হয়েছে, Ctrl+C দাও";
+  }
+  setTimeout(() => { b.textContent = "Copy"; }, 1800);
+}
+
+build();
+const first = paint();
+const fromHash = (location.hash.match(/^#lesson-(\d+)$/) || [])[1];
+if (fromHash) openLesson(fromHash); else if (first) openLesson(first.n);
+if (!canSave) say(NOSAVE, true);
+
+document.addEventListener("change", e => {
+  if (!e.target.matches("input[data-id]")) return;
+  setDone(e.target.dataset.id, e.target.checked);
+  const next = paint();
+  if (next) openLesson(next.n);
+});
+document.addEventListener("click", e => {
+  const open = e.target.closest("[data-open]");
+  if (open) openLesson(open.dataset.open);
+  const goal = e.target.closest("[data-goal]");
+  if (goal) { state.goal = goal.dataset.goal; save(); paint(); }
+  const fin = e.target.closest("[data-finish]");
+  if (fin) {
+    const l = ALL.find(x => x.k === fin.dataset.finish);
+    setDone(l.k, true);
+    const next = paint();
+    if (next) openLesson(next.n);
+    say(next ? `Lesson ${l.n} শেষ। এখন Lesson ${next.n}।` : `Lesson ${l.n} শেষ।`);
+    const again = $("now").querySelector("[data-finish], .btn");
+    if (again) again.focus();
+  }
+  const cp = e.target.closest(".copy");
+  if (cp) copyCode(cp);
+});
+$("toggle").addEventListener("click", () => {
+  const all = [...document.querySelectorAll(".lesson details")];
+  const open = all.some(d => !d.open);
+  all.forEach(d => { d.open = open; });
+  $("toggle").textContent = open ? "সব বন্ধ করো" : "সব খোলো";
+});
+$("copy").addEventListener("click", async () => {
+  const nums = ALL.filter(l => state.done[l.k]).map(l => l.n);
+  const other = [...BASE, ...SETUP, ...QUICK, ...BOSS].filter(([id]) => state.done[id]).map(([id]) => id);
+  const subs = ALL.flatMap(l => (l.subs || []).map((s, i) => `${l.k}-${i}`).filter(id => state.done[id]));
+  let text = `database roadmap progress. Sesh lesson: ${nums.length ? nums.join(", ") : "ekhono na"}.`;
+  if (other.length) text += ` Aro: ${other.join(", ")}.`;
+  if (subs.length) text += ` Bhanga-thik: ${subs.join(", ")}.`;
+  try { await navigator.clipboard.writeText(text); say("Copy হয়েছে।"); }
+  catch (err) { say(text, true); }
+});
+
+// The sidebar marks the lesson or part that is on screen now.
+const side = $("side");
+const atBottom = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || atBottom()) return;
+    const a = side.querySelector(`a[href="#${e.target.id}"]`);
+    if (!a) return;
+    side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+    a.setAttribute("aria-current", "location");
+    if (side.offsetParent) {
+      const r = a.getBoundingClientRect(), sr = side.getBoundingClientRect();
+      if (r.top < sr.top + 48 || r.bottom > sr.bottom - 48) side.scrollTop += r.top - sr.top - sr.height / 3;
+    }
+  }), { rootMargin: "-25% 0px -70% 0px" });
+  document.querySelectorAll(".lesson, .sub, #er-por").forEach(el => io.observe(el));
+  // At the very bottom the last part never reaches the marked band, so mark it here.
+  addEventListener("scroll", () => {
+    if (!atBottom()) return;
+    const last = [...document.querySelectorAll(".sub, #er-por")].filter(el => el.getBoundingClientRect().top < innerHeight).pop();
+    const a = last && side.querySelector(`a[href="#${last.id}"]`);
+    if (a && !a.hasAttribute("aria-current")) {
+      side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+      a.setAttribute("aria-current", "location");
+    }
+  }, { passive: true });
+}
+</script>
+</body>
+</html>

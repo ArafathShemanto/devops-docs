@@ -1,0 +1,2113 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../documentation/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller-এর উন্নত কৌশল | Kubernetes নোট</title>
+<meta name="description" content="07-এর Website controller কাজ করে, কিন্তু খেলনার মতো। Deployment মুছে দিলে টের পায় না, Website মুছলে পেছনে ময়লা রেখে যায়, নিজের লেখা status দেখে নিজেই আবার জেগে ওঠে, আর বাইরে থেকে কেউ জানে না সে এখন কী অবস্থায়। এই পাতায় সাতটা কৌশল, সবগুলো একই Website operator-এ একটা একটা করে যোগ হবে। শেষে simulator আর নিজের cluster-এর ল্যাব।">
+<meta name="theme-color" content="#161b26">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../documentation/assets/docs.css">
+<link rel="stylesheet" href="../documentation/assets/offline.css">
+<style>
+@scope (.nbody) {
+:where(:not(svg, svg *)){all:revert}
+:scope{--paper:#161b26; --surface:#1c2230; --ink:#eceff4; --ink-2:#a9b2c1; --ink-3:#8a94a6; --rule:#2c3445;
+  --l1:#f2b84b; --l1-ink:#ffd27a; --l1-t:#363433;
+  --l2:#8ea2ff; --l2-ink:#b4c1ff; --l2-t:#2a3149;
+  --l3:#3fd0a0; --l3-ink:#7fe3c2; --l3-t:#20373d;
+  --l4:#ff6b7d; --l4-ink:#ff9fab; --l4-t:#372b39;
+  --l5:#b49bff; --l5-ink:#cdbeff; --l5-t:#2e3149;
+  --l6:#4fcde3; --l6-ink:#93e4f2; --l6-t:#223745;
+  --cri:#f5a96b; --cri-ink:#f8c49a; --cri-t:#363237;
+  --lab:#0f141d; --lab-2:#1C2636; --lab-3:#26334A; --lab-line:#34445E; --lab-ink:#E5EBF4; --lab-mute:#9AA8BC;
+  --b1:#FFC53D; --b2:#82A9FF; --b3:#3FD6A6; --b4:#FF5E72; --b5:#B49BFF; --b6:#4FD1E8; --b-cri:#F5A96B;
+  --font:"Anek Bangla","Noto Sans Bengali","Nirmala UI","Vrinda",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Anek Bangla","Nirmala UI",monospace;}
+*{box-sizing:border-box}
+:scope{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--l2);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--l2);outline-offset:2px;border-radius:4px}
+.lab :focus-visible{outline-color:var(--b1)}
+code{font-family:var(--mono);font-size:.84em;background:#2d323f;color:#cad7ea;padding:.08em .38em;border-radius:5px}
+.hero{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:40px;align-items:center;padding:56px 0 16px}
+.hero h1{margin:0;font-weight:800;font-stretch:75%;font-size:clamp(46px,6vw,86px);line-height:.98;letter-spacing:-.012em;text-wrap:balance}
+.hero h1 .l2{display:block;margin-top:.5em;font-size:.34em;font-weight:500;font-stretch:100%;line-height:1.35;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:19.5px;line-height:1.8;max-width:33em;margin:28px 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.cta a{display:inline-block;padding:12px 20px;border-radius:12px;font-size:17px;font-weight:600;text-decoration:none;line-height:1.3}
+.cta .p{background:var(--ink);color:#0f1620}
+.cta .s{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.hero figure{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+@media (max-width:920px){
+.hero{grid-template-columns:1fr;padding-top:40px;gap:28px}
+}
+.hfig{display:block;width:100%;height:auto}
+.hfig text{font-family:var(--font);fill:var(--ink)}
+.hfig .lbl{font-size:13.5px;fill:var(--ink-2)}
+.hfig .k{font-size:16.5px;font-weight:650}
+.hfig .km{font-family:var(--mono);font-size:15px;font-weight:600}
+.hfig .mono{font-family:var(--mono);font-size:12.5px}
+.hfig .b{stroke-width:2}
+.hfig .cr{fill:var(--l2-t);stroke:var(--l2)}
+.hfig .ch{fill:var(--l1-t);stroke:var(--l1)}
+.hfig .wt{fill:var(--cri-t);stroke:var(--cri)}
+.hfig .pr{fill:var(--l6-t);stroke:var(--l6);stroke-dasharray:7 5}
+.hfig .q{fill:#1c2230;stroke:#9aa5b6}
+.hfig .rc{fill:#232a39;stroke:#9aa5b6}
+.hfig .fz{fill:var(--l5-t);stroke:var(--l5)}
+.hfig .st{fill:var(--l3-t);stroke:var(--l3)}
+.hfig .er{fill:var(--l4-t);stroke:var(--l4)}
+.hfig .chip{fill:#2d323f}
+.hfig .ar{fill:none;stroke:var(--ink);stroke-width:2}
+.hfig .ar.r{stroke:var(--l4);stroke-dasharray:6 5}
+.hfig .mk{fill:var(--ink)}
+.hfig .mkr{fill:var(--l4)}
+.sec{padding-top:112px}
+.sec > *{max-width:720px}
+.sec > .wide{max-width:none}
+.sec > .code,.sec > .duo,.sec > .tblwrap,.sec > .myths{max-width:880px}
+.sec > .trio{max-width:980px}
+.sec > .diagram{max-width:960px}
+.sec > .floor-head{max-width:none}
+.sec h2{font-size:clamp(32px,4vw,44px);line-height:1.2;font-weight:750;font-stretch:85%;margin:0;text-wrap:balance}
+.sec h3{font-size:25px;line-height:1.4;font-weight:650;margin:64px 0 14px;text-wrap:balance}
+.sec p{margin:0 0 1.05em}
+.sec ul,.sec ol{padding-left:1.3em;margin:0 0 1.2em}
+.sec li{margin:.4em 0}
+.floor-head{display:flex;gap:22px;align-items:center;margin-bottom:36px}
+.tile{flex:none;width:88px;height:88px;border-radius:16px;background:var(--lc);color:#0f1620;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.tile b{font-size:46px;font-weight:800}
+.tile span{font-size:13px;margin-top:7px}
+.tile.dark{color:#0f1620}
+.tile.word b{font-size:28px}
+.analog{margin:8px 0 0;color:var(--ink-2);font-size:18px;line-height:1.5}
+.steps{list-style:none;padding:0 !important;margin:0 0 1.4em;counter-reset:s}
+.steps > li{counter-increment:s;position:relative;padding-left:50px;margin:0 0 16px}
+.steps > li::before{content:counter(s,bengali);position:absolute;left:0;top:1px;width:33px;height:33px;border-radius:50%;background:var(--sc,var(--ink));color:#0f1620;display:grid;place-items:center;font-weight:700;font-size:16px;line-height:1}
+.note{border-left:4px solid var(--nc,var(--ink-3));background:var(--nt,#2b303d);padding:14px 18px;border-radius:0 12px 12px 0;margin:26px 0;font-size:17px;line-height:1.7}
+.note > strong:first-child{display:block;margin-bottom:2px}
+.note p:last-child{margin-bottom:0}
+.note.tip{--nc:var(--l3);--nt:var(--l3-t)}
+.note.warn{--nc:var(--l4);--nt:var(--l4-t)}
+.note.deep{--nc:var(--l2);--nt:var(--l2-t)}
+.note.chef{--nc:var(--l1);--nt:var(--l1-t)}
+.note.fin{--nc:var(--l5);--nt:var(--l5-t)}
+.tblwrap{overflow-x:auto;margin:24px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;line-height:1.55;background:var(--surface);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.tbl thead th{background:#2d323f;font-weight:650}
+.tbl tbody th{font-weight:600;background:#212733}
+.tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
+.tbl .y{color:var(--l3-ink);font-weight:650}
+.tbl .n{color:var(--l4-ink);font-weight:650}
+.map tr td:first-child,.map tr th:first-child{padding-left:22px;box-shadow:inset 5px 0 0 var(--rc,#424a55)}
+.map tr[data-l="1"]{--rc:var(--l1)}
+.map tr[data-l="2"]{--rc:var(--l2)}
+.map tr[data-l="3"]{--rc:var(--l3)}
+.map tr[data-l="4"]{--rc:var(--l4)}
+.map tr[data-l="5"]{--rc:var(--l5)}
+.map tr[data-l="6"]{--rc:var(--l6)}
+.map tr[data-l="c"]{--rc:var(--cri)}
+.map tr[data-l="k"]{--rc:#5D6A7D}
+.map td:nth-child(2){font-weight:600}
+.recap td:nth-child(2){font-weight:400}
+.diagram{margin:28px 0;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 18px 14px}
+.diagram figcaption{font-size:15.5px;line-height:1.6;color:var(--ink-2);margin-top:10px}
+.dg-scroll{overflow-x:auto}
+.fig{display:block;width:100%;min-width:720px;height:auto}
+.fig text{font-family:var(--font);font-size:14px;fill:var(--ink)}
+.fig .t{font-size:15.5px;font-weight:650}
+.fig .m{font-size:13px;fill:var(--ink-2)}
+.fig .mono{font-family:var(--mono);font-size:12.5px}
+.fig .box{fill:#1c2230;stroke:#545f6d;stroke-width:1.5}
+.fig .cr{fill:var(--l2-t);stroke:var(--l2);stroke-width:2}
+.fig .ch{fill:var(--l1-t);stroke:var(--l1);stroke-width:2}
+.fig .wt{fill:var(--cri-t);stroke:var(--cri);stroke-width:2}
+.fig .pr{fill:var(--l6-t);stroke:var(--l6);stroke-width:2}
+.fig .q{fill:#1c2230;stroke:#9aa5b6;stroke-width:2}
+.fig .rc{fill:#232a39;stroke:#9aa5b6;stroke-width:2}
+.fig .fz{fill:var(--l5-t);stroke:var(--l5);stroke-width:2}
+.fig .st{fill:var(--l3-t);stroke:var(--l3);stroke-width:2}
+.fig .er{fill:var(--l4-t);stroke:var(--l4);stroke-width:2}
+.fig .chip{fill:#2d323f}
+.fig .zl{font-size:13px;font-weight:600;fill:var(--ink-3);letter-spacing:.04em}
+.fig .arrow{stroke:var(--ink);stroke-width:1.8;fill:none}
+.fig .arrow.d{stroke-dasharray:6 5}
+.fig .arrow.g{stroke:#545f6d;stroke-dasharray:4 5}
+.fig .arrow.r{stroke:var(--l4)}
+.fig .arrow.p{stroke:var(--l5)}
+.fig .ah{fill:var(--ink)}
+.fig .ahr{fill:var(--l4)}
+.fig .al{font-size:13px;fill:var(--ink-2)}
+.fig .alr{font-size:13px;fill:var(--l4-ink);font-weight:600}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 30px}
+.trio > div{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;border-top:4px solid var(--dc)}
+.trio h4{margin:0 0 8px;font-size:19px;line-height:1.4;font-weight:650}
+.trio p{margin:0;font-size:16.5px;line-height:1.7}
+@media (max-width:980px){
+.trio{grid-template-columns:1fr}
+}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 28px}
+.duo > div{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;border-top:4px solid var(--dc,var(--rule))}
+.duo h4{margin:0 0 6px;font-size:19px;line-height:1.4;font-weight:650}
+.duo p{margin:0;font-size:16.5px;line-height:1.7}
+.duo p + p{margin-top:10px}
+@media (max-width:700px){
+.duo{grid-template-columns:1fr}
+}
+.myths{list-style:none;padding:0 !important;display:grid;gap:10px;margin:20px 0}
+.myths li{margin:0;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 16px;display:grid;gap:4px;font-size:16.5px;line-height:1.6}
+.myths .no{color:var(--l4-ink)}
+.myths .yes{color:var(--l3-ink)}
+.myths b{font-weight:650}
+.see{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--l3);border-radius:0 12px 12px 0;padding:12px 16px;font-size:16.5px;line-height:1.7}
+.see > b:first-child{display:block;color:var(--l3-ink)}
+.code{background:var(--lab);color:var(--lab-ink);border-radius:14px;margin:24px 0;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:#1A2332;color:var(--lab-mute);font-size:14px;line-height:1.4;min-height:41px}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;tab-size:2}
+.code[data-lang="go"] pre{tab-size:4}
+.code pre code{background:none;color:inherit;padding:0;font-size:inherit;border-radius:0}
+.code .sketch{font-family:var(--font);font-size:12.5px;padding:1px 9px;border-radius:999px;background:var(--b1);color:#0F1620;font-weight:650;margin-left:8px}
+.copy{font:inherit;font-size:13.5px;background:transparent;color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:7px;padding:3px 11px;cursor:pointer;flex:none}
+.copy:hover{background:#26334A}
+.tok-c{color:#F2C46B}
+.tok-k{color:#8DB3FF}
+.tok-s{color:#8FE0BF}
+.tok-n{color:#FFB48C}
+.tok-cmd{color:#FFFFFF;font-weight:600}
+.lab{background:var(--lab);color:var(--lab-ink);border-radius:20px;padding:20px;margin-top:8px;--acc:var(--b1)}
+.lab p{margin:0}
+.lab code{background:#2B3850;color:#F3F6FB}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--lab-line);padding-bottom:14px}
+.tab{font:inherit;font-size:16.5px;line-height:1.3;background:transparent;color:var(--lab-mute);border:1px solid transparent;border-radius:11px;padding:8px 14px;cursor:pointer;display:flex;gap:9px;align-items:center}
+.tab:hover{color:var(--lab-ink)}
+.tab[aria-selected="true"]{background:var(--lab-2);color:var(--lab-ink);border-color:var(--lab-line)}
+.tab .tn{width:25px;height:25px;border-radius:7px;display:grid;place-items:center;background:var(--tc);color:#0F1620;font-weight:700;font-size:14px;line-height:1}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{font:inherit;font-size:16px;line-height:1.3;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--lab-line);background:var(--lab-2);color:var(--lab-ink)}
+.btn:hover{background:var(--lab-3)}
+.btn.primary{background:var(--acc);color:#0F1620;border-color:transparent;font-weight:650}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{border-color:var(--b4);color:#FFD9DF}
+.btn.danger[aria-pressed="true"]{background:var(--b4);color:#0F1620;border-color:transparent;font-weight:650}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn:disabled:hover{background:var(--lab-2)}
+.btn.primary:disabled:hover{background:var(--acc)}
+.actrow-lbl{width:100%;margin:4px 0 -4px !important;font-size:14px;color:var(--lab-mute)}
+.simgrid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:14px;margin-top:14px}
+.simgrid > *{min-width:0}
+@media (max-width:760px){
+.simgrid{grid-template-columns:minmax(0,1fr)}
+}
+.card{background:var(--lab-2);border:1px solid var(--lab-line);border-radius:14px;padding:14px 16px}
+.lab .card h3{margin:0 0 8px;font-size:15px;line-height:1.4;font-weight:500;color:var(--lab-mute)}
+.kv{font-family:var(--mono);font-size:14px;line-height:1.9;color:var(--lab-ink);overflow-wrap:anywhere}
+.kv span{color:var(--lab-mute)}
+.kv .hot{color:var(--b5);font-weight:600}
+.kv .good{color:var(--b3);font-weight:600}
+.kv .bad{color:var(--b4);font-weight:600}
+.loopbar{list-style:none;margin:12px 0 0 !important;padding:0 !important;display:flex;gap:6px;flex-wrap:wrap}
+.loopbar li{margin:0;padding:4px 12px;border-radius:999px;border:1px solid var(--lab-line);color:var(--lab-mute);font-size:14.5px;line-height:1.4;transition:background .2s,color .2s,border-color .2s}
+.loopbar li.on{background:var(--b5);border-color:var(--b5);color:#0F1620;font-weight:650}
+.podbox{background:#0E1520;border:1px solid var(--lab-line);border-radius:14px;padding:12px 14px}
+.boxlbl{margin:0 0 8px !important;font-family:var(--mono);font-size:13px;color:var(--lab-mute)}
+.pods{list-style:none;margin:0 !important;padding:0 !important;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;min-height:70px}
+.pod{margin:0;width:168px;border-radius:12px;background:var(--lab-2);border:2px solid var(--pc,#a6b2c5);padding:7px 10px;font-size:13.5px;line-height:1.45;color:var(--lab-mute)}
+.pod b{display:block;font-family:var(--mono);font-size:13.5px;color:var(--lab-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .ps{display:block;color:var(--pc);font-weight:650}
+.pod small{display:block;font-family:var(--mono);font-size:12px;line-height:1.5}
+.pod[data-k="cr"]{--pc:var(--b2)}
+.pod[data-k="ch"]{--pc:var(--b1)}
+.pod[data-k="cm"]{--pc:var(--b-cri)}
+.pod[data-st="term"]{--pc:var(--b5);border-style:dashed}
+.pods.sm{min-height:44px}
+.pods.sm .pod{width:auto;min-width:120px;padding:5px 10px}
+@media (max-width:560px){
+.pod{width:calc(50% - 5px)}
+.pods.sm .pod{width:auto}
+}
+.pods .empty{margin:0;color:var(--lab-mute);font-size:15px;align-self:center}
+.pod.new,.dirlist li.new{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.dirbox{margin-top:10px}
+.dirlist{list-style:none;margin:0 !important;padding:0 !important;font-family:var(--mono);font-size:13.5px;line-height:1.9;min-height:52px}
+.dirlist li{margin:0;color:var(--lab-ink);overflow-wrap:anywhere}
+.dirlist li span{color:var(--b6)}
+.dirlist li.orphan{color:#3c282c}
+.dirlist li.orphan::after{content:"  ← মরা ঠিকানা";color:var(--b4);font-family:var(--font);font-weight:650}
+.dirlist .empty{color:var(--lab-mute);font-family:var(--font)}
+.pipe{list-style:none;margin:0 0 10px !important;padding:0 !important;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pipe li{margin:0;background:var(--lab-2);border:1px solid var(--lab-line);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.5;color:var(--lab-mute)}
+.pipe li small{display:block;font-size:12.5px;letter-spacing:.03em}
+.pipe li b{display:block;color:var(--lab-ink);font-weight:650;font-size:14.5px}
+.pipe li.pass{border-color:var(--b3);box-shadow:inset 0 3px 0 var(--b3)}
+.pipe li.drop{border-color:var(--b4);box-shadow:inset 0 3px 0 var(--b4)}
+@media (max-width:900px){
+.pipe{grid-template-columns:1fr 1fr}
+}
+.status{margin-top:14px;background:var(--lab-2);border-radius:14px;padding:14px 16px 16px}
+.lab .status h3{margin:0 0 10px;font-size:15px;line-height:1.4;font-weight:500;color:var(--lab-mute)}
+.log{list-style:none;margin:0 !important;padding:0 !important;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.log li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;color:var(--lab-mute);font-size:16px;line-height:1.65;margin:0}
+.log li b{display:block;font-weight:650;color:var(--lab-ink)}
+.log .sn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--lab-3);color:var(--lab-ink);font-size:14px;font-weight:700;line-height:1;margin-top:1px}
+.log li.cur{color:var(--lab-ink)}
+.log li.cur b{color:#fff}
+.log li.cur .sn{background:var(--acc);color:#0F1620}
+.log li.ok .sn{background:var(--b3);color:#0F1620}
+.log li.bad .sn{background:var(--b4);color:#0F1620}
+.log li.warn .sn{background:var(--b1);color:#0F1620}
+.log li.fin .sn{background:var(--b5);color:#0F1620}
+.stage-note{font-size:14.5px;line-height:1.6;color:var(--lab-mute);margin-top:10px !important}
+footer{margin-top:96px;padding-top:24px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:15px;max-width:720px}
+footer p{margin:0 0 .6em}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{transition:none !important;animation:none !important}
+}
+:not(pre) > code{overflow-wrap:anywhere}
+:scope{color-scheme:dark;--text:#cdd3dd;--board:#1a202c;--hair:rgb(255 255 255 / .07)}
+:scope{color:var(--text)}
+::selection{background:color-mix(in srgb,var(--l2) 32%,transparent);color:#fff}
+:is(h1,h2,h3,h4):not(:is(.call,.night,.lab,.minute,.stage,.code) *){color:var(--ink)}
+.hero .lead{color:var(--text)}
+a{color:var(--l2-ink)}
+.code,.lab{border:1px solid var(--hair)}
+.code-head{border-bottom:1px solid var(--hair)}
+.diagram,.trio > div,.duo > div,.myths li,.tbl{border-color:var(--rule)}
+.tbl{box-shadow:0 0 0 1px var(--rule)}
+.note{color:var(--text)}
+footer{border-top-color:var(--rule);color:var(--ink-3)}
+.myths .no,.myths .yes{color:var(--text)}
+.myths .no > b:first-child{color:var(--l4-ink)}
+.myths .yes > b:first-child{color:var(--l3-ink)}
+.pager a{box-shadow:inset 0 0 0 1px #3a4458}
+.pager a:hover{box-shadow:inset 0 0 0 1px var(--l2-ink)}
+:scope{--text:#c9d0db}
+:scope{font-size:17.5px;line-height:1.85}
+h1,h2,h3,h4{font-stretch:100%!important}
+svg text{letter-spacing:0!important}
+code{background:#252b38;color:#d5dbe5}
+.fig .arrow,.sv .arrow,.hfig .ar,.fig .ln,.fig .mg,.fig .phys,.fig .bin,.fig .dot,.sv .wl,.svgd .proc{stroke:#8792a6}
+.fig .ah,.sv .ah{fill:#8792a6}
+.plan .wall,.building .bwall,.building .bfloor,.building .ground{stroke:#56617a;stroke-width:2}
+.hero figure > svg{max-width:580px}
+.hero{display:block;padding:64px 0 0;max-width:880px}
+.hero > div{max-width:720px}
+.hero h1{font-size:clamp(34px,4vw,46px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.hero h1 .l2{margin-top:14px;font-size:clamp(18px,1.5vw,20px);line-height:1.55;font-weight:450;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:18px;line-height:1.85;margin:22px 0 18px;max-width:none}
+.cta{gap:8px 26px;margin-top:22px}
+.cta a,.cta button,.cta .p,.cta .s{padding:0;border-radius:0;background:none;box-shadow:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.cta a:hover,.cta button:hover,.cta .s:hover{box-shadow:none;text-decoration-color:currentColor}
+.hero figure{margin:44px 0 0;padding:28px 28px 20px;border:1px solid var(--rule);border-radius:14px;background:#191e2a}
+.hero figure > svg{max-width:640px;margin:0 auto}
+.legend{justify-content:center;margin-top:18px;font-size:14.5px}
+.legend i{width:9px;height:9px;border-radius:50%}
+.sec{padding-top:96px}
+.floor-head{position:relative;display:block;margin:0 0 30px;padding-top:28px;border-top:1px solid var(--rule);max-width:880px}
+.floor-head .tile{position:absolute;left:0;top:-1px;width:40px;height:2px;border-radius:0;padding:0;box-shadow:none;background:var(--lc)}
+.floor-head .tile > *{display:none}
+.sec h2{font-size:clamp(27px,2.6vw,33px);line-height:1.3;font-weight:680;letter-spacing:-.005em}
+.sec h3{font-size:21px;line-height:1.45;font-weight:650;margin-top:56px}
+.analog{margin:10px 0 0;font-size:16.5px;line-height:1.6;color:var(--ink-3)}
+.note{border:1px solid color-mix(in srgb,var(--nc,#8a94a6) 26%,transparent);background:color-mix(in srgb,var(--nc,#8a94a6) 6%,transparent);border-radius:12px;padding:16px 20px;font-size:16.5px;line-height:1.8}
+.note > strong:first-child{color:var(--nc,var(--ink))}
+.trio > div,.duo > div{border:1px solid var(--rule);border-radius:12px;background:#1a1f2b}
+.trio h4,.duo h4{display:flex;align-items:center;gap:10px;font-size:17.5px}
+.trio h4::before,.duo h4::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--dc,#5c6678)}
+.myths li{border-radius:10px;background:#1a1f2b}
+.tbl{background:transparent;box-shadow:none;border:1px solid var(--rule);border-collapse:separate;border-spacing:0;border-radius:12px;font-size:15.5px}
+.tbl thead th{background:#1a1f2b;color:var(--ink-2);font-size:14.5px;font-weight:600}
+.tbl tbody th{background:transparent}
+.map tr td:first-child,.map tr th:first-child{box-shadow:inset 2px 0 0 var(--rc,#3a4458);padding-left:18px}
+.steps > li{padding-left:44px}
+.steps > li::before{width:28px;height:28px;top:3px;background:transparent;border:1.5px solid var(--sc,#4a556b);color:var(--sc,var(--ink-2));font-size:14px;font-weight:650}
+.code{border-radius:12px;background:#10151e}
+.code-head{background:#151b26;font-size:13.5px;padding:8px 10px 8px 16px}
+.code-head .ch-k{font-weight:600;color:#d5dbe5}
+.code-head .ch-d{color:var(--lab-mute);margin-left:12px}
+.copy{font-size:12.5px;border-radius:6px;padding:3px 10px;color:var(--lab-mute)}
+.copy:hover{color:var(--lab-ink);background:#222a38}
+.lab{border-radius:16px}
+.labjump,.labjump:hover{padding:0;box-shadow:none;border-radius:0;background:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.labjump:hover{text-decoration-color:currentColor}
+.diagram{border-radius:14px;background:#191e2a;padding:22px 22px 16px}
+.diagram figcaption{font-size:15px;color:var(--ink-3)}
+.minute{border-top-width:1px;border-top-color:var(--rule)}
+.ek,.guess{border-width:1px;border-color:var(--rule)}
+.keep{border-left-width:2px}
+.keep > b:first-child{background:none;color:var(--ink);padding:0;margin-right:6px}
+@media (max-width:1099px){
+.hero{padding-top:40px}
+.hero figure{padding:18px 14px 14px}
+}
+}
+</style>
+<link rel="stylesheet" href="notes.css">
+<script src="../documentation/assets/search-index.js" defer></script>
+<script src="../documentation/assets/perfect-scrollbar.min.js" defer></script>
+<script src="../documentation/assets/docs.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Kubernetes নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Kubernetes</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">১০টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০৮ Controller-এর উন্নত কৌশল</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="00-k8s-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০০</span> Kubernetes-এর নকশা</a></li><li class="-ms-px flex"><a href="01-k8s-node-components.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Worker Node-এর রান্নাঘর</a></li><li class="-ms-px flex"><a href="02-k8s-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> RBAC সহজ পথ</a></li><li class="-ms-px flex"><a href="03-k8s-workloads.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Workload আর Controller Pattern</a></li><li class="-ms-px flex"><a href="04-k8s-networking.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Kubernetes Networking</a></li><li class="-ms-px flex"><a href="05-k8s-operator.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৫</span> Operator সহজপাঠ</a></li><li class="-ms-px flex"><a href="06-k8s-incidents.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৬</span> রাতের ডিউটি: নয়টা incident</a></li><li class="-ms-px flex"><a href="07-k8s-controller-runtime.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৭</span> Controller-এর কলকবজা</a></li><li class="-ms-px flex"><a href="08-k8s-controller-patterns.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৮</span> Controller-এর উন্নত কৌশল</a></li><li class="-ms-px flex"><a href="09-k8s-controller-deploy.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৯</span> Controller-কে cluster-এ বসানো</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Kubernetes নোট ০৮</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Controller-এর উন্নত কৌশল</h1>
+<div class="nbody">
+<section class="hero" id="top">
+  <div>
+    <p class="nsub">Owns, Finalizer, Status Condition, Predicate, Watches, Conflict আর Webhook: খেলনা controller থেকে production-এ চালানোর মতো controller</p>
+    <p class="nmeta">পড়তে প্রায় ৫০ মিনিট, ১১টা অংশ</p>
+    <p class="lead">07-এর Website controller কাজ করে, কিন্তু খেলনার মতো। Deployment মুছে দিলে টের পায় না, Website মুছলে পেছনে ময়লা রেখে যায়, নিজের লেখা status দেখে নিজেই আবার জেগে ওঠে, আর বাইরে থেকে কেউ জানে না সে এখন কী অবস্থায়। এই পাতায় সাতটা কৌশল, সবগুলো একই Website operator-এ একটা একটা করে যোগ হবে। শেষে simulator আর নিজের cluster-এর ল্যাব।</p>
+    <div class="cta">
+      <a class="p" href="#golpo">গল্প দিয়ে শুরু করো</a>
+      <a class="s" href="#lab">সরাসরি ল্যাবে যাও</a>
+    </div>
+  </div>
+  <figure>
+    <svg class="hfig" viewBox="0 0 600 540" role="img" aria-labelledby="hpt hpd">
+      <title id="hpt">উন্নত controller: খবর কোথা থেকে আসে, কোথায় ছাঁকা হয়, শেষে কী লেখা হয়</title>
+      <desc id="hpd">উপরে খবরের চারটা উৎস: Website (For দিয়ে), Deployment আর Service (Owns দিয়ে), আর website-directory ConfigMap (Watches দিয়ে)। সব খবর predicate নামের ছাঁকনি পার হয়ে workqueue-তে ওঠে, সেখানে একই নাম একবারই থাকে। queue থেকে Reconcile একটা করে নাম তোলে। Reconcile-এর তিনটা ফল: finalizer দিয়ে মোছার আগে খাতা পরিষ্কার, status-এ condition লেখা, আর conflict বা error হলে backoff দিয়ে আবার queue-তে ফেরা।</desc>
+      <defs>
+        <marker id="h-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+        <marker id="h-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="mkr"/></marker>
+      </defs>
+
+      
+      <rect class="b cr" x="14" y="14" width="134" height="84" rx="10"/>
+      <text class="lbl" x="28" y="38">For</text>
+      <text class="k" x="28" y="62">Website</text>
+      <text class="mono" x="28" y="84">hello</text>
+      <rect class="b ch" x="160" y="14" width="134" height="84" rx="10"/>
+      <text class="lbl" x="174" y="38">Owns</text>
+      <text class="k" x="174" y="62">Deployment</text>
+      <text class="mono" x="174" y="84">hello</text>
+      <rect class="b ch" x="306" y="14" width="134" height="84" rx="10"/>
+      <text class="lbl" x="320" y="38">Owns</text>
+      <text class="k" x="320" y="62">Service</text>
+      <text class="mono" x="320" y="84">hello</text>
+      <rect class="b wt" x="452" y="14" width="134" height="84" rx="10"/>
+      <text class="lbl" x="466" y="38">Watches</text>
+      <text class="k" x="466" y="62">ConfigMap</text>
+      <text class="mono" x="466" y="84">directory</text>
+
+      <path class="ar" d="M81 98 V126" marker-end="url(#h-a)"/>
+      <path class="ar" d="M227 98 V126" marker-end="url(#h-a)"/>
+      <path class="ar" d="M373 98 V126" marker-end="url(#h-a)"/>
+      <path class="ar" d="M519 98 V126" marker-end="url(#h-a)"/>
+
+      
+      <rect class="b pr" x="14" y="130" width="572" height="56" rx="10"/>
+      <text class="k" x="30" y="155">predicate</text>
+      <text class="lbl" x="30" y="176">কাজের নয় এমন খবর এখানেই বাদ</text>
+      <text class="mono" x="570" y="164" text-anchor="end">✗ status লেখা  ✗ annotation</text>
+      <path class="ar" d="M300 186 V212" marker-end="url(#h-a)"/>
+
+      
+      <rect class="b q" x="110" y="216" width="380" height="76" rx="10"/>
+      <text class="k" x="126" y="241">workqueue</text>
+      <rect class="chip" x="126" y="254" width="122" height="26" rx="6"/>
+      <text class="mono" x="187" y="272" text-anchor="middle">default/hello</text>
+      <rect class="chip" x="256" y="254" width="96" height="26" rx="6"/>
+      <text class="mono" x="304" y="272" text-anchor="middle">shop/blog</text>
+      <text class="lbl" x="474" y="272" text-anchor="end">একই নাম একবার</text>
+      <path class="ar" d="M300 292 V318" marker-end="url(#h-a)"/>
+
+      
+      <rect class="b rc" x="150" y="322" width="300" height="80" rx="10"/>
+      <text class="km" x="300" y="354" text-anchor="middle">Reconcile(ctx, req)</text>
+      <text class="lbl" x="300" y="382" text-anchor="middle">দেখো → মেলাও → ঠিক করো</text>
+      <path class="ar" d="M220 402 C 220 422, 104 418, 104 438" marker-end="url(#h-a)"/>
+      <path class="ar" d="M300 402 V438" marker-end="url(#h-a)"/>
+      <path class="ar" d="M380 402 C 380 422, 496 418, 496 438" marker-end="url(#h-a)"/>
+
+      
+      <rect class="b fz" x="14" y="440" width="180" height="86" rx="10"/>
+      <text class="k" x="28" y="466">Finalizer</text>
+      <text class="lbl" x="28" y="490">মোছার আগে খাতা থেকে</text>
+      <text class="lbl" x="28" y="510">নাম কাটা</text>
+      <rect class="b st" x="210" y="440" width="180" height="86" rx="10"/>
+      <text class="k" x="224" y="466">Status condition</text>
+      <text class="mono" x="224" y="490">Available: True</text>
+      <text class="lbl" x="224" y="510">কোন spec দেখে লেখা</text>
+      <rect class="b er" x="406" y="440" width="180" height="86" rx="10"/>
+      <text class="k" x="420" y="466">Conflict, error</text>
+      <text class="lbl" x="420" y="490">backoff দিয়ে</text>
+      <text class="lbl" x="420" y="510">আবার queue-তে</text>
+      <path class="ar r" d="M566 440 C 590 390, 586 268, 494 256" marker-end="url(#h-r)"/>
+    </svg>
+    <ul class="legend" aria-label="রঙের মানে">
+      <li><i style="--c:var(--l2)"></i>Website (CR)</li>
+      <li><i style="--c:var(--l1)"></i>নিজের বানানো child</li>
+      <li><i style="--c:var(--l6)"></i>predicate</li>
+      <li><i style="--c:var(--l5)"></i>finalizer</li>
+      <li><i style="--c:var(--l3)"></i>status</li>
+      <li><i style="--c:var(--l4)"></i>আবার চেষ্টা</li>
+    </ul>
+  </figure>
+</section>
+
+<section class="sec" id="golpo">
+  <header class="floor-head">
+    <div class="tile word" style="--lc:#9aa5b6"><b>গল্প</b><span>উপমা</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: নতুন ম্যানেজারের প্রথম সপ্তাহ</h2>
+      <p class="analog">সেই Kube Kitchen, এবার শাখা খোলার ম্যানেজার</p>
+    </div>
+  </header>
+
+  <p>Kube Kitchen-এ একজন নতুন ম্যানেজার এসেছে: Website controller। অর্ডার স্লিপে (Website) লেখা থাকে কোন মেনু (image) আর কয়টা চুলা (replicas)। ম্যানেজার সেই মতো একটা শাখা সাজিয়ে দেয়: চুলা বসায় (Deployment), কাউন্টার খোলে (Service)। প্রথম সপ্তাহেই কয়েকটা গোলমাল হলো।</p>
+  <p>এক রাতে কেউ একটা শাখার চুলা খুলে নিয়ে গেল। ম্যানেজার জানলই না, কারণ সে শুধু অর্ডার স্লিপের দিকে তাকিয়ে থাকে। আরেকদিন একটা শাখা বন্ধ হলো, কিন্তু হেড অফিসের দেয়ালে সব শাখার ঠিকানার যে তালিকা ঝোলে, সেখানে ওই শাখার ঠিকানা রয়েই গেল। কাস্টমার গিয়ে দেখে তালা। আর ম্যানেজার নিজে দরজার বোর্ডে “খোলা” লিখে দিলেই সেটাকে নতুন খবর ভেবে আবার পুরো শাখা ঘুরে দেখতে বেরোয়।</p>
+  <p>হেড অফিস কয়েকটা নিয়ম বেঁধে দিল। প্রতিটা নিয়ম controller-এর একটা কৌশল, আর এই পাতার একটা অংশ:</p>
+
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>রেস্টুরেন্টে</th><th>controller-এ</th><th>কোন সমস্যা মেটায়</th></tr></thead>
+      <tbody>
+        <tr data-l="1"><td>চুলার গায়ে ম্যানেজারের নামের স্টিকার, চুলা ভাঙলে খবর সোজা তার কাছে</td><td>ownerReference + <code>Owns()</code></td><td>নিজের বানানো জিনিস বদলালে বা মুছলে মালিক জাগে</td></tr>
+        <tr data-l="5"><td>শাখা বন্ধের ফাইলে “ছাড়পত্র বাকি” সিল</td><td>finalizer</td><td>মোছার আগে controller শেষ কাজটা সারে</td></tr>
+        <tr data-l="3"><td>দরজার বোর্ড: “খোলা”, পাশে লেখা কোন অর্ডার দেখে লেখা</td><td>status condition, observedGeneration</td><td>এখন কী অবস্থা, সবাই পড়তে পারে</td></tr>
+        <tr data-l="6"><td>চিঠি ছাঁকার সহকারী</td><td>predicate</td><td>অকাজের খবরে ঘুম ভাঙে না</td></tr>
+        <tr data-l="c"><td>দেয়ালের ঠিকানার তালিকায় হাত পড়লেই ঘণ্টা</td><td><code>Watches()</code> + map function</td><td>মালিকানা নেই, তবু খবর দরকার</td></tr>
+        <tr data-l="4"><td>পুরনো কপিতে লেখা ফর্ম ফেরত আসে</td><td>conflict, retry, backoff</td><td>একসাথে দুজন লিখলে</td></tr>
+        <tr data-l="k"><td>গেটে স্লিপ-চেকার</td><td>admission webhook, CEL</td><td>খাতায় ওঠার আগেই যাচাই</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note chef">
+    <strong>পুরো পাতায় একটাই উদাহরণ</strong>
+    <p>07-এর Website operator: group <code>web.example.com</code>, kind <code>Website</code>, spec-এ <code>image</code> আর <code>replicas</code>, প্রতিটা Website-এর জন্য একটা Deployment আর একটা Service। নতুন যোগ হবে <code>default</code> namespace-এর <code>website-directory</code> নামের একটা ConfigMap, যেখানে সব Website-এর ঠিকানা এক জায়গায় লেখা থাকে (key <code>&lt;namespace&gt;.&lt;নাম&gt;</code>)। এটাই দেয়ালের তালিকা। কৌশলগুলো আগে না জেনে থাকলে 05-এর <a href="05-k8s-operator.html#deep">“একটু গভীরে”</a> অংশটা একবার পড়ে এসো।</p>
+  </div>
+</section>
+
+<section class="sec" id="owns">
+  <header class="floor-head">
+    <div class="tile dark" style="--lc:var(--l1)"><b>১</b><span>Owns</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#owns" aria-hidden="true" tabindex="-1">#</a>Owns: নিজের বানানো জিনিসের খবর নিজের কাছে</h2>
+      <p class="analog">চুলার গায়ে ম্যানেজারের নামের স্টিকার</p>
+    </div>
+  </header>
+
+  <p>07-এর ল্যাবের শেষে দেখেছ, Deployment মুছে দিলে controller কিছুই করে না। কারণ <code>SetupWithManager</code>-এ ছিল শুধু <code>For(&amp;webv1.Website{})</code>, মানে controller শুধু Website-এর খবর শোনে। Deployment-এর গায়ে মালিকের নাম লেখা ছিল ঠিকই, কিন্তু সেই নাম পড়ে মালিককে ডেকে দেওয়ার কেউ ছিল না।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 256" role="img" aria-labelledby="owt owd">
+      <title id="owt">Owns ছাড়া আর Owns সহ: Deployment মুছলে কী হয়</title>
+      <desc id="owd">উপরের সারি, 07-এর অবস্থা: Deployment hello মুছে দেওয়া হলো, কিন্তু controller শুধু Website দেখে, তাই খবরটা কারও কাছে পৌঁছায় না। নিচের সারি, 08-এর অবস্থা: Deployment hello মুছে গেলে Owns তার ownerReference পড়ে মালিক Website-এর নাম default/hello বের করে, queue-তে তোলে, আর Reconcile Deployment আবার বানায়।</desc>
+      <defs>
+        <marker id="ow-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker>
+        <marker id="ow-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ahr"/></marker>
+      </defs>
+      <text class="zl" x="20" y="20">07: শুধু For</text>
+      <rect class="ch" x="20" y="30" width="200" height="70" rx="10"/>
+      <text class="t" x="36" y="58">Deployment hello</text>
+      <text class="m" x="36" y="82">মুছে দেওয়া হলো</text>
+      <path class="arrow r d" d="M220 65 H296" marker-end="url(#ow-r)"/>
+      <text class="alr" x="258" y="56" text-anchor="middle">✗</text>
+      <rect class="er" x="310" y="30" width="550" height="70" rx="10"/>
+      <text class="t" x="326" y="58">কেউ শুনছে না</text>
+      <text class="m" x="326" y="82">controller শুধু Website দেখে। Website না বদলালে আর reconcile হয় না, Deployment ফেরে না।</text>
+
+      <text class="zl" x="20" y="140">08: For + Owns</text>
+      <rect class="ch" x="20" y="150" width="200" height="94" rx="10"/>
+      <text class="t" x="36" y="178">Deployment hello</text>
+      <text class="m" x="36" y="200">মুছে দেওয়া হলো</text>
+      <text class="mono" x="36" y="226">owner: Website/hello</text>
+      <path class="arrow" d="M220 197 H266" marker-end="url(#ow-a)"/>
+      <rect class="pr" x="270" y="150" width="230" height="94" rx="10"/>
+      <text class="t" x="286" y="178">Owns(&amp;Deployment{})</text>
+      <text class="m" x="286" y="200">ownerReference পড়ে</text>
+      <text class="m" x="286" y="222">মালিকের নাম বের করে</text>
+      <path class="arrow" d="M500 197 H546" marker-end="url(#ow-a)"/>
+      <rect class="q" x="550" y="150" width="130" height="94" rx="10"/>
+      <text class="t" x="566" y="178">queue</text>
+      <rect class="chip" x="564" y="194" width="104" height="26" rx="6"/>
+      <text class="mono" x="616" y="212" text-anchor="middle">default/hello</text>
+      <path class="arrow" d="M680 197 H706" marker-end="url(#ow-a)"/>
+      <rect class="rc" x="710" y="150" width="150" height="94" rx="10"/>
+      <text class="t" x="726" y="178">Reconcile</text>
+      <text class="m" x="726" y="200">Deployment</text>
+      <text class="m" x="726" y="222">আবার বানায়</text>
+    </svg>
+    </div>
+    <figcaption>Reconcile-কে কখনো Deployment-এর নাম দেওয়া হয় না। Owns সবসময় মালিক Website-এর নাম (<code>default/hello</code>) queue-তে তোলে, আর Reconcile পুরো Website নতুন করে মেলায়।</figcaption>
+  </figure>
+
+  <p>ঠিক করতে দুটো জিনিস লাগে। প্রথমটা 07-এ আগেই করা আছে:</p>
+  <ol class="steps" style="--sc:var(--l1);--sci:var(--ink)">
+    <li><strong>child-এর গায়ে মালিকের নাম।</strong> <code>ctrl.SetControllerReference(&amp;site, dep, r.Scheme)</code> Deployment-এর metadata-তে নিচের ownerReference বসায়। ownerReference-এর মূল ধারণা 03-এ আছে: <a href="03-k8s-workloads.html#chain">Deployment, ReplicaSet আর Pod: কে কার মালিক</a>।</li>
+    <li><strong>controller-কে বলা child-ও দেখতে।</strong> <code>Owns(&amp;appsv1.Deployment{})</code>। এবার Deployment-এর যেকোনো event এলে controller ownerReference পড়ে, মালিক Website-এর নাম queue-তে তোলে।</li>
+  </ol>
+
+  <figure class="code" data-lang="yaml">
+    <figcaption class="code-head"><span><span class="ch-k">kubectl get deployment hello -o yaml</span><span class="ch-d">metadata-র অংশ</span></span></figcaption>
+<pre><code>metadata:
+  name: hello
+  namespace: default
+  ownerReferences:
+  - apiVersion: web.example.com/v1
+    kind: Website
+    name: hello
+    uid: 6f1c2a9e-...            # মালিক চেনা হয় uid দিয়ে, নাম দিয়ে না
+    controller: true             # এই মালিকই আসল নিয়ন্ত্রক; একজনই হতে পারে
+    blockOwnerDeletion: true     # foreground delete-এ এই child আগে মুছবে, তারপর মালিক</code></pre>
+  </figure>
+
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">internal/controller/website_controller.go</span><span class="ch-d">SetupWithManager-এর অংশ</span></span></figcaption>
+<pre><code>	return ctrl.NewControllerManagedBy(mgr).
+		For(&amp;webv1.Website{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		Owns(&amp;appsv1.Deployment{}).
+		Owns(&amp;corev1.Service{}).</code></pre>
+  </figure>
+
+  <p>আরেকটা লাভ আছে। 07-এ readyReplicas হালনাগাদ রাখতে <code>RequeueAfter</code> দিয়ে কিছুক্ষণ পরপর উঁকি দিতে হতো। এখন Pod ready হলে Deployment-এর status বদলায়, সেই event-ই Website-কে জাগায়। তাই নতুন code-এ পাহারার জন্য কোনো RequeueAfter নেই। খবর আসে নিজে থেকে।</p>
+
+  <h3>SetControllerReference নাকি SetOwnerReference</h3>
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th></th><th><code>ctrl.SetControllerReference</code></th><th><code>controllerutil.SetOwnerReference</code></th></tr></thead>
+      <tbody>
+        <tr><th><code>controller</code></th><td><code>true</code></td><td>বসায় না (মানে false)</td></tr>
+        <tr><th><code>blockOwnerDeletion</code></th><td><code>true</code></td><td>বসায় না</td></tr>
+        <tr><th>কয়জন মালিক</th><td>controller-মালিক একজনই। অন্য কেউ আগে থেকে থাকলে error (<code>AlreadyOwnedError</code>)</td><td>যত খুশি</td></tr>
+        <tr><th><code>Owns()</code>-এ খবর যায়?</th><td class="y">হ্যাঁ</td><td class="n">না। Owns শুধু controller-মালিককে ডাকে</td></tr>
+        <tr><th>garbage collection</th><td colspan="2">দুটোতেই হয়: সব মালিক মুছে গেলে child-ও মোছে</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>মালিকানার সীমা: directory কেন ownerReference দিয়ে হয় না</h3>
+  <p>ownerReference-এর তিনটা নিয়ম আছে। namespace-ওয়ালা মালিক শুধু নিজের namespace-এর object-এর মালিক হতে পারে। cluster-scoped object-এর (যেমন ClusterRole) মালিক শুধু cluster-scoped কেউ হতে পারে। আর garbage collector পুরো object মোছে, ভেতরের একটা লাইন না।</p>
+  <p><code>website-directory</code> থাকে <code>default</code> namespace-এ, কিন্তু Website থাকতে পারে যেকোনো namespace-এ। তার চেয়েও বড় কথা, ConfigMap-টা সবার। <code>shop/blog</code> মুছলে শুধু <code>shop.blog</code> লাইনটা কাটতে হবে, পুরো ConfigMap না। garbage collector এই কাজ পারে না। এর জন্য লাগে finalizer।</p>
+  <div class="note warn">
+    <strong>ভুল namespace-এর ownerReference</strong>
+    <p>garbage collector মালিককে child-এর নিজের namespace-এ খোঁজে। সেখানে না পেলে ধরে নেয় মালিক নেই, আর child মুছে দিতে পারে, সাথে <code>OwnerRefInvalidNamespace</code> নামের warning Event। <code>SetControllerReference</code> এই ভুল হতে দেয় না: মালিক আর child আলাদা namespace-এ হলে error ফেরায়।</p>
+  </div>
+</section>
+
+<section class="sec" id="finalizer">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l5)"><b>২</b><span>Finalizer</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#finalizer" aria-hidden="true" tabindex="-1">#</a>Finalizer: মোছার আগে শেষ কাজ</h2>
+      <p class="analog">শাখা বন্ধের ফাইলে “ছাড়পত্র বাকি” সিল</p>
+    </div>
+  </header>
+
+  <p>finalizer হলো object-এর <code>metadata.finalizers</code> list-এ লেখা একটা নাম, যেমন <code>web.example.com/directory</code>। list খালি না হওয়া পর্যন্ত API Server object-টা সত্যি মোছে না। মানে finalizer দিয়ে delete বাতিল করা যায় না, শুধু দেরি করানো যায়। যার নাম লেখা আছে, সে নিজের কাজ শেষ করে নাম কেটে দিলে তবেই মোছা।</p>
+
+  <h3>delete চাইলে আসলে কী হয়</h3>
+  <ol class="steps" style="--sc:var(--l5)">
+    <li><code>kubectl delete website hello</code>। API Server দেখে finalizers খালি না। মোছে না, শুধু <code>metadata.deletionTimestamp</code> বসায়। এই মুহূর্ত থেকে object Terminating অবস্থায়। deletionTimestamp আর তুলে নেওয়া যায় না, আর নতুন finalizer-ও যোগ করা যায় না।</li>
+    <li>deletionTimestamp বসানোটাও একটা update, তাই watch-এ event যায়, controller reconcile পায়।</li>
+    <li>Reconcile দেখে <code>DeletionTimestamp</code> ফাঁকা না। তাই cleanup: directory থেকে <code>default.hello</code> কাটে।</li>
+    <li><code>RemoveFinalizer</code>, তারপর Update। list খালি হতেই API Server object মুছে দেয়। তারপর garbage collector ownerReference ধরে Deployment আর Service মোছে।</li>
+  </ol>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 270" role="img" aria-labelledby="fzt fzd">
+      <title id="fzt">finalizer থাকা Website মোছার পাঁচ ধাপ</title>
+      <desc id="fzd">ধাপ ১ চালু: finalizers-এ directory, deletionTimestamp নেই। ধাপ ২ delete চাওয়া: API Server মোছে না, deletionTimestamp বসায়। ধাপ ৩ cleanup: controller directory থেকে default.hello কাটে। ধাপ ৪ finalizer সরানো: finalizers খালি, Update। ধাপ ৫ মুছে গেল: API Server সরায়, garbage collector Deployment আর Service মোছে। ধাপ ২ থেকে ৪ পর্যন্ত object Terminating, kubectl get-এ দেখা যায়। controller না থাকলে ধাপ ৩ কখনো আসে না, object চিরকাল Terminating থাকে।</desc>
+      <defs>
+        <marker id="fz-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker>
+        <marker id="fz-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ahr"/></marker>
+      </defs>
+      <path class="arrow p" d="M190 38 V30 H680 V38"/>
+      <text class="zl" x="435" y="22" text-anchor="middle">Terminating: এই পুরো সময় object আছে, kubectl get-এ দেখা যায়</text>
+
+      <rect class="cr" x="20" y="46" width="150" height="124" rx="10"/>
+      <text class="t" x="34" y="74">১. চালু</text>
+      <text class="mono" x="34" y="100">finalizers:</text>
+      <text class="mono" x="34" y="120">[directory]</text>
+      <text class="m" x="34" y="148">deletionTimestamp নেই</text>
+
+      <rect class="fz" x="190" y="46" width="150" height="124" rx="10"/>
+      <text class="t" x="204" y="74">২. delete চাওয়া</text>
+      <text class="m" x="204" y="100">API Server মোছে না</text>
+      <text class="mono" x="204" y="124">deletionTimestamp:</text>
+      <text class="mono" x="204" y="144">10:15:42</text>
+
+      <rect class="rc" x="360" y="46" width="150" height="124" rx="10"/>
+      <text class="t" x="374" y="74">৩. cleanup</text>
+      <text class="m" x="374" y="100">controller directory</text>
+      <text class="m" x="374" y="122">থেকে default.hello</text>
+      <text class="m" x="374" y="144">কেটে দেয়</text>
+
+      <rect class="fz" x="530" y="46" width="150" height="124" rx="10"/>
+      <text class="t" x="544" y="74">৪. finalizer সরানো</text>
+      <text class="mono" x="544" y="100">finalizers: []</text>
+      <text class="m" x="544" y="122">RemoveFinalizer,</text>
+      <text class="m" x="544" y="144">তারপর Update</text>
+
+      <rect class="st" x="700" y="46" width="150" height="124" rx="10"/>
+      <text class="t" x="714" y="74">৫. মুছে গেল</text>
+      <text class="m" x="714" y="100">API Server সরায়</text>
+      <text class="m" x="714" y="122">garbage collector মোছে</text>
+      <text class="m" x="714" y="144">Deployment, Service</text>
+
+      <path class="arrow" d="M170 108 H187" marker-end="url(#fz-a)"/>
+      <path class="arrow" d="M340 108 H357" marker-end="url(#fz-a)"/>
+      <path class="arrow" d="M510 108 H527" marker-end="url(#fz-a)"/>
+      <path class="arrow" d="M680 108 H697" marker-end="url(#fz-a)"/>
+
+      <path class="arrow r d" d="M435 170 V204" marker-end="url(#fz-r)"/>
+      <rect class="er" x="250" y="208" width="370" height="54" rx="10"/>
+      <text class="t" x="266" y="232">controller নেই?</text>
+      <text class="m" x="266" y="252">৩ নম্বর ধাপ কখনো আসে না: object চিরকাল Terminating</text>
+    </svg>
+    </div>
+    <figcaption>ধাপ ২ আর ৫ API Server-এর কাজ, ধাপ ৩ আর ৪ controller-এর। finalizer আছে বলেই ধাপ ২ আর ৫-এর মাঝে controller সময় পায়।</figcaption>
+  </figure>
+
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">internal/controller/website_controller.go</span><span class="ch-d">Reconcile-এর শুরু</span></span></figcaption>
+<pre><code>	var site webv1.Website
+	if err := r.Get(ctx, req.NamespacedName, &amp;site); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	log.Info("reconcile শুরু", "generation", site.Generation)
+	key := site.Namespace + "." + site.Name
+
+	// মোছা শুরু হয়েছে: আগে নিজের খাতা থেকে নাম কাটো, তারপর finalizer সরাও
+	if !site.DeletionTimestamp.IsZero() {
+		if controllerutil.ContainsFinalizer(&amp;site, finalizerName) {
+			if err := r.setDirectory(ctx, key, ""); err != nil {
+				return ctrl.Result{}, err
+			}
+			controllerutil.RemoveFinalizer(&amp;site, finalizerName)
+			if err := r.Update(ctx, &amp;site); err != nil {
+				return ctrl.Result{}, err
+			}
+			log.Info("directory থেকে নাম কাটা হলো", "key", key)
+		}
+		return ctrl.Result{}, nil
+	}
+
+	// প্রথমবার: finalizer লাগাও
+	if controllerutil.AddFinalizer(&amp;site, finalizerName) {
+		if err := r.Update(ctx, &amp;site); err != nil {
+			return ctrl.Result{}, err
+		}
+	}</code></pre>
+  </figure>
+
+  <h3>চারটা নিয়ম</h3>
+  <ul>
+    <li><strong>প্রথম reconcile-এই finalizer, বাইরের কিছু বানানোর আগে।</strong> উপরের code-এ finalizer লাগে directory-তে লেখার আগে। উল্টো হলে, লেখা আর finalizer লাগানোর মাঝে কেউ Website মুছে দিলে cleanup-এর সুযোগই আসবে না।</li>
+    <li><strong>cleanup idempotent।</strong> দুবার চললেও ক্ষতি নেই। <code>setDirectory(ctx, key, "")</code>-এ key আগেই না থাকলে <code>delete</code> কিছুই করে না। cleanup-এর পর finalizer সরানোর Update ব্যর্থ হলে পরের reconcile আবার cleanup চালাবে, তাতে কোনো সমস্যা নেই।</li>
+    <li><strong><code>AddFinalizer</code> bool ফেরায়।</strong> <code>true</code> মানে এইমাত্র যোগ হলো, তখনই Update। নইলে প্রতি reconcile-এ অকারণে একটা Update যেত।</li>
+    <li><strong>নামে domain।</strong> <code>web.example.com/directory</code>। একই object-এ অন্য controller-এর finalizer-ও থাকতে পারে। প্রত্যেকে শুধু নিজের নামটা সরায়, বাকিগুলো ছোঁয় না।</li>
+  </ul>
+
+  <h3>controller না থাকলে: চিরকালের Terminating</h3>
+  <p>finalizer সরানোর দায়িত্ব শুধু controller-এর। controller বন্ধ থাকলে, crash করতে থাকলে, বা আগেই uninstall হয়ে গেলে Website অনন্তকাল Terminating থাকে। তখন namespace মুছতে গেলে namespace-ও আটকে যায়, কারণ ভেতরের সব কিছু না মোছা পর্যন্ত namespace মোছে না।</p>
+  <p>শেষ উপায় হলো নিজের হাতে finalizer মুছে দেওয়া:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">terminal</span><span class="ch-d">শেষ উপায়</span></span></figcaption>
+<pre><code>kubectl patch website hello --type merge -p '{"metadata":{"finalizers":null}}'</code></pre>
+  </figure>
+  <div class="note warn">
+    <strong>এতে cleanup কখনো হয় না</strong>
+    <p>Website সঙ্গে সঙ্গে মুছে যায়, কিন্তু directory-তে মরা ঠিকানা থেকে যায়। বাস্তবে সেটা হতে পারে cloud-এর load balancer বা DNS record, যার বিল আসতেই থাকে। তাই আগে controller ফেরাও। আর uninstall করার সময় ক্রম মেনো: আগে সব CR মোছো (controller তখনো চলছে, cleanup করবে), তারপর controller সরাও। <a href="09-k8s-controller-deploy.html">09</a>-এ <code>make undeploy</code>-এর আগে ঠিক এটাই করবে।</p>
+  </div>
+  <div class="note deep">
+    <strong>RBAC-এ <code>websites/finalizers</code> কেন?</strong>
+    <p>finalizer list বদলানো একটা সাধারণ Update, <code>websites</code>-এ <code>update</code> থাকলেই চলে। আলাদা <code>websites/finalizers</code> অনুমতি লাগে child-এর গায়ে <code>blockOwnerDeletion: true</code> বসানোর জন্য: যেসব cluster-এ <code>OwnerReferencesPermissionEnforcement</code> admission plugin চালু (যেমন OpenShift), সেখানে মালিকের finalizers subresource-এ update অনুমতি ছাড়া এই field বসানো যায় না। kubebuilder তাই marker-টা আগেই দিয়ে রাখে।</p>
+  </div>
+</section>
+
+<section class="sec" id="status">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l3)"><b>৩</b><span>Status</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#status" aria-hidden="true" tabindex="-1">#</a>Status আর Condition: controller কী দেখল, সবাইকে জানানো</h2>
+      <p class="analog">দরজার বোর্ড, পাশে লেখা কোন অর্ডার দেখে লেখা</p>
+    </div>
+  </header>
+
+  <p>spec লেখে user, মানে কী চাই। status লেখে controller, মানে এখন কী আছে। 07-এ status-এ ছিল শুধু <code>readyReplicas</code>। একটা সংখ্যা দেখে মানুষ বা tool বুঝতে পারে না সব ঠিক আছে কিনা, কতক্ষণ ধরে, আর কেন। Kubernetes-এর নিজের resource-গুলো (Deployment, Pod, Node) এজন্য conditions ব্যবহার করে। CRD-তেও একই ছাঁচ: <code>metav1.Condition</code>।</p>
+
+  <h3>status subresource: দুই দরজা</h3>
+  <p>types-এ <code>+kubebuilder:subresource:status</code> থাকলে Website-এর দুটো আলাদা endpoint হয়। মূল endpoint-এ (<code>r.Update</code>) status বদলালে API Server সেটা উপেক্ষা করে। <code>/status</code> endpoint-এ (<code>r.Status().Update</code>) status ছাড়া বাকি সব উপেক্ষা করে। ফলে user-এর spec আর controller-এর status একে অন্যকে মুছে দেয় না।</p>
+  <p>আরেকটা ফল, পরের অংশে কাজে লাগবে: status বা metadata (label, annotation, finalizer) বদলালে <code>metadata.generation</code> বাড়ে না। বাড়ে শুধু spec বদলালে।</p>
+
+  <h3>একটা Condition-এর ছয়টা ঘর</h3>
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>ঘর</th><th>উদাহরণ</th><th>মানে</th></tr></thead>
+      <tbody>
+        <tr><th><code>type</code></th><td><code>Available</code></td><td>কোন বিষয়ের অবস্থা। CamelCase। এক type-এর একটাই condition থাকে</td></tr>
+        <tr><th><code>status</code></th><td><code>"True"</code>, <code>"False"</code>, <code>"Unknown"</code></td><td>string, bool না</td></tr>
+        <tr><th><code>reason</code></th><td><code>AllReady</code>, <code>Waiting</code></td><td>যন্ত্রের জন্য: এক শব্দে কারণ, CamelCase</td></tr>
+        <tr><th><code>message</code></th><td><code>2/2 Pod ready</code></td><td>মানুষের জন্য, যা খুশি লেখা</td></tr>
+        <tr><th><code>lastTransitionTime</code></th><td><code>2026-12-03T10:15:42Z</code></td><td>status শেষ কবে বদলেছে। শুধু message বদলালে এটা বদলায় না</td></tr>
+        <tr><th><code>observedGeneration</code></th><td><code>2</code></td><td>কোন generation-এর spec দেখে লেখা</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">internal/controller/website_controller.go</span><span class="ch-d">Reconcile-এর শেষ</span></span></figcaption>
+<pre><code>	// status: কী দেখলাম
+	var want int32 = 1
+	if site.Spec.Replicas != nil {
+		want = *site.Spec.Replicas
+	}
+	ready := dep.Status.ReadyReplicas
+	cond := metav1.Condition{
+		Type:               condAvailable,
+		Status:             metav1.ConditionFalse,
+		Reason:             "Waiting",
+		Message:            fmt.Sprintf("%d/%d Pod ready", ready, want),
+		ObservedGeneration: site.Generation,
+	}
+	if ready &gt;= want {
+		cond.Status, cond.Reason = metav1.ConditionTrue, "AllReady"
+	}
+	site.Status.ReadyReplicas = ready
+	site.Status.URL = url
+	meta.SetStatusCondition(&amp;site.Status.Conditions, cond)
+	if err := r.Status().Update(ctx, &amp;site); err != nil {
+		if apierrors.IsConflict(err) {
+			return ctrl.Result{RequeueAfter: time.Second}, nil
+		}
+		return ctrl.Result{}, err
+	}
+	return ctrl.Result{}, nil</code></pre>
+  </figure>
+
+  <figure class="code" data-lang="yaml">
+    <figcaption class="code-head"><span><span class="ch-k">kubectl get website hello -o yaml</span><span class="ch-d">status অংশ</span></span></figcaption>
+<pre><code>status:
+  readyReplicas: 2
+  url: http://hello.default.svc
+  conditions:
+  - type: Available
+    status: "True"
+    reason: AllReady
+    message: 2/2 Pod ready
+    observedGeneration: 1
+    lastTransitionTime: "2026-12-03T10:15:42Z"</code></pre>
+  </figure>
+
+  <p><strong>observedGeneration কেন লাগে:</strong> ধরো user replicas ২ থেকে ৩ করল। <code>metadata.generation</code> হলো ২, কিন্তু condition-এ observedGeneration এখনো ১। মানে বোর্ডের লেখাটা পুরনো অর্ডারের, controller নতুন spec এখনো দেখেনি। CI বা অন্য tool তাই শুধু <code>True</code> দেখে খুশি হয় না, দুটো সংখ্যা মিলিয়ে নেয়।</p>
+
+  <h3>kubectl-এ দেখা</h3>
+  <p>types-এর printcolumn marker থেকে CRD-তে কলাম তৈরি হয়। Available কলাম আসে সরাসরি condition থেকে:</p>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">api/v1/website_types.go</span><span class="ch-d">Website-এর ওপরের marker</span></span></figcaption>
+<pre><code>// +kubebuilder:object:root=true
+// +kubebuilder:subresource:status
+// +kubebuilder:printcolumn:name="Image",type=string,JSONPath=`.spec.image`
+// +kubebuilder:printcolumn:name="Want",type=integer,JSONPath=`.spec.replicas`
+// +kubebuilder:printcolumn:name="Ready",type=integer,JSONPath=`.status.readyReplicas`
+// +kubebuilder:printcolumn:name="Available",type=string,JSONPath=`.status.conditions[?(@.type=="Available")].status`
+// +kubebuilder:printcolumn:name="Age",type=date,JSONPath=`.metadata.creationTimestamp`</code></pre>
+  </figure>
+  <figure class="code" data-lang="out">
+    <figcaption class="code-head"><span>kubectl get website</span></figcaption>
+<pre><code>NAME    IMAGE               WANT   READY   AVAILABLE   AGE
+hello   nginx:1.29-alpine   2      2       True        3m</code></pre>
+  </figure>
+  <p>script বা CI-তে অপেক্ষা করতে: <code>kubectl wait --for=condition=Available website/hello --timeout=90s</code>। Deployment-এর জন্য যেমন কাজ করে, নিজের CRD-তেও তেমন, কারণ condition-এর আকার একই।</p>
+  <div class="note tip">
+    <strong><code>meta.SetStatusCondition</code> কী করে</strong>
+    <p>একই type-এর condition থাকলে বদলায়, না থাকলে যোগ করে। status বদলালে তবেই lastTransitionTime নতুন হয়। তাই প্রতি reconcile-এ একই condition লিখলে object-এ আসলে কিছুই বদলায় না, আর API Server নতুন version-ও বানায় না। RBAC-এ <code>/status</code>-এর জন্য আলাদা অনুমতি লাগে: <code>websites/status</code>-এ <code>get</code>, <code>update</code>, <code>patch</code>।</p>
+  </div>
+</section>
+
+<section class="sec" id="predicate">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l6)"><b>৪</b><span>Predicate</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#predicate" aria-hidden="true" tabindex="-1">#</a>Predicate: কোন খবর queue-তে উঠবে</h2>
+      <p class="analog">চিঠি ছাঁকার সহকারী</p>
+    </div>
+  </header>
+
+  <p>informer থেকে আসা প্রতিটা event (Create, Update, Delete, Generic) queue-তে ওঠার আগে predicate-এর ভেতর দিয়ে যায়। predicate <code>false</code> বললে event সেখানেই বাদ, Reconcile জানতেই পারে না।</p>
+  <p>সমস্যাটা কোথায়: Reconcile শেষে status লেখে। status লেখা মানে Website-এর একটা update, আর <code>For(&amp;webv1.Website{})</code> সেই update শোনে। ফলে controller নিজের লেখায় নিজেই আবার জাগে। দ্বিতীয়বার status-এ নতুন কিছু না থাকলে থামে, কিন্তু প্রতিবার একটা বাড়তি reconcile। আর status-এ যদি প্রতিবার নতুন কিছু লেখো (যেমন এখনকার সময়), লুপ কখনো থামবে না।</p>
+  <p>সমাধান <code>metadata.generation</code>। আগের অংশে দেখেছ, এটা বাড়ে শুধু spec বদলালে। <code>GenerationChangedPredicate</code> Update event পাস করায় শুধু তখন, যখন পুরনো আর নতুন object-এর generation আলাদা:</p>
+
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span>SetupWithManager-এর একটা লাইন</span></figcaption>
+<pre><code>		For(&amp;webv1.Website{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).</code></pre>
+  </figure>
+
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>Website-এ কী বদলাল</th><th>generation বাড়ে?</th><th>GenerationChangedPredicate</th></tr></thead>
+      <tbody>
+        <tr><th><code>spec.replicas</code> ২ → ৩</th><td>হ্যাঁ</td><td class="y">পাস</td></tr>
+        <tr><th>status লেখা (controller নিজে)</th><td>না</td><td class="n">বাদ</td></tr>
+        <tr><th>annotation বা label</th><td>না</td><td class="n">বাদ</td></tr>
+        <tr><th>finalizer যোগ বা সরানো</th><td>না</td><td class="n">বাদ</td></tr>
+        <tr><th>delete শুরু (finalizer আছে)</th><td>হ্যাঁ: deletionTimestamp বসানোর সময় API Server generation-ও বাড়ায়</td><td class="y">পাস</td></tr>
+        <tr><th>Create আর Delete event</th><td>প্রযোজ্য নয়</td><td class="y">সবসময় পাস</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>For-এ দেওয়া predicate শুধু For-এর জন্য। <code>Owns(&amp;appsv1.Deployment{})</code>-এ কোনো ছাঁকনি নেই, তাই Deployment-এর status (readyReplicas) বদলালে ঠিকই reconcile হয়, আর Website-এর status হালনাগাদ থাকে। এজন্যই spec বদলালে <code>make run</code>-এর log-এ একাধিক “reconcile শুরু” দেখবে: একবার spec-এর জন্য, বাকিগুলো Deployment-এর status বদলানোর জন্য।</p>
+  <div class="note warn">
+    <strong>দাম আছে</strong>
+    <p>07-এ annotation বদলে controller-কে খোঁচা দেওয়া যেত। এখন আর যায় না, কারণ annotation-এ generation বাড়ে না। পুরোটা আবার মেলাতে চাইলে controller restart করো: শুরুতে সব Website List হয়ে Create event হিসেবে আসে, ওগুলো ছাঁকনিতে আটকায় না।</p>
+  </div>
+
+  <h3>আরও কিছু তৈরি predicate</h3>
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>predicate</th><th>Update event পাস করে যখন</th></tr></thead>
+      <tbody>
+        <tr><th><code>predicate.GenerationChangedPredicate{}</code></th><td>spec বদলায়</td></tr>
+        <tr><th><code>predicate.LabelChangedPredicate{}</code></th><td>label বদলায়</td></tr>
+        <tr><th><code>predicate.AnnotationChangedPredicate{}</code></th><td>annotation বদলায়</td></tr>
+        <tr><th><code>predicate.ResourceVersionChangedPredicate{}</code></th><td>object-এ যেকোনো বদল (একই version-এর resync বাদ)</td></tr>
+        <tr><th><code>predicate.NewPredicateFuncs(func(o client.Object) bool {...})</code></th><td>নিজের শর্ত, সব রকম event-এ একই। নিচের <code>isDirectory</code> এভাবেই বানানো</td></tr>
+        <tr><th><code>predicate.Or(...)</code>, <code>predicate.And(...)</code></th><td>কয়েকটা জোড়া লাগিয়ে</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>সব watch-এ একসাথে একই ছাঁকনি লাগাতে builder-এ <code>WithEventFilter(...)</code>।</p>
+</section>
+
+<section class="sec" id="watches">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--cri)"><b>৫</b><span>Watches</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#watches" aria-hidden="true" tabindex="-1">#</a>Watches: মালিকানা নেই, তবু খবর চাই</h2>
+      <p class="analog">দেয়ালের তালিকায় হাত পড়লেই ঘণ্টা</p>
+    </div>
+  </header>
+
+  <p>কেউ <code>website-directory</code> ConfigMap মুছে দিলে বা হাতে এডিট করলে controller জানবে কীভাবে? ConfigMap-টার মালিক কেউ নেই, তাই Owns কাজ করবে না। <code>Watches()</code> দিয়ে বলতে হয়: এই object বদলালে কোন কোন Website-এর নাম queue-তে তুলতে হবে। সেটা ঠিক করে একটা map function।</p>
+
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>watch</th><th>কী দেখে</th><th>queue-তে কার নাম ওঠে</th></tr></thead>
+      <tbody>
+        <tr data-l="2"><th><code>For()</code></th><td>নিজের kind: Website</td><td>সেই Website-এরই</td></tr>
+        <tr data-l="1"><th><code>Owns()</code></th><td>নিজের বানানো child: Deployment, Service</td><td>ownerReference-এ লেখা মালিকের</td></tr>
+        <tr data-l="c"><th><code>Watches()</code></th><td>বাকি যেকোনো object: directory ConfigMap, অনেকের ব্যবহার করা Secret, Node</td><td>map function যাদের নাম ফেরায়</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 282" role="img" aria-labelledby="wtt wtd">
+      <title id="wtt">তিন রকম watch, একটাই queue</title>
+      <desc id="wtd">Website hello বদলালে For সরাসরি নিজের নাম default/hello queue-তে তোলে। Deployment hello বদলালে Owns তার ownerReference থেকে মালিকের নাম default/hello তোলে। website-directory ConfigMap বদলালে Watches-এর map function sitesForDirectory সব Website-এর নাম ফেরায়: default/hello আর shop/blog। default/hello তিনবার এলেও queue-তে থাকে একবার।</desc>
+      <defs><marker id="wt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
+      <rect class="cr" x="20" y="16" width="210" height="64" rx="10"/>
+      <text class="t" x="36" y="42">Website hello</text>
+      <text class="m" x="36" y="64">For: নিজের kind</text>
+      <rect class="ch" x="20" y="108" width="210" height="64" rx="10"/>
+      <text class="t" x="36" y="134">Deployment hello</text>
+      <text class="m" x="36" y="156">Owns: নিজের বানানো</text>
+      <rect class="wt" x="20" y="200" width="210" height="64" rx="10"/>
+      <text class="t" x="36" y="226">website-directory</text>
+      <text class="m" x="36" y="248">Watches: মালিক নেই</text>
+
+      <path class="arrow" d="M230 48 H276" marker-end="url(#wt-a)"/>
+      <path class="arrow" d="M230 140 H276" marker-end="url(#wt-a)"/>
+      <path class="arrow" d="M230 232 H276" marker-end="url(#wt-a)"/>
+
+      <rect class="box" x="280" y="16" width="290" height="64" rx="10"/>
+      <text class="m" x="296" y="42">নিজের নামই</text>
+      <text class="mono" x="296" y="64">default/hello</text>
+      <rect class="box" x="280" y="108" width="290" height="64" rx="10"/>
+      <text class="m" x="296" y="134">ownerReference থেকে মালিক</text>
+      <text class="mono" x="296" y="156">default/hello</text>
+      <rect class="box" x="280" y="200" width="290" height="64" rx="10"/>
+      <text class="mono" x="296" y="226">sitesForDirectory()</text>
+      <text class="m" x="296" y="248">সব Website-এর নাম</text>
+
+      <path class="arrow" d="M570 48 C 600 48, 604 78, 634 78" marker-end="url(#wt-a)"/>
+      <path class="arrow" d="M570 140 C 600 140, 604 84, 634 82" marker-end="url(#wt-a)"/>
+      <path class="arrow d" d="M570 232 C 606 232, 600 90, 634 86" marker-end="url(#wt-a)"/>
+      <path class="arrow" d="M570 232 C 604 232, 604 122, 634 120" marker-end="url(#wt-a)"/>
+
+      <rect class="q" x="620" y="16" width="240" height="248" rx="10"/>
+      <text class="t" x="636" y="44">workqueue</text>
+      <rect class="chip" x="636" y="66" width="150" height="28" rx="6"/>
+      <text class="mono" x="711" y="85" text-anchor="middle">default/hello</text>
+      <rect class="chip" x="636" y="106" width="150" height="28" rx="6"/>
+      <text class="mono" x="711" y="125" text-anchor="middle">shop/blog</text>
+      <text class="m" x="636" y="178">default/hello তিনবার এলেও</text>
+      <text class="m" x="636" y="200">queue-তে থাকে একবার</text>
+    </svg>
+    </div>
+    <figcaption>map function-এর কাজ শুধু নাম ফেরানো। কী মেলাতে হবে, সেটা Reconcile আগের মতোই নিজে পুরোটা পড়ে ঠিক করে।</figcaption>
+  </figure>
+
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">internal/controller/website_controller.go</span><span class="ch-d">map function আর পুরো SetupWithManager</span></span></figcaption>
+<pre><code>// sitesForDirectory: খাতায় হাত পড়লে সব Website-কে আবার reconcile করাও
+func (r *WebsiteReconciler) sitesForDirectory(ctx context.Context, _ client.Object) []reconcile.Request {
+	var list webv1.WebsiteList
+	if err := r.List(ctx, &amp;list); err != nil {
+		return nil
+	}
+	reqs := make([]reconcile.Request, 0, len(list.Items))
+	for _, s := range list.Items {
+		reqs = append(reqs, reconcile.Request{NamespacedName: types.NamespacedName{Namespace: s.Namespace, Name: s.Name}})
+	}
+	return reqs
+}
+
+// SetupWithManager sets up the controller with the Manager.
+func (r *WebsiteReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	isDirectory := predicate.NewPredicateFuncs(func(o client.Object) bool {
+		return o.GetNamespace() == directoryNS &amp;&amp; o.GetName() == directoryName
+	})
+	return ctrl.NewControllerManagedBy(mgr).
+		For(&amp;webv1.Website{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		Owns(&amp;appsv1.Deployment{}).
+		Owns(&amp;corev1.Service{}).
+		Watches(&amp;corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(r.sitesForDirectory), builder.WithPredicates(isDirectory)).
+		Named("website").
+		Complete(r)
+}</code></pre>
+  </figure>
+
+  <p><code>isDirectory</code> ছাড়া cluster-এর যেকোনো ConfigMap বদলালেই সব Website reconcile হতো। ছাঁকনি দিয়ে শুধু একটা ConfigMap-এর খবর ঢোকে। map function-এ <code>r.List</code> পড়ে cache থেকে, API Server-এ যায় না। কয়েক ডজন Website হলে সবাইকে queue-তে তোলা সস্তা। হাজার হাজার হলে আর না।</p>
+
+  <h3>অনেক CR হলে: field index</h3>
+  <p>ধরো Website-এ একটা <code>spec.tlsSecret</code> field থাকত (আমাদের code-এ নেই)। Secret বদলালে শুধু সেই Website-গুলো জাগাতে হবে, যারা এই Secret-এর নাম ধরে আছে। সব Website ঘেঁটে খোঁজার বদলে cache-এ একটা index বানিয়ে রাখা যায়:</p>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span>sketch<span class="sketch">শুধু ধারণা, আমাদের project-এ নেই</span></span></figcaption>
+<pre><code>// main.go বা SetupWithManager-এ, একবার: কোন Website কোন Secret ধরে আছে
+mgr.GetFieldIndexer().IndexField(ctx, &amp;webv1.Website{}, ".spec.tlsSecret",
+	func(o client.Object) []string {
+		return []string{o.(*webv1.Website).Spec.TLSSecret}
+	})
+
+// Secret-এর map function-এ: শুধু যারা এই Secret ধরে আছে
+var list webv1.WebsiteList
+r.List(ctx, &amp;list,
+	client.InNamespace(secret.GetNamespace()),
+	client.MatchingFields{".spec.tlsSecret": secret.GetName()})</code></pre>
+  </figure>
+  <p>index থাকে cache-এর ভেতরে, তাই এই List একটা map-এ খোঁজা, পুরো list ঘাঁটা না।</p>
+  <div class="note deep">
+    <strong>cache-এর memory</strong>
+    <p>একবার ConfigMap Get বা Watch করলেই controller-এর cache cluster-এর সব ConfigMap-এর একটা কপি রাখে (তাই RBAC-এ <code>configmaps</code>-এ <code>list</code> আর <code>watch</code> লাগে)। বড় cluster-এ এটা অনেক memory। Manager-এর <code>cache.Options</code>-এ <code>ByObject</code> দিয়ে বলা যায়, ConfigMap শুধু একটা namespace থেকে বা নির্দিষ্ট label-ওয়ালাগুলো cache করো।</p>
+  </div>
+</section>
+
+<section class="sec" id="conflict">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l4)"><b>৬</b><span>Conflict</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#conflict" aria-hidden="true" tabindex="-1">#</a>Conflict, retry আর backoff: একসাথে দুজন লিখলে</h2>
+      <p class="analog">পুরনো কপিতে লেখা ফর্ম ফেরত আসে</p>
+    </div>
+  </header>
+
+  <p>প্রতিটা object-এর একটা <code>metadata.resourceVersion</code> আছে, প্রতি লেখায় বদলায়। Update পাঠানোর সময় client যে resourceVersion পড়েছিল সেটাও পাঠায়। মাঝখানে কেউ লিখে থাকলে মিলবে না, আর API Server <code>409 Conflict</code> ফেরায়। একে বলে optimistic concurrency: তালা নেই, শুধু লেখার সময় মিলিয়ে দেখা।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 292" role="img" aria-labelledby="cft cfd">
+      <title id="cft">দুজন একসাথে লিখলে conflict</title>
+      <desc id="cfd">controller Website hello পড়ে, তখন resourceVersion 41। এর মধ্যে user replicas 3 করে PATCH পাঠায়, version হয় 42। controller পুরনো 41 ধরে status Update পাঠায়। API Server 409 Conflict ফেরায়: the object has been modified। controller নতুন করে পড়ে আবার চেষ্টা করে।</desc>
+      <defs>
+        <marker id="cf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker>
+        <marker id="cf-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ahr"/></marker>
+      </defs>
+      <rect class="rc" x="60" y="12" width="170" height="44" rx="10"/>
+      <text class="t" x="145" y="40" text-anchor="middle">controller</text>
+      <rect class="box" x="355" y="12" width="170" height="44" rx="10"/>
+      <text class="t" x="440" y="40" text-anchor="middle">API Server</text>
+      <rect class="box" x="650" y="12" width="170" height="44" rx="10"/>
+      <text class="t" x="735" y="40" text-anchor="middle">user (kubectl)</text>
+      <path class="arrow g" d="M145 56 V282"/>
+      <path class="arrow g" d="M440 56 V282"/>
+      <path class="arrow g" d="M735 56 V282"/>
+
+      <path class="arrow" d="M145 92 H436" marker-end="url(#cf-a)"/>
+      <text class="al" x="290" y="84" text-anchor="middle">GET hello → resourceVersion 41</text>
+      <path class="arrow" d="M735 136 H444" marker-end="url(#cf-a)"/>
+      <text class="al" x="590" y="128" text-anchor="middle">PATCH spec.replicas: 3</text>
+      <text class="al" x="450" y="156">এখন version 42</text>
+      <path class="arrow" d="M145 190 H436" marker-end="url(#cf-a)"/>
+      <text class="al" x="290" y="182" text-anchor="middle">UPDATE status (version 41 ধরে)</text>
+      <path class="arrow r" d="M436 234 H149" marker-end="url(#cf-r)"/>
+      <text class="alr" x="292" y="226" text-anchor="middle">409 Conflict: the object has been modified</text>
+      <text class="m" x="160" y="272">নতুন করে পড়ো, আবার চেষ্টা করো</text>
+    </svg>
+    </div>
+    <figcaption>কেউ ভুল করেনি। দুজনেই ঠিক কাজ করছিল, শুধু একই object-এ একই সময়ে।</figcaption>
+  </figure>
+
+  <figure class="code" data-lang="out">
+    <figcaption class="code-head"><span>error-টা দেখতে এমন</span></figcaption>
+<pre><code>Operation cannot be fulfilled on websites.web.example.com "hello": the object has been modified; please apply your changes to the latest version and try again</code></pre>
+  </figure>
+
+  <p>controller-এ এটা প্রায়ই হয়। cache-এর কপি এক মুহূর্ত পুরনো হতে পারে, user একই সময়ে spec বদলাতে পারে, আর একই reconcile-এ দুবার লেখা হয় (আগে finalizer, পরে status)। এটা bug না, স্বাভাবিক। কাজ একটাই: নতুন করে পড়ে আবার চেষ্টা। উপায় কয়েকটা:</p>
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>উপায়</th><th>কী করে</th><th>কখন</th></tr></thead>
+      <tbody>
+        <tr><th>error ফেরাও</th><td>backoff মেনে একটু পরে পুরো reconcile আবার</td><td>সবচেয়ে সহজ। log-এ error হিসেবে দেখায়</td></tr>
+        <tr><th><code>RequeueAfter: time.Second</code></th><td>চুপচাপ এক সেকেন্ড পরে আবার</td><td>আমাদের code-এ status-এর জন্য এটাই</td></tr>
+        <tr><th><code>retry.RetryOnConflict</code></th><td>Reconcile-এর ভেতরেই পড়ো, বদলাও, লেখো, কয়েকবার পর্যন্ত</td><td>একটা ছোট লেখা যেটা এখনই হওয়া দরকার</td></tr>
+        <tr><th><code>r.Patch</code> + <code>client.MergeFrom</code></th><td>পুরো object না, শুধু পার্থক্য পাঠায়; resourceVersion মেলায় না</td><td>label, finalizer-এর মতো ছোট বদল</td></tr>
+        <tr><th>Server-Side Apply</th><td>কোন field কার, API Server হিসাব রাখে (field manager)</td><td>অনেক লেখক একই object-এ</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span>আমাদের code: status-এর conflict</span></figcaption>
+<pre><code>	if err := r.Status().Update(ctx, &amp;site); err != nil {
+		if apierrors.IsConflict(err) {
+			return ctrl.Result{RequeueAfter: time.Second}, nil
+		}
+		return ctrl.Result{}, err
+	}</code></pre>
+  </figure>
+
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span>sketch<span class="sketch">বাকি দুই উপায়ের আকার</span></span></figcaption>
+<pre><code>// k8s.io/client-go/util/retry: conflict হলে আবার পড়ে আবার লেখে
+err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+	var latest webv1.Website
+	if err := r.Get(ctx, req.NamespacedName, &amp;latest); err != nil {
+		return err
+	}
+	latest.Status.URL = url
+	return r.Status().Update(ctx, &amp;latest)
+})
+
+// Patch: আগের কপি রেখে বদলাও, শুধু পার্থক্য যায়
+patch := client.MergeFrom(site.DeepCopy())
+controllerutil.AddFinalizer(&amp;site, finalizerName)
+err = r.Patch(ctx, &amp;site, patch)</code></pre>
+  </figure>
+  <div class="note warn">
+    <strong>merge patch-এ list পুরোটা বদলায়</strong>
+    <p>JSON merge patch list-এর একটা অংশ বদলাতে পারে না, পুরো list পাঠায়। তুমি পড়ার পর অন্য কেউ finalizers-এ নিজের নাম যোগ করে থাকলে তোমার patch সেটা মুছে দিতে পারে। resourceVersion মেলানো চালু রাখতে <code>client.MergeFromWithOptions(obj, client.MergeFromWithOptimisticLock{})</code>।</p>
+  </div>
+
+  <h3>error ফেরালে কী হয়: backoff</h3>
+  <p>workqueue প্রতিটা নামের ব্যর্থতা গোনে। প্রথমবার ৫ মিলিসেকেন্ড পরে আবার, তারপর ১০, ২০, ৪০... প্রতিবার দ্বিগুণ, সর্বোচ্চ ১০০০ সেকেন্ড (প্রায় ১৭ মিনিট)। controller-runtime v0.25-এ queue default-এ priority queue, পুরো queue-র আলাদা সেকেন্ডে-এতটা সীমা নেই (পুরনো workqueue-তে ছিল সেকেন্ডে ১০টা)। সফল হলে সেই নামের হিসাব শূন্য। ফলে একটা ভাঙা Website API Server-কে ঝাঁঝরা করে না।</p>
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>Reconcile যা ফেরায়</th><th>তারপর</th></tr></thead>
+      <tbody>
+        <tr><th><code>ctrl.Result{}, nil</code></th><td>কাজ শেষ। backoff-এর হিসাব মুছে যায়</td></tr>
+        <tr><th><code>ctrl.Result{}, err</code></th><td>backoff মেনে আবার। log-এ error</td></tr>
+        <tr><th><code>ctrl.Result{RequeueAfter: d}, nil</code></th><td>ঠিক d পরে আবার, backoff নেই</td></tr>
+        <tr><th><code>ctrl.Result{RequeueAfter: d}, err</code></th><td>err জেতে, RequeueAfter উপেক্ষা হয়, সাথে warning log</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>ctrl.Result-এর পুরো হিসাব 07-এ: <a href="07-k8s-controller-runtime.html#result">Reconcile কী ফেরায়</a>।</p>
+
+  <h3>একসাথে কয়টা reconcile</h3>
+  <p>default-এ একটাই worker। একই নাম কখনো দুই worker একসাথে পায় না, workqueue সেটা নিশ্চিত করে। অনেক Website হলে worker বাড়ানো যায়:</p>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span>sketch<span class="sketch">sigs.k8s.io/controller-runtime/pkg/controller</span></span></figcaption>
+<pre><code>	return ctrl.NewControllerManagedBy(mgr).
+		For(&amp;webv1.Website{}).
+		WithOptions(controller.Options{MaxConcurrentReconciles: 4}).
+		Complete(r)</code></pre>
+  </figure>
+  <div class="note warn">
+    <strong>Reconcile-এর ভেতরে <code>time.Sleep</code> না</strong>
+    <p>ঘুমালে worker আটকে থাকে, অন্য Website-এর কাজ পিছিয়ে যায়। অপেক্ষা দরকার হলে <code>RequeueAfter</code> ফেরাও, worker ছেড়ে দাও।</p>
+  </div>
+</section>
+
+<section class="sec" id="webhook">
+  <header class="floor-head">
+    <div class="tile" style="--lc:#9aa5b6"><b>৭</b><span>Webhook</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#webhook" aria-hidden="true" tabindex="-1">#</a>Webhook আর CEL: খাতায় ওঠার আগেই যাচাই</h2>
+      <p class="analog">গেটে স্লিপ-চেকার</p>
+    </div>
+  </header>
+
+  <p>এতক্ষণের সব কৌশল চলে object etcd-তে জমা হওয়ার পরে। কিছু ভুল তার আগেই ধরা ভালো: <code>replicas: 0</code>, image-এ <code>latest</code>, বা ফাঁকা ঘর। API Server-এর ভেতরে request-এর রাস্তায় admission নামে একটা ধাপ আছে: RBAC-এর পরে, etcd-র আগে। 02-এর <a href="02-k8s-rbac.html">RBAC note</a>-এর ছবিতে এটাই তিন নম্বর গেট।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 150" role="img" aria-labelledby="wht whd">
+      <title id="wht">API Server-এর ভেতরে একটা request-এর রাস্তা</title>
+      <desc id="whd">kubectl apply থেকে request যায় authentication, তারপর RBAC দিয়ে অনুমতি, তারপর mutating admission যেখানে defaulting webhook ঘর ভরে, তারপর CRD-র schema আর CEL যাচাই, তারপর validating admission যেখানে validating webhook হ্যাঁ বা না বলে, শেষে etcd-তে জমা।</desc>
+      <defs><marker id="wh-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
+      <text class="zl" x="14" y="22">API Server-এর ভেতরে একটা request-এর রাস্তা</text>
+      <rect class="box" x="14" y="40" width="104" height="90" rx="10"/>
+      <text class="t" x="26" y="68">kubectl</text>
+      <text class="m" x="26" y="90">apply</text>
+      <rect class="box" x="138" y="40" width="104" height="90" rx="10"/>
+      <text class="t" x="150" y="68">পরিচয়</text>
+      <text class="m" x="150" y="90">authentication</text>
+      <rect class="box" x="262" y="40" width="104" height="90" rx="10"/>
+      <text class="t" x="274" y="68">অনুমতি</text>
+      <text class="m" x="274" y="90">RBAC</text>
+      <rect class="wt" x="386" y="40" width="104" height="90" rx="10"/>
+      <text class="t" x="398" y="68">Mutating</text>
+      <text class="m" x="398" y="90">defaulting</text>
+      <text class="m" x="398" y="110">webhook</text>
+      <rect class="st" x="510" y="40" width="104" height="90" rx="10"/>
+      <text class="t" x="522" y="68">Schema, CEL</text>
+      <text class="m" x="522" y="90">CRD-র নিজের</text>
+      <text class="m" x="522" y="110">যাচাই</text>
+      <rect class="wt" x="634" y="40" width="104" height="90" rx="10"/>
+      <text class="t" x="646" y="68">Validating</text>
+      <text class="m" x="646" y="90">validating</text>
+      <text class="m" x="646" y="110">webhook</text>
+      <rect class="cr" x="758" y="40" width="104" height="90" rx="10"/>
+      <text class="t" x="770" y="68">etcd</text>
+      <text class="m" x="770" y="90">জমা</text>
+      <path class="arrow" d="M118 85 H135" marker-end="url(#wh-a)"/>
+      <path class="arrow" d="M242 85 H259" marker-end="url(#wh-a)"/>
+      <path class="arrow" d="M366 85 H383" marker-end="url(#wh-a)"/>
+      <path class="arrow" d="M490 85 H507" marker-end="url(#wh-a)"/>
+      <path class="arrow" d="M614 85 H631" marker-end="url(#wh-a)"/>
+      <path class="arrow" d="M738 85 H755" marker-end="url(#wh-a)"/>
+    </svg>
+    </div>
+    <figcaption>কমলা দুটো ধাপে তোমার নিজের server-কে ডাকা হয় (webhook)। সবুজ ধাপে API Server নিজেই CRD-র নিয়ম মেলায়, কাউকে ডাকতে হয় না।</figcaption>
+  </figure>
+
+  <h3>আগে webhook ছাড়া: CRD-র নিজের যাচাই</h3>
+  <p>Website-এর types-এ আগে থেকেই আছে <code>+kubebuilder:validation:Minimum=1</code>, <code>Maximum=10</code> আর <code>+kubebuilder:default=2</code>। এগুলো CRD-র OpenAPI schema-তে ঢোকে, API Server নিজেই যাচাই করে, কোনো আলাদা server লাগে না। আরও জটিল নিয়ম লেখা যায় CEL দিয়ে:</p>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">api/v1/website_types.go</span><span class="ch-d">WebsiteSpec-এর ওপরে একটা লাইন যোগ</span></span></figcaption>
+<pre><code>// +kubebuilder:validation:XValidation:rule="!has(self.image) || !self.image.endsWith(':latest')",message="latest tag চলবে না, নির্দিষ্ট version দাও"
+type WebsiteSpec struct {</code></pre>
+  </figure>
+  <p><code>make manifests install</code>-এর পর <code>image: nginx:latest</code> দিয়ে apply করলে API Server নিজেই ফিরিয়ে দেয়, message-টা সহ। <code>oldSelf</code> দিয়ে আগের মানের সাথে তুলনাও চলে: কোনো field-এ <code>rule="self == oldSelf"</code> দিলে একবার বসানোর পর সেটা আর বদলানো যায় না।</p>
+
+  <h3>কখন সত্যিকারের webhook</h3>
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>ধরন</th><th>কাজ</th><th>উদাহরণ</th></tr></thead>
+      <tbody>
+        <tr><th>Defaulting (mutating)</th><td>ফাঁকা ঘর ভরে, object বদলায়</td><td>namespace দেখে replicas ঠিক করা</td></tr>
+        <tr><th>Validating</th><td>শুধু হ্যাঁ বা না</td><td>image শুধু কোম্পানির registry থেকে; অন্য object দেখে যাচাই</td></tr>
+        <tr><th>Conversion</th><td>এক version থেকে আরেক version-এ রূপান্তর</td><td>v1alpha1 থেকে v1-এ field-এর নাম বদল</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">WSL (Ubuntu)</span><span class="ch-d">project folder-এ</span></span></figcaption>
+<pre><code>kubebuilder create webhook --group web --version v1 --kind Website --defaulting --programmatic-validation</code></pre>
+  </figure>
+  <p>এটা <code>internal/webhook/v1/</code>-এ একটা file বানায়, যেখানে <code>Default</code> আর <code>ValidateCreate</code>, <code>ValidateUpdate</code>, <code>ValidateDelete</code> নামের method পূরণ করতে হয়। webhook আসলে একটা HTTPS server, controller-এর একই process-এ চলে। তিনটা জিনিস মাথায় রাখো:</p>
+  <ul>
+    <li><strong>TLS বাধ্যতামূলক।</strong> API Server শুধু HTTPS-এ webhook ডাকে। kubebuilder-এর <code>config/default</code> cert-manager দিয়ে certificate বানায়, তাই <code>make deploy</code>-এর আগে cluster-এ cert-manager বসাতে হয়।</li>
+    <li><strong><code>make run</code>-এ certificate নেই।</strong> scaffold করা <code>cmd/main.go</code>-তে <code>ENABLE_WEBHOOKS=false</code> দিলে webhook বাদ দিয়ে চলে: <code>ENABLE_WEBHOOKS=false make run</code>।</li>
+    <li><strong>webhook বন্ধ থাকলে কী হবে, <code>failurePolicy</code> ঠিক করে।</strong> <code>Fail</code> হলে webhook না চলা পর্যন্ত Website বানানো বা বদলানো বন্ধ। <code>Ignore</code> হলে যাচাই ছাড়াই ঢুকে যায়।</li>
+  </ul>
+  <div class="note tip">
+    <strong>নিয়ম</strong>
+    <p>যা CEL দিয়ে হয়, CEL দিয়েই করো। webhook মানে একটা বাড়তি server, বাড়তি certificate, আর জিনিস ভাঙার একটা বাড়তি জায়গা।</p>
+  </div>
+</section>
+
+<section class="sec" id="sim">
+  <header class="floor-head">
+    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>simulator</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে চালাও: finalizer আর ছাঁকনি</h2>
+      <p class="analog">বাটন চাপো, আর দেখো API Server আর controller কে কী করে</p>
+    </div>
+  </header>
+  <p>দুইটা ছোট simulator। প্রথমটায় finalizer থাকা একটা Website-এর জীবন: বানাও, মোছো, controller বন্ধ করে আটকে দাও, জোর করে finalizer মুছে দেখো কী থেকে যায়। দ্বিতীয়টায় ছাঁকনি: একেকটা event কোন watch দিয়ে আসে, predicate পার হয় কিনা, queue-তে কী ওঠে। সব চলে browser-এ, কোনো cluster লাগে না।</p>
+
+  <div class="lab wide" id="simRoot">
+    <div class="tabs" role="tablist" aria-label="simulator-এর বিষয়">
+      <button class="tab" role="tab" id="tab-a" aria-controls="panel-a" aria-selected="true" style="--tc:var(--b5)"><span class="tn">১</span>Finalizer-এর জীবন</button>
+      <button class="tab" role="tab" id="tab-b" aria-controls="panel-b" aria-selected="false" tabindex="-1" style="--tc:var(--b6)"><span class="tn">২</span>Predicate-এর ছাঁকনি</button>
+    </div>
+
+    
+    <div class="panel" role="tabpanel" id="panel-a" aria-labelledby="tab-a" data-simroot="a">
+      <div class="actions">
+        <button class="btn primary" type="button" data-a="create">Website hello বানাও</button>
+        <button class="btn" type="button" data-a="delete">kubectl delete website hello</button>
+        <button class="btn danger" type="button" data-a="off" aria-pressed="false">controller বন্ধ করো</button>
+        <button class="btn danger" type="button" data-a="force">জোর করে finalizer মোছো</button>
+        <button class="btn" type="button" data-a="reset">রিসেট</button>
+      </div>
+      <div class="simgrid">
+        <div class="card">
+          <h3>Website <code>default/hello</code></h3>
+          <div class="kv" data-out="kv"></div>
+          <ol class="loopbar" aria-hidden="true"><li>দেখো</li><li>finalizer</li><li>cleanup</li><li>মেলাও</li><li>status</li></ol>
+        </div>
+        <div>
+          <div class="podbox">
+            <p class="boxlbl">namespace default</p>
+            <ul class="pods" data-out="objs" aria-label="cluster-এর object"></ul>
+          </div>
+          <div class="podbox dirbox">
+            <p class="boxlbl">ConfigMap default/website-directory, data</p>
+            <ul class="dirlist" data-out="dir" aria-label="directory-র লাইন"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="status">
+        <h3 id="logA">কী ঘটছে</h3>
+        <ol class="log" aria-live="polite" aria-labelledby="logA"></ol>
+      </div>
+    </div>
+
+    
+    <div class="panel" role="tabpanel" id="panel-b" aria-labelledby="tab-b" data-simroot="b" hidden>
+      <div class="actions">
+        <p class="actrow-lbl">একটা event ঘটাও:</p>
+        <button class="btn" type="button" data-e="spec">spec.replicas বাড়াও</button>
+        <button class="btn" type="button" data-e="annot">annotation বসাও</button>
+        <button class="btn" type="button" data-e="label">label বদলাও</button>
+        <button class="btn" type="button" data-e="depst">Deployment-এর একটা Pod ready</button>
+        <button class="btn" type="button" data-e="depdel">Deployment মুছে দাও</button>
+        <button class="btn" type="button" data-e="dircm">website-directory বদলাও</button>
+        <button class="btn" type="button" data-e="othercm">অন্য ConfigMap বদলাও</button>
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="button" data-b="run">Reconcile চালাও (queue থেকে একটা)</button>
+        <button class="btn danger" type="button" data-b="pred" aria-pressed="false">GenerationChangedPredicate সরাও</button>
+        <button class="btn" type="button" data-b="reset">রিসেট</button>
+      </div>
+      <div class="simgrid">
+        <div class="card">
+          <h3>Website <code>default/hello</code></h3>
+          <div class="kv" data-out="kv"></div>
+        </div>
+        <div>
+          <ol class="pipe" data-out="pipe" aria-label="শেষ event-এর পথ"></ol>
+          <div class="podbox">
+            <p class="boxlbl">workqueue</p>
+            <ul class="pods sm" data-out="queue" aria-label="queue-তে থাকা নাম"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="status">
+        <h3 id="logB">কী ঘটছে</h3>
+        <ol class="log" aria-live="polite" aria-labelledby="logB"></ol>
+      </div>
+    </div>
+    <noscript><p class="stage-note">Simulator চালাতে browser-এ JavaScript চালু থাকতে হবে।</p></noscript>
+  </div>
+  <p class="stage-note" style="color:var(--ink-2)">বাস্তবে finalizer-ওয়ালা Website মুছতে, controller চালু থাকলে, এক সেকেন্ডও লাগে না। এখানে প্রতিটা ধাপ ধীরে দেখানো, যাতে চোখে পড়ে কে কখন কী করে।</p>
+</section>
+
+<section class="sec" id="lab">
+  <header class="floor-head">
+    <div class="tile word" style="--lc:var(--l3)"><b>⌨</b><span>ল্যাব</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের cluster-এ: প্রতিটা কৌশল চোখে দেখো</h2>
+      <p class="analog">WSL (Ubuntu), minikube profile <code>op</code>, দুইটা terminal</p>
+    </div>
+  </header>
+  <p>07-এর ল্যাব শেষ করে এসো। সেখানে WSL-এর Ubuntu-তে Go, kubebuilder, kubectl আর minikube বসানো হয়েছে, <code>op</code> নামে আলাদা একটা minikube profile বানানো হয়েছে, আর <code>website-operator</code> project-টা <code>make run</code>-এ চলেছে। এখানে সেই project-এর controller বদলাবে।</p>
+  <p><code>op</code> শুধু এই ল্যাবের cluster, তাই এর <code>default</code> namespace ফাঁকা। directory ConfigMap সেখানেই বসবে। কারও কাজের cluster-এ এই ল্যাব চালিয়ো না। দুইটা terminal লাগবে: <strong>terminal ১</strong>-এ <code>make run</code> চলবে আর log দেখাবে, <strong>terminal ২</strong>-এ kubectl।</p>
+
+  <div class="note tip">
+    <strong>কতটা যাচাই করা</strong>
+    <p>পুরো controller file kubebuilder v4.16.0-এর project-এ compile করা, আর minikube-এ চালিয়ে ২ থেকে ৭ নম্বর ধাপের ফল মেলানো: Owns, Watches, predicate, finalizer আটকে থাকা আর জোর করে সরানো। WSL-এর ভেতরে <code>make</code> হুবহু চালিয়ে দেখা হয়নি, তার জায়গায় একই <code>go run</code>।</p>
+  </div>
+
+  <h3>০. প্রস্তুতি</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">terminal ২</span><span class="ch-d">WSL (Ubuntu)</span></span></figcaption>
+<pre><code>minikube start -p op                       # 07-এ বানানো profile
+kubectl config current-context             # op দেখাতে হবে
+cd ~/website-operator                      # 07-এ যেখানে project বানিয়েছিলে
+kubectl get crd websites.web.example.com</code></pre>
+  </figure>
+
+  <h3>১. নতুন controller বসাও</h3>
+  <p>আগে <code>api/v1/website_types.go</code>-এর status অংশ দেখে নাও। 07-এর types-এ URL আর Conditions না থাকলে এভাবে করো, আর Website-এর ওপরের marker-গুলো <a href="#status">status অংশের</a> মতো মিলিয়ে নাও:</p>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">api/v1/website_types.go</span><span class="ch-d">WebsiteStatus</span></span></figcaption>
+<pre><code>// WebsiteStatus: controller যা দেখেছে
+type WebsiteStatus struct {
+	// +optional
+	ReadyReplicas int32 `json:"readyReplicas,omitempty"`
+
+	// +optional
+	URL string `json:"url,omitempty"`
+
+	// +listType=map
+	// +listMapKey=type
+	// +optional
+	Conditions []metav1.Condition `json:"conditions,omitempty"`
+}</code></pre>
+  </figure>
+  <p>তারপর <code>internal/controller/website_controller.go</code>-এর পুরোটা নিচের file দিয়ে বদলে দাও:</p>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">internal/controller/website_controller.go</span><span class="ch-d">পুরো file</span></span></figcaption>
+<pre><code>package controller
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/intstr"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+	"sigs.k8s.io/controller-runtime/pkg/handler"
+	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+
+	webv1 "example.com/website-operator/api/v1"
+)
+
+const (
+	finalizerName = "web.example.com/directory"
+	directoryNS   = "default"
+	directoryName = "website-directory"
+	condAvailable = "Available"
+)
+
+// WebsiteReconciler reconciles a Website object
+type WebsiteReconciler struct {
+	client.Client
+	Scheme *runtime.Scheme
+}
+
+// +kubebuilder:rbac:groups=web.example.com,resources=websites,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=web.example.com,resources=websites/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=web.example.com,resources=websites/finalizers,verbs=update
+// +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=core,resources=services,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=core,resources=configmaps,verbs=get;list;watch;create;update;patch
+
+func (r *WebsiteReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	log := logf.FromContext(ctx)
+
+	var site webv1.Website
+	if err := r.Get(ctx, req.NamespacedName, &amp;site); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	log.Info("reconcile শুরু", "generation", site.Generation)
+	key := site.Namespace + "." + site.Name
+
+	// মোছা শুরু হয়েছে: আগে নিজের খাতা থেকে নাম কাটো, তারপর finalizer সরাও
+	if !site.DeletionTimestamp.IsZero() {
+		if controllerutil.ContainsFinalizer(&amp;site, finalizerName) {
+			if err := r.setDirectory(ctx, key, ""); err != nil {
+				return ctrl.Result{}, err
+			}
+			controllerutil.RemoveFinalizer(&amp;site, finalizerName)
+			if err := r.Update(ctx, &amp;site); err != nil {
+				return ctrl.Result{}, err
+			}
+			log.Info("directory থেকে নাম কাটা হলো", "key", key)
+		}
+		return ctrl.Result{}, nil
+	}
+
+	// প্রথমবার: finalizer লাগাও
+	if controllerutil.AddFinalizer(&amp;site, finalizerName) {
+		if err := r.Update(ctx, &amp;site); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	labels := map[string]string{"app.kubernetes.io/name": site.Name}
+
+	dep := &amp;appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: site.Name, Namespace: site.Namespace}}
+	op, err := controllerutil.CreateOrUpdate(ctx, r.Client, dep, func() error {
+		dep.Spec.Replicas = site.Spec.Replicas
+		dep.Spec.Selector = &amp;metav1.LabelSelector{MatchLabels: labels}
+		dep.Spec.Template.Labels = labels
+		if len(dep.Spec.Template.Spec.Containers) == 0 {
+			dep.Spec.Template.Spec.Containers = []corev1.Container{{
+				Name:  "web",
+				Ports: []corev1.ContainerPort{{ContainerPort: 80}},
+			}}
+		}
+		dep.Spec.Template.Spec.Containers[0].Image = site.Spec.Image
+		return ctrl.SetControllerReference(&amp;site, dep, r.Scheme)
+	})
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if op != controllerutil.OperationResultNone {
+		log.Info("Deployment", "operation", op)
+	}
+
+	svc := &amp;corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: site.Name, Namespace: site.Namespace}}
+	if _, err := controllerutil.CreateOrUpdate(ctx, r.Client, svc, func() error {
+		svc.Spec.Selector = labels
+		svc.Spec.Ports = []corev1.ServicePort{{
+			Name: "http", Port: 80, Protocol: corev1.ProtocolTCP, TargetPort: intstr.FromInt32(80),
+		}}
+		return ctrl.SetControllerReference(&amp;site, svc, r.Scheme)
+	}); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	url := fmt.Sprintf("http://%s.%s.svc", site.Name, site.Namespace)
+	if err := r.setDirectory(ctx, key, url); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// status: কী দেখলাম
+	var want int32 = 1
+	if site.Spec.Replicas != nil {
+		want = *site.Spec.Replicas
+	}
+	ready := dep.Status.ReadyReplicas
+	cond := metav1.Condition{
+		Type:               condAvailable,
+		Status:             metav1.ConditionFalse,
+		Reason:             "Waiting",
+		Message:            fmt.Sprintf("%d/%d Pod ready", ready, want),
+		ObservedGeneration: site.Generation,
+	}
+	if ready &gt;= want {
+		cond.Status, cond.Reason = metav1.ConditionTrue, "AllReady"
+	}
+	site.Status.ReadyReplicas = ready
+	site.Status.URL = url
+	meta.SetStatusCondition(&amp;site.Status.Conditions, cond)
+	if err := r.Status().Update(ctx, &amp;site); err != nil {
+		if apierrors.IsConflict(err) {
+			return ctrl.Result{RequeueAfter: time.Second}, nil
+		}
+		return ctrl.Result{}, err
+	}
+	return ctrl.Result{}, nil
+}
+
+// setDirectory: সব Website-এর একটা খাতা (ConfigMap)। url ফাঁকা মানে নাম কাটো।
+func (r *WebsiteReconciler) setDirectory(ctx context.Context, key, url string) error {
+	cm := &amp;corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: directoryName, Namespace: directoryNS}}
+	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, cm, func() error {
+		if url == "" {
+			delete(cm.Data, key)
+			return nil
+		}
+		if cm.Data == nil {
+			cm.Data = map[string]string{}
+		}
+		cm.Data[key] = url
+		return nil
+	})
+	return err
+}
+
+// sitesForDirectory: খাতায় হাত পড়লে সব Website-কে আবার reconcile করাও
+func (r *WebsiteReconciler) sitesForDirectory(ctx context.Context, _ client.Object) []reconcile.Request {
+	var list webv1.WebsiteList
+	if err := r.List(ctx, &amp;list); err != nil {
+		return nil
+	}
+	reqs := make([]reconcile.Request, 0, len(list.Items))
+	for _, s := range list.Items {
+		reqs = append(reqs, reconcile.Request{NamespacedName: types.NamespacedName{Namespace: s.Namespace, Name: s.Name}})
+	}
+	return reqs
+}
+
+// SetupWithManager sets up the controller with the Manager.
+func (r *WebsiteReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	isDirectory := predicate.NewPredicateFuncs(func(o client.Object) bool {
+		return o.GetNamespace() == directoryNS &amp;&amp; o.GetName() == directoryName
+	})
+	return ctrl.NewControllerManagedBy(mgr).
+		For(&amp;webv1.Website{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		Owns(&amp;appsv1.Deployment{}).
+		Owns(&amp;corev1.Service{}).
+		Watches(&amp;corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(r.sitesForDirectory), builder.WithPredicates(isDirectory)).
+		Named("website").
+		Complete(r)
+}</code></pre>
+  </figure>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">terminal ১</span><span class="ch-d">project folder-এ</span></span></figcaption>
+<pre><code>make manifests                              # marker থেকে CRD আর config/rbac/role.yaml নতুন করে
+grep -n -A8 configmaps config/rbac/role.yaml
+make install                                # নতুন CRD cluster-এ
+make run                                    # চলতে থাকবে, এই terminal-এ log</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>role.yaml</code>-এ নতুন একটা rule: <code>configmaps</code>, verbs <code>create get list patch update watch</code>। <code>make run</code> চালু হয়ে <code>Starting workers</code> লেখে। আগে থেকে hello থাকলে শুরুতেই তার জন্য একটা “reconcile শুরু” আসে। <code>make run</code> চলে তোমার নিজের kubeconfig দিয়ে, তাই RBAC এখানে যাচাই হয় না। সেটা হবে <a href="09-k8s-controller-deploy.html">09</a>-এ, cluster-এর ভেতরে চালানোর সময়।</div>
+
+  <h3>২. Website বানাও, তিনটা জিনিস দেখো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>terminal ২</span></figcaption>
+<pre><code>cat &gt; hello.yaml &lt;&lt;'EOF'
+apiVersion: web.example.com/v1
+kind: Website
+metadata:
+  name: hello
+  namespace: default
+spec:
+  image: nginx:1.29-alpine
+  replicas: 2
+EOF
+kubectl apply -f hello.yaml
+kubectl get website hello
+kubectl get website hello -o jsonpath='{.metadata.finalizers}{"\n"}'
+kubectl get cm website-directory -n default -o jsonpath='{.data}{"\n"}'
+kubectl get website hello -o jsonpath='{.status.conditions[0]}{"\n"}'</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>get website</code>-এ কয়েক সেকেন্ডের মধ্যেই AVAILABLE কলামে <code>True</code>। finalizers: <code>["web.example.com/directory"]</code>। directory: <code>{"default.hello":"http://hello.default.svc"}</code>। condition-এ <code>"type":"Available"</code>, <code>"status":"True"</code>, <code>"reason":"AllReady"</code>, <code>"message":"2/2 Pod ready"</code> আর <code>observedGeneration</code>।</div>
+
+  <h3>৩. Owns: Deployment মুছে দাও</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>terminal ২</span></figcaption>
+<pre><code>kubectl delete deployment hello
+kubectl get deployment hello</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>৩ সেকেন্ডের মধ্যে Deployment ফিরে আসে, AGE মাত্র কয়েক সেকেন্ড। terminal ১-এ “reconcile শুরু”, তারপর <code>"operation": "created"</code>। 07-এ ঠিক এই কাজে কিছুই হয়নি। প্রথমবারে ফেরা না দেখলে দ্বিতীয় লাইনটা আরেকবার চালাও।</div>
+
+  <h3>৪. Watches: directory মুছে দাও</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>terminal ২</span></figcaption>
+<pre><code>kubectl delete cm website-directory -n default
+kubectl get cm website-directory -n default -o jsonpath='{.data}{"\n"}'</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>৩ সেকেন্ডের মধ্যে ConfigMap আবার তৈরি, ভেতরে <code>default.hello</code> লাইনসহ। ConfigMap-টার মালিক কেউ নেই, তবু controller জেনেছে: Watches আর <code>sitesForDirectory</code>-এর কাজ।</div>
+
+  <h3>৫. Predicate: annotation বনাম spec</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">terminal ২</span><span class="ch-d">প্রতিটা লাইনের পর terminal ১-এর log দেখো</span></span></figcaption>
+<pre><code>kubectl annotate website hello demo/kick=1 --overwrite
+kubectl patch website hello --type merge -p '{"spec":{"replicas":3}}'
+kubectl wait --for=condition=Available website/hello --timeout=90s
+kubectl get website hello -o jsonpath='{.metadata.generation} {.status.conditions[0].observedGeneration}{"\n"}'</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>annotate-এর পর terminal ১-এ কোনো নতুন “reconcile শুরু” আসে না: generation বাড়েনি, ছাঁকনিতে বাদ। patch-এর পর কয়েকটা “reconcile শুরু” লাইন, একটায় <code>"operation": "updated"</code>। একটার বেশি কেন? প্রথমটা spec-এর জন্য, বাকিগুলো নতুন Pod ready হওয়ার সময় Deployment-এর status বদলানোয় (Owns-এ ছাঁকনি নেই)। <code>wait</code> লেখে <code>condition met</code>, আর শেষ লাইনে দুটো সংখ্যা সমান: controller সবশেষ spec দেখেই status লিখেছে।</div>
+
+  <h3>৬. Finalizer: controller বন্ধ রেখে মোছো</h3>
+  <p>terminal ১-এ <kbd>Ctrl</kbd>+<kbd>C</kbd> দিয়ে <code>make run</code> থামাও। তারপর:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>terminal ২</span></figcaption>
+<pre><code>kubectl delete website hello --wait=false
+kubectl get website hello
+kubectl get website hello -o jsonpath='{.metadata.deletionTimestamp} {.metadata.finalizers}{"\n"}'
+kubectl get deployment hello
+kubectl get cm website-directory -n default -o jsonpath='{.data}{"\n"}'</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>delete</code> বলে deleted, কিন্তু <code>get website hello</code>-এ hello আগের মতোই একটা সাধারণ সারি। Pod-এর মতো “Terminating” লেখা দেখবে না, কারণ CRD-র কলাম নিজেদের। আসল খবর তৃতীয় লাইনে: একটা সময়, যেমন <code>2026-12-03T05:00:35Z ["web.example.com/directory"]</code>। Deployment এখনো আছে, directory-তে <code>default.hello</code>-ও আছে। controller নেই, তাই কেউ এগোচ্ছে না।</div>
+  <p>এবার terminal ১-এ আবার <code>make run</code>। তারপর terminal ২-এ:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>terminal ২</span></figcaption>
+<pre><code>kubectl get website hello
+kubectl get deployment,service hello
+kubectl get cm website-directory -n default -o jsonpath='{.data}{"\n"}'</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>কয়েক সেকেন্ডের মধ্যে Website, Deployment আর Service তিনটাই <code>NotFound</code>। directory-তে <code>default.hello</code> আর নেই। terminal ১-এ “directory থেকে নাম কাটা হলো”। controller চালু থাকা অবস্থায় মুছলে পুরো কাজটা এক সেকেন্ডের অনেক কম সময়ে শেষ হয়।</div>
+
+  <h3>৭. জোর করে finalizer মুছলে কী থাকে</h3>
+  <p>hello আবার বানাও, ready হতে দাও, তারপর terminal ১-এ <kbd>Ctrl</kbd>+<kbd>C</kbd>:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">terminal ২</span><span class="ch-d">প্রথম দুই লাইন, তারপর terminal ১-এ Ctrl+C, তারপর বাকিগুলো</span></span></figcaption>
+<pre><code>kubectl apply -f hello.yaml
+kubectl wait --for=condition=Available website/hello --timeout=90s
+kubectl delete website hello --wait=false
+kubectl patch website hello --type merge -p '{"metadata":{"finalizers":null}}'
+kubectl get website hello
+kubectl get cm website-directory -n default -o jsonpath='{.data}{"\n"}'</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>patch-এর সাথে সাথে Website <code>NotFound</code>, আর garbage collector Deployment, Service-ও সরিয়ে দেয় (ওটা controller-এর কাজ না)। কিন্তু directory-তে <code>default.hello</code> রয়ে গেছে: মরা ঠিকানা। controller আবার চালু করলেও এটা কেউ কাটবে না, কারণ যে Website-এর জন্য কাটার কথা, সে আর নেই। হাতে মুছতে: <code>kubectl patch cm website-directory -n default --type json -p '[{"op":"remove","path":"/data/default.hello"}]'</code></div>
+
+  <h3>৮. পরিষ্কার</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">terminal ২</span><span class="ch-d">terminal ১-এর make run থামানো থাকুক</span></span></figcaption>
+<pre><code>kubectl delete cm website-directory -n default
+rm hello.yaml</code></pre>
+  </figure>
+  <p>CRD আর project রেখে দাও। <a href="09-k8s-controller-deploy.html">09</a>-এ এই controller-ই image বানিয়ে cluster-এর ভেতরে চালাবে, তখন RBAC সত্যি সত্যি যাচাই হবে।</p>
+</section>
+
+<section class="sec" id="recap">
+  <header class="floor-head">
+    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে</h2>
+      <p class="analog">পরীক্ষার আগের রাতের পাতা</p>
+    </div>
+  </header>
+
+  <div class="tblwrap">
+    <table class="tbl map recap">
+      <thead><tr><th>কৌশল</th><th>কোন সমস্যা</th><th>API</th></tr></thead>
+      <tbody>
+        <tr data-l="1"><th>Owns</th><td>child মুছলে বা বদলালে controller টের পায় না</td><td><code>ctrl.SetControllerReference</code> + <code>Owns()</code></td></tr>
+        <tr data-l="5"><th>Finalizer</th><td>মোছার আগে বাইরের বা ভাগের জিনিস পরিষ্কার</td><td><code>controllerutil.AddFinalizer</code>, <code>RemoveFinalizer</code>, <code>DeletionTimestamp</code></td></tr>
+        <tr data-l="3"><th>Status condition</th><td>মানুষ আর tool-কে অবস্থা জানানো</td><td><code>meta.SetStatusCondition</code>, <code>r.Status().Update</code>, <code>ObservedGeneration</code></td></tr>
+        <tr data-l="6"><th>Predicate</th><td>অকাজের event-এ বাড়তি reconcile</td><td><code>builder.WithPredicates(predicate.GenerationChangedPredicate{})</code></td></tr>
+        <tr data-l="c"><th>Watches</th><td>মালিকানা নেই এমন object-এর খবর</td><td><code>Watches()</code> + <code>handler.EnqueueRequestsFromMapFunc</code>, field index</td></tr>
+        <tr data-l="4"><th>Conflict</th><td>একসাথে দুজনের লেখা</td><td><code>RequeueAfter</code>, <code>retry.RetryOnConflict</code>, <code>r.Patch</code></td></tr>
+        <tr data-l="4"><th>Backoff</th><td>ভাঙা জিনিসে API Server-এ চাপ</td><td>error ফেরাও: ৫ms থেকে ১০০০s পর্যন্ত দ্বিগুণ</td></tr>
+        <tr data-l="k"><th>Webhook, CEL</th><td>খাতায় ওঠার আগেই default আর যাচাই</td><td><code>+kubebuilder:validation:XValidation</code>, <code>kubebuilder create webhook</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>পাঁচটা ভুল ধারণা</h3>
+  <ul class="myths">
+    <li><span class="no"><b>ভুল:</b> finalizer দিয়ে delete আটকে রাখা যায়।</span><span class="yes"><b>আসলে:</b> deletionTimestamp বসার পর delete হবেই, ফেরানো যায় না। finalizer শুধু অপেক্ষা করায়, যতক্ষণ না controller নিজের কাজ সেরে নাম কাটে।</span></li>
+    <li><span class="no"><b>ভুল:</b> ownerReference দিলেই controller child-এর খবর পায়।</span><span class="yes"><b>আসলে:</b> ownerReference garbage collector-এর জন্য। controller-কে খবর দিতে আলাদা করে <code>Owns()</code> লাগে।</span></li>
+    <li><span class="no"><b>ভুল:</b> status-এ লিখলে generation বাড়ে।</span><span class="yes"><b>আসলে:</b> status subresource-এ লেখা, label, annotation, finalizer কোনোটাই generation ছোঁয় না। বাড়ে শুধু spec বদলালে।</span></li>
+    <li><span class="no"><b>ভুল:</b> Terminating-এ আটকালে finalizer মুছে দেওয়াই সমাধান।</span><span class="yes"><b>আসলে:</b> তাতে object যায়, কিন্তু cleanup কখনো হয় না। আগে controller ফেরাও, তাকে কাজ শেষ করতে দাও।</span></li>
+    <li><span class="no"><b>ভুল:</b> “the object has been modified” মানে code-এ bug।</span><span class="yes"><b>আসলে:</b> optimistic concurrency-র স্বাভাবিক অংশ। নতুন করে পড়ে আবার চেষ্টা করলেই মিটে যায়।</span></li>
+  </ul>
+
+  <h3>হাতের কাছে</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>kubectl আর kubebuilder</span></figcaption>
+<pre><code>kubectl get website hello -o jsonpath='{.metadata.finalizers}'
+kubectl get website hello -o jsonpath='{.metadata.deletionTimestamp}'
+kubectl get website hello -o jsonpath='{.metadata.generation} {.status.conditions[0].observedGeneration}'
+kubectl wait --for=condition=Available website/hello --timeout=90s
+kubectl get deployment hello -o jsonpath='{.metadata.ownerReferences}'
+kubectl patch website hello --type merge -p '{"metadata":{"finalizers":null}}'   # শেষ উপায়, cleanup হবে না
+kubebuilder create webhook --group web --version v1 --kind Website --defaulting --programmatic-validation
+ENABLE_WEBHOOKS=false make run</code></pre>
+  </figure>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span>Go-তে মনে রাখার লাইন</span></figcaption>
+<pre><code>controllerutil.AddFinalizer(&amp;site, finalizerName)          // true মানে এইমাত্র যোগ হলো
+controllerutil.RemoveFinalizer(&amp;site, finalizerName)
+ctrl.SetControllerReference(&amp;site, dep, r.Scheme)          // controller: true, blockOwnerDeletion: true
+meta.SetStatusCondition(&amp;site.Status.Conditions, cond)     // status বদলালে তবেই নতুন lastTransitionTime
+builder.WithPredicates(predicate.GenerationChangedPredicate{})
+handler.EnqueueRequestsFromMapFunc(r.sitesForDirectory)
+ctrl.Result{RequeueAfter: time.Second}                     // backoff ছাড়া, ঠিক এক সেকেন্ড পরে</code></pre>
+  </figure>
+
+<footer>
+    <p>এই পাতা “Controller: Runtime আর Reconciliation” (<a href="07-k8s-controller-runtime.html#reconcile">07</a>) আর “Controller Deployment” (<a href="09-k8s-controller-deploy.html">09</a>)-এর মাঝের অংশ। ownerReference আর controller loop-এর গোড়ার কথা আছে <a href="03-k8s-workloads.html">03</a>-এ, Operator-এর ধারণা <a href="05-k8s-operator.html#deep">05</a>-এ।</p>
+    <p>API আর default মান মেলানো হয়েছে kubebuilder book (Getting Started, Good Practices, Using Finalizers), Kubernetes API conventions (typical status properties), kubernetes.io-র Finalizers, Owners and Dependents আর Garbage Collection docs, আর pkg.go.dev-এ controller-runtime v0.25-এর builder, predicate, handler আর controllerutil package থেকে, ডিসেম্বর ২০২৬। Website operator-এর code controller-runtime v0.25.3-এ compile করে আর একটা minikube cluster-এ চালিয়ে দেখা।</p>
+  </footer>
+</section>
+</div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Controller-এর কলকবজা" href="07-k8s-controller-runtime.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৭ Controller-এর কলকবজা</span></a><a rel="next" aria-label="পরের নোট: Controller-কে cluster-এ বসানো" href="09-k8s-controller-deploy.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৯ Controller-কে cluster-এ বসানো</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#golpo" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">রেস্টুরেন্টের গল্প</a></li><li><a href="#owns" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Owns</a></li><li><a href="#finalizer" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Finalizer</a></li><li><a href="#status" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Status condition</a></li><li><a href="#predicate" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Predicate</a></li><li><a href="#watches" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Watches</a></li><li><a href="#conflict" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Conflict, backoff</a></li><li><a href="#webhook" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Webhook, CEL</a></li><li><a href="#sim" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Simulator</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Cluster-এ ল্যাব</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক নজরে</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<script>
+(function(){
+'use strict';
+const RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const BD = '০১২৩৪৫৬৭৮৯';
+const bn = n => String(n).replace(/\d/g, d => BD[d]);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function goCommentAt(line){
+  let q = null;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) {
+      if (ch === '\\' && q === '"') { i++; continue; }
+      if (ch === q) q = null;
+      continue;
+    }
+    if (ch === '"' || ch === '`') { q = ch; continue; }
+    if (ch === '/' && line[i + 1] === '/') return i;
+  }
+  return -1;
+}
+function hlGo(src){
+  return src.split('\n').map(line => {
+    const i = goCommentAt(line);
+    const code = i < 0 ? line : line.slice(0, i);
+    const cm = i < 0 ? '' : line.slice(i);
+    let h = esc(code);
+    const strs = [];
+    h = h.replace(/"(?:[^"\\]|\\.)*"|`[^`]*`/g, m => { strs.push(m); return '\u0000' + (strs.length - 1) + '\u0000'; });
+    h = h.replace(/\b(package|import|func|return|if|else|for|range|var|const|type|struct|nil|true|false|map|make|append|len|delete)\b/g, '<span class="tok-k">$1</span>');
+    h = h.replace(/\u0000(\d+)\u0000/g, (m, n) => '<span class="tok-s">' + strs[+n] + '</span>');
+    return h + (cm ? '<span class="tok-c">' + esc(cm) + '</span>' : '');
+  }).join('\n');
+}
+function hlSh(src){
+  return src.split('\n').map(line => {
+    let code = line, cm = '';
+    const m = line.match(/(^|\s)#(\s|$).*$/);
+    if (m) { const i = m.index + m[1].length; code = line.slice(0, i); cm = line.slice(i); }
+    let h = esc(code);
+    if (/^\s*(kubectl|minikube|make|go|kubebuilder|cat|cd|grep|rm|curl)\b|^\s*ENABLE_WEBHOOKS=|^\s*\$\w+\s*=/.test(code)) {
+      h = '<span class="tok-cmd">' + h + '</span>';
+    } else {
+      h = h.replace(/("[^"]*")/g, '<span class="tok-s">$1</span>');
+      h = h.replace(/^(\s*(?:-\s+)?)([A-Za-z0-9_.\/-]+)(:)(?=\s|$)/, '$1<span class="tok-k">$2</span>$3');
+      h = h.replace(/(:\s+)(\d[\w.%]*)(\s*)$/, '$1<span class="tok-n">$2</span>$3');
+    }
+    return h + (cm ? '<span class="tok-c">' + esc(cm) + '</span>' : '');
+  }).join('\n');
+}
+function selectText(el){ const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+document.querySelectorAll('figure.code').forEach(f => {
+  const code = f.querySelector('pre code'); if (!code) return;
+  const raw = code.textContent;
+  const lang = f.dataset.lang || 'sh';
+  code.innerHTML = lang === 'go' ? hlGo(raw) : lang === 'out' ? esc(raw) : hlSh(raw);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'কপি করো';
+  b.addEventListener('click', () => {
+    const done = () => { b.textContent = 'কপি হয়েছে'; setTimeout(() => { b.textContent = 'কপি করো'; }, 1600); };
+    const fail = () => { selectText(code); b.textContent = 'select হয়েছে, Ctrl+C চাপো'; setTimeout(() => { b.textContent = 'কপি করো'; }, 2600); };
+    try { navigator.clipboard.writeText(raw).then(done, fail); } catch (e) { fail(); }
+  });
+  f.querySelector('.code-head').append(b);
+});
+
+function makeLog(ol){
+  let n = 0;
+  return {
+    clear(){ ol.innerHTML = ''; n = 0; },
+    add(title, text, cls){
+      ol.querySelectorAll('li.cur').forEach(li => li.classList.remove('cur'));
+      const li = document.createElement('li');
+      li.className = 'cur' + (cls ? ' ' + cls : '');
+      li.innerHTML = '<span class="sn">' + bn(++n) + '</span><div><b>' + title + '</b>' + text + '</div>';
+      ol.append(li);
+      ol.scrollTop = ol.scrollHeight;
+    }
+  };
+}
+const sleep = ms => new Promise(r => setTimeout(r, RM ? Math.min(ms, 150) : ms));
+
+function simA(root){
+  const kv = root.querySelector('[data-out="kv"]');
+  const objs = root.querySelector('[data-out="objs"]');
+  const dirul = root.querySelector('[data-out="dir"]');
+  const loopLis = Array.from(root.querySelectorAll('.loopbar li'));
+  const log = makeLog(root.querySelector('.log'));
+  const B = n => root.querySelector('[data-a="' + n + '"]');
+  const URL = 'http://hello.default.svc';
+  const FIN = 'web.example.com/directory';
+  let s = null;
+  let shown = { objs: '', dir: '' };
+
+  function fresh(token){
+    return { exists:false, fin:false, del:null, kids:false, avail:null, dir:{ 'shop.blog':'http://blog.shop.svc' },
+             orphan:false, on:true, busy:false, pending:false, token: token || 0 };
+  }
+  const setLoop = i => loopLis.forEach((li, j) => li.classList.toggle('on', j === i));
+  const stamp = () => new Date().toISOString().slice(0, 19) + 'Z';
+
+  function render(){
+    const state = !s.exists ? '<span class="bad">নেই (NotFound)</span>' : s.del ? '<span class="hot">Terminating</span>' : 'চালু';
+    kv.innerHTML =
+      '<div><span>metadata.finalizers:</span> ' + (s.exists ? (s.fin ? '<span class="hot">["' + FIN + '"]</span>' : '[]') : '—') + '</div>' +
+      '<div><span>metadata.deletionTimestamp:</span> ' + (s.del ? '<span class="hot">' + s.del + '</span>' : '—') + '</div>' +
+      '<div><span>অবস্থা:</span> ' + state + '</div>' +
+      '<div><span>condition Available:</span> ' + (s.exists && s.avail ? '<span class="good">True</span>' : '—') + '</div>' +
+      '<div><span>controller:</span> ' + (s.on ? '<span class="good">চলছে</span>' : '<span class="bad">বন্ধ</span>') + '</div>';
+
+    const items = [];
+    if (s.exists) items.push('<li class="pod" data-k="cr"' + (s.del ? ' data-st="term"' : '') + '><b>website/hello</b><span class="ps">' + (s.del ? 'Terminating' : 'চালু') + '</span><small>finalizers: ' + (s.fin ? '১টা' : 'নেই') + '</small></li>');
+    if (s.kids) {
+      items.push('<li class="pod" data-k="ch"><b>deployment/hello</b><span class="ps">২/২ ready</span><small>owner: Website/hello</small></li>');
+      items.push('<li class="pod" data-k="ch"><b>service/hello</b><span class="ps">ClusterIP</span><small>owner: Website/hello</small></li>');
+    }
+    const objHtml = items.length ? items.join('') : '<li class="empty">কিছু নেই</li>';
+    if (objHtml !== shown.objs) {
+      const before = new Set(Array.from(objs.querySelectorAll('.pod b')).map(b => b.textContent));
+      objs.innerHTML = objHtml;
+      objs.querySelectorAll('.pod').forEach(li => { if (!before.has(li.querySelector('b').textContent)) li.classList.add('new'); });
+      shown.objs = objHtml;
+    }
+
+    const keys = Object.keys(s.dir).sort();
+    const dirHtml = keys.length ? keys.map(k => '<li' + (k === 'default.hello' && s.orphan && !s.exists ? ' class="orphan"' : '') + ' data-key="' + k + '">' + k + ': <span>' + s.dir[k] + '</span></li>').join('') : '<li class="empty">খালি</li>';
+    if (dirHtml !== shown.dir) {
+      const before = new Set(Array.from(dirul.querySelectorAll('li[data-key]')).map(li => li.dataset.key));
+      dirul.innerHTML = dirHtml;
+      dirul.querySelectorAll('li[data-key]').forEach(li => { if (!before.has(li.dataset.key)) li.classList.add('new'); });
+      shown.dir = dirHtml;
+    }
+
+    B('create').disabled = s.exists;
+    B('delete').disabled = !s.exists || !!s.del;
+    B('force').disabled = !(s.exists && s.del && s.fin);
+    const off = B('off');
+    off.setAttribute('aria-pressed', String(!s.on));
+    off.textContent = s.on ? 'controller বন্ধ করো' : 'controller চালু করো';
+  }
+
+  async function apiGone(){
+    const t = s.token;
+    s.exists = false; s.del = null; s.avail = null; render();
+    log.add('Website মুছে গেল', 'finalizers খালি, তাই API Server এবার সত্যি মুছল। <code>kubectl get website hello</code> এখন NotFound।', 'ok');
+    if (!s.kids) return;
+    await sleep(900); if (t !== s.token) return;
+    s.kids = false; render();
+    log.add('garbage collector', 'মালিক আর নেই, তাই ownerReference ধরে Deployment hello আর Service hello-ও মুছে দিল। এটা Website controller না, kube-controller-manager-এর garbage collector করে।', 'ok');
+  }
+
+  async function reconcile(){
+    if (!s.on) { s.pending = true; return; }
+    if (s.busy) { s.pending = true; return; }
+    s.busy = true;
+    const t = s.token;
+    const alive = () => s.on && t === s.token;
+    try {
+      do {
+        s.pending = false;
+        setLoop(0); await sleep(650); if (!alive()) { s.pending = true; return; }
+        if (!s.exists) { log.add('Reconcile: Website নেই', 'Get করলে NotFound, <code>IgnoreNotFound</code>। করার কিছু নেই।'); break; }
+        if (s.del) {
+          if (!s.fin) break;
+          setLoop(2);
+          if (s.dir['default.hello']) {
+            delete s.dir['default.hello']; render();
+            log.add('cleanup', '<code>deletionTimestamp</code> দেখে controller directory থেকে <code>default.hello</code> কাটল। <code>shop.blog</code> যেমন ছিল তেমনই।', 'fin');
+          } else {
+            log.add('cleanup', 'directory-তে <code>default.hello</code> আগেই নেই। cleanup idempotent, তাই কোনো সমস্যা নেই।', 'fin');
+          }
+          await sleep(850); if (!alive()) { s.pending = true; return; }
+          setLoop(1); s.fin = false; render();
+          log.add('finalizer সরানো', '<code>RemoveFinalizer</code>, তারপর Update। finalizers এখন খালি।', 'fin');
+          await sleep(700); if (t !== s.token) return;
+          await apiGone();
+          break;
+        }
+        if (!s.fin) {
+          setLoop(1); s.fin = true; render();
+          log.add('finalizer লাগানো', 'প্রথম দেখাতেই <code>AddFinalizer</code>, তারপর Update। এখন থেকে controller-কে না জানিয়ে Website মোছা যাবে না।', 'fin');
+          await sleep(800); if (!alive()) { s.pending = true; return; }
+        }
+        setLoop(3);
+        if (!s.kids) {
+          s.kids = true; render();
+          log.add('Deployment আর Service', '<code>CreateOrUpdate</code> দিয়ে বানাল, দুটোর গায়েই ownerReference: Website/hello।');
+          await sleep(800); if (!alive()) { s.pending = true; return; }
+        }
+        if (s.dir['default.hello'] !== URL || s.orphan) {
+          s.dir['default.hello'] = URL; s.orphan = false; render();
+          log.add('directory', '<code>website-directory</code> ConfigMap-এ <code>default.hello</code> লিখল।');
+          await sleep(800); if (!alive()) { s.pending = true; return; }
+        }
+        if (!s.avail) {
+          setLoop(4); s.avail = true; render();
+          log.add('status', 'দুটো Pod ready, condition <code>Available: True</code>, reason <code>AllReady</code>।', 'ok');
+          await sleep(500); if (!alive()) { s.pending = true; return; }
+        }
+      } while (s.pending && alive());
+    } finally {
+      if (t === s.token) { s.busy = false; setLoop(-1); }
+    }
+  }
+
+  B('create').addEventListener('click', () => {
+    if (s.exists) return;
+    s.exists = true; s.fin = false; s.del = null; s.avail = null; render();
+    log.add('Website hello তৈরি', '<code>kubectl apply</code>: API Server CR-টা etcd-তে রাখল। এখনো কোনো finalizer নেই, Deployment-ও নেই।' + (s.on ? '' : ' controller বন্ধ, তাই কেউ এটা দেখছে না।'));
+    reconcile();
+  });
+  B('delete').addEventListener('click', () => {
+    if (!s.exists || s.del) return;
+    if (s.fin) {
+      s.del = stamp(); render();
+      log.add('delete চাওয়া হলো', 'finalizers খালি না, তাই API Server মোছেনি। শুধু <code>deletionTimestamp</code> বসাল। Website এখন Terminating, <code>kubectl get</code>-এ এখনো দেখা যায়।' + (s.on ? '' : ' controller বন্ধ: কেউ cleanup করবে না, Website এভাবেই আটকে থাকবে।'), 'warn');
+      reconcile();
+    } else {
+      log.add('delete চাওয়া হলো', 'finalizers খালি (controller এই Website দেখার সুযোগই পায়নি), তাই অপেক্ষার কিছু নেই।');
+      apiGone();
+    }
+  });
+  B('off').addEventListener('click', () => {
+    s.on = !s.on; render();
+    if (s.on) {
+      log.add('controller আবার চালু', 'শুরুতেই সব Website List করে নেয়, তাই বন্ধ থাকার সময়ের বাকি কাজ নিজেই ধরে ফেলে। এটাই level-triggered।', 'ok');
+      reconcile();
+    } else {
+      log.add('controller বন্ধ', 'এখন যা-ই ঘটুক, কেউ মেলাবে না। API Server নিজের কাজ ঠিকই করবে।', 'warn');
+    }
+  });
+  B('force').addEventListener('click', () => {
+    if (!(s.exists && s.del && s.fin)) return;
+    s.fin = false;
+    if (s.dir['default.hello']) s.orphan = true;
+    render();
+    log.add('জোর করে finalizer মোছা', '<code>kubectl patch ... finalizers: null</code>। controller-কে জিজ্ঞেস না করেই list খালি।', 'bad');
+    apiGone().then(() => {
+      if (s.orphan && !s.exists) log.add('মরা ঠিকানা থেকে গেল', 'directory-তে <code>default.hello</code> রয়ে গেছে। controller চালু হলেও এটা কাটবে না, কারণ যে Website-এর জন্য কাটার কথা, সে আর নেই।', 'bad');
+    });
+  });
+  B('reset').addEventListener('click', init);
+
+  function init(){
+    const tok = (s ? s.token : 0) + 1;
+    s = fresh(tok);
+    shown = { objs: '', dir: '' };
+    setLoop(-1); log.clear(); render();
+    log.add('শুরু', '<code>shop</code> namespace-এ <code>blog</code> নামে আরেকটা Website আগে থেকে আছে, তাই directory-তে <code>shop.blog</code> লাইনটা আছে। এবার hello বানাও।');
+  }
+  init();
+}
+
+function simB(root){
+  const kv = root.querySelector('[data-out="kv"]');
+  const pipe = root.querySelector('[data-out="pipe"]');
+  const qul = root.querySelector('[data-out="queue"]');
+  const log = makeLog(root.querySelector('.log'));
+  const predBtn = root.querySelector('[data-b="pred"]');
+  const KEY = 'default/hello', KEY2 = 'shop/blog';
+  const EV = {
+    spec:    { src:'Website hello', what:'spec.replicas বাড়ল', watch:'For', gen:true },
+    status:  { src:'Website hello', what:'status লেখা (controller নিজে)', watch:'For', gen:false },
+    annot:   { src:'Website hello', what:'annotation বসল', watch:'For', gen:false },
+    label:   { src:'Website hello', what:'label বদলাল', watch:'For', gen:false },
+    depst:   { src:'Deployment hello', what:'status: একটা Pod ready', watch:'Owns' },
+    depdel:  { src:'Deployment hello', what:'মুছে দেওয়া হলো', watch:'Owns' },
+    dircm:   { src:'ConfigMap website-directory', what:'data বদলাল', watch:'Watches', dir:true },
+    othercm: { src:'ConfigMap app-config', what:'data বদলাল', watch:'Watches', dir:false }
+  };
+  const WATCH = { For:'নিজের kind', Owns:'ownerReference থেকে মালিক', Watches:'map function' };
+  let st;
+
+  function render(){
+    kv.innerHTML =
+      '<div><span>metadata.generation:</span> <span class="hot">' + st.gen + '</span></div>' +
+      '<div><span>conditions[0].observedGeneration:</span> ' + (st.obs === st.gen ? '<span class="good">' + st.obs + '</span>' : '<span class="bad">' + st.obs + '</span>') + '</div>' +
+      '<div><span>spec.replicas:</span> ' + st.want + '</div>' +
+      '<div><span>Deployment readyReplicas:</span> ' + st.ready + '</div>' +
+      '<div><span>For-এর ছাঁকনি:</span> ' + (st.pred ? '<span class="good">GenerationChanged</span>' : '<span class="bad">নেই</span>') + '</div>' +
+      '<div><span>নিজের লেখায় বাড়তি reconcile:</span> ' + (st.extra ? '<span class="bad">' + st.extra + '</span>' : '০') + '</div>';
+    qul.innerHTML = st.q.length ? st.q.map(k => '<li class="pod" data-k="' + (k === KEY ? 'cr' : 'cm') + '"><b>' + k + '</b></li>').join('') : '<li class="empty">queue খালি</li>';
+    predBtn.setAttribute('aria-pressed', String(!st.pred));
+    predBtn.textContent = st.pred ? 'GenerationChangedPredicate সরাও' : 'GenerationChangedPredicate ফেরাও';
+    root.querySelector('[data-e="depst"]').disabled = st.ready >= st.want;
+    root.querySelector('[data-e="spec"]').disabled = st.want >= 10;
+    root.querySelector('[data-b="run"]').disabled = st.q.length === 0;
+  }
+  function setPipe(e, filt, pass, res){
+    if (!e) {
+      pipe.innerHTML = ['উৎস', 'কোন watch', 'ছাঁকনি', 'ফল'].map(h => '<li><small>' + h + '</small><b>—</b></li>').join('');
+      return;
+    }
+    pipe.innerHTML =
+      '<li><small>উৎস</small><b>' + e.src + '</b>' + e.what + '</li>' +
+      '<li><small>কোন watch</small><b>' + e.watch + '()</b>' + WATCH[e.watch] + '</li>' +
+      '<li class="' + (pass ? 'pass' : 'drop') + '"><small>ছাঁকনি</small><b>' + (pass ? 'পাস' : 'বাদ') + '</b>' + filt + '</li>' +
+      '<li class="' + (pass ? 'pass' : 'drop') + '"><small>ফল</small><b>' + (pass ? 'queue' : 'কিছু না') + '</b>' + res + '</li>';
+  }
+  function fire(id, auto){
+    const e = EV[id];
+    let pass, filt, keys = [];
+    if (id === 'spec') st.want = Math.min(10, st.want + 1);
+    if (id === 'depst') { st.ready = Math.min(st.want, st.ready + 1); st.dirty = true; }
+    if (id === 'depdel') st.ready = 0, st.dirty = true;
+    if (e.watch === 'For') {
+      const old = st.gen;
+      if (e.gen) st.gen++;
+      keys = [KEY];
+      if (!st.pred) { pass = true; filt = 'ছাঁকনি নেই, সব Update পাস'; }
+      else if (e.gen) { pass = true; filt = 'generation ' + old + ' → ' + st.gen; }
+      else { pass = false; filt = 'generation ' + st.gen + '-ই আছে'; }
+    } else if (e.watch === 'Owns') {
+      pass = true; filt = 'Owns-এ কোনো ছাঁকনি নেই'; keys = [KEY];
+    } else {
+      pass = e.dir; filt = e.dir ? 'isDirectory: নাম মিলেছে' : 'isDirectory: নাম মেলেনি';
+      keys = e.dir ? [KEY, KEY2] : [];
+    }
+    let res = 'Reconcile জানতেই পারে না';
+    if (pass) {
+      const added = [], dup = [];
+      keys.forEach(k => { if (st.q.includes(k)) dup.push(k); else { st.q.push(k); added.push(k); } });
+      res = (added.length ? added.join(', ') + ' উঠল' : '') + (added.length && dup.length ? '; ' : '') + (dup.length ? dup.join(', ') + ' আগেই আছে' : '');
+      if (auto && added.length) st.extra++;
+    }
+    setPipe(e, filt, pass, res);
+    const title = (auto ? 'controller নিজেই ' : '') + e.src + ': ' + e.what;
+    let text;
+    if (!pass) text = e.watch === 'For' ? 'generation বাড়েনি, <code>GenerationChangedPredicate</code> বাদ দিল।' : '<code>isDirectory</code> বলল এটা আমাদের ConfigMap না, বাদ।';
+    else if (e.watch === 'Owns') text = 'ownerReference-এ মালিক Website/hello, তাই queue-তে মালিকের নাম <code>' + KEY + '</code>, Deployment-এর না।';
+    else if (e.watch === 'Watches') text = '<code>sitesForDirectory</code> সব Website-এর নাম ফেরাল: ' + keys.map(k => '<code>' + k + '</code>').join(', ') + '।';
+    else if (auto) text = 'ছাঁকনি নেই বলে নিজের লেখা status-এর খবরে নিজেই আবার জাগল: একটা বাড়তি reconcile।';
+    else if (!st.pred && !e.gen) text = 'ছাঁকনি নেই, তাই generation না বাড়লেও খবর queue-তে উঠল।';
+    else text = 'spec বদলেছে, generation বাড়ল, ছাঁকনি পার হলো।';
+    if (pass && res.indexOf('আগেই') >= 0) text += ' নামটা queue-তে আগে থেকেই ছিল, তাই আবার উঠল না: একই নাম একবারই থাকে।';
+    log.add(title, text, pass ? (auto ? 'bad' : '') : 'warn');
+    render();
+  }
+  function run(){
+    if (!st.q.length) return;
+    const k = st.q.shift();
+    if (k === KEY2) {
+      log.add('Reconcile: ' + k, 'shop/blog-এর সব মেলানো হলো, directory-তে ওর লাইন ঠিকঠাক। কিছু বদলাতে হয়নি।', 'ok');
+      render(); return;
+    }
+    const changed = st.obs !== st.gen || st.dirty;
+    st.obs = st.gen; st.dirty = false;
+    log.add('Reconcile: ' + k, 'পুরো Website পড়ল, Deployment-এ replicas ' + st.want + ' মেলাল, directory দেখল।' + (changed ? ' status-এ নতুন কিছু আছে (observedGeneration ' + st.obs + ', ready ' + st.ready + '/' + st.want + '), তাই status লিখল।' : ' status-এ নতুন কিছু নেই: লেখাটা হুবহু আগের মতো, API Server নতুন version বানায় না, তাই কোনো event-ও আসে না।'), 'ok');
+    render();
+    if (changed) fire('status', true);
+  }
+  function init(){
+    st = { gen:1, obs:1, want:2, ready:2, pred:true, q:[], extra:0, dirty:false };
+    log.clear(); setPipe(null); render();
+    log.add('শুরু', 'Website hello চলছে, সব মেলানো (generation আর observedGeneration দুটোই ১)। উপরের বাটন দিয়ে event ঘটাও, তারপর Reconcile চালাও।');
+  }
+  root.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => fire(b.dataset.e, false)));
+  root.querySelector('[data-b="run"]').addEventListener('click', run);
+  predBtn.addEventListener('click', () => {
+    st.pred = !st.pred; render();
+    log.add(st.pred ? 'ছাঁকনি ফেরানো হলো' : 'ছাঁকনি সরানো হলো', st.pred ? 'For-এ আবার <code>GenerationChangedPredicate</code>। status, annotation, label-এর খবর বাদ পড়বে।' : 'এখন Website-এর যেকোনো Update queue-তে উঠবে, controller-এর নিজের status লেখাও। spec বাড়িয়ে Reconcile চালিয়ে দেখো কী হয়।', st.pred ? 'ok' : 'warn');
+  });
+  root.querySelector('[data-b="reset"]').addEventListener('click', init);
+  init();
+}
+
+const simRoot = document.getElementById('simRoot');
+if (simRoot) {
+  simA(simRoot.querySelector('[data-simroot="a"]'));
+  simB(simRoot.querySelector('[data-simroot="b"]'));
+  const tabs = Array.from(simRoot.querySelectorAll('[role="tab"]'));
+  const openTab = i => {
+    tabs.forEach((t, j) => {
+      const on = j === i;
+      t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => openTab(i));
+    t.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      openTab(j); tabs[j].focus();
+    });
+  });
+}
+
+})();
+</script>
+<script>
+(function(){var b=document.querySelector('.nb-bar');if(!b)return;var t=0;
+function u(){t=0;var d=document.documentElement,m=d.scrollHeight-innerHeight;b.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')';}
+addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(u)},{passive:true});addEventListener('resize',u);u();})();
+</script>
+<script>
+if (location.hash && document.fonts) document.fonts.ready.then(function () {
+  var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!t || t.classList.contains('view')) return;
+  var off = t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop || 0);
+  if (Math.abs(off) > 8) t.scrollIntoView({ behavior: 'instant' });
+});
+</script>
+</body>
+</html>

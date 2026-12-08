@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CI/CD রোডম্যাপ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030712">
+<style>
+  /* The look of the documentation (Tailwind docs, dark): gray-950 page, white/10 rings, emerald-400 for done.
+     "Now" is this set's accent: fuchsia for CI/CD (Kubernetes periwinkle, Docker sky). The documentation itself
+     uses a softer "Dim" slate surface for reading (documentation/assets/offline.css), so the two look different.
+     Inter comes from the documentation's own font file; without it the system font takes over. */
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("documentation/assets/fonts/inter-latin.woff2") format("woff2");
+  }
+  :root {
+    --bg: #030712;
+    --panel: rgb(255 255 255 / 0.025);
+    --panel-2: rgb(255 255 255 / 0.05);
+    --ring: rgb(255 255 255 / 0.1);
+    --ring-2: rgb(255 255 255 / 0.2);
+    --text: #e5e7eb;
+    --text-2: #d1d5db;
+    --mute: #9ca3af;
+    --faint: #6b7280;
+    --sky: #e879f9;
+    --sky-2: #f0abfc;
+    --done: #34d399;
+    --done-2: #6ee7b7;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    --head: 3.5rem;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--head) + 1rem); background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ul, ol, pre, dl, dd { margin: 0; }
+  a { color: inherit; }
+  ::selection { background: rgb(232 121 249 / 0.3); }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+  code { font: 400 0.875em var(--mono); color: #f3f4f6; background: rgb(255 255 255 / 0.08); padding: 0.125rem 0.3rem; border-radius: 0.25rem; overflow-wrap: anywhere; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 1rem; top: 0.75rem; z-index: 60; background: #111827; color: #fff; padding: 0.5rem 0.75rem; border-radius: 0.375rem; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 40; height: var(--head);
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0 max(1.5rem, env(safe-area-inset-right, 0px)) 0 max(1.5rem, env(safe-area-inset-left, 0px));
+    background: rgb(3 7 18 / 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ring);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .home { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; height: 2rem; margin-right: -0.5rem; border-radius: 0.5rem; color: var(--mute); text-decoration: none; box-shadow: inset 0 0 0 1px var(--ring); }
+  .home:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .home svg { width: 1rem; height: 1rem; }
+  .badge { display: inline-flex; align-items: center; border-radius: 1rem; background: rgb(255 255 255 / 0.1); padding: 0 0.625rem; font-size: 12px; line-height: 20px; font-weight: 500; }
+  .prog { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; font-size: 13px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar { display: block; width: 7rem; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--done); transition: width 0.3s ease; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring); }
+  .seg button { font: 500 13px/1 var(--sans); color: var(--mute); background: transparent; border: 0; border-radius: 0.375rem; padding: 0.5rem 0.7rem; cursor: pointer; }
+  .seg button:hover { color: #fff; }
+  .seg button[aria-pressed="true"] { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font: 500 13px/1 var(--sans); color: #fff; text-decoration: none; white-space: nowrap;
+    background: transparent; border: 0; border-radius: 0.5rem; padding: 0.6rem 0.8rem; cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .btn:hover { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .btn.primary { background: var(--sky); color: var(--bg); font-weight: 600; box-shadow: none; }
+  .btn.primary:hover { background: var(--sky-2); }
+  .btn.bn { color: var(--sky-2); box-shadow: inset 0 0 0 1px rgb(232 121 249 / 0.35); }
+  @media (max-width: 1199px) { .prog .bar { display: none; } }
+
+  /* ---------- page: sidebar, striped gutters, main column ---------- */
+  .shell { display: grid; grid-template-columns: 17.5rem 1.5rem minmax(0, 1fr) 1.5rem; max-width: 92rem; margin: 0 auto; }
+  .side { position: sticky; top: var(--head); height: calc(100dvh - var(--head)); overflow-y: auto; padding: 2rem 1.25rem 4rem 1.5rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+  .gutter { border-inline: 1px solid var(--ring); background-image: repeating-linear-gradient(315deg, rgb(255 255 255 / 0.05) 0 1px, transparent 0 50%); background-size: 10px 10px; }
+  main { min-width: 0; padding: 2.75rem clamp(1rem, 4vw, 3rem) 6rem; }
+  .inner { max-width: 48rem; margin: 0 auto; }
+
+  .side section + section { margin-top: 1.75rem; }
+  .gh { display: flex; justify-content: space-between; gap: 0.75rem; font: 500 12px/24px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+  .gh .n { letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--faint); }
+  .side ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; border-left: 1px solid rgb(255 255 255 / 0.15); }
+  .side a { margin-left: -1px; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.2rem 0 0.2rem 1rem; border-left: 1px solid transparent; font-size: 14px; line-height: 1.5rem; color: var(--text-2); text-decoration: none; }
+  .side a:hover { color: #fff; border-left-color: rgb(255 255 255 / 0.3); }
+  .side a[aria-current] { color: #fff; font-weight: 600; border-left-color: #fff; }
+  .side a.done { color: var(--mute); }
+  .mk { flex: none; align-self: flex-start; margin-top: 0.45rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #4b5563; }
+  .done .mk { background: var(--done); box-shadow: none; }
+  .next .mk { background: var(--sky); box-shadow: 0 0 0 3px rgb(232 121 249 / 0.25); }
+  .side a.next { color: #fff; }
+
+  @media (max-width: 1023px) {
+    .top { position: static; height: auto; flex-wrap: wrap; row-gap: 0.75rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .tools { width: 100%; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side, .gutter { display: none; }
+    html { scroll-padding-top: 1rem; }
+  }
+  @media (max-width: 479px) { .badge { display: none; } .top { column-gap: 0.75rem; } }
+
+  /* ---------- hero: title, the 40-step track, the "now" card ---------- */
+  .hero h1 { font-size: clamp(1.9rem, 4.2vw, 2.5rem); line-height: 1.2; font-weight: 500; letter-spacing: -0.025em; color: #fff; text-wrap: balance; }
+  .lede { margin-top: 1rem; max-width: 40rem; font-size: 16px; line-height: 1.75rem; color: var(--text-2); text-wrap: pretty; }
+
+  .track { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; padding: 1.1rem 1.25rem 1rem; border-radius: 0.75rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .tg { display: flex; flex-direction: column; gap: 0.4rem; }
+  .tg b { font-size: 12px; line-height: 1rem; font-weight: 500; color: var(--mute); }
+  .tg ol, .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .cell {
+    display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.375rem;
+    font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mute); text-decoration: none;
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  a.cell:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .cell.done { color: var(--done-2); background: rgb(52 211 153 / 0.15); box-shadow: inset 0 0 0 1px rgb(52 211 153 / 0.35); }
+  .cell.next { color: #fff; background: rgb(232 121 249 / 0.15); box-shadow: inset 0 0 0 2px var(--sky); }
+  .legend { flex-basis: 100%; gap: 0.4rem 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--ring); font-size: 13px; color: var(--mute); }
+  .legend li { display: flex; align-items: center; gap: 0.5rem; }
+  .legend .cell { width: 0.875rem; height: 0.875rem; border-radius: 0.2rem; }
+
+  .now { margin-top: 1.25rem; padding: 1.25rem 1.5rem 1.4rem; border-radius: 0.75rem; background: rgb(232 121 249 / 0.05); box-shadow: inset 0 0 0 1px rgb(232 121 249 / 0.3); }
+  .now .lbl { font-size: 13px; font-weight: 600; color: var(--sky-2); }
+  .now h2 { margin-top: 0.2rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
+  .now .meta { font-size: 13px; color: var(--mute); }
+  .now .why { margin-top: 0.75rem; color: var(--text-2); }
+  .now .pass { margin-top: 0.5rem; color: var(--text-2); }
+  .now .pass b { color: #fff; font-weight: 600; }
+  .acts { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* On a phone the next lesson comes before the 40-step track. */
+  @media (max-width: 767px) {
+    .hero { display: flex; flex-direction: column; }
+    .now { order: 1; margin-top: 1.75rem; }
+    .track { order: 2; margin-top: 1.25rem; }
+  }
+
+  /* ---------- levels ---------- */
+  .lv { margin-top: 4.5rem; }
+  .lv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ring); }
+  .lv-head h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+  .lv-head .meta { margin-top: 0.15rem; font-size: 14px; color: var(--mute); }
+  .lv-prog { display: flex; align-items: center; gap: 0.65rem; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lv-prog .bar { width: 6rem; }
+
+  .lessons { list-style: none; margin: 0; padding: 0; }
+  .lesson { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 0.9rem; padding: 0.85rem 0; border-bottom: 1px solid var(--ring); }
+  .tick {
+    appearance: none; -webkit-appearance: none; margin: 0.2rem 0 0; width: 1.625rem; height: 1.625rem; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; background: transparent;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.25); transition: background 0.15s, box-shadow 0.15s;
+  }
+  .tick:hover { box-shadow: inset 0 0 0 2px var(--sky); }
+  .is-next .tick:not(:checked) { box-shadow: inset 0 0 0 2px var(--sky); }
+  .tick::after, .box::after { content: ""; border: solid var(--bg); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform 0.15s ease-out; }
+  .tick::after { width: 0.35rem; height: 0.7rem; }
+  .tick:checked, .box:checked { background: var(--done); box-shadow: none; }
+  .tick:checked::after, .box:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+
+  details { min-width: 0; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; border-radius: 0.375rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.65rem; font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  summary .num { flex: none; min-width: 1.4rem; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .is-done summary h3 { color: var(--mute); font-weight: 500; }
+  summary:hover h3 { color: #fff; }
+  .tag { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; color: var(--sky-2); background: rgb(232 121 249 / 0.1); box-shadow: inset 0 0 0 1px rgb(232 121 249 / 0.3); }
+  .chev { flex: none; width: 1rem; height: 1rem; color: var(--faint); transition: transform 0.2s ease; }
+  summary:hover .chev { color: #fff; }
+  details[open] .chev { transform: rotate(180deg); }
+
+  .body { padding: 0.9rem 0 0.4rem; }
+  .body dl { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 0.7rem 1rem; }
+  .body dt { font-size: 13px; line-height: 1.625rem; font-weight: 500; color: var(--mute); }
+  .body dd { min-width: 0; color: var(--text-2); }
+  .body dd.pass { color: #fff; padding: 0.45rem 0.85rem; border-left: 2px solid var(--sky); border-radius: 0 0.375rem 0.375rem 0; background: rgb(232 121 249 / 0.06); }
+  @media (max-width: 639px) {
+    .body { margin-left: -2.65rem; }
+    .body dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+    .body dd { margin-bottom: 0.7rem; }
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip { display: inline-flex; align-items: center; font-size: 13px; line-height: 1.25rem; padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--text); text-decoration: none; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .chip:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .chip.bn { color: var(--sky-2); background: rgb(232 121 249 / 0.06); box-shadow: inset 0 0 0 1px rgb(232 121 249 / 0.35); }
+
+  .code { position: relative; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05); }
+  .code pre { overflow-x: auto; padding: 0.85rem 4.75rem 0.85rem 1rem; font: 400 13px/1.7 var(--mono); color: var(--text); }
+  .code code { all: unset; }
+  .code .c { color: var(--faint); }
+  .copy { position: absolute; top: 0.45rem; right: 0.45rem; font: 500 12px/1 var(--sans); color: var(--mute); background: #111827; border: 0; border-radius: 0.375rem; padding: 0.45rem 0.6rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+  .copy:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+
+  /* ---------- Level 0 and "Er por" ---------- */
+  .sub { margin-top: 2.25rem; }
+  .sub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+  .sub-head h3 { font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  .bnlink { font-size: 13px; font-weight: 500; color: var(--sky-2); text-decoration: none; }
+  .bnlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rules { padding-left: 1.3rem; display: grid; gap: 0.45rem; color: var(--text-2); }
+  .rules li::marker { color: var(--faint); }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; }
+  @media (max-width: 767px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .checks { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
+  .checks li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 1rem; }
+  .chk { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; cursor: pointer; color: var(--text-2); }
+  .box {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0.25rem 0 0; width: 1.125rem; height: 1.125rem; border-radius: 0.3rem;
+    display: grid; place-items: center; cursor: pointer; background: transparent; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3);
+  }
+  .box:hover { box-shadow: inset 0 0 0 1.5px var(--sky); }
+  .box::after { width: 0.28rem; height: 0.56rem; }
+  .box:checked + span { color: var(--mute); }
+  .box:checked + span .shekho { color: var(--sky-2); }
+  .shekho { margin-left: 0.35rem; font-size: 13px; color: var(--sky-2); text-decoration: underline; text-decoration-color: rgb(232 121 249 / 0.4); text-underline-offset: 3px; }
+  .shekho:hover { text-decoration-color: var(--sky-2); }
+  .muted { color: var(--mute); }
+  .files .code + .code { margin-top: 0.6rem; }
+  .fname { display: block; padding: 0.55rem 1rem 0; font: 500 12px/1.5 var(--mono); color: var(--mute); }
+  .clusters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .clusters p { margin-bottom: 0.45rem; color: var(--text-2); }
+
+  .toast:empty { display: none; }
+  .toast {
+    position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
+    max-width: min(36rem, calc(100vw - 2rem)); padding: 0.65rem 1rem; border-radius: 0.5rem;
+    background: #111827; color: #fff; font-size: 14px; line-height: 1.5; user-select: text;
+    box-shadow: inset 0 0 0 1px var(--ring-2), 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যাও</a>
+
+<header class="top">
+  <a class="home" href="../index.html" lang="bn" aria-label="সব রোডম্যাপ" title="সব রোডম্যাপ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+  <a class="brand" href="#top" lang="bn">CI/CD রোডম্যাপ <span class="badge">১০টা lesson</span></a>
+  <div class="prog">
+    <span id="count"></span>
+    <span class="bar" id="bar" role="progressbar" aria-label="মোট progress" aria-valuemin="0"><i></i></span>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Goal">
+      <button type="button" data-goal="all" aria-pressed="true">সব lesson</button>
+      <button type="button" data-goal="ci" aria-pressed="false">শুধু CI</button>
+    </div>
+    <button class="btn" type="button" id="toggle">সব খোলো</button>
+    <button class="btn" type="button" id="copy">Progress copy করো</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="Lesson-এর list"></nav>
+  <div class="gutter" aria-hidden="true"></div>
+  <main id="main">
+    <div class="inner">
+      <section class="hero" id="top">
+        <h1 lang="bn">CI/CD রোডম্যাপ</h1>
+        <p class="lede">GitHub Actions দিয়ে নিজের app-এর CI/CD: push করলে test, image build, <code>ghcr.io</code>-তে push, তারপর minikube-এ deploy। প্রথমে নিজের PC-র runner দিয়ে, শেষে Argo CD দিয়ে GitOps। প্রতিটা lesson ১৫-২৫ মিনিট: workflow, ভাঙার কাজ আর pass করার শর্ত। তাড়া নেই: দিনে একটা lesson, ক্লান্ত দিনে শুধু cheat sheet। “শুধু CI” বাছলে Level 1-এর ৫টা lesson থাকে।</p>
+        <nav class="track" id="track" aria-label="সব lesson"></nav>
+        <div class="now" id="now"></div>
+      </section>
+      <div id="levels"></div>
+    </div>
+  </main>
+  <div class="gutter" aria-hidden="true"></div>
+</div>
+
+<p class="toast" id="toast" role="status" lang="bn"></p>
+
+<script>
+const K = "https://docs.github.com/en/";
+const AR = "https://argo-cd.readthedocs.io/en/stable/";
+const BASE = [
+  ["b1", "Git: branch, commit, push, pull request", K + "pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests"],
+  ["b2", "Docker: Dockerfile, build, registry, tag (Docker রোডম্যাপের Lesson 2, 8, 16)", "../docker/roadmap.html"],
+  ["b3", "Kubernetes: Deployment, Service, rollout (Kubernetes রোডম্যাপের Lesson 1-3)", "../k8s/roadmap.html"],
+  ["b4", "YAML: list, map, indentation, আর `: `-এর ফাঁদ", "https://learnxinyminutes.com/yaml/"]
+];
+const SETUP = [
+  ["s1", "GitHub account, আর নিজের machine থেকে `git push` চলে", K + "get-started/start-your-journey/creating-an-account-on-github"],
+  ["s2", "GitHub-এ একটা private repo: `counter-ci` (কেন private: Lesson 7)", K + "repositories/creating-and-managing-repositories/creating-a-new-repository"],
+  ["s3", "Docker চলে: `docker version`-এ Client আর Server দুটোই"],
+  ["s4", "minikube আর kubectl: `minikube start`, তারপর `kubectl get nodes`-এ `Ready`", "https://minikube.sigs.k8s.io/docs/start/"],
+  ["s5", "ইচ্ছা হলে VS Code-এ GitHub Actions extension: YAML-এর ভুল আগেই দেখায়", "https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-github-actions"]
+];
+const QUICK = [
+  ["q1", "PR-এ test চালানো workflow নিজে লিখতে পারো"],
+  ["q2", "`ghcr.io`-তে commit SHA tag দিয়ে image push করতে পারো"],
+  ["q3", "Secret আর variable-এর পার্থক্য, আর `permissions` কেন কম দিয়ে শুরু, বলতে পারো"],
+  ["q4", "`needs` দিয়ে job-এর ক্রম আর `if:` দিয়ে শর্ত দিতে পারো"],
+  ["q5", "লাল X-এর log থেকে কারণ খুঁজে পাও"]
+];
+const RULES = [
+  "দিনে একটা lesson, ১৫-২৫ মিনিট। ক্লান্ত দিনে শুধু cheat sheet-এ চোখ বুলাও, সেটাও গোনা হবে। নিয়ম একটাই: পরপর ২ দিন বাদ না।",
+  "আগে push করে চালাও, তারপর কেন সেটা পড়ো। Workflow নিজে type করো, copy না: indentation-এর ভুল হাতেই শেখা হয়।",
+  "সব lesson এক repo-তে: GitHub-এর private `counter-ci`। প্রতিটা lesson-এর নিজের branch (`01-recap`, `02-test`), শেষে PR খুলে main-এ merge।",
+  "প্রতিটা lesson-এ ৩টা কাজ: বানাও, ভাঙো, ঠিক করো।",
+  "Pass-এর কাজটা না দেখে পারলে তবেই tick দাও।",
+  "লাল X দেখলে আগে নিজে ১০ মিনিট: Actions tab → লাল job → লাল step-এর log-এর শেষ ২০ লাইন। তারপরও না হলে পরের lesson ধরো, পরে ফিরে এসো।",
+  "Push-এর আগে YAML পরীক্ষা করো: `docker run --rm -v ${PWD}:/repo -w /repo rhysd/actionlint:latest`। YAML-এ Tab না, শুধু space। Private repo-তে Free plan-এ মাসে ২,০০০ মিনিট; এই set-এর সব lesson মিলে তার অনেক কম লাগে।"
+];
+const CLEAN = [
+  ["কী চলছে", "kubectl --context minikube get all -n counter\nminikube profile list"],
+  ["counter app মোছো। Argo CD থাকলে আগে Application মোছো, নইলে সে আবার বানাবে।", "kubectl --context minikube -n argocd delete application counter\nkubectl --context minikube delete namespace counter"],
+  ["Argo CD মোছো", "kubectl --context minikube delete namespace argocd"],
+  ["Runner সরাও: runner-এর folder-এ চালাও। Token পাবে Settings → Actions → Runners → runner → Remove-এ।", "./config.cmd remove --token TOKEN"],
+  ["minikube বন্ধ রাখো, ভেতরের জিনিস থাকে", "minikube stop"]
+];
+const LEVELS = [
+ { n: 1, name: "CI", time: "সপ্তাহ ১", lessons: [
+  { k: "recap", t: "Workflow recap + log পড়া", why: "CI-র সব কাজ শেষে একটা প্রশ্নে আসে: লাল X কেন? Workflow-এর গঠন আর log পড়া হাতে থাকলে বাকি lesson-গুলো সহজ।",
+    topic: "`on` (push, pull_request, workflow_dispatch), job, step, `runs-on`, `uses` বনাম `run`, `actions/checkout`, default env var (`$GITHUB_SHA`), Actions tab-এর log, actionlint",
+    files: [[".github/workflows/hello.yml", "name: hello\n\non:\n  push:\n  workflow_dispatch:\n\njobs:\n  hello:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - name: Who and what\n        run: echo \"commit $GITHUB_SHA on $GITHUB_REF_NAME by $GITHUB_ACTOR\"\n      - name: Files from the repo\n        run: ls -la\n      - run: python3 --version"]],
+    cmd: "git switch -c 01-recap\ngit add .github/workflows/hello.yml\ngit commit -m \"Add hello workflow\"\ngit push -u origin 01-recap\n# push-এর আগে নিজের machine-এ YAML পরীক্ষা (repo-র folder-এ):\ndocker run --rm -v ${PWD}:/repo -w /repo rhysd/actionlint:latest",
+    lab: "আগে repo-তে counter app রাখো: Docker রোডম্যাপের Lesson 2-এর `app.py`, `requirements.txt`, `.dockerignore` আর Lesson 10-এর `Dockerfile`। তারপর workflow push করো। Actions tab-এ run খোলো, প্রতিটা step খুলে দেখো: checkout-এর পর `ls -la`-তে তোমার file আছে। PR খুলে main-এ merge করো, তারপর Actions → hello → “Run workflow” চাপো: `workflow_dispatch` হাতে চালায়।",
+    brk: "`run: echo \"commit $GITHUB_SHA ...\"`-এ `commit`-এর পরে একটা colon দাও: `echo \"commit: $GITHUB_SHA ...\"`। Push করলে run শুরুই হয় না, Actions-এ “Invalid workflow file” আসে: YAML `: `-কে key ভাবে। actionlint-ও একই লাইন দেখায়। ঠিক করো: পুরো command `run: |`-এর পরের লাইনে লেখো।",
+    note: "`${{ github.sha }}` আর shell-এর `$GITHUB_SHA` একই মান। `run`-এর ভেতরে env var লেখাই ভালো অভ্যাস, Lesson 4-এ দেখবে কেন। “Run workflow” বোতাম শুধু default branch-এ (main) থাকা workflow-এ আসে।",
+    pass: "লাল X-ওয়ালা run খুলে ১ মিনিটে কোন step আর কোন লাইনে ভেঙেছে বলতে পারো",
+    docs: [["Workflow syntax", K + "actions/reference/workflows-and-actions/workflow-syntax"], ["Events that trigger workflows", K + "actions/reference/workflows-and-actions/events-that-trigger-workflows"], ["actionlint", "https://github.com/rhysd/actionlint"]] },
+  { k: "test", t: "Test + PR check", why: "Test হাতে চালালে কোনো দিন ভুলে যাবে। প্রতিটা PR-এ CI নিজে test চালালে ভাঙা code main-এ ঢোকার আগেই লাল X দেখায়।",
+    topic: "`pull_request` event, `actions/setup-python`, pip cache, pytest, PR-এর check, ruleset (public repo বা Pro-তে)",
+    files: [["test_app.py", "from app import app\n\n\ndef test_home_counts_up():\n    client = app.test_client()\n    first = client.get(\"/\").get_data(as_text=True)\n    second = client.get(\"/\").get_data(as_text=True)\n    assert first.startswith(\"counter: \")\n    assert int(second.split()[1]) == int(first.split()[1]) + 1\n\n\ndef test_health():\n    response = app.test_client().get(\"/health\")\n    assert response.status_code == 200\n    assert response.get_data(as_text=True) == \"ok\\n\""], [".github/workflows/test.yml", "name: test\n\non:\n  pull_request:\n  push:\n    branches: [main]\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-python@v7\n        with:\n          python-version: \"3.13\"\n          cache: pip\n      - run: pip install -r requirements.txt pytest\n      - run: pytest -v"]],
+    cmd: "git switch main\ngit pull\ngit switch -c 02-test\n# নিজের machine-এ আগে চালিয়ে দেখো:\npip install -r requirements.txt pytest\npytest -v\ngit add test_app.py .github/workflows/test.yml\ngit commit -m \"Run tests in CI\"\ngit push -u origin 02-test",
+    lab: "GitHub-এ `02-test` থেকে PR খোলো। PR-এর নিচে check চলতে দেখো, সবুজ হলে merge করো। পরের run-এ setup-python-এর log-এ cache-এর লাইন খোঁজো: pip আবার সব নামায় না।",
+    brk: "নতুন branch-এ `app.py`-তে `hits += 1`-কে `hits += 2` করো, push করে PR খোলো। লাল X আসবে। Log-এ `test_home_counts_up`-এর `assert` লাইন খোঁজো: কত আশা করেছিল আর কত পেয়েছে পড়ো। ঠিক করে আবার push করো: একই PR সবুজ হয়।",
+    note: "Private repo-তে Free plan-এ ruleset বা branch protection নেই, তাই লাল PR-ও merge বোতামে merge হয়ে যায়: নিয়মটা তোমার। Public repo-তে (বা GitHub Pro-তে) ruleset দিয়ে `test` check required করলে GitHub নিজেই আটকায়।",
+    pass: "লাল PR-এর log থেকে ২ মিনিটে কারণ বলতে পারো, আর লাল PR merge করো না",
+    docs: [["Building and testing Python", K + "actions/tutorials/build-and-test-code/python"], ["About rulesets", K + "repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets"]] },
+  { k: "image", t: "Image build + ghcr push", why: "Docker রোডম্যাপের Lesson 16-এ CI image বানিয়েছিল। এবার আরেকটু পাকা: PR-এ শুধু build হয়, তাই ভাঙা Dockerfile আগেই ধরা পড়ে। Push হয় শুধু main-এ, আর tag-এ পুরো commit SHA।",
+    topic: "`docker/metadata-action` (tag আর label), `docker/login-action`, `docker/build-push-action`, `push: ${{ github.event_name == 'push' }}`, `permissions: packages: write`, gha cache, `ghcr.io`, Git context",
+    files: [[".github/workflows/image.yml", "name: image\n\non:\n  pull_request:\n  push:\n    branches: [main]\n\npermissions:\n  contents: read\n  packages: write\n\nenv:\n  # Lowercase only. Put your own GitHub username here.\n  IMAGE: ghcr.io/yourname/counter-ci\n\njobs:\n  image:\n    runs-on: ubuntu-latest\n    steps:\n      - id: meta\n        uses: docker/metadata-action@v6\n        with:\n          images: ${{ env.IMAGE }}\n          tags: type=sha,format=long,prefix=\n      - if: github.event_name == 'push'\n        uses: docker/login-action@v4\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/setup-buildx-action@v4\n      - uses: docker/build-push-action@v7\n        with:\n          push: ${{ github.event_name == 'push' }}\n          tags: ${{ steps.meta.outputs.tags }}\n          labels: ${{ steps.meta.outputs.labels }}\n          cache-from: type=gha\n          cache-to: type=gha,mode=max"]],
+    cmd: "git switch main\ngit pull\ngit switch -c 03-image\n# image.yml-এ yourname-এর জায়গায় নিজের GitHub username (ছোট হাতের)\ngit add .github/workflows/image.yml\ngit commit -m \"Build and push the image\"\ngit push -u origin 03-image\n# PR merge-এর পর, main-এর run শেষ হলে:\ngit switch main\ngit pull\ngit log -1 --format=%H\ndocker login ghcr.io -u YOURNAME\ndocker pull ghcr.io/YOURNAME/counter-ci:COMMIT_SHA",
+    lab: "PR-এর run-এ image build হয়, কিন্তু login-এর ধাপ skip (ধূসর) আর push হয় না। Merge-এর পর main-এর run-এ push হয়। Repo-র পাতায় ডান দিকে Packages-এ `counter-ci` দেখো: tag পুরো commit SHA। নিজের machine-এ pull করে `docker run --rm -p 8000:8000 ghcr.io/YOURNAME/counter-ci:COMMIT_SHA` চালাও।",
+    brk: "নতুন branch-এ `Dockerfile`-এর দুই জায়গায় `requirements.txt`-কে `requirement.txt` করো, push করে PR খোলো। `image` job লাল, log-এর শেষে `\"/requirement.txt\": not found`। main-এ কিছুই যায়নি, registry-ও আগের মতো। নাম ঠিক করে push করো: একই PR সবুজ।",
+    note: "`packages: write` না থাকলে push-এর ধাপে `denied` আসে (Docker রোডম্যাপের Lesson 16-এ দেখেছ)। Private repo থেকে push করা image-ও private। নিজের machine-এ pull করতে `docker login ghcr.io`-এ password-এর জায়গায় একটা classic personal access token দাও, শুধু `read:packages` দিয়ে (GitHub → Settings → Developer settings)। build-push-action নিজেই repo টেনে নেয় (Git context), তাই checkout লাগে না। এই workflow GitHub-এ চালিয়ে দেখা হয়নি; YAML actionlint দিয়ে পরীক্ষা করা।",
+    pass: "Registry-র যেকোনো image দেখে কোন commit থেকে এসেছে বলতে পারো, আর PR-এ কেন push হয় না বোঝাতে পারো",
+    docs: [["Publishing Docker images", K + "actions/tutorials/publish-packages/publish-docker-images"], ["Container registry", K + "packages/working-with-a-github-packages-registry/working-with-the-container-registry"], ["metadata-action", "https://github.com/docker/metadata-action"]] },
+  { k: "secrets", t: "Secret, variable, permissions", why: "CI-র হাতে registry-র, পরে cluster-এর চাবি থাকে। কোন চাবি কোথায় রাখবে, কে কতটা পাবে, আর বাইরের লেখা কীভাবে তোমার command-এ ঢুকে পড়তে পারে: এটুকু জানলে বড় ভুলগুলো এড়ানো যায়।",
+    topic: "secret বনাম variable (`secrets.X`, `vars.X`), log-এ `***`, `permissions` (কম দিয়ে শুরু), `GITHUB_TOKEN`, fork PR-এ secret নেই, `pull_request` বনাম `pull_request_target`, script injection, action-কে SHA-তে pin, Dependabot",
+    files: [[".github/workflows/secrets.yml", "name: secrets\n\non:\n  workflow_dispatch:\n  pull_request:\n\npermissions: {}\n\njobs:\n  show:\n    runs-on: ubuntu-latest\n    env:\n      GREETING: ${{ vars.GREETING }}\n      TOKEN: ${{ secrets.DEMO_TOKEN }}\n      TITLE: ${{ github.event.pull_request.title }}\n    steps:\n      - run: echo \"variable is $GREETING\"\n      - run: echo \"secret is $TOKEN\"\n      - run: echo \"secret length is ${#TOKEN}\"\n      - name: PR title, safely\n        if: github.event_name == 'pull_request'\n        run: echo \"title is $TITLE\""], [".github/dependabot.yml", "version: 2\nupdates:\n  - package-ecosystem: github-actions\n    directory: /\n    schedule:\n      interval: weekly"]],
+    cmd: "git switch main\ngit pull\ngit switch -c 04-secrets\ngit add .github/workflows/secrets.yml .github/dependabot.yml\ngit commit -m \"Secrets demo and Dependabot\"\ngit push -u origin 04-secrets\n# injection ধরতে:\ndocker run --rm -v ${PWD}:/repo -w /repo rhysd/actionlint:latest",
+    lab: "Settings → Secrets and variables → Actions-এ একটা secret `DEMO_TOKEN` (যেকোনো লেখা) আর একটা variable `GREETING` বানাও। PR খোলো: log-এ variable পুরো দেখায়, secret দেখায় `***`, কিন্তু length ঠিকই আসে। তারপর test.yml-এর `actions/checkout`-কে SHA-তে pin করো: release পাতা থেকে v7-এর পুরো commit SHA নিয়ে লেখো `uses: actions/checkout@SHA # v7`। নতুন version এলে Dependabot নিজেই PR খুলবে।",
+    brk: "নতুন branch-এ secrets.yml-এর শেষ লাইন বদলাও: `run: echo \"title is ${{ github.event.pull_request.title }}\"`। PR-এর title দাও `x\"; ls -la; echo \"`। Log-এ title-এর বদলে file-এর তালিকা: বাইরের লেখা তোমার command হয়ে চলেছে। actionlint চালাও, সে ঠিক এই লাইনটাই দেখায়। আগের মতো env var দিয়ে ঠিক করো।",
+    note: "Secret বদলে (যেমন উল্টে) লিখলে GitHub আর চিনে `***` করে না, তাই secret কখনো log-এ লিখো না। Fork থেকে আসা PR-এ secret যায় না, আর `GITHUB_TOKEN` শুধু পড়তে পারে। `pull_request_target` সেই সুরক্ষা তুলে দেয়, তাই এটা এড়াও। এই lesson GitHub-এ চালিয়ে দেখা হয়নি; actionlint-এর অংশ চালিয়ে দেখা।",
+    pass: "Fork-এর PR-এ secret কেন নেই, `permissions` কেন কম দিয়ে শুরু, আর action কেন SHA-তে pin, বোঝাতে পারো",
+    docs: [["Secure use reference", K + "actions/reference/security/secure-use"], ["Using secrets", K + "actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets"], ["Dependabot for actions", K + "code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot"]] },
+  { k: "project-1", t: "Project 1: PR-এ test, main-এ image", why: "Level 1-এর সব এক workflow-এ: PR-এ test আর build, main-এ test পাস করলে তবেই image push। বাকি দুই level এর ওপরেই দাঁড়াবে।",
+    files: [[".github/workflows/ci.yml", "name: ci\n\non:\n  pull_request:\n  push:\n    branches: [main]\n\npermissions:\n  contents: read\n\nenv:\n  # Lowercase only. Put your own GitHub username here.\n  IMAGE: ghcr.io/yourname/counter-ci\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-python@v7\n        with:\n          python-version: \"3.13\"\n          cache: pip\n      - run: pip install -r requirements.txt pytest\n      - run: pytest -v\n\n  image:\n    needs: test\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write\n    steps:\n      - id: meta\n        uses: docker/metadata-action@v6\n        with:\n          images: ${{ env.IMAGE }}\n          tags: type=sha,format=long,prefix=\n      - if: github.event_name == 'push'\n        uses: docker/login-action@v4\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/setup-buildx-action@v4\n      - uses: docker/build-push-action@v7\n        with:\n          push: ${{ github.event_name == 'push' }}\n          tags: ${{ steps.meta.outputs.tags }}\n          labels: ${{ steps.meta.outputs.labels }}\n          cache-from: type=gha\n          cache-to: type=gha,mode=max"]],
+    cmd: "git switch main\ngit pull\ngit switch -c 05-project-1\ngit rm .github/workflows/test.yml .github/workflows/image.yml\ngit add .github/workflows/ci.yml\ngit commit -m \"One CI workflow: test, then image\"\ngit push -u origin 05-project-1",
+    lab: "test.yml আর image.yml মুছে এই `ci.yml` রাখো, তাহলে একই কাজ দুবার চলবে না। নিচের সবগুলো হলে tick দাও।",
+    subs: ["PR-এ `test` আর `image` দুটো job চলে, image push হয় না", "main-এ `image` চলে শুধু `test` সবুজ হলে (`needs: test`)", "Image-এর tag পুরো commit SHA, `latest` নেই", "Workflow-এ শুধু `contents: read`, `packages: write` শুধু image job-এ", "README-তে CI badge", "Action-গুলো SHA-তে pin, বা Dependabot চালু"],
+    brk: "`test_app.py`-তে একটা test ভাঙো আর main-এ merge করো (private repo-তে GitHub আটকাবে না)। main-এর run-এ `test` লাল, `image` চলেইনি। Registry-তে নতুন tag আসেনি: ভাঙা code-এর image তৈরিই হয়নি। Test ঠিক করো।",
+    note: "Badge-এর link: `https://github.com/YOURNAME/counter-ci/actions/workflows/ci.yml/badge.svg`। Private repo-তে badge শুধু তুমি দেখো। Job-এর `permissions` workflow-এর `permissions`-এর সাথে যোগ হয় না, পুরোটা বদলে দেয়, তাই image job-এ `contents: read` আবার লেখা।",
+    pass: "নতুন কেউ PR খুললে কী কী চলবে, আর main-এ কখন image push হবে, workflow না দেখে বলতে পারো",
+    docs: [["Workflow syntax: needs", K + "actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds"], ["Status badge", K + "actions/how-tos/monitor-workflows/add-a-status-badge"]] }
+ ]},
+ { n: 2, name: "Deploy: self-hosted runner", time: "সপ্তাহ ২", after: true, lessons: [
+  { k: "kind-test", t: "Manifest + kind-এ CI test", why: "ভাঙা manifest নিজের cluster-এ পৌঁছানোর আগেই ধরা ভালো। CI-র ভেতরেই একটা ছোট cluster (kind) বানিয়ে app চালিয়ে দেখা যায়, কাজ শেষে সেটা মুছে যায়।",
+    topic: "`k8s/` folder, kustomize (`kubectl apply -k`), `images` দিয়ে image-এর নাম আর tag, `helm/kind-action`, `kind load docker-image`, `rollout status --timeout`, smoke test, `if: failure()`",
+    files: [["k8s/namespace.yaml", "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: counter"], ["k8s/redis.yaml", "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: redis\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: redis\n  template:\n    metadata:\n      labels:\n        app: redis\n    spec:\n      containers:\n        - name: redis\n          image: redis:8-alpine\n          ports:\n            - containerPort: 6379\n          readinessProbe:\n            exec:\n              command: [\"redis-cli\", \"ping\"]\n            periodSeconds: 5\n          resources:\n            requests:\n              cpu: 50m\n              memory: 32Mi\n            limits:\n              memory: 128Mi\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: redis\nspec:\n  selector:\n    app: redis\n  ports:\n    - port: 6379"], ["k8s/counter.yaml", "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: counter\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: counter\n  template:\n    metadata:\n      labels:\n        app: counter\n    spec:\n      imagePullSecrets:\n        - name: ghcr\n      containers:\n        - name: counter\n          image: counter\n          ports:\n            - containerPort: 8000\n          env:\n            - name: APP_NAME\n              value: counter\n            - name: REDIS_HOST\n              value: redis\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: 8000\n            periodSeconds: 5\n          livenessProbe:\n            httpGet:\n              path: /health\n              port: 8000\n            periodSeconds: 10\n          resources:\n            requests:\n              cpu: 50m\n              memory: 64Mi\n            limits:\n              memory: 256Mi\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: counter\nspec:\n  selector:\n    app: counter\n  ports:\n    - port: 8000"], ["k8s/kustomization.yaml", "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nnamespace: counter\nresources:\n  - namespace.yaml\n  - redis.yaml\n  - counter.yaml\nimages:\n  - name: counter\n    newName: ghcr.io/yourname/counter-ci\n    newTag: \"0\""], ["ci.yml-এ নতুন job (image-এর পরে)", "  kind:\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: docker build -t counter:ci .\n      - uses: helm/kind-action@v1\n        with:\n          cluster_name: ci\n      - run: kind load docker-image counter:ci --name ci\n      - name: Use the image built above (only in this CI copy)\n        run: |\n          sed -i -e 's|newName: .*|newName: counter|' -e 's|newTag: .*|newTag: ci|' k8s/kustomization.yaml\n      - run: kubectl apply -k k8s/\n      - run: kubectl -n counter rollout status deployment/redis --timeout=120s\n      - run: kubectl -n counter rollout status deployment/counter --timeout=120s\n      - name: Smoke test through the Service\n        run: kubectl -n counter exec deploy/counter -- python -c \"import urllib.request; print(urllib.request.urlopen('http://counter:8000').read().decode())\"\n      - name: What went wrong\n        if: failure()\n        run: kubectl -n counter get pods,events"]],
+    cmd: "git switch main\ngit pull\ngit switch -c 06-kind-test\n# নিজের machine-এ আসল YAML আগে দেখো:\nkubectl kustomize k8s/\ngit add k8s .github/workflows/ci.yml\ngit commit -m \"Test the manifests on kind\"\ngit push -u origin 06-kind-test",
+    lab: "`kustomization.yaml`-এ `yourname` বদলাও। PR-এর run-এ `kind` job খোলো: cluster তৈরি, image load, apply, দুটো rollout, তারপর smoke test-এ `counter: 1 hits`। এই job image registry থেকে আনে না, নিজে build করে kind-এ ঢোকায়, তাই PR-এও চলে।",
+    brk: "`counter.yaml`-এ দুটো `path: /health`-কে `/helth` করো। `rollout status` ১২০ সেকেন্ড অপেক্ষা করে `error: timed out waiting for the condition` দিয়ে লাল হয়। শেষের “What went wrong” step-এ Pod আর event পড়ো: probe failed। ঠিক করো।",
+    note: "`counter.yaml`-এ `imagePullSecrets: ghcr` আছে Lesson 7-এর জন্য। kind-এ এই secret নেই, তবু চলে, কারণ image আগে থেকেই ভেতরে আছে। `sed`-এর লাইন শুধু CI-র copy-তে image-এর নাম বদলায়, repo-তে না। এই lesson-এর manifest আর command minikube-এ চালিয়ে দেখা; kind job GitHub-এ চালিয়ে দেখা হয়নি।",
+    pass: "ভাঙা manifest তোমার cluster-এ পৌঁছানোর আগেই CI-তে ধরা পড়ে, আর log থেকে কারণ বলতে পারো",
+    docs: [["kind-action", "https://github.com/helm/kind-action"], ["kind: quick start", "https://kind.sigs.k8s.io/docs/user/quick-start/"], ["Kustomize", "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"]] },
+  { k: "self-hosted", t: "Self-hosted runner → minikube", why: "GitHub-এর runner cloud-এ চলে, তোমার PC-র minikube দেখতে পায় না। তোমার PC-তেই একটা runner চালালে সে নিজের machine-এর kubectl দিয়ে deploy করতে পারে: push করলেই app minikube-এ বদলায়।",
+    topic: "self-hosted runner (Windows), label, `runs-on: [self-hosted, minikube]`, `needs: [image, kind]`, `if: github.event_name == 'push'`, `kubectl set image`, `--context minikube`, private image-এর `imagePullSecrets`, runner-এর নিরাপত্তা",
+    files: [["ci.yml-এ নতুন job (kind-এর পরে)", "  deploy:\n    needs: [image, kind]\n    if: github.event_name == 'push'\n    runs-on: [self-hosted, minikube]\n    defaults:\n      run:\n        shell: powershell\n    steps:\n      - run: kubectl --context minikube -n counter set image deployment/counter counter=${{ env.IMAGE }}:${{ github.sha }}\n      - run: kubectl --context minikube -n counter rollout status deployment/counter --timeout=120s"], [".github/actionlint.yaml", "self-hosted-runner:\n  labels:\n    - minikube"]],
+    cmd: "minikube start\n# TOKEN: classic personal access token, শুধু read:packages\nkubectl --context minikube create namespace counter\nkubectl --context minikube -n counter create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=YOURNAME --docker-password=TOKEN\n# k8s/kustomization.yaml-এর newTag-এ ghcr-এ আছে এমন একটা পুরো SHA দাও (এটাও এই branch-এ commit হবে), তারপর:\nkubectl --context minikube apply -k k8s/\nkubectl --context minikube -n counter get pods\n# runner-এর folder-এ, GitHub যে command দেখায় সেগুলোর শেষ দুটো:\n./config.cmd --url https://github.com/YOURNAME/counter-ci --token RUNNER_TOKEN --labels minikube\n./run.cmd",
+    lab: "Repo-র Settings → Actions → Runners → New self-hosted runner → Windows বাছো। যে command দেখায়, সেগুলো PowerShell-এ repo-র বাইরে একটা আলাদা folder-এ (যেমন `C:\\actions-runner`) চালাও। `config.cmd`-এর প্রশ্নগুলোতে Enter, শুধু service-এর প্রশ্নে `N`। `./run.cmd` চলা terminal-এ `Listening for Jobs` দেখো। তারপর `07-self-hosted` branch-এ deploy job আর `.github/actionlint.yaml` যোগ করে main-এ merge করো (এই file ছাড়া actionlint `minikube` label চেনে না): runner-এর terminal-এ job আসে, আর `kubectl -n counter get pods -o wide`-এ নতুন Pod, image-এ সেই commit-এর SHA।",
+    brk: "Runner-এর terminal-এ `Ctrl+C` দিয়ে থামাও, তারপর main-এ একটা ছোট commit push করো। Deploy job আটকে থাকে: `Waiting for a runner to pick up this job`। `./run.cmd` আবার চালাও: অপেক্ষায় থাকা job নিজেই তুলে নেয়।",
+    note: "Self-hosted runner শুধু private repo-তে: public repo-তে যে কেউ fork থেকে PR খুলে তোমার PC-তে command চালাতে পারে। Runner-কে Windows service বানিয়ো না: কাজের সময় `./run.cmd`, শেষে বন্ধ। Deploy job শুধু main-এ push হলে চলে, PR-এ না। Runner তোমার user হিসেবে চলে, তাই তোমার kubeconfig পায়; `--context minikube` ভুল cluster-এ deploy আটকায়। `ImagePullBackOff` হলে `ghcr` secret আর token-এর `read:packages` দেখো। Runner আর ghcr-এর অংশ চালিয়ে দেখা হয়নি; kubectl-এর command minikube-এ চালিয়ে দেখা।",
+    pass: "kubectl না ছুঁয়ে, শুধু push করে, minikube-এর Pod-এ নতুন commit-এর image আনতে পারো",
+    docs: [["Adding self-hosted runners", K + "actions/how-tos/manage-runners/self-hosted-runners/add-runners"], ["Secure use reference", K + "actions/reference/security/secure-use"], ["Private registry থেকে pull", "https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/"]] },
+  { k: "safe-rollout", t: "নিরাপদ deploy: rollout, undo, হাতের বোতাম", why: "Push-এ deploy চালু হলো। এবার খারাপ version এলে? Deploy-এর পর দেখো app সত্যি চালু হলো কিনা, না হলে আগেরটায় ফেরো। আর পুরনো যেকোনো version হাতে বেছে চালানোর একটা বোতাম রাখো।",
+    topic: "`rollout status --timeout` দিয়ে deploy-এর ফল, `if: failure()` step, `rollout undo`, `concurrency` (একসাথে দুটো deploy না), `workflow_dispatch`-এর `inputs`, env var দিয়ে input, environment approval (public repo বা Pro-তে)",
+    files: [["ci.yml-এর deploy job-এর নতুন রূপ", "  deploy:\n    needs: [image, kind]\n    if: github.event_name == 'push'\n    runs-on: [self-hosted, minikube]\n    defaults:\n      run:\n        shell: powershell\n    concurrency:\n      group: deploy-minikube\n      cancel-in-progress: false\n    steps:\n      - run: kubectl --context minikube -n counter set image deployment/counter counter=${{ env.IMAGE }}:${{ github.sha }}\n      - run: kubectl --context minikube -n counter rollout status deployment/counter --timeout=120s\n      - name: Roll back if the new version never became ready\n        if: failure()\n        run: kubectl --context minikube -n counter rollout undo deployment/counter"], [".github/workflows/deploy.yml", "name: deploy\n\non:\n  workflow_dispatch:\n    inputs:\n      tag:\n        description: Image tag to deploy (a full commit SHA)\n        required: true\n\npermissions: {}\n\nenv:\n  # Lowercase only. Put your own GitHub username here.\n  IMAGE: ghcr.io/yourname/counter-ci\n\nconcurrency:\n  group: deploy-minikube\n  cancel-in-progress: false\n\njobs:\n  deploy:\n    runs-on: [self-hosted, minikube]\n    defaults:\n      run:\n        shell: powershell\n    env:\n      TAG: ${{ inputs.tag }}\n    steps:\n      - run: kubectl --context minikube -n counter set image deployment/counter \"counter=${env:IMAGE}:${env:TAG}\"\n      - run: kubectl --context minikube -n counter rollout status deployment/counter --timeout=120s\n      - name: Roll back if the new version never became ready\n        if: failure()\n        run: kubectl --context minikube -n counter rollout undo deployment/counter"]],
+    cmd: "git switch main\ngit pull\ngit switch -c 08-safe-rollout\ngit add .github/workflows\ngit commit -m \"Safe deploys and a manual deploy button\"\ngit push -u origin 08-safe-rollout\n# deploy-এর ইতিহাস:\nkubectl --context minikube -n counter rollout history deployment/counter",
+    lab: "Merge-এর পর Actions → deploy → Run workflow-এ আগের কোনো commit-এর পুরো SHA দাও: app সেই version-এ ফেরে। `kubectl -n counter get deploy counter -o wide`-এ image দেখো। তারপর আবার নতুনটা দাও।",
+    brk: "Run workflow-এ এমন tag দাও যা নেই, যেমন `nai`। নতুন Pod `ErrImagePull`-এ আটকায়, `rollout status` ১২০ সেকেন্ড পর `timed out` দিয়ে লাল, তারপর undo step চলে। `kubectl -n counter get pods`: পুরনো Pod-গুলো পুরো সময় চলছিল, app একবারও বন্ধ হয়নি।",
+    note: "Rolling update নতুন Pod ready না হওয়া পর্যন্ত পুরনোগুলো রাখে, তাই খারাপ version-এও app চলতে থাকে; undo শুধু Deployment-কে আগের অবস্থায় ফেরায়। PowerShell 5.1-এ `||` নেই, তাই undo আলাদা step-এ, `if: failure()` দিয়ে। Free plan-এ private repo-তে environment নেই; public repo-তে environment-এ required reviewer দিলে deploy job কারো approve-এর অপেক্ষা করে। kubectl-এর অংশ minikube-এ চালিয়ে দেখা; workflow GitHub-এ চালিয়ে দেখা হয়নি।",
+    pass: "খারাপ version deploy হলে নিজেই আগেরটায় ফেরে, আর যেকোনো পুরনো version এক বোতামে চালাতে পারো",
+    docs: [["kubectl rollout", "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/"], ["Concurrency", K + "actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency"], ["Manually run a workflow", K + "actions/how-tos/manage-workflow-runs/manually-run-a-workflow"]] }
+ ]},
+ { n: 3, name: "GitOps: Argo CD", time: "সপ্তাহ ৩", after: true, lessons: [
+  { k: "argocd", t: "Argo CD + tag bump", why: "এতক্ষণ CI cluster-এ ঢুকে deploy করত, তাই তোমার PC-তে runner লাগত। GitOps-এ উল্টো: CI শুধু Git-এ লেখে কোন image চলবে, আর cluster-এর ভেতরের Argo CD Git দেখে নিজেই মিলিয়ে নেয়। Runner লাগে না, আর cluster-এ কী চলছে Git দেখেই বলা যায়।",
+    topic: "Argo CD, Application, `repoURL` + `path`, automated sync, `prune`, `selfHeal`, deploy key (শুধু পড়ার), CI থেকে `newTag` বদলে commit, `contents: write`, `paths-ignore`, `GITHUB_TOKEN`-এর push নতুন run চালায় না",
+    files: [["argocd/app.yaml", "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: counter\n  namespace: argocd\nspec:\n  project: default\n  source:\n    repoURL: git@github.com:yourname/counter-ci.git\n    targetRevision: main\n    path: k8s\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: counter\n  syncPolicy:\n    automated:\n      prune: true\n      selfHeal: true"], ["ci.yml-এর on-এর নতুন রূপ", "on:\n  pull_request:\n  push:\n    branches: [main]\n    # A commit that only changes k8s/ needs no new image: Argo CD applies it.\n    paths-ignore:\n      - \"k8s/**\""], ["ci.yml-এ deploy job-এর জায়গায়", "  bump:\n    needs: [image, kind]\n    if: github.event_name == 'push'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    concurrency:\n      group: bump\n      cancel-in-progress: false\n    steps:\n      - uses: actions/checkout@v7\n      - name: Point k8s/ at the new image\n        run: |\n          sed -i \"s|newTag: .*|newTag: \\\"$GITHUB_SHA\\\"|\" k8s/kustomization.yaml\n      - name: Commit and push\n        run: |\n          git config user.name \"github-actions[bot]\"\n          git config user.email \"41898282+github-actions[bot]@users.noreply.github.com\"\n          git commit -am \"Deploy $GITHUB_SHA\"\n          git pull --rebase\n          git push"]],
+    cmd: "kubectl --context minikube create namespace argocd\nkubectl --context minikube apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml\nkubectl --context minikube -n argocd get pods\n# key রাখো repo-র বাইরে, home folder-এ, যাতে ভুলেও commit না হয়। passphrase চাইলে দুবার Enter:\nssh-keygen -t ed25519 -f $HOME/counter-ci-deploykey -C argocd\n# counter-ci-deploykey.pub-এর লেখা যায় GitHub-এ: Settings → Deploy keys → Add (write access ছাড়া)\nkubectl --context minikube -n argocd create secret generic counter-ci-repo --from-literal=type=git --from-literal=url=git@github.com:YOURNAME/counter-ci.git --from-file=sshPrivateKey=$HOME/counter-ci-deploykey\nkubectl --context minikube -n argocd label secret counter-ci-repo argocd.argoproj.io/secret-type=repository\nkubectl --context minikube apply -f argocd/app.yaml\nkubectl --context minikube -n argocd get applications",
+    lab: "সব Pod `Running` হলে app.yaml apply করো, `get applications`-এ `Synced` আর `Healthy` আসা পর্যন্ত দেখো। তারপর `09-argocd` branch-এ ci.yml থেকে deploy job আর deploy.yml মুছে নতুন `on` আর bump job বসাও, main-এ merge করো। bump job `k8s/kustomization.yaml`-এ নতুন SHA লিখে commit করে, আর কয়েক মিনিটের মধ্যে Argo CD নতুন Pod চালায় (Argo CD কয়েক মিনিট পরপর Git দেখে; তাড়া থাকলে UI-তে Refresh)। শেষে runner সরাও: Settings → Actions → Runners → Remove, আর PC-তে runner-এর folder মুছে ফেলো। UI দেখতে চাইলে `kubectl -n argocd port-forward svc/argocd-server 8080:443`, তারপর `https://localhost:8080`, user `admin`।",
+    brk: "হাতে `kubectl --context minikube -n counter scale deployment/counter --replicas=5` দাও, কয়েক সেকেন্ড পর `get deploy`: আবার 2। Git-এ যা লেখা, Argo CD তাই ফেরায়। এখন থেকে বদল শুধু Git দিয়ে।",
+    note: "UI-র password (PowerShell): `[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String((kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath=\"{.data.password}\")))`। `unable to authenticate` এলে deploy key GitHub-এ যোগ হয়নি বা url ভুল। `GITHUB_TOKEN` দিয়ে করা push নতুন workflow run চালায় না, তাই bump-এর commit-এ CI আবার ঘোরে না। `paths-ignore`-এর কারণে শুধু `k8s/` বদলানো commit-এও নতুন image হয় না: Lesson 10-এ কাজে লাগবে। main-এ ruleset থাকলে bot-এর push আটকে যায়; বড় দলে তাই manifest আলাদা config repo-তে রাখে। Argo CD install, sync আর selfHeal একটা public repo দিয়ে minikube-এ চালিয়ে দেখা; deploy key দিয়ে তোমার repo পড়া আর bump job চালিয়ে দেখা হয়নি।",
+    pass: "Runner ছাড়া, শুধু push করে, minikube-এ নতুন commit-এর Pod আনতে পারো, আর হাতে করা বদল Argo CD কেন ফেরায় বোঝাতে পারো",
+    docs: [["Argo CD: getting started", AR + "getting_started/"], ["Automated sync", AR + "user-guide/auto_sync/"], ["Private repositories", AR + "user-guide/private-repositories/"], ["Deploy keys", K + "authentication/connecting-to-github-with-ssh/managing-deploy-keys"]] },
+  { k: "project-2", t: "Project 2: push থেকে live, git revert = rollback", why: "সব এক জায়গায়, নিজের app-এ। শেষে তোমার হাতে থাকবে এমন একটা repo যা interview-এ খুলে দেখানো যায়: PR-এ test, main-এ image, Git দিয়ে deploy, Git দিয়েই rollback।",
+    files: [[".github/workflows/ci.yml (শেষ রূপ)", "name: ci\n\non:\n  pull_request:\n  push:\n    branches: [main]\n    # A commit that only changes k8s/ needs no new image: Argo CD applies it.\n    paths-ignore:\n      - \"k8s/**\"\n\npermissions:\n  contents: read\n\nenv:\n  # Lowercase only. Put your own GitHub username here.\n  IMAGE: ghcr.io/yourname/counter-ci\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: actions/setup-python@v7\n        with:\n          python-version: \"3.13\"\n          cache: pip\n      - run: pip install -r requirements.txt pytest\n      - run: pytest -v\n\n  image:\n    needs: test\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write\n    steps:\n      - id: meta\n        uses: docker/metadata-action@v6\n        with:\n          images: ${{ env.IMAGE }}\n          tags: type=sha,format=long,prefix=\n      - if: github.event_name == 'push'\n        uses: docker/login-action@v4\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/setup-buildx-action@v4\n      - uses: docker/build-push-action@v7\n        with:\n          push: ${{ github.event_name == 'push' }}\n          tags: ${{ steps.meta.outputs.tags }}\n          labels: ${{ steps.meta.outputs.labels }}\n          cache-from: type=gha\n          cache-to: type=gha,mode=max\n\n  kind:\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: docker build -t counter:ci .\n      - uses: helm/kind-action@v1\n        with:\n          cluster_name: ci\n      - run: kind load docker-image counter:ci --name ci\n      - name: Use the image built above (only in this CI copy)\n        run: |\n          sed -i -e 's|newName: .*|newName: counter|' -e 's|newTag: .*|newTag: ci|' k8s/kustomization.yaml\n      - run: kubectl apply -k k8s/\n      - run: kubectl -n counter rollout status deployment/redis --timeout=120s\n      - run: kubectl -n counter rollout status deployment/counter --timeout=120s\n      - name: Smoke test through the Service\n        run: kubectl -n counter exec deploy/counter -- python -c \"import urllib.request; print(urllib.request.urlopen('http://counter:8000').read().decode())\"\n      - name: What went wrong\n        if: failure()\n        run: kubectl -n counter get pods,events\n\n  bump:\n    needs: [image, kind]\n    if: github.event_name == 'push'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    concurrency:\n      group: bump\n      cancel-in-progress: false\n    steps:\n      - uses: actions/checkout@v7\n      - name: Point k8s/ at the new image\n        run: |\n          sed -i \"s|newTag: .*|newTag: \\\"$GITHUB_SHA\\\"|\" k8s/kustomization.yaml\n      - name: Commit and push\n        run: |\n          git config user.name \"github-actions[bot]\"\n          git config user.email \"41898282+github-actions[bot]@users.noreply.github.com\"\n          git commit -am \"Deploy $GITHUB_SHA\"\n          git pull --rebase\n          git push"]],
+    cmd: "# খারাপ release থেকে দ্রুত ফেরা: শেষ bump commit (\"Deploy ...\") উল্টে দাও\ngit switch main\ngit pull\ngit log --oneline -5\ngit revert --no-edit BUMP_COMMIT\ngit push\nkubectl --context minikube -n argocd get applications\nkubectl --context minikube -n counter get deploy counter -o wide",
+    lab: "নিজের app (না থাকলে counter) নিয়ে পুরো পথটা দাঁড় করাও। নিচের সবগুলো হলে tick দাও।",
+    subs: ["PR-এ test, build আর kind-এ smoke test", "main-এ image push, tag পুরো commit SHA", "Bump job `k8s/`-এ নতুন tag লেখে, Argo CD নিজে deploy করে", "Self-hosted runner নেই (GitHub-এর Runners পাতা খালি)", "Repo-তে কোনো secret বা token নেই, deploy key শুধু পড়ার", "Repo public, README-তে pipeline-এর ছবি আর badge"],
+    brk: "`app.py`-এর উত্তরে `{n} hits`-কে `{n} visits` করো (test এটা ধরে না) আর merge করো। কয়েক মিনিট পর `kubectl -n counter port-forward svc/counter 8000:8000` চালিয়ে আরেক terminal-এ `curl.exe localhost:8000`: শেষ শব্দ এখন `visits`। ধরো এটাই খারাপ release। দ্রুত ফেরা: শেষ bump commit `git revert` করে push করো। শুধু `k8s/` বদলায়, তাই CI চলে না, আর Argo CD আগের SHA-তে ফেরে। তারপর ঠিক করে এগোও: `app.py`-এর commit-টাও revert করো, CI নতুন image বানিয়ে আবার bump করে।",
+    note: "Rollback-এ kubectl লাগলো না: Git-এর ইতিহাসই deploy-এর ইতিহাস। Repo public করার আগে দেখো runner সরানো হয়েছে আর কোনো token commit হয়নি। এই lesson GitHub-এ চালিয়ে দেখা হয়নি।",
+    pass: "kubectl ছাড়া, শুধু git দিয়ে, খারাপ release থেকে আগের version-এ ফিরতে পারো",
+    docs: [["Argo CD: best practices", AR + "user-guide/best_practices/"], ["git revert", "https://git-scm.com/docs/git-revert"]] }
+ ]}
+];
+const BOSS = [
+  ["x1", "Kubernetes রোডম্যাপ: Lesson 38 (GitOps) আর 40 (Capstone)", "../k8s/roadmap.html"],
+  ["x2", "আলাদা config repo: app আর manifest আলাদা, বড় দলের GitOps", AR + "user-guide/best_practices/"],
+  ["x3", "Argo CD Image Updater: bump job ছাড়াই নতুন tag ধরা", "https://argocd-image-updater.readthedocs.io/en/stable/"],
+  ["x4", "Reusable workflow আর composite action: একই কাজ অনেক repo-তে", K + "actions/how-tos/reuse-automations/reuse-workflows"],
+  ["x5", "OIDC: চাবি না রেখে cloud-এ (AWS, GCP, Azure) deploy", K + "actions/concepts/security/openid-connect"],
+  ["x6", "Image scan: CI-তে Trivy দিয়ে দুর্বলতা খোঁজা", "https://github.com/aquasecurity/trivy-action"],
+  ["x7", "Helm chart আর chart-testing", "https://github.com/helm/chart-testing-action"]
+];
+const RESOURCES = [
+  ["GitHub Actions docs", K + "actions"],
+  ["Workflow syntax", K + "actions/reference/workflows-and-actions/workflow-syntax"],
+  ["Contexts", K + "actions/reference/workflows-and-actions/contexts"],
+  ["Secure use reference", K + "actions/reference/security/secure-use"],
+  ["actionlint playground: browser-এ workflow পরীক্ষা", "https://rhysd.github.io/actionlint/"],
+  ["Argo CD docs", AR]
+];
+
+const ALL = LEVELS.flatMap(lv => lv.lessons.map(x => Object.assign(x, { after: !!lv.after, lv })));
+ALL.forEach((l, i) => { l.n = i + 1; l.d = String(i + 1).padStart(2, "0") + "-" + l.k; });
+// The notes and documentation folders sit next to this page locally and on GitHub Pages. A lone copy shared anywhere else has neither, so their links stay off there.
+const LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname) || /\.github\.io$/i.test(location.hostname);
+const DOC = "documentation/";
+const LEVEL0 = [["niyom", "নিয়ম"], ["age-ja-jana-lagbe", "আগে যা জানা লাগবে"], ["setup", "Setup"], ["age-kichu-shikhecho", "আগে কিছু শিখেছ?"], ["porishkar-rakho", "পরিষ্কার রাখো"], ["cheat-sheet", "Cheat sheet"]];
+
+const KEY = "cicd-roadmap-v1";
+let state = { done: {}, goal: "all" };
+let canSave = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && saved.done) state = { done: saved.done, goal: saved.goal === "ci" ? "ci" : "all" };
+} catch (e) { canSave = false; }
+const $ = id => document.getElementById(id);
+let toastTimer;
+const say = (m, keep) => {
+  clearTimeout(toastTimer);
+  $("toast").textContent = m;
+  if (!keep) toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 4000);
+};
+const NOSAVE = "এই browser progress save করতে দিচ্ছে না। Progress copy করে রাখো।";
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { say(NOSAVE, true); }
+}
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const full = u => /^https/.test(u) ? u : K + u;
+const link = (t, u, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const bnLink = (page, cls) => LOCAL ? link("বাংলায় পড়ো", DOC + page, cls) : "";
+const CHEV = `<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const codeHtml = (s, name) => `<div class="code">${name ? `<span class="fname">${esc(name)}</span>` : ""}<pre><code>${s.split("\n").map(x => /^\s*#/.test(x) ? `<span class="c">${esc(x)}</span>` : esc(x)).join("\n")}</code></pre><button class="copy" type="button">Copy</button></div>`;
+const check = ([id, text, url]) =>
+  `<li><label class="chk" for="c-${id}"><input class="box" type="checkbox" id="c-${id}" data-id="${id}"><span>${fmt(text)}${url ? " " + link("শেখো", url, "shekho") : ""}</span></label></li>`;
+
+function lessonHtml(l) {
+  const row = (k, v, c) => v ? `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>` : "";
+  const f = v => v && fmt(v);
+  const subs = l.subs && `<ul class="checks">${l.subs.map((s, i) => check([`${l.k}-${i}`, s])).join("")}</ul>`;
+  const read = [bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
+  const notes = LOCAL && l.notes && l.notes.map(([t, u]) => link(t, "notes/" + u, "chip")).join("");
+  return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}">
+    <input class="tick" type="checkbox" id="c-${l.k}" data-id="${l.k}" aria-label="Lesson ${l.n}, ${esc(l.t)}: শেষ">
+    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3><span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
+      <div class="body"><dl>${row("কেন", f(l.why))}${row("বিষয়", f(l.topic))}${row("File", l.files && `<div class="files">${l.files.map(([n, c]) => codeHtml(c, n)).join("")}</div>`)}${row("Command", l.cmd && codeHtml(l.cmd))}${row("Lab", f(l.lab))}${row("তালিকা", subs)}${row("ভাঙো", f(l.brk))}${row("নোট", f(l.note))}${row("Pass", f(l.pass), "pass")}${row("Docs", read && `<div class="chips">${read}</div>`)}${row("Notes", notes && `<div class="chips">${notes}</div>`)}${row("Branch", `<code>${l.d}</code>`)}</dl></div>
+    </details></li>`;
+}
+
+function build() {
+  const sub = (id, title, inner, page) => `<div class="sub" id="${id}"><div class="sub-head"><h3>${title}</h3>${bnLink(page || `level-0/${id}.html`, "bnlink")}</div>${inner}</div>`;
+  let html = `<section class="lv" id="level-0"><div class="lv-head"><h2>Level 0: প্রস্তুতি</h2></div>
+    ${sub("niyom", "নিয়ম", `<ol class="rules">${RULES.map(r => `<li>${fmt(r)}</li>`).join("")}</ol>`)}
+    <div class="two">${sub("age-ja-jana-lagbe", "আগে যা জানা লাগবে", `<ul class="checks">${BASE.map(check).join("")}</ul>`)}${sub("setup", "Setup", `<ul class="checks">${SETUP.map(check).join("")}</ul>`)}</div>
+    ${sub("age-kichu-shikhecho", "আগে কিছু শিখেছ?", `<p class="muted">Docs না দেখে ৫টাই পারলে Lesson 6 থেকে শুরু করো, Lesson 5-এর <code>ci.yml</code> repo-তে রেখে।</p><ul class="checks" style="margin-top:.75rem">${QUICK.map(check).join("")}</ul>`)}
+    ${sub("porishkar-rakho", "পরিষ্কার রাখো", `<div class="clusters">${CLEAN.map(([t, c]) => `<div><p>${fmt(t)}</p>${codeHtml(c)}</div>`).join("")}</div>`)}
+    ${sub("cheat-sheet", "Cheat sheet", `<p class="muted">Workflow-এর কাঠামো, context, কাজের action, deploy আর Argo CD-র command, আর সাধারণ error-এর মানে এক পাতায়। ক্লান্ত দিনে শুধু এটুকু পড়লেও চলবে।</p>`)}
+  </section>`;
+  LEVELS.forEach(lv => {
+    const a = lv.lessons[0].n, b = lv.lessons[lv.lessons.length - 1].n;
+    html += `<section class="lv" id="level-${lv.n}" data-level="${lv.n}">
+      <div class="lv-head"><div><h2>Level ${lv.n}: ${esc(lv.name)}</h2><p class="meta">Lesson ${a}-${b}, ${esc(lv.time)}</p></div>
+        <div class="lv-prog"><span data-level-count="${lv.n}"></span><span class="bar"><i data-level-bar="${lv.n}"></i></span></div></div>
+      <ol class="lessons">${lv.lessons.map(lessonHtml).join("")}</ol></section>`;
+  });
+  html += `<section class="lv" id="er-por"><div class="lv-head"><div><h2>এরপর</h2><p class="meta">দরকার হলে</p></div>${bnLink("er-por/er-por.html", "bnlink")}</div>
+    <ul class="checks" style="margin-top:1.25rem">${BOSS.map(check).join("")}</ul>
+    ${sub("resources", "সব সময় কাজে লাগবে", `<div class="chips">${RESOURCES.map(([t, u]) => link(t, u, "chip")).join("")}</div>`, "er-por/resources.html")}</section>`;
+  $("levels").innerHTML = html;
+
+  let side = `<section><p class="gh"><span>Level 0: প্রস্তুতি</span></p><ul>${LEVEL0.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></section>`;
+  LEVELS.forEach(lv => {
+    side += `<section data-level="${lv.n}"><p class="gh"><span>Level ${lv.n}: ${esc(lv.name)}</span><span class="n" data-side-count="${lv.n}"></span></p><ul>${lv.lessons.map(l =>
+      `<li><a href="#lesson-${l.n}" data-open="${l.n}" data-side="${l.n}"><i class="mk"></i><span>${l.n}. ${esc(l.t)}</span></a></li>`).join("")}</ul></section>`;
+  });
+  side += `<section><p class="gh"><span>এরপর</span></p><ul><li><a href="#er-por">দরকার হলে</a></li><li><a href="#resources">সব সময় কাজে লাগবে</a></li></ul></section>`;
+  $("side").innerHTML = side;
+
+  $("track").innerHTML = LEVELS.map(lv => `<div class="tg" data-level="${lv.n}"><b>Level ${lv.n}</b><ol>${lv.lessons.map(l =>
+    `<li><a class="cell" href="#lesson-${l.n}" data-open="${l.n}" data-cell="${l.n}">${l.n}</a></li>`).join("")}</ol></div>`).join("") +
+    `<ul class="legend" aria-hidden="true"><li><i class="cell done"></i>শেষ</li><li><i class="cell next"></i>এখন</li><li><i class="cell"></i>বাকি</li></ul>`;
+}
+
+const nowHtml = l => `<p class="lbl">এখন</p><h2>Lesson ${l.n}: ${esc(l.t)}</h2><p class="meta">Level ${l.lv.n}: ${esc(l.lv.name)}</p>
+  <p class="why">${fmt(l.why)}</p><p class="pass"><b>Pass:</b> ${fmt(l.pass)}</p>
+  <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
+
+function paint() {
+  const mine = ALL.filter(l => state.goal === "all" || !l.after);
+  const isDone = l => !!state.done[l.k];
+  const next = mine.find(l => !isDone(l));
+  const done = mine.filter(isDone).length;
+  document.querySelectorAll("input[data-id]").forEach(c => { c.checked = !!state.done[c.dataset.id]; });
+  ALL.forEach(l => {
+    const st = isDone(l) ? "done" : l === next ? "next" : "";
+    const li = $("lesson-" + l.n);
+    li.classList.toggle("is-done", isDone(l));
+    li.classList.toggle("is-next", l === next);
+    li.querySelector("[data-now]").hidden = l !== next;
+    const cell = document.querySelector(`[data-cell="${l.n}"]`);
+    cell.className = "cell" + (st ? " " + st : "");
+    cell.setAttribute("aria-label", `Lesson ${l.n}, ${l.t}, ${isDone(l) ? "শেষ" : l === next ? "এখন" : "বাকি"}`);
+    cell.title = l.t;
+    const s = document.querySelector(`[data-side="${l.n}"]`);
+    s.classList.toggle("done", isDone(l));
+    s.classList.toggle("next", l === next);
+  });
+  LEVELS.forEach(lv => {
+    const hide = state.goal === "ci" && !!lv.after;
+    document.querySelectorAll(`[data-level="${lv.n}"]`).forEach(e => { e.hidden = hide; });
+    const d = lv.lessons.filter(isDone).length, t = lv.lessons.length;
+    document.querySelector(`[data-level-count="${lv.n}"]`).textContent = `${d} / ${t} শেষ`;
+    document.querySelector(`[data-level-bar="${lv.n}"]`).style.width = (100 * d / t) + "%";
+    document.querySelector(`[data-side-count="${lv.n}"]`).textContent = `${d}/${t}`;
+  });
+  $("count").textContent = `${done} / ${mine.length} lesson শেষ`;
+  $("bar").firstElementChild.style.width = (100 * done / mine.length) + "%";
+  $("bar").setAttribute("aria-valuemax", mine.length);
+  $("bar").setAttribute("aria-valuenow", done);
+  document.querySelectorAll("[data-goal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.goal === state.goal)));
+  const ci = state.goal === "ci";
+  $("now").innerHTML = next ? nowHtml(next)
+    : `<p class="lbl">সব শেষ</p><h2>${ci ? "CI-র সব lesson শেষ।" : "সব lesson শেষ।"}</h2>
+       <p class="why">${ci ? "Deploy আর GitOps দেখতে উপরে “সব lesson” বাছো।" : "নিচের list থেকে পরের কাজ বাছো।"}</p>
+       <div class="acts"><a class="btn" href="#er-por">এরপর দেখো</a></div>`;
+  return next;
+}
+function openLesson(n) { const li = $("lesson-" + n); if (li) li.querySelector("details").open = true; }
+function setDone(id, on) { if (on) state.done[id] = true; else delete state.done[id]; save(); }
+
+async function copyCode(b) {
+  const pre = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Copy হয়েছে"; }
+  catch (err) {
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    b.textContent = "Select হয়েছে, Ctrl+C দাও";
+  }
+  setTimeout(() => { b.textContent = "Copy"; }, 1800);
+}
+
+build();
+const first = paint();
+const fromHash = (location.hash.match(/^#lesson-(\d+)$/) || [])[1];
+if (fromHash) openLesson(fromHash); else if (first) openLesson(first.n);
+if (!canSave) say(NOSAVE, true);
+
+document.addEventListener("change", e => {
+  if (!e.target.matches("input[data-id]")) return;
+  setDone(e.target.dataset.id, e.target.checked);
+  const next = paint();
+  if (next) openLesson(next.n);
+});
+document.addEventListener("click", e => {
+  const open = e.target.closest("[data-open]");
+  if (open) openLesson(open.dataset.open);
+  const goal = e.target.closest("[data-goal]");
+  if (goal) { state.goal = goal.dataset.goal; save(); paint(); }
+  const fin = e.target.closest("[data-finish]");
+  if (fin) {
+    const l = ALL.find(x => x.k === fin.dataset.finish);
+    setDone(l.k, true);
+    const next = paint();
+    if (next) openLesson(next.n);
+    say(next ? `Lesson ${l.n} শেষ। এখন Lesson ${next.n}।` : `Lesson ${l.n} শেষ।`);
+    const again = $("now").querySelector("[data-finish], .btn");
+    if (again) again.focus();
+  }
+  const cp = e.target.closest(".copy");
+  if (cp) copyCode(cp);
+});
+$("toggle").addEventListener("click", () => {
+  const all = [...document.querySelectorAll(".lesson details")];
+  const open = all.some(d => !d.open);
+  all.forEach(d => { d.open = open; });
+  $("toggle").textContent = open ? "সব বন্ধ করো" : "সব খোলো";
+});
+$("copy").addEventListener("click", async () => {
+  const nums = ALL.filter(l => state.done[l.k]).map(l => l.n);
+  const other = [...BASE, ...SETUP, ...QUICK, ...BOSS].filter(([id]) => state.done[id]).map(([id]) => id);
+  const subs = ALL.flatMap(l => (l.subs || []).map((s, i) => `${l.k}-${i}`).filter(id => state.done[id]));
+  let text = `cicd roadmap progress. Sesh lesson: ${nums.length ? nums.join(", ") : "ekhono na"}.`;
+  if (other.length) text += ` Aro: ${other.join(", ")}.`;
+  if (subs.length) text += ` Bhanga-thik: ${subs.join(", ")}.`;
+  try { await navigator.clipboard.writeText(text); say("Copy হয়েছে।"); }
+  catch (err) { say(text, true); }
+});
+
+// The sidebar marks the lesson or part that is on screen now.
+const side = $("side");
+const atBottom = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || atBottom()) return;
+    const a = side.querySelector(`a[href="#${e.target.id}"]`);
+    if (!a) return;
+    side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+    a.setAttribute("aria-current", "location");
+    if (side.offsetParent) {
+      const r = a.getBoundingClientRect(), sr = side.getBoundingClientRect();
+      if (r.top < sr.top + 48 || r.bottom > sr.bottom - 48) side.scrollTop += r.top - sr.top - sr.height / 3;
+    }
+  }), { rootMargin: "-25% 0px -70% 0px" });
+  document.querySelectorAll(".lesson, .sub, #er-por").forEach(el => io.observe(el));
+  // At the very bottom the last part never reaches the marked band, so mark it here.
+  addEventListener("scroll", () => {
+    if (!atBottom()) return;
+    const last = [...document.querySelectorAll(".sub, #er-por")].filter(el => el.getBoundingClientRect().top < innerHeight).pop();
+    const a = last && side.querySelector(`a[href="#${last.id}"]`);
+    if (a && !a.hasAttribute("aria-current")) {
+      side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+      a.setAttribute("aria-current", "location");
+    }
+  }, { passive: true });
+}
+</script>
+</body>
+</html>

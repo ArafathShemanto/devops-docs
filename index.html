@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DevOps রোডম্যাপ</title>
+<meta name="description" content="Kubernetes, Docker, CI/CD, Database আর Go: পাঁচটা রোডম্যাপ, ১০২টা lesson।">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030712">
+<style>
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("k8s/documentation/assets/fonts/inter-latin.woff2") format("woff2");
+  }
+  :root {
+    --bg: #030712;
+    --panel: rgb(255 255 255 / 0.025);
+    --panel-2: rgb(255 255 255 / 0.05);
+    --ring: rgb(255 255 255 / 0.1);
+    --ring-2: rgb(255 255 255 / 0.2);
+    --text: #e5e7eb;
+    --mute: #9ca3af;
+    --faint: #6b7280;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    --head: 3.5rem;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--text); font: 15px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, p, ul { margin: 0; }
+  a { color: inherit; }
+  ::selection { background: rgb(142 162 255 / 0.3); }
+  :focus-visible { outline: 2px solid #b4c1ff; outline-offset: 2px; border-radius: 6px; }
+  kbd { font: 500 11px/1 var(--mono); color: var(--mute); border-radius: 0.3rem; padding: 0.25rem 0.4rem; box-shadow: inset 0 0 0 1px var(--ring); }
+
+  .top {
+    position: sticky; top: 0; z-index: 10; height: var(--head);
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0 max(1.5rem, env(safe-area-inset-right, 0px)) 0 max(1.5rem, env(safe-area-inset-left, 0px));
+    background: rgb(3 7 18 / 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ring);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .badge { display: inline-flex; align-items: center; border-radius: 1rem; background: rgb(255 255 255 / 0.1); padding: 0 0.625rem; font-size: 12px; line-height: 20px; font-weight: 500; color: var(--text); }
+  .find {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 0.6rem;
+    font: 500 13px/1 var(--sans); color: var(--mute); background: var(--panel-2); border: 0; cursor: pointer;
+    border-radius: 0.5rem; padding: 0.45rem 0.5rem 0.45rem 0.7rem; box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .find:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .find svg { width: 1rem; height: 1rem; }
+
+  .wrap { width: 100%; max-width: 54rem; margin: 0 auto; padding: 4.5rem 1.5rem 3rem; flex: 1; }
+  .glow { position: absolute; inset: 0 0 auto; height: 28rem; pointer-events: none; z-index: -1;
+    background: radial-gradient(40rem 18rem at 50% -4rem, rgb(142 162 255 / 0.12), transparent 70%); }
+  .hero { margin-bottom: 2.75rem; }
+  .spectrum { display: flex; width: 7.5rem; height: 3px; border-radius: 3px; overflow: hidden; margin-bottom: 1.5rem; }
+  .spectrum i { flex: 1; }
+  h1 { font-size: clamp(2rem, 1.4rem + 2.4vw, 2.75rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; color: #fff; }
+  .lede { margin-top: 1rem; max-width: 40rem; font-size: 17px; line-height: 1.8; color: var(--mute); }
+  .lede b { color: var(--text); font-weight: 600; }
+
+  .sets { list-style: none; padding: 0; border-radius: 1rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .set {
+    position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 1.25rem;
+    padding: 1.25rem 1.5rem; transition: background-color 0.15s ease;
+  }
+  .set + .set { border-top: 1px solid var(--ring); }
+  .set:first-child { border-radius: 1rem 1rem 0 0; }
+  .set:last-child { border-radius: 0 0 1rem 1rem; }
+  .set::before { content: ""; position: absolute; left: 0; top: 1.25rem; bottom: 1.25rem; width: 2px; border-radius: 2px; background: var(--c); opacity: 0; transition: opacity 0.15s ease; }
+  .set:hover { background: rgb(255 255 255 / 0.03); }
+  .set:hover::before, .set:focus-within::before { opacity: 1; }
+  .tile {
+    grid-row: span 2; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.75rem;
+    color: var(--c); background: rgb(var(--c-rgb) / 0.1); box-shadow: inset 0 0 0 1px rgb(var(--c-rgb) / 0.25);
+  }
+  .tile svg { width: 1.35rem; height: 1.35rem; }
+  .name { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 17px; line-height: 1.5; font-weight: 600; color: #fff; }
+  .name a { text-decoration: none; }
+  .name a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  .name a:focus-visible { outline: none; }
+  .set:has(.name a:focus-visible) { box-shadow: inset 0 0 0 2px var(--c); }
+  .count { font-size: 12px; line-height: 20px; font-weight: 500; color: var(--mute); border-radius: 1rem; padding: 0 0.6rem; box-shadow: inset 0 0 0 1px var(--ring); }
+  .desc { grid-column: 2; font-size: 14px; line-height: 1.7; color: var(--mute); }
+  .acts { grid-column: 3; grid-row: 1 / span 2; position: relative; z-index: 1; display: flex; gap: 0.5rem; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; font: 500 13px/1 var(--sans); color: #fff; text-decoration: none; white-space: nowrap;
+    border-radius: 0.5rem; padding: 0.6rem 0.85rem; box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .btn:hover { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .btn.go { background: var(--c); color: var(--bg); font-weight: 600; box-shadow: none; }
+  .btn.go:hover { background: var(--c2); }
+
+  .note { margin-top: 1.75rem; font-size: 14px; line-height: 1.8; color: var(--faint); }
+  .note b { color: var(--mute); font-weight: 500; }
+
+  @media (max-width: 639px) {
+    .wrap { padding-top: 3rem; }
+    .set { grid-template-columns: auto minmax(0, 1fr); padding: 1.25rem; row-gap: 0.25rem; }
+    .tile { grid-row: span 1; }
+    .desc { grid-column: 1 / -1; }
+    .acts { grid-column: 1 / -1; grid-row: auto; margin-top: 0.75rem; }
+    .acts .btn { flex: 1; }
+    .find kbd { display: none; }
+  }
+
+  /* search */
+  .search {
+    width: min(40rem, calc(100vw - 2rem)); max-height: min(34rem, calc(100vh - 6rem)); margin: 5rem auto auto; padding: 0;
+    color: var(--text); background: #0b101c; border: 0; border-radius: 0.875rem; box-shadow: inset 0 0 0 1px var(--ring), 0 24px 64px rgb(0 0 0 / 0.6);
+    overflow: hidden; display: none; flex-direction: column;
+  }
+  .search[open] { display: flex; }
+  .search::backdrop { background: rgb(3 7 18 / 0.7); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .sbox { display: flex; align-items: center; gap: 0.75rem; padding: 0 1rem; border-bottom: 1px solid var(--ring); }
+  .sbox svg { width: 1.1rem; height: 1.1rem; color: var(--faint); flex: none; }
+  .sbox input { flex: 1; min-width: 0; height: 3.25rem; font: 400 16px var(--sans); color: #fff; background: transparent; border: 0; outline: none; }
+  .sbox input::placeholder { color: var(--faint); }
+  .sbox input::-webkit-search-cancel-button { display: none; }
+  .sbox button { border: 0; background: transparent; cursor: pointer; padding: 0; }
+  .sstat { padding: 0.85rem 1.1rem; font-size: 13px; line-height: 1.7; color: var(--faint); }
+  .sstat:empty { display: none; }
+  .hits { list-style: none; margin: 0; padding: 0 0.5rem 0.5rem; overflow-y: auto; overscroll-behavior: contain; }
+  .hit {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 0.75rem;
+    padding: 0.6rem 0.75rem; border-radius: 0.5rem; text-decoration: none; cursor: pointer;
+  }
+  .hit .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--c); transform: translateY(-0.1rem); }
+  .hit .ht { color: var(--text); font-size: 14.5px; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hit .hs { grid-column: 2; color: var(--faint); font-size: 12.5px; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hit .hs b { color: var(--c); font-weight: 500; }
+  .hit[aria-selected="true"] { background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(var(--c-rgb) / 0.35); }
+  .hit[aria-selected="true"] .ht { color: #fff; }
+  .sfoot { display: flex; gap: 1rem; padding: 0.6rem 1rem; border-top: 1px solid var(--ring); font-size: 12px; color: var(--faint); }
+  .sfoot span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  @media (max-width: 639px) { .search { margin-top: 1rem; max-height: calc(100vh - 2rem); } .sfoot { display: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header class="top">
+  <a class="brand" href="./">DevOps রোডম্যাপ <span class="badge">৫টা রোডম্যাপ</span></a>
+  <button class="find" type="button" id="open-search" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    খোঁজো <kbd id="kbd">Ctrl K</kbd>
+  </button>
+</header>
+
+<main class="wrap" id="top">
+  <section class="hero">
+    <div class="spectrum" aria-hidden="true"><i style="background:#8ea2ff"></i><i style="background:#38bdf8"></i><i style="background:#e879f9"></i><i style="background:#2dd4bf"></i><i style="background:#a3e635"></i></div>
+    <h1>DevOps রোডম্যাপ</h1>
+    <p class="lede">Kubernetes, Docker, CI/CD, Database আর Go: <b>পাঁচটা রোডম্যাপ, মোট ১০২টা lesson</b>। প্রতিটা lesson-এ command, হাতে করার lab, ইচ্ছা করে ভাঙা আর ঠিক করা। Tick তোমার browser-এই থাকে, কোনো server লাগে না।</p>
+  </section>
+
+  <ul class="sets">
+    <li class="set" style="--c:#8ea2ff;--c2:#b4c1ff;--c-rgb:142 162 255">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v7.5M12 14.5V22M2 12h7.5M14.5 12H22M4.9 4.9l5.3 5.3M13.8 13.8l5.3 5.3M19.1 4.9l-5.3 5.3M10.2 13.8l-5.3 5.3"/></svg></span>
+      <h2 class="name"><a href="k8s/roadmap.html">Kubernetes</a><span class="count">৪০টা lesson</span></h2>
+      <p class="desc">শূন্য থেকে CKA, তারপর production: Pod থেকে networking, RBAC, Helm, cluster admin আর GitOps।</p>
+      <div class="acts"><a class="btn go" href="k8s/roadmap.html">Roadmap</a><a class="btn" href="k8s/documentation/index.html">Docs</a></div>
+    </li>
+    <li class="set" style="--c:#38bdf8;--c2:#7dd3fc;--c-rgb:56 189 248">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5 12 3 3 7.5v9L12 21l9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span>
+      <h2 class="name"><a href="docker/roadmap.html">Docker</a><span class="count">১৭টা lesson</span></h2>
+      <p class="desc">Docker ভুলে গেলে দ্রুত recap: image, Dockerfile, network, volume, Compose, শেষে Kubernetes-এর প্রস্তুতি।</p>
+      <div class="acts"><a class="btn go" href="docker/roadmap.html">Roadmap</a><a class="btn" href="docker/documentation/index.html">Docs</a></div>
+    </li>
+    <li class="set" style="--c:#e879f9;--c2:#f0abfc;--c-rgb:232 121 249">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg></span>
+      <h2 class="name"><a href="cicd/roadmap.html">CI/CD</a><span class="count">১০টা lesson</span></h2>
+      <p class="desc">GitHub Actions দিয়ে নিজের app-এর test আর image build, minikube-এ deploy, শেষে Argo CD।</p>
+      <div class="acts"><a class="btn go" href="cicd/roadmap.html">Roadmap</a><a class="btn" href="cicd/documentation/index.html">Docs</a></div>
+    </li>
+    <li class="set" style="--c:#2dd4bf;--c2:#5eead4;--c-rgb:45 212 191">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.66 3.58 3 8 3s8-1.34 8-3v-13"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg></span>
+      <h2 class="name"><a href="database/roadmap.html">Database</a><span class="count">২০টা lesson</span></h2>
+      <p class="desc">PostgreSQL দিয়ে SQL থেকে table design, index, transaction, আর নিজের app-এর database।</p>
+      <div class="acts"><a class="btn go" href="database/roadmap.html">Roadmap</a><a class="btn" href="database/documentation/index.html">Docs</a></div>
+    </li>
+    <li class="set" style="--c:#a3e635;--c2:#bef264;--c-rgb:163 230 53">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/><path d="m14 4-4 16"/></svg></span>
+      <h2 class="name"><a href="golang/roadmap.html">Go</a><span class="count">১৫টা lesson</span></h2>
+      <p class="desc">Go ভুলে গেলে recap: slice, interface, error, test, goroutine, শেষে নিজের MiniShop backend-এ নতুন endpoint।</p>
+      <div class="acts"><a class="btn go" href="golang/roadmap.html">Roadmap</a><a class="btn" href="golang/documentation/index.html">Docs</a></div>
+    </li>
+  </ul>
+
+  <p class="note"><b>কোথা থেকে শুরু?</b> Docker ভুলে গেলে আগে Docker recap, তারপর Kubernetes। Go আর Database নিজের app-এর জন্য, যেকোনো সময়। কতটা শেষ হলো, সেটা প্রতিটা রোডম্যাপের নিজের পাতায় দেখা যায়।</p>
+</main>
+
+<dialog class="search" id="search" aria-label="সব রোডম্যাপে খোঁজো">
+  <div class="sbox">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="যেমন PVC, slice, JOIN, Argo" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <button type="button" id="close-search" aria-label="বন্ধ করো"><kbd>Esc</kbd></button>
+  </div>
+  <p class="sstat" id="sstat" aria-live="polite"></p>
+  <ul class="hits" id="hits" role="listbox" aria-label="ফল"></ul>
+  <div class="sfoot" aria-hidden="true"><span><kbd>Enter</kbd> খোলো</span><span><kbd>↑</kbd><kbd>↓</kbd> বাছো</span><span><kbd>Esc</kbd> বন্ধ</span></div>
+</dialog>
+
+<script>
+(() => {
+  const SETS = [
+    { id: "k8s", name: "Kubernetes", c: "#8ea2ff", rgb: "142 162 255" },
+    { id: "docker", name: "Docker", c: "#38bdf8", rgb: "56 189 248" },
+    { id: "cicd", name: "CI/CD", c: "#e879f9", rgb: "232 121 249" },
+    { id: "database", name: "Database", c: "#2dd4bf", rgb: "45 212 191" },
+    { id: "golang", name: "Go", c: "#a3e635", rgb: "163 230 53" },
+  ];
+  const $ = id => document.getElementById(id);
+  const dlg = $("search"), q = $("q"), hits = $("hits"), stat = $("sstat");
+  const BN = "০১২৩৪৫৬৭৮৯";
+  const bn = n => String(n).replace(/\d/g, d => BN[d]);
+  const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) $("kbd").textContent = "⌘ K";
+
+  // Every set's search-index.js sets the same global, so they load one after another.
+  let INDEX = null, loading = null;
+  const loadSet = s => new Promise(done => {
+    const tag = document.createElement("script");
+    tag.src = s.id + "/documentation/assets/search-index.js";
+    tag.onload = () => {
+      const list = Array.isArray(window.OFFLINE_DOCS_INDEX) ? window.OFFLINE_DOCS_INDEX : [];
+      window.OFFLINE_DOCS_INDEX = undefined;
+      done(list.map(e => ({
+        href: s.id + "/documentation/" + e.href, title: e.title, sub: e.page || e.group, set: s,
+        t: e.title.toLowerCase(),
+        hay: [e.title, e.page || "", e.group, e.keywords || ""].join(" ").toLowerCase(),
+      })));
+    };
+    tag.onerror = () => done([]);
+    document.head.appendChild(tag);
+  });
+  const load = () => loading || (loading = (async () => {
+    const all = [];
+    for (const s of SETS) all.push(...await loadSet(s));
+    INDEX = all;
+    return all;
+  })());
+
+  const find = text => {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const whole = words.join(" ");
+    const scored = [];
+    for (const e of INDEX) {
+      if (!words.every(w => e.hay.includes(w))) continue;
+      let score = 0;
+      if (e.t === whole) score += 100;
+      else if (e.t.startsWith(whole)) score += 60;
+      else if (e.t.includes(whole)) score += 40;
+      for (const w of words) if (e.t.includes(w)) score += 10;
+      if (!e.href.includes("#")) score += 3;
+      scored.push([score, e]);
+    }
+    scored.sort((a, b) => b[0] - a[0]);
+    return scored.slice(0, 40).map(x => x[1]);
+  };
+
+  let found = [], active = -1;
+  const pick = i => {
+    const items = hits.querySelectorAll(".hit");
+    items.forEach((el, k) => el.setAttribute("aria-selected", String(k === i)));
+    active = i;
+    if (items[i]) { q.setAttribute("aria-activedescendant", items[i].id); items[i].scrollIntoView({ block: "nearest" }); }
+    else q.removeAttribute("aria-activedescendant");
+  };
+  const paint = () => {
+    const text = q.value.trim();
+    if (!INDEX) { stat.textContent = "পাঁচটা রোডম্যাপের index আনছি"; hits.innerHTML = ""; return; }
+    if (!text) {
+      found = [];
+      hits.innerHTML = "";
+      stat.textContent = "যেকোনো topic লেখো: পাঁচটা রোডম্যাপের সব lesson আর তাদের অংশ একসাথে খোঁজা হবে। Banglish-এও চলে, যেমন niyom।";
+      q.setAttribute("aria-expanded", "false");
+      pick(-1);
+      return;
+    }
+    found = find(text);
+    stat.textContent = found.length ? "" : "“" + text + "” পাওয়া যায়নি। অন্য শব্দে চেষ্টা করো।";
+    hits.innerHTML = found.map((e, i) =>
+      `<li role="none"><a class="hit" role="option" id="hit-${i}" href="${esc(e.href)}" style="--c:${e.set.c};--c-rgb:${e.set.rgb}">` +
+      `<span class="dot" aria-hidden="true"></span><span class="ht">${esc(e.title)}</span>` +
+      `<span class="hs"><b>${esc(e.set.name)}</b>, ${esc(e.sub)}</span></a></li>`).join("");
+    q.setAttribute("aria-expanded", String(found.length > 0));
+    pick(found.length ? 0 : -1);
+  };
+
+  const open = () => {
+    if (dlg.open) { q.select(); return; }
+    dlg.showModal();
+    q.focus();
+    q.select();
+    paint();
+    if (!INDEX) load().then(paint);
+  };
+  const close = () => { if (dlg.open) dlg.close(); };
+
+  $("open-search").addEventListener("click", open);
+  $("open-search").addEventListener("pointerenter", load, { once: true });
+  $("close-search").addEventListener("click", close);
+  dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
+  dlg.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
+  q.addEventListener("input", paint);
+  q.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" && found.length) { e.preventDefault(); pick((active + 1) % found.length); }
+    else if (e.key === "ArrowUp" && found.length) { e.preventDefault(); pick((active - 1 + found.length) % found.length); }
+    else if (e.key === "Enter" && found[active]) { e.preventDefault(); location.href = found[active].href; }
+  });
+  hits.addEventListener("mousemove", e => {
+    const a = e.target.closest(".hit");
+    if (a) pick([...hits.querySelectorAll(".hit")].indexOf(a));
+  });
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); open(); }
+    else if (e.key === "/" && !dlg.open && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
+  });
+})();
+</script>
+</body>
+</html>

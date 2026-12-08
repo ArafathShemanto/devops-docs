@@ -1,0 +1,1889 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../documentation/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller-কে cluster-এ বসানো | Kubernetes নোট</title>
+<meta name="description" content="07 আর 08-এ বানানো Website operator এখন make run-এ দিব্যি চলে। কিন্তু চলে তোমার নিজের মেশিনে, তোমার নিজের admin চাবি দিয়ে। terminal বন্ধ করলেই controller বন্ধ। এই পাতায় সেটাকে cluster-এর ভেতরে একটা Deployment বানিয়ে বসানো হবে: নিজের ServiceAccount, ঠিক যতটুকু দরকার ততটুকু RBAC, দুই replica কিন্তু কাজ করে একজন, আর kubelet নিয়ম করে তার নাড়ি দেখে।">
+<meta name="theme-color" content="#161b26">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../documentation/assets/docs.css">
+<link rel="stylesheet" href="../documentation/assets/offline.css">
+<style>
+@scope (.nbody) {
+:where(:not(svg, svg *)){all:revert}
+:scope{--paper:#161b26; --surface:#1c2230; --ink:#eceff4; --ink-2:#a9b2c1; --ink-3:#8a94a6; --rule:#2c3445;
+  --l1:#f2b84b; --l1-ink:#ffd27a; --l1-t:#363433;
+  --l2:#8ea2ff; --l2-ink:#b4c1ff; --l2-t:#2a3149;
+  --l3:#3fd0a0; --l3-ink:#7fe3c2; --l3-t:#20373d;
+  --l4:#ff6b7d; --l4-ink:#ff9fab; --l4-t:#372b39;
+  --l5:#b49bff; --l5-ink:#cdbeff; --l5-t:#2e3149;
+  --l6:#4fcde3; --l6-ink:#93e4f2; --l6-t:#223745;
+  --cri:#f5a96b; --cri-ink:#f8c49a; --cri-t:#363237;
+  --lab:#0f141d; --lab-2:#1C2636; --lab-3:#26334A; --lab-line:#34445E; --lab-ink:#E5EBF4; --lab-mute:#9AA8BC;
+  --b1:#FFC53D; --b2:#82A9FF; --b3:#3FD6A6; --b4:#FF5E72; --b5:#B49BFF; --b6:#4FD1E8; --b-cri:#F5A96B;
+  --font:"Anek Bangla","Noto Sans Bengali","Nirmala UI","Vrinda",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Anek Bangla","Nirmala UI",monospace;}
+*{box-sizing:border-box}
+:scope{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--l2);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--l2);outline-offset:2px;border-radius:4px}
+.lab :focus-visible{outline-color:var(--b1)}
+code{font-family:var(--mono);font-size:.84em;background:#2d323f;color:#cad7ea;padding:.08em .38em;border-radius:5px}
+.unv{display:inline-block;font-size:13.5px;line-height:1.4;padding:2px 10px;border-radius:999px;background:var(--b1);color:#eceff4;font-weight:650;vertical-align:middle}
+.hero{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:40px;align-items:center;padding:56px 0 16px}
+.hero h1{margin:0;font-weight:800;font-stretch:75%;font-size:clamp(46px,6vw,86px);line-height:.98;letter-spacing:-.012em;text-wrap:balance}
+.hero h1 .l2{display:block;margin-top:.5em;font-size:.34em;font-weight:500;font-stretch:100%;line-height:1.35;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:19.5px;line-height:1.8;max-width:33em;margin:28px 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.cta a{display:inline-block;padding:12px 20px;border-radius:12px;font-size:17px;font-weight:600;text-decoration:none;line-height:1.3}
+.cta .p{background:var(--ink);color:#0f1620}
+.cta .s{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.hero figure{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+@media (max-width:920px){
+.hero{grid-template-columns:1fr;padding-top:40px;gap:28px}
+}
+.plan{display:block;width:100%;height:auto}
+.plan text{font-family:var(--font);fill:var(--ink)}
+.plan .zone .z{fill:#1c2230;stroke:currentColor;stroke-width:2}
+.plan .zone.home{color:var(--l1)}
+.plan .zone.home .z{fill:#2c2718;stroke-dasharray:7 5}
+.plan .zone.id{color:var(--l5)}
+.plan .zone.id .z{fill:#2a2533}
+.plan .zone.br{color:var(--l2)}
+.plan .zone.br .z{fill:#222734}
+.plan .zone.sup{color:var(--l3)}
+.plan .zone.sup .z{fill:#212733}
+.plan .zone.img{color:var(--cri)}
+.plan .zone.img .z{fill:#212633}
+.plan .rn{font-size:14px;fill:var(--ink-2)}
+.plan .rk{font-size:17px;font-weight:650}
+.plan .rm{font-size:14px;fill:var(--ink-2)}
+.plan .mono{font-family:var(--mono);font-size:13px}
+.plan .person{fill:#8a96a8}
+.plan .person.on{fill:var(--l3)}
+.plan .person.wait{fill:#545f6d}
+.plan .key{fill:none;stroke:var(--l1-ink);stroke-width:3}
+.plan .card{fill:#1c2230;stroke:var(--l5);stroke-width:1.5}
+.plan .cardbar{fill:var(--l5)}
+.plan .board{fill:#1c2230;stroke:var(--l1);stroke-width:1.5}
+.plan .stove{fill:#292f3b;stroke:#5c6878;stroke-width:1.5}
+.plan .flame{fill:var(--cri)}
+.plan .chair{fill:none;stroke:#545f6d;stroke-width:1.5;stroke-dasharray:5 4}
+.plan .pulse{fill:none;stroke:var(--l3);stroke-width:2.5;stroke-linejoin:round}
+.plan .bag{fill:#1c2230;stroke:var(--cri);stroke-width:2}
+.plan .ar{fill:none;stroke-width:2.5;stroke:var(--l2)}
+.plan .m2{fill:var(--l2)}
+.sec{padding-top:112px}
+.sec > *{max-width:720px}
+.sec > .wide{max-width:none}
+.sec > .code,.sec > .duo,.sec > .tblwrap,.sec > .myths{max-width:880px}
+.sec > .trio{max-width:980px}
+.sec > .diagram{max-width:960px}
+.sec > .floor-head{max-width:none}
+.sec h2{font-size:clamp(32px,4vw,44px);line-height:1.2;font-weight:750;font-stretch:85%;margin:0;text-wrap:balance}
+.sec h3{font-size:25px;line-height:1.4;font-weight:650;margin:64px 0 14px;text-wrap:balance}
+.sec p{margin:0 0 1.05em}
+.sec ul,.sec ol{padding-left:1.3em;margin:0 0 1.2em}
+.sec li{margin:.4em 0}
+.floor-head{display:flex;gap:22px;align-items:center;margin-bottom:36px}
+.tile{flex:none;width:88px;height:88px;border-radius:16px;background:var(--lc);color:#0f1620;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.tile b{font-size:46px;font-weight:800}
+.tile span{font-size:13px;margin-top:7px}
+.tile.dark{color:#0f1620}
+.tile.word b{font-size:28px}
+.analog{margin:8px 0 0;color:var(--ink-2);font-size:18px;line-height:1.5}
+.steps{list-style:none;padding:0 !important;margin:0 0 1.4em;counter-reset:s}
+.steps > li{counter-increment:s;position:relative;padding-left:50px;margin:0 0 16px}
+.steps > li::before{content:counter(s,bengali);position:absolute;left:0;top:1px;width:33px;height:33px;border-radius:50%;background:var(--sc,var(--ink));color:#0f1620;display:grid;place-items:center;font-weight:700;font-size:16px;line-height:1}
+.note{border-left:4px solid var(--nc,var(--ink-3));background:var(--nt,#2b303d);padding:14px 18px;border-radius:0 12px 12px 0;margin:26px 0;font-size:17px;line-height:1.7}
+.note > strong:first-child{display:block;margin-bottom:2px}
+.note p:last-child{margin-bottom:0}
+.note.tip{--nc:var(--l3);--nt:var(--l3-t)}
+.note.warn{--nc:var(--l4);--nt:var(--l4-t)}
+.note.deep{--nc:var(--l2);--nt:var(--l2-t)}
+.note.chef{--nc:var(--l1);--nt:var(--l1-t)}
+.tblwrap{overflow-x:auto;margin:24px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;line-height:1.55;background:var(--surface);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.tbl thead th{background:#2d323f;font-weight:650}
+.tbl tbody th{font-weight:600;background:#212733}
+.tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
+.map tr td:first-child,.map tr th:first-child{padding-left:22px;box-shadow:inset 5px 0 0 var(--rc,#424a55)}
+.map tr[data-l="1"]{--rc:var(--l1)}
+.map tr[data-l="2"]{--rc:var(--l2)}
+.map tr[data-l="3"]{--rc:var(--l3)}
+.map tr[data-l="4"]{--rc:var(--l4)}
+.map tr[data-l="5"]{--rc:var(--l5)}
+.map tr[data-l="6"]{--rc:var(--l6)}
+.map tr[data-l="c"]{--rc:var(--cri)}
+.map tr[data-l="k"]{--rc:#5D6A7D}
+.map td:nth-child(2){font-weight:600}
+.recap td:nth-child(2){font-weight:400}
+.diagram{margin:28px 0;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 18px 14px}
+.diagram figcaption{font-size:15.5px;line-height:1.6;color:var(--ink-2);margin-top:10px}
+.dg-scroll{overflow-x:auto}
+.fig{display:block;width:100%;min-width:720px;height:auto}
+.fig text{font-family:var(--font);font-size:14px;fill:var(--ink)}
+.fig .t{font-size:15.5px;font-weight:650}
+.fig .m{font-size:13px;fill:var(--ink-2)}
+.fig .mono{font-family:var(--mono);font-size:12.5px}
+.fig .box{fill:#1c2230;stroke:#545f6d;stroke-width:1.5}
+.fig .dp{fill:var(--l2-t);stroke:var(--l2);stroke-width:2}
+.fig .rb{fill:var(--l5-t);stroke:var(--l5);stroke-width:2}
+.fig .im{fill:var(--cri-t);stroke:var(--cri);stroke-width:2}
+.fig .ok{fill:var(--l3-t);stroke:var(--l3);stroke-width:2}
+.fig .cs{fill:#212733;stroke:#5c6878;stroke-width:1.5;stroke-dasharray:6 5}
+.fig .node{fill:#212733;stroke:#5c6878;stroke-width:1.5;stroke-dasharray:7 6}
+.fig .zl{font-size:13px;font-weight:600;fill:var(--ink-3);letter-spacing:.04em}
+.fig .arrow{stroke:var(--ink);stroke-width:1.8;fill:none}
+.fig .arrow.dash{stroke-dasharray:6 5;stroke:var(--cri-ink)}
+.fig .ah{fill:var(--ink)}
+.fig .ahc{fill:var(--cri-ink)}
+.fig .al{font-size:13px;fill:var(--ink-2)}
+.fig .axis{stroke:#5c6878;stroke-width:1.5}
+.fig .grid{stroke:#373d46;stroke-width:1;stroke-dasharray:4 5}
+.fig .bar-lead{fill:var(--l3)}
+.fig .bar-wait{fill:var(--l2-t);stroke:var(--l2);stroke-width:1.5}
+.fig .bar-lost{fill:url(#tl-hatch);stroke:var(--l4);stroke-width:1.5}
+.fig .bar-none{fill:#363433;stroke:var(--l1);stroke-width:1.5;stroke-dasharray:5 4}
+.fig .tick{stroke:var(--l3-ink);stroke-width:3;stroke-linecap:round}
+.fig .mark{stroke:var(--l4);stroke-width:1.6;stroke-dasharray:5 4}
+.fig .wt{font-size:13px;font-weight:600;fill:#0f1620}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 30px}
+.trio > div{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;border-top:4px solid var(--dc)}
+.trio h4{margin:0 0 8px;font-size:19px;line-height:1.4;font-weight:650}
+.trio p{margin:0;font-size:16.5px;line-height:1.7}
+.trio small{display:block;margin-top:12px;padding-top:10px;border-top:1px dashed var(--rule);font-size:15px;line-height:1.6;color:var(--ink-2)}
+@media (max-width:980px){
+.trio{grid-template-columns:1fr}
+}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 28px}
+.duo > div{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;border-top:4px solid var(--dc,var(--rule))}
+.duo h4{margin:0 0 6px;font-size:19px;line-height:1.4;font-weight:650}
+.duo p{margin:0;font-size:16.5px;line-height:1.7}
+.duo p + p{margin-top:10px}
+.duo .miss{font-size:15.5px;color:var(--l4-ink)}
+@media (max-width:700px){
+.duo{grid-template-columns:1fr}
+}
+.labjump{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;font-size:16.5px;font-weight:600;text-decoration:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);margin-top:6px}
+.labjump:hover{background:var(--ink);color:#0f1620}
+.myths{list-style:none;padding:0 !important;display:grid;gap:10px;margin:20px 0}
+.myths li{margin:0;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 16px;display:grid;gap:4px;font-size:16.5px;line-height:1.6}
+.myths .no{color:var(--l4-ink)}
+.myths .yes{color:var(--l3-ink)}
+.myths b{font-weight:650}
+.see{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--l3);border-radius:0 12px 12px 0;padding:12px 16px;font-size:16.5px;line-height:1.7}
+.see > b:first-child{display:block;color:var(--l3-ink)}
+.see.bad{border-left-color:var(--l4)}
+.see.bad > b:first-child{color:var(--l4-ink)}
+.code{background:var(--lab);color:var(--lab-ink);border-radius:14px;margin:24px 0;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:#1A2332;color:var(--lab-mute);font-size:14px;line-height:1.4;min-height:41px}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;tab-size:4}
+.code pre code{background:none;color:inherit;padding:0;font-size:inherit;border-radius:0}
+.copy{font:inherit;font-size:13.5px;background:transparent;color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:7px;padding:3px 11px;cursor:pointer;flex:none}
+.copy:hover{background:#26334A}
+.tok-c{color:#F2C46B}
+.tok-m{color:#C9B6FF}
+.tok-k{color:#8DB3FF}
+.tok-s{color:#8FE0BF}
+.tok-n{color:#FFB48C}
+.tok-cmd{color:#FFFFFF;font-weight:600}
+.lab{background:var(--lab);color:var(--lab-ink);border-radius:20px;padding:20px;margin-top:8px;--acc:var(--b1)}
+.lab p{margin:0}
+.lab code{background:#2B3850;color:#F3F6FB}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--lab-line);padding-bottom:14px}
+.tab{font:inherit;font-size:16.5px;line-height:1.3;background:transparent;color:var(--lab-mute);border:1px solid transparent;border-radius:11px;padding:8px 14px;cursor:pointer;display:flex;gap:9px;align-items:center}
+.tab:hover{color:var(--lab-ink)}
+.tab[aria-selected="true"]{background:var(--lab-2);color:var(--lab-ink);border-color:var(--lab-line)}
+.tab .tn{width:25px;height:25px;border-radius:7px;display:grid;place-items:center;background:var(--tc);color:#0F1620;font-weight:700;font-size:14px;line-height:1}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{font:inherit;font-size:16px;line-height:1.3;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--lab-line);background:var(--lab-2);color:var(--lab-ink)}
+.btn:hover{background:var(--lab-3)}
+.btn.primary{background:var(--acc);color:#0F1620;border-color:transparent;font-weight:650}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{border-color:var(--b4);color:#FFD9DF}
+.btn.danger[aria-pressed="true"]{background:var(--b4);color:#0F1620;border-color:transparent;font-weight:650}
+.btn.toggle[aria-pressed="true"]{background:var(--b2);color:#0F1620;border-color:transparent;font-weight:650}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--lab-line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:15px;line-height:1.3;background:transparent;color:var(--lab-mute);border:0;padding:8px 12px;cursor:pointer}
+.seg button + button{border-left:1px solid var(--lab-line)}
+.seg button[aria-pressed="true"]{background:var(--lab-3);color:var(--lab-ink)}
+.ctlrow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-top:14px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ctl .lbl{color:var(--lab-mute);font-size:15px;font-family:var(--mono)}
+.simgrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;margin-top:14px}
+.simgrid.rb{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+.simgrid > *{min-width:0}
+@media (max-width:760px){
+.simgrid,.simgrid.rb{grid-template-columns:minmax(0,1fr)}
+}
+.card{background:var(--lab-2);border:1px solid var(--lab-line);border-radius:14px;padding:14px 16px}
+.lab .card h3{margin:0 0 8px;font-size:15px;line-height:1.4;font-weight:500;color:var(--lab-mute)}
+.kv{font-family:var(--mono);font-size:14px;line-height:2;color:var(--lab-ink)}
+.kv span{color:var(--lab-mute)}
+.kv output{font-weight:600}
+.stepper{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.stepper button{width:30px;height:30px;border-radius:8px;border:1px solid var(--lab-line);background:var(--lab-3);color:var(--lab-ink);font:inherit;font-size:18px;line-height:1;cursor:pointer}
+.stepper button:disabled{opacity:.38;cursor:not-allowed}
+.stepper output{min-width:1.4em;text-align:center;font-weight:600}
+.meter{height:9px;margin:8px 0 4px;background:#0E1520;border:1px solid var(--lab-line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--b3);transition:width .3s linear,background .3s}
+.meter[data-s="warn"] i{background:var(--b1)}
+.meter[data-s="bad"] i{background:var(--b4)}
+.meterkey{font-size:13.5px;line-height:1.5;color:var(--lab-mute)}
+.podbox{background:#0E1520;border:1px solid var(--lab-line);border-radius:14px;padding:14px}
+.pods{list-style:none;margin:0 !important;padding:0 !important;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+.podbox > .pods{min-height:96px}
+.pod{margin:0;width:190px;border-radius:12px;background:var(--lab-2);border:2px solid var(--pc,#a6b2c5);padding:7px 10px;font-size:13.5px;line-height:1.45;color:var(--lab-mute)}
+.pod b{display:block;font-family:var(--mono);font-size:13.5px;color:var(--lab-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .ps{display:block;color:var(--pc);font-weight:650}
+.pod small{display:block;font-family:var(--mono);font-size:12px;line-height:1.5}
+.pod[data-st="lead"]{--pc:var(--b3)}
+.pod[data-st="wait"]{--pc:var(--b2)}
+.pod[data-st="start"]{--pc:var(--b1);border-style:dashed}
+.pod[data-st="term"]{--pc:#7F8CA2;opacity:.5}
+.pod[data-st="term"] b{text-decoration:line-through}
+.pod[data-st="cut"]{--pc:var(--b4);background:#2A1620}
+@media (max-width:560px){
+.pod{width:calc(50% - 5px)}
+}
+.pods .empty{margin:0;color:var(--lab-mute);font-size:15px;align-self:center}
+.pod.new{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.podkey{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:10px 0 0 !important;padding:0 !important;font-size:14px;color:var(--lab-mute)}
+.podkey li{margin:0;display:flex;align-items:center;gap:7px}
+.podkey i{width:14px;height:14px;border-radius:4px;border:2px solid var(--c)}
+.podkey i.d{border-style:dashed}
+.kget{margin:0;font-family:var(--mono);font-size:13px;line-height:1.7;color:var(--lab-ink);background:#0E1520;border:1px solid var(--lab-line);border-radius:12px;padding:10px 12px;overflow:auto;white-space:pre;max-height:320px}
+.rules{list-style:none;margin:0 !important;padding:0 !important;display:grid;gap:6px}
+.rules li{margin:0}
+.rtg{font:inherit;width:100%;display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;background:#0E1520;color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:10px;padding:7px 12px;cursor:pointer;font-size:14.5px;line-height:1.45}
+.rtg:hover{background:var(--lab-3)}
+.rtg::before{content:"✗";grid-row:span 2;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:#3A2030;color:var(--b4);font-weight:700}
+.rtg[aria-pressed="true"]::before{content:"✓";background:#163A30;color:var(--b3)}
+.rtg[aria-pressed="false"]{color:var(--lab-mute)}
+.rtg[aria-pressed="false"] b{text-decoration:line-through}
+.rtg b{font-family:var(--mono);font-weight:600}
+.rtg .rk{font-family:var(--mono);font-size:12.5px;color:var(--lab-mute)}
+.rtg .rv{font-family:var(--mono);font-size:13px;color:var(--b5)}
+.status{margin-top:14px;background:var(--lab-2);border-radius:14px;padding:14px 16px 16px}
+.lab .status h3{margin:0 0 10px;font-size:15px;line-height:1.4;font-weight:500;color:var(--lab-mute)}
+.log{list-style:none;margin:0 !important;padding:0 !important;max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.log li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;color:var(--lab-mute);font-size:16px;line-height:1.65;margin:0}
+.log li b{display:block;font-weight:650;color:var(--lab-ink)}
+.log li code{word-break:break-word}
+.log .sn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--lab-3);color:var(--lab-ink);font-size:14px;font-weight:700;line-height:1;margin-top:1px}
+.log li.cur{color:var(--lab-ink)}
+.log li.cur b{color:#fff}
+.log li.cur .sn{background:var(--acc);color:#0F1620}
+.log li.ok .sn{background:var(--b3);color:#0F1620}
+.log li.bad .sn{background:var(--b4);color:#0F1620}
+.log li.warn .sn{background:var(--b1);color:#0F1620}
+.stage-note{font-size:14.5px;line-height:1.6;color:var(--lab-mute);margin-top:10px !important}
+footer{margin-top:96px;padding-top:24px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:15px;max-width:720px}
+footer p{margin:0 0 .6em}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{transition:none !important;animation:none !important}
+}
+:not(pre) > code{overflow-wrap:anywhere}
+:scope{color-scheme:dark;--text:#cdd3dd;--board:#1a202c;--hair:rgb(255 255 255 / .07)}
+:scope{color:var(--text)}
+::selection{background:color-mix(in srgb,var(--l2) 32%,transparent);color:#fff}
+:is(h1,h2,h3,h4):not(:is(.call,.night,.lab,.minute,.stage,.code) *){color:var(--ink)}
+.hero .lead{color:var(--text)}
+a{color:var(--l2-ink)}
+.code,.lab{border:1px solid var(--hair)}
+.code-head{border-bottom:1px solid var(--hair)}
+.diagram,.trio > div,.duo > div,.myths li,.tbl{border-color:var(--rule)}
+.tbl{box-shadow:0 0 0 1px var(--rule)}
+.note{color:var(--text)}
+footer{border-top-color:var(--rule);color:var(--ink-3)}
+.myths .no,.myths .yes{color:var(--text)}
+.myths .no > b:first-child{color:var(--l4-ink)}
+.myths .yes > b:first-child{color:var(--l3-ink)}
+.pager a{box-shadow:inset 0 0 0 1px #3a4458}
+.pager a:hover{box-shadow:inset 0 0 0 1px var(--l2-ink)}
+:scope{--text:#c9d0db}
+:scope{font-size:17.5px;line-height:1.85}
+h1,h2,h3,h4{font-stretch:100%!important}
+svg text{letter-spacing:0!important}
+code{background:#252b38;color:#d5dbe5}
+.fig .arrow,.sv .arrow,.hfig .ar,.fig .ln,.fig .mg,.fig .phys,.fig .bin,.fig .dot,.sv .wl,.svgd .proc{stroke:#8792a6}
+.fig .ah,.sv .ah{fill:#8792a6}
+.plan .wall,.building .bwall,.building .bfloor,.building .ground{stroke:#56617a;stroke-width:2}
+.hero figure > svg{max-width:580px}
+.hero{display:block;padding:64px 0 0;max-width:880px}
+.hero > div{max-width:720px}
+.hero h1{font-size:clamp(34px,4vw,46px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.hero h1 .l2{margin-top:14px;font-size:clamp(18px,1.5vw,20px);line-height:1.55;font-weight:450;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:18px;line-height:1.85;margin:22px 0 18px;max-width:none}
+.cta{gap:8px 26px;margin-top:22px}
+.cta a,.cta button,.cta .p,.cta .s{padding:0;border-radius:0;background:none;box-shadow:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.cta a:hover,.cta button:hover,.cta .s:hover{box-shadow:none;text-decoration-color:currentColor}
+.hero figure{margin:44px 0 0;padding:28px 28px 20px;border:1px solid var(--rule);border-radius:14px;background:#191e2a}
+.hero figure > svg{max-width:640px;margin:0 auto}
+.legend{justify-content:center;margin-top:18px;font-size:14.5px}
+.legend i{width:9px;height:9px;border-radius:50%}
+.sec{padding-top:96px}
+.floor-head{position:relative;display:block;margin:0 0 30px;padding-top:28px;border-top:1px solid var(--rule);max-width:880px}
+.floor-head .tile{position:absolute;left:0;top:-1px;width:40px;height:2px;border-radius:0;padding:0;box-shadow:none;background:var(--lc)}
+.floor-head .tile > *{display:none}
+.sec h2{font-size:clamp(27px,2.6vw,33px);line-height:1.3;font-weight:680;letter-spacing:-.005em}
+.sec h3{font-size:21px;line-height:1.45;font-weight:650;margin-top:56px}
+.analog{margin:10px 0 0;font-size:16.5px;line-height:1.6;color:var(--ink-3)}
+.note{border:1px solid color-mix(in srgb,var(--nc,#8a94a6) 26%,transparent);background:color-mix(in srgb,var(--nc,#8a94a6) 6%,transparent);border-radius:12px;padding:16px 20px;font-size:16.5px;line-height:1.8}
+.note > strong:first-child{color:var(--nc,var(--ink))}
+.trio > div,.duo > div{border:1px solid var(--rule);border-radius:12px;background:#1a1f2b}
+.trio h4,.duo h4{display:flex;align-items:center;gap:10px;font-size:17.5px}
+.trio h4::before,.duo h4::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--dc,#5c6678)}
+.myths li{border-radius:10px;background:#1a1f2b}
+.tbl{background:transparent;box-shadow:none;border:1px solid var(--rule);border-collapse:separate;border-spacing:0;border-radius:12px;font-size:15.5px}
+.tbl thead th{background:#1a1f2b;color:var(--ink-2);font-size:14.5px;font-weight:600}
+.tbl tbody th{background:transparent}
+.map tr td:first-child,.map tr th:first-child{box-shadow:inset 2px 0 0 var(--rc,#3a4458);padding-left:18px}
+.steps > li{padding-left:44px}
+.steps > li::before{width:28px;height:28px;top:3px;background:transparent;border:1.5px solid var(--sc,#4a556b);color:var(--sc,var(--ink-2));font-size:14px;font-weight:650}
+.code{border-radius:12px;background:#10151e}
+.code-head{background:#151b26;font-size:13.5px;padding:8px 10px 8px 16px}
+.code-head .ch-k{font-weight:600;color:#d5dbe5}
+.code-head .ch-d{color:var(--lab-mute);margin-left:12px}
+.copy{font-size:12.5px;border-radius:6px;padding:3px 10px;color:var(--lab-mute)}
+.copy:hover{color:var(--lab-ink);background:#222a38}
+.lab{border-radius:16px}
+.labjump,.labjump:hover{padding:0;box-shadow:none;border-radius:0;background:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.labjump:hover{text-decoration-color:currentColor}
+.diagram{border-radius:14px;background:#191e2a;padding:22px 22px 16px}
+.diagram figcaption{font-size:15px;color:var(--ink-3)}
+.minute{border-top-width:1px;border-top-color:var(--rule)}
+.ek,.guess{border-width:1px;border-color:var(--rule)}
+.keep{border-left-width:2px}
+.keep > b:first-child{background:none;color:var(--ink);padding:0;margin-right:6px}
+@media (max-width:1099px){
+.hero{padding-top:40px}
+.hero figure{padding:18px 14px 14px}
+}
+}
+</style>
+<link rel="stylesheet" href="notes.css">
+<script src="../documentation/assets/search-index.js" defer></script>
+<script src="../documentation/assets/perfect-scrollbar.min.js" defer></script>
+<script src="../documentation/assets/docs.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Kubernetes নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Kubernetes</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">১০টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০৯ Controller-কে cluster-এ বসানো</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="00-k8s-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০০</span> Kubernetes-এর নকশা</a></li><li class="-ms-px flex"><a href="01-k8s-node-components.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Worker Node-এর রান্নাঘর</a></li><li class="-ms-px flex"><a href="02-k8s-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> RBAC সহজ পথ</a></li><li class="-ms-px flex"><a href="03-k8s-workloads.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Workload আর Controller Pattern</a></li><li class="-ms-px flex"><a href="04-k8s-networking.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Kubernetes Networking</a></li><li class="-ms-px flex"><a href="05-k8s-operator.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৫</span> Operator সহজপাঠ</a></li><li class="-ms-px flex"><a href="06-k8s-incidents.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৬</span> রাতের ডিউটি: নয়টা incident</a></li><li class="-ms-px flex"><a href="07-k8s-controller-runtime.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৭</span> Controller-এর কলকবজা</a></li><li class="-ms-px flex"><a href="08-k8s-controller-patterns.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৮</span> Controller-এর উন্নত কৌশল</a></li><li class="-ms-px flex"><a href="09-k8s-controller-deploy.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৯</span> Controller-কে cluster-এ বসানো</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Kubernetes নোট ০৯</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Controller-কে cluster-এ বসানো</h1>
+<div class="nbody">
+<section class="hero" id="top">
+  <div>
+    <p class="nsub">image, ServiceAccount আর RBAC, make deploy, leader election, probe আর metrics, শেষে upgrade আর ঠিক ক্রমে uninstall</p>
+    <p class="nmeta">পড়তে প্রায় ৪৫ মিনিট, ১০টা অংশ</p>
+    <p class="lead"><a href="07-k8s-controller-runtime.html">07</a> আর <a href="08-k8s-controller-patterns.html">08</a>-এ বানানো Website operator এখন <code>make run</code>-এ দিব্যি চলে। কিন্তু চলে তোমার নিজের মেশিনে, তোমার নিজের admin চাবি দিয়ে। terminal বন্ধ করলেই controller বন্ধ। এই পাতায় সেটাকে cluster-এর ভেতরে একটা Deployment বানিয়ে বসানো হবে: নিজের ServiceAccount, ঠিক যতটুকু দরকার ততটুকু RBAC, দুই replica কিন্তু কাজ করে একজন, আর kubelet নিয়ম করে তার নাড়ি দেখে।</p>
+    <div class="cta">
+      <a class="p" href="#golpo">গল্প দিয়ে শুরু করো</a>
+      <a class="s" href="#sim">সরাসরি simulator-এ যাও</a>
+    </div>
+  </div>
+  <figure>
+    <svg class="plan" viewBox="0 0 600 524" role="img" aria-labelledby="hpt hpd">
+      <title id="hpt">বাড়ির রান্নাঘর থেকে ব্রাঞ্চের চাকরি: controller-এর নিয়োগ</title>
+      <desc id="hpd">উপরে বাঁয়ে বাড়ির রান্নাঘর (make run): রাঁধুনির হাতে মালিকের master key, মানে admin kubeconfig। উপরে ডানে স্টাফ আইডি কার্ড (ServiceAccount), তাতে লেখা কোন কোন ঘরে ঢোকা যাবে: websites, deployments, services, configmaps। মাঝে ব্রাঞ্চের রান্নাঘর (website-operator-system namespace): একজন রাঁধুনি চুলায় (leader), আরেকজন চেয়ারে অপেক্ষায় (standby), পাশে ডিউটি খাতা (Lease): holder, প্রতি ২ সেকেন্ডে সই, মেয়াদ ১৫ সেকেন্ড। নিচে বাঁয়ে সুপারভাইজার (kubelet) নাড়ি দেখে: healthz আর readyz। নিচে ডানে ইউনিফর্মের ব্যাগ (container image): website-operator:v0.1, distroless, nonroot।</desc>
+      <defs>
+        <marker id="hp-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="m2"/></marker>
+      </defs>
+
+      
+      <g class="zone home"><rect class="z" x="20" y="12" width="270" height="156" rx="8"/></g>
+      <text class="rn" x="36" y="38">বাড়ির রান্নাঘর</text>
+      <text class="rk" x="36" y="62">make run</text>
+      <g class="person" transform="translate(66 132)"><circle cy="-15" r="8"/><rect x="-11" y="-5" width="22" height="26" rx="9"/></g>
+      <g class="key" transform="translate(104 116)"><circle cx="0" cy="0" r="9"/><path d="M9 0 H44 M32 0 V9 M40 0 V8"/></g>
+      <text class="rm" x="104" y="146">মালিকের master key</text>
+      <text class="mono" x="104" y="164" style="font-size:12.5px">~/.kube/config</text>
+
+      
+      <g class="zone id"><rect class="z" x="310" y="12" width="270" height="156" rx="8"/></g>
+      <text class="rn" x="326" y="38">স্টাফ আইডি কার্ড</text>
+      <text class="rk" x="326" y="62">ServiceAccount + RBAC</text>
+      <rect class="card" x="326" y="74" width="238" height="82" rx="8"/>
+      <rect class="cardbar" x="326" y="74" width="8" height="82" rx="3"/>
+      <text class="mono" x="346" y="96">websites, deployments</text>
+      <text class="mono" x="346" y="118">services, configmaps</text>
+      <text class="rm" x="346" y="144">এর বাইরে কোনো দরজা খোলে না</text>
+
+      <path class="ar" d="M155 168 V 196" marker-end="url(#hp-a2)"/>
+      <text class="rm" x="164" y="190">make deploy</text>
+      <path class="ar" d="M445 168 V 196" marker-end="url(#hp-a2)"/>
+
+      
+      <g class="zone br"><rect class="z" x="20" y="204" width="560" height="160" rx="8"/></g>
+      <text class="rn" x="36" y="230">ব্রাঞ্চের রান্নাঘর</text>
+      <text class="rk" x="36" y="254">website-operator-system</text>
+      <rect class="stove" x="40" y="300" width="84" height="40" rx="6"/>
+      <path class="flame" d="M70 300 q6 -14 12 0 z M88 300 q6 -14 12 0 z"/>
+      <g class="person on" transform="translate(150 320)"><circle cy="-15" r="8"/><rect x="-11" y="-5" width="22" height="26" rx="9"/></g>
+      <text class="rm" x="82" y="356" text-anchor="middle">চুলায়: leader</text>
+      <rect class="chair" x="226" y="292" width="46" height="50" rx="6"/>
+      <g class="person wait" transform="translate(249 320)"><circle cy="-15" r="8"/><rect x="-11" y="-5" width="22" height="26" rx="9"/></g>
+      <text class="rm" x="249" y="356" text-anchor="middle">অপেক্ষায়: standby</text>
+      <rect class="board" x="336" y="264" width="228" height="90" rx="6"/>
+      <text class="rm" x="350" y="286">ডিউটি খাতা (Lease)</text>
+      <text class="mono" x="350" y="308">holder: pod-a</text>
+      <text class="mono" x="350" y="326">সই: প্রতি ২s</text>
+      <text class="mono" x="350" y="344">মেয়াদ: ১৫s</text>
+
+      
+      <g class="zone sup"><rect class="z" x="20" y="380" width="270" height="132" rx="8"/></g>
+      <text class="rn" x="36" y="406">সুপারভাইজার</text>
+      <text class="rk" x="36" y="430">kubelet-এর probe</text>
+      <g class="person" transform="translate(62 486)"><circle cy="-15" r="8"/><rect x="-11" y="-5" width="22" height="26" rx="9"/></g>
+      <polyline class="pulse" points="96,470 128,470 138,448 150,492 162,458 172,470 270,470"/>
+      <text class="mono" x="104" y="500">/healthz, /readyz</text>
+
+      
+      <g class="zone img"><rect class="z" x="310" y="380" width="270" height="132" rx="8"/></g>
+      <text class="rn" x="326" y="406">ইউনিফর্মের ব্যাগ</text>
+      <text class="rk" x="326" y="430">container image</text>
+      <rect class="bag" x="330" y="446" width="56" height="50" rx="8"/>
+      <path class="bag" d="M346 446 v-8 h24 v8" style="fill:none"/>
+      <text class="mono" x="400" y="466">website-operator:v0.1</text>
+      <text class="rm" x="400" y="490">distroless, nonroot</text>
+    </svg>
+    <ul class="legend" aria-label="রঙের মানে">
+      <li><i style="--c:var(--l1)"></i>make run (তোমার চাবি)</li>
+      <li><i style="--c:var(--l5)"></i>ServiceAccount, RBAC</li>
+      <li><i style="--c:var(--l2)"></i>cluster-এর ভেতরে</li>
+      <li><i style="--c:var(--l3)"></i>probe</li>
+      <li><i style="--c:var(--cri)"></i>image</li>
+    </ul>
+  </figure>
+</section>
+
+<section class="sec" id="golpo">
+  <header class="floor-head">
+    <div class="tile word" style="--lc:#9aa5b6"><b>গল্প</b><span>উপমা</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: বাড়ির অনুশীলন থেকে ব্রাঞ্চের চাকরি</h2>
+      <p class="analog">Kube Kitchen-এ নতুন রাঁধুনির নিয়োগ</p>
+    </div>
+  </header>
+
+  <p>Kube Kitchen-এর নতুন রাঁধুনি (তোমার Website controller) এতদিন অনুশীলন করেছে মালিকের বাড়ির রান্নাঘরে। মালিক তাকে নিজের master key দিয়ে রেখেছিলেন, তাই কোনো দরজায় আটকাতে হয়নি। ভাঁড়ার, অফিসঘর, হিসাবের আলমারি, সব খোলা। রান্না ভালোই হয়েছে। কিন্তু মালিক বাড়ি থেকে বেরোলেই রান্না বন্ধ (<code>make run</code>-এর terminal বন্ধ মানে controller বন্ধ)।</p>
+  <p>সিনিয়র ভাই বললেন, “এবার ওকে ব্রাঞ্চে চাকরি দাও। কিন্তু তিনটা শর্ত। এক, master key ফেরত, হাতে থাকবে একটা আইডি কার্ড, তাতে যে ঘরগুলো লেখা শুধু সেগুলোয় ঢুকবে। দুই, একজন অসুস্থ হলে রান্না যেন না থামে, তাই দুজন থাকবে, কিন্তু চুলায় একসাথে একজন, নইলে দুজনে মিলে একই তরকারিতে দুবার লবণ দেবে। তিন, সুপারভাইজার একটু পরপর নাড়ি দেখবেন, সাড়া না পেলে নতুন লোক বসাবেন।”</p>
+
+  <div class="trio">
+    <div style="--dc:var(--l5)">
+      <h4>আইডি কার্ড = ServiceAccount + RBAC</h4>
+      <p>কার্ডে লেখা: Website পড়তে আর লিখতে পারবে, Deployment আর Service বানাতে পারবে, directory খাতায় (ConfigMap) নাম লিখতে পারবে। এর বাইরের কোনো ঘরে গেলে দারোয়ান থামাবে: <code>403 forbidden</code>।</p>
+      <small>কার্ডের লেখা আসে code-এর মাথায় লেখা <code>+kubebuilder:rbac</code> marker থেকে। ভুলে একটা লাইন বাদ পড়লে বাড়িতে টের পাবে না, ব্রাঞ্চে পাবে।</small>
+    </div>
+    <div style="--dc:var(--l1)">
+      <h4>ডিউটি খাতা = Lease (leader election)</h4>
+      <p>চুলায় যে আছে, খাতায় তার নাম, আর সে প্রতি ২ সেকেন্ডে সই করে। অপেক্ষার জন খাতাটা দেখে যায়। ১৫ সেকেন্ড কোনো নতুন সই না পড়লে ধরে নেয় চুলার লোক নেই, তখন নিজের নাম লিখে চুলা ধরে।</p>
+      <small>চুলার লোক নিজেও জানে: ১০ সেকেন্ড সই করতে না পারলে সে নিজেই হাতা নামিয়ে রাখে। তাই একসাথে দুজন কখনো রাঁধে না।</small>
+    </div>
+    <div style="--dc:var(--l3)">
+      <h4>নাড়ি দেখা = liveness আর readiness probe</h4>
+      <p>সুপারভাইজার (kubelet) একটু পরপর জিজ্ঞেস করেন, “বেঁচে আছো?” (<code>/healthz</code>) আর “কাজ নিতে তৈরি?” (<code>/readyz</code>)। বারবার সাড়া না পেলে container নতুন করে চালান।</p>
+      <small>পাশে একটা বিক্রির খাতাও থাকে (metrics): কতবার রাঁধা হলো, কতবার পুড়ল, কতগুলো অর্ডার জমে আছে।</small>
+    </div>
+  </div>
+
+  <p>পুরো উপমাটা এক টেবিলে:</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>রেস্টুরেন্টে</th><th>Kubernetes-এ</th><th>এক লাইনে কাজ</th></tr></thead>
+      <tbody>
+        <tr data-l="1"><td>বাড়ির রান্নাঘরে অনুশীলন</td><td><code>make run</code></td><td>controller তোমার মেশিনে চলে, তোমার kubeconfig দিয়ে</td></tr>
+        <tr data-l="1"><td>মালিকের master key</td><td>admin kubeconfig (minikube-এ cluster-admin)</td><td>সব খোলা, তাই RBAC-এর ভুল চোখে পড়ে না</td></tr>
+        <tr data-l="c"><td>ইউনিফর্ম পরা রাঁধুনি</td><td>container image</td><td>controller-এর binary, node-এ পৌঁছাতে হয়</td></tr>
+        <tr data-l="2"><td>নিয়োগপত্র</td><td><code>make deploy</code> (kustomize)</td><td>CRD, RBAC আর manager-এর Deployment একসাথে apply</td></tr>
+        <tr data-l="5"><td>আইডি কার্ড</td><td>ServiceAccount</td><td>cluster-এর ভেতরে controller-এর পরিচয়</td></tr>
+        <tr data-l="5"><td>কার্ডে লেখা অনুমতি</td><td>ClusterRole, Role আর তাদের Binding</td><td>কোন resource-এ কোন verb চলবে</td></tr>
+        <tr data-l="1"><td>ডিউটি খাতা</td><td>Lease (<code>coordination.k8s.io</code>)</td><td>কয়েকটা replica-র মধ্যে কাজ করবে একজন</td></tr>
+        <tr data-l="3"><td>নাড়ি দেখা</td><td>liveness আর readiness probe</td><td>সাড়া না দিলে restart, তৈরি না হলে ট্রাফিক বন্ধ</td></tr>
+        <tr data-l="3"><td>বিক্রির খাতা</td><td>metrics (<code>:8443/metrics</code>)</td><td>reconcile কতবার, কত error, queue কত লম্বা</td></tr>
+        <tr data-l="6"><td>চাকরি ছাড়ার নিয়ম</td><td>uninstall-এর ক্রম</td><td>আগে CR মোছো, তারপর controller</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec" id="rbac">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l5)"><b>১</b><span>RBAC</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#rbac" aria-hidden="true" tabindex="-1">#</a>ServiceAccount আর RBAC: master key ফেরত, হাতে আইডি কার্ড</h2>
+      <p class="analog">marker থেকে ClusterRole, তারপর ServiceAccount-এর সাথে জোড়া</p>
+    </div>
+  </header>
+
+  <p><code>make run</code> চালালে controller পড়ে তোমার <code>~/.kube/config</code>। minikube-এ সেই user cluster-admin, মানে সব resource-এ সব verb খোলা। তাই code-এ যত resource-ই ছোঁও, RBAC কখনো আপত্তি করে না। ভুলটা লুকিয়ে থাকে।</p>
+  <p>cluster-এর ভেতরে Pod হয়ে চললে ছবিটা বদলায়। kubelet Pod-এর ভেতরে ServiceAccount-এর token mount করে দেয় (<code>/var/run/secrets/kubernetes.io/serviceaccount/</code>)। <code>main.go</code>-র <code>ctrl.GetConfigOrDie()</code> kubeconfig না পেলে এই in-cluster config পড়ে। ফলে controller-এর প্রতিটা call যায় এই পরিচয়ে:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>API Server যে নামে controller-কে চেনে</span></figcaption>
+<pre><code>system:serviceaccount:website-operator-system:website-operator-controller-manager</code></pre>
+  </figure>
+  <p>প্রতিটা request-এ API Server RBAC মিলিয়ে দেখে (বিস্তারিত <a href="02-k8s-rbac.html">02</a>-এ)। কার্ডে যা লেখা নেই, তা <code>403 forbidden</code>।</p>
+
+  <h3>marker থেকে ClusterRole</h3>
+  <p>কার্ডটা হাতে লিখতে হয় না। controller-এর ফাইলে <code>Reconcile</code>-এর ঠিক উপরে যে comment-গুলো আছে, ওগুলোই উৎস:</p>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">internal/controller/website_controller.go</span><span class="ch-d">RBAC marker</span></span></figcaption>
+<pre><code>// +kubebuilder:rbac:groups=web.example.com,resources=websites,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=web.example.com,resources=websites/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=web.example.com,resources=websites/finalizers,verbs=update
+// +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=core,resources=services,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=core,resources=configmaps,verbs=get;list;watch;create;update;patch</code></pre>
+  </figure>
+  <p><code>make manifests</code> চালালে controller-gen এগুলো পড়ে <code>config/rbac/role.yaml</code> নতুন করে লেখে। এই project-এর জন্য controller-gen যা বানাল, হুবহু:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">config/rbac/role.yaml</span><span class="ch-d">make manifests-এর বানানো, হাতে বদলিও না</span></span></figcaption>
+<pre><code>---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: manager-role
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  verbs:
+  - create
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - services
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - web.example.com
+  resources:
+  - websites
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - web.example.com
+  resources:
+  - websites/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - web.example.com
+  resources:
+  - websites/status
+  verbs:
+  - get
+  - patch
+  - update</code></pre>
+  </figure>
+  <p>marker-এর <code>core</code> YAML-এ হয়ে গেছে <code>""</code>, কারণ Pod, Service, ConfigMap-এর API group-এর নাম ফাঁকা। <code>websites/status</code> আলাদা, কারণ status একটা subresource: Website লেখার অনুমতি থাকলেও status লেখার অনুমতি আলাদা করে লাগে। <code>websites/finalizers</code>-এর update দরকার হয় এমন cluster-এ, যেখানে <code>OwnerReferencesPermissionEnforcement</code> admission চালু (যেমন OpenShift)। minikube-এ এটা ছাড়াও চলে, কিন্তু রেখে দেওয়াই নিরাপদ।</p>
+
+  <h3>config/rbac-এ আর কী কী থাকে</h3>
+  <p>deploy করার সময় kustomize প্রতিটা নামের আগে <code>website-operator-</code> বসিয়ে দেয় (namePrefix), তাই <code>manager-role</code> cluster-এ হয় <code>website-operator-manager-role</code>।</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>ফাইল</th><th>কী বানায়</th><th>কার জন্য</th></tr></thead>
+      <tbody>
+        <tr data-l="5"><td><code>service_account.yaml</code></td><td>ServiceAccount <code>controller-manager</code></td><td>manager Pod-এর পরিচয়</td></tr>
+        <tr data-l="5"><td><code>role.yaml</code></td><td>ClusterRole <code>manager-role</code></td><td>marker থেকে বানানো, controller-এর আসল কাজ</td></tr>
+        <tr data-l="5"><td><code>role_binding.yaml</code></td><td>ClusterRoleBinding</td><td>উপরের ClusterRole-কে ServiceAccount-এর সাথে জোড়ে</td></tr>
+        <tr data-l="1"><td><code>leader_election_role.yaml</code> আর binding</td><td>Role, শুধু নিজের namespace-এ</td><td>configmaps আর Lease পড়া-লেখা, event লেখা</td></tr>
+        <tr data-l="3"><td><code>metrics_auth_role.yaml</code> আর binding</td><td>ClusterRole: tokenreviews, subjectaccessreviews-এ create</td><td>metrics endpoint-এ কে ঢুকছে, তা যাচাই করতে</td></tr>
+        <tr data-l="3"><td><code>metrics_reader_role.yaml</code></td><td>ClusterRole: <code>/metrics</code>-এ get</td><td>যে metrics পড়বে (যেমন Prometheus), তাকে দেওয়ার জন্য</td></tr>
+        <tr data-l="k"><td><code>website_admin_role.yaml</code>, <code>website_editor_role.yaml</code>, <code>website_viewer_role.yaml</code></td><td>ClusterRole</td><td>মানুষের জন্য: কে Website বানাতে পারবে, কে শুধু দেখবে। controller-এর সাথে সম্পর্ক নেই</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>ClusterRole কেন, Role কেন নয়</h3>
+  <p>Website যেকোনো namespace-এ বানানো যায়, আর manager-এর cache শুরুতেই পুরো cluster-এর Website, Deployment, Service, ConfigMap list আর watch করে। পুরো cluster-এ list করার অনুমতি শুধু ClusterRole দিতে পারে।</p>
+  <p>controller-কে একটা namespace-এ বেঁধে রাখতে চাইলে marker-এ <code>namespace=</code> দাও, তখন controller-gen ClusterRole-এর বদলে সেই namespace-এ Role বানায়। কিন্তু শুধু marker বদলালে হবে না। manager-এর cache-কেও বলে দিতে হয় সে কোন namespace দেখবে (<code>ctrl.Options</code>-এর <code>Cache</code>-এ <code>DefaultNamespaces</code> বা <code>ByObject</code>), নইলে cache পুরো cluster list করতে গিয়ে forbidden খাবে।</p>
+
+  <h3>যতটুকু দরকার, ততটুকু</h3>
+  <ul>
+    <li>যে verb code-এ লাগে না, সেটা চেয়ো না। যেমন আমাদের code কখনো Deployment মোছে না, Website মুছলে Deployment মোছে garbage collector (ownerReference দেখে)। তাই deployments-এর <code>delete</code> বাদ দিলেও controller ঠিকঠাক চলবে।</li>
+    <li><code>secrets</code> সবচেয়ে সাবধানের জায়গা। পুরো cluster-এর Secret পড়ার অনুমতি মানে সব password পড়ার অনুমতি। দরকার না থাকলে চেয়ো না, থাকলে namespace-এ বেঁধে দাও।</li>
+    <li><code>verbs=*</code> বা <code>resources=*</code> কখনো না। controller হ্যাক হলে attacker ঠিক ততটুকুই পায়, যতটুকু কার্ডে লেখা।</li>
+  </ul>
+
+  <h3>অনুমতি কম পড়লে কেমন দেখায়</h3>
+  <p>দুই জায়গায় ধরা পড়ে, আর লক্ষণ দুই রকম:</p>
+  <div class="duo">
+    <div style="--dc:var(--l4)">
+      <h4>পড়ার অনুমতি নেই (list, watch)</h4>
+      <p>manager শুরুতে cache ভরতে যায়, আর log-এ বারবার আসে <code>failed to list *v1.ConfigMap: configmaps is forbidden</code>। controller default ২ মিনিট cache-এর জন্য অপেক্ষা করে, তারপর <code>timed out waiting for cache to be synced</code> জাতীয় error দিয়ে manager থামে।</p>
+      <p class="miss">Pod restart হতে থাকে, শেষে CrashLoopBackOff। একটা reconcile-ও চলে না।</p>
+    </div>
+    <div style="--dc:var(--l1)">
+      <h4>লেখার অনুমতি নেই (create, update)</h4>
+      <p>cache ঠিকই ভরে, reconcile শুরু হয়, তারপর একটা নির্দিষ্ট call-এ আটকায়: <code>deployments.apps is forbidden: User "system:serviceaccount:…" cannot create resource "deployments"</code>। Reconcile error ফেরায়।</p>
+      <p class="miss">Pod চলতেই থাকে। workqueue backoff দিয়ে আবার চেষ্টা করে (৫ms থেকে দ্বিগুণ হতে হতে সর্বোচ্চ ১০০০ সেকেন্ড), প্রতিবার একই জায়গায় আটকায়।</p>
+    </div>
+  </div>
+  <p>সন্দেহ হলে ServiceAccount সেজে জিজ্ঞেস করো:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">terminal</span><span class="ch-d">controller-এর চোখ দিয়ে RBAC দেখো</span></span></figcaption>
+<pre><code>SA=system:serviceaccount:website-operator-system:website-operator-controller-manager
+kubectl auth can-i list configmaps -A --as=$SA                  # cache-এর জন্য পুরো cluster-এ list
+kubectl auth can-i create deployments -n default --as=$SA
+kubectl auth can-i update websites.web.example.com --subresource=status -n default --as=$SA
+kubectl auth can-i --list -n default --as=$SA                    # এই namespace-এ সে কী কী পারে</code></pre>
+  </figure>
+  <p>403 খুঁজে বের করার পুরো কৌশল <a href="02-k8s-rbac.html#debug">02-এর debug অংশে</a>।</p>
+</section>
+
+<section class="sec" id="image">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--cri)"><b>২</b><span>image</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#image" aria-hidden="true" tabindex="-1">#</a>Container image: রাঁধুনির ইউনিফর্ম</h2>
+      <p class="analog">দুই ধাপের Dockerfile, তারপর image-কে node পর্যন্ত পৌঁছানো</p>
+    </div>
+  </header>
+
+  <p><code>kubebuilder init</code> project-এর গোড়ায় একটা Dockerfile রেখে দেয়। তাতে দুইটা ধাপ: প্রথম ধাপে Go দিয়ে binary বানানো, দ্বিতীয় ধাপে শুধু সেই binary একটা প্রায় ফাঁকা image-এ রাখা। নিচেরটা ছোট করে লেখা, আকারটা আসলের মতো:</p>
+  <figure class="code" data-lang="docker">
+    <figcaption class="code-head"><span><span class="ch-k">Dockerfile</span><span class="ch-d">ছোট করে</span></span></figcaption>
+<pre><code># ধাপ ১: builder. Go-র version scaffold বসায়, go.mod-এর সাথে মিলিয়ে
+ARG BASE_IMAGE=golang:1.26
+FROM ${BASE_IMAGE} AS builder
+ARG TARGETOS
+ARG TARGETARCH
+WORKDIR /workspace
+# আগে শুধু go.mod আর go.sum: dependency-র layer cache-এ থেকে যায়
+COPY go.mod go.mod
+COPY go.sum go.sum
+RUN go mod download
+# তারপর পুরো project
+COPY . .
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager cmd/main.go
+
+# ধাপ ২: শুধু binary. shell নেই, package manager নেই
+FROM gcr.io/distroless/static:nonroot
+WORKDIR /
+COPY --from=builder /workspace/manager .
+USER 65532:65532
+ENTRYPOINT ["/manager"]</code></pre>
+  </figure>
+  <ul>
+    <li><b>আগে <code>go.mod</code>, পরে <code>COPY . .</code>:</b> শুধু code বদলালে dependency download-এর layer cache থেকে আসে, build দ্রুত হয়। <code>COPY . .</code> project folder-এর সবকিছু builder-এ নেয়, তাই বড় বা গোপন ফাইল (যেমন kubeconfig, <code>.env</code>) project-এ রাখলে <code>.dockerignore</code>-এ বাদ দাও। শেষ image-এ অবশ্য শুধু binary যায়।</li>
+    <li><b><code>CGO_ENABLED=0</code>:</b> পুরোপুরি static binary, কোনো C library লাগে না। তাই একদম ফাঁকা base image-এও চলে।</li>
+    <li><b><code>distroless/static:nonroot</code>:</b> ভেতরে shell নেই, <code>apt</code> নেই। হ্যাক হলেও attacker-এর হাতে প্রায় কিছু থাকে না। উল্টো দিক: <code>kubectl exec … -- sh</code> কাজ করবে না, debug করতে হবে log আর <code>kubectl debug</code> দিয়ে।</li>
+    <li><b><code>USER 65532:65532</code>:</b> root নয়। manager-এর YAML-এ <code>runAsNonRoot: true</code> আছে, root user-এর image হলে Pod চালুই হতো না।</li>
+  </ul>
+
+  <h3>বানাও, তারপর node পর্যন্ত পৌঁছাও</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">WSL terminal</span><span class="ch-d">image বানানো</span></span></figcaption>
+<pre><code>make docker-build IMG=website-operator:v0.1      # ভেতরে: docker build -t website-operator:v0.1 .
+docker images website-operator</code></pre>
+  </figure>
+  <p>image এখন তোমার Docker-এ আছে, কিন্তু cluster-এর node সেটা চেনে না। kubelet image খোঁজে node-এর নিজের container runtime-এ, না পেলে registry থেকে টানে। node পর্যন্ত পৌঁছানোর তিন উপায়:</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>কোথায়</th><th>কী করো</th><th>কখন</th></tr></thead>
+      <tbody>
+        <tr data-l="c"><td>minikube</td><td><code>minikube -p op image load website-operator:v0.1</code></td><td>নিজের মেশিনে শেখা আর test, registry লাগে না</td></tr>
+        <tr data-l="c"><td>kind</td><td><code>kind load docker-image website-operator:v0.1</code></td><td>CI বা kind cluster</td></tr>
+        <tr data-l="c"><td>আসল cluster</td><td><code>make docker-push IMG=registry.example.com/website-operator:v0.1</code></td><td>registry-তে তোলো, node সেখান থেকে টানবে</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note warn">
+    <strong><code>:latest</code> দিয়ো না</strong>
+    <p>Pod-এ <code>imagePullPolicy</code> আলাদা করে লেখা না থাকলে tag <code>:latest</code> হলে policy হয় <code>Always</code>। তখন kubelet node-এ load করা image থাকা সত্ত্বেও registry থেকে টানতে যায়, <code>docker.io/library/website-operator:latest</code> খুঁজে পায় না, আর Pod আটকে থাকে <code>ErrImagePull</code> বা <code>ImagePullBackOff</code>-এ। <code>v0.1</code>-এর মতো নির্দিষ্ট tag দিলে policy হয় <code>IfNotPresent</code>, load করা image-ই চলে। আরেকটা লাভ: tag দেখেই বোঝা যায় কোন version চলছে।</p>
+  </div>
+  <p>Apple Silicon বা ARM node-এর জন্য একসাথে কয়েক architecture-এর image লাগলে Makefile-এ <code>docker-buildx</code> target আছে। Dockerfile-এর <code>TARGETOS</code> আর <code>TARGETARCH</code> ঠিক এই কাজের জন্য।</p>
+</section>
+
+<section class="sec" id="deploy">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l2)"><b>৩</b><span>deploy</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#deploy" aria-hidden="true" tabindex="-1">#</a>make deploy: kustomize দিয়ে সব একসাথে</h2>
+      <p class="analog">নিয়োগপত্রে কী কী লেখা থাকে</p>
+    </div>
+  </header>
+
+  <p>সব YAML থাকে <code>config/</code> folder-এ, kustomize-এর ভাগ ভাগ করে (kustomize-এর মূল কথা Lesson 28-এ):</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">config/</span><span class="ch-d">project-এর গোড়া থেকে</span></span></figcaption>
+<pre><code>config/
+├── crd/             # Website-এর CRD, make manifests বানায়
+├── rbac/            # ServiceAccount, ClusterRole, Role আর তাদের Binding
+├── manager/         # namespace আর manager-এর Deployment
+├── default/         # সব জোড়া লাগায়: namespace, namePrefix, metrics Service
+├── samples/         # উদাহরণ Website
+├── network-policy/  # চাইলে, default-এ বন্ধ
+└── prometheus/      # ServiceMonitor, default-এ বন্ধ</code></pre>
+  </figure>
+  <p>webhook বানালে (<a href="08-k8s-controller-patterns.html#webhook">08</a>) আরও দুইটা folder আসে: <code>webhook/</code> আর <code>certmanager/</code>। সবগুলো জোড়া লাগে <code>config/default/kustomization.yaml</code>-এ:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">config/default/kustomization.yaml</span><span class="ch-d">ছোট করে</span></span></figcaption>
+<pre><code>namespace: website-operator-system     # সব namespaced object এই namespace-এ
+namePrefix: website-operator-          # সব নামের আগে বসে
+resources:
+- ../crd
+- ../rbac
+- ../manager
+# - ../webhook                         # webhook বানালে খোলো
+# - ../certmanager                     # webhook-এর certificate, cert-manager লাগে
+# - ../prometheus                      # Prometheus Operator থাকলে ServiceMonitor
+# - ../network-policy                  # চাইলে metrics-এ ঢোকা সীমিত করো
+- metrics_service.yaml                 # metrics-এর জন্য Service, port 8443
+patches:
+- path: manager_metrics_patch.yaml     # manager-কে --metrics-bind-address=:8443 দেয়
+  target:
+    kind: Deployment</code></pre>
+  </figure>
+  <p>Makefile-এর <code>deploy</code> target আসলে দুই লাইন:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">Makefile</span><span class="ch-d">deploy target, ছোট করে</span></span></figcaption>
+<pre><code>deploy: manifests kustomize
+	cd config/manager &amp;&amp; $(KUSTOMIZE) edit set image controller=${IMG}
+	$(KUSTOMIZE) build config/default | $(KUBECTL) apply -f -</code></pre>
+  </figure>
+  <p>প্রথম লাইন <code>config/manager/kustomization.yaml</code> ফাইলটাই বদলে দেয়, যাতে manager.yaml-এর <code>image: controller:latest</code>-এর জায়গায় তোমার <code>IMG</code> বসে। git-এ এই ফাইলে diff দেখলে অবাক হয়ো না। দ্বিতীয় লাইন সব YAML জুড়ে একটা লম্বা stream বানিয়ে <code>kubectl apply</code>-এ দেয়।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 410" role="img" aria-labelledby="dpt dpd">
+      <title id="dpt">code থেকে cluster-এ চলা manager পর্যন্ত</title>
+      <desc id="dpd">বাঁয়ে উপর থেকে নিচে চার ধাপ: তোমার code আর marker, make manifests বানায় CRD আর RBAC YAML, make docker-build বানায় image, minikube image load image-টা node-এ পৌঁছায়। মাঝে make deploy: kustomize build config/default, তারপর kubectl apply, যায় API Server-এ। ডানে website-operator-system namespace-এ তৈরি হয় ServiceAccount, leader election-এর Role আর Binding, manager-এর Deployment আর তার Pod, metrics Service। নিচে cluster-জুড়ে: CRD, ClusterRole, ClusterRoleBinding। node-এ load করা image থেকে kubelet manager Pod চালায়।</desc>
+      <defs>
+        <marker id="dp-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker>
+        <marker id="dp-ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ahc"/></marker>
+      </defs>
+
+      <rect class="box" x="20" y="20" width="230" height="58" rx="10"/>
+      <text class="t" x="135" y="45" text-anchor="middle">তোমার code</text>
+      <text class="m" x="135" y="66" text-anchor="middle">Go + kubebuilder marker</text>
+      <path class="arrow" d="M135 78 V 106" marker-end="url(#dp-ah)"/>
+
+      <rect class="rb" x="20" y="110" width="230" height="58" rx="10"/>
+      <text class="t" x="135" y="135" text-anchor="middle">make manifests</text>
+      <text class="m" x="135" y="156" text-anchor="middle">config/crd, config/rbac</text>
+      <path class="arrow" d="M135 168 V 196" marker-end="url(#dp-ah)"/>
+
+      <rect class="im" x="20" y="200" width="230" height="58" rx="10"/>
+      <text class="t" x="135" y="225" text-anchor="middle">make docker-build</text>
+      <text class="mono" x="135" y="246" text-anchor="middle">website-operator:v0.1</text>
+      <path class="arrow" d="M135 258 V 286" marker-end="url(#dp-ah)"/>
+
+      <rect class="im" x="20" y="290" width="230" height="58" rx="10"/>
+      <text class="t" x="135" y="315" text-anchor="middle">minikube image load</text>
+      <text class="m" x="135" y="336" text-anchor="middle">image এখন node-এর ভেতরে</text>
+
+      <rect class="dp" x="300" y="110" width="250" height="84" rx="10"/>
+      <text class="t" x="425" y="136" text-anchor="middle">make deploy</text>
+      <text class="mono" x="425" y="158" text-anchor="middle">kustomize build config/default</text>
+      <text class="mono" x="425" y="178" text-anchor="middle">| kubectl apply -f -</text>
+      <path class="arrow" d="M250 139 H 298" marker-end="url(#dp-ah)"/>
+      <path class="arrow" d="M425 194 V 238" marker-end="url(#dp-ah)"/>
+
+      <rect class="box" x="300" y="242" width="250" height="62" rx="10"/>
+      <text class="t" x="425" y="268" text-anchor="middle">API Server</text>
+      <text class="m" x="425" y="290" text-anchor="middle">যাচাই করে etcd-তে লেখে</text>
+      <path class="arrow" d="M550 273 H 588" marker-end="url(#dp-ah)"/>
+
+      <rect class="node" x="590" y="14" width="276" height="384" rx="14"/>
+      <text class="zl" x="606" y="40">website-operator-system</text>
+      <rect class="rb" x="606" y="52" width="244" height="38" rx="8"/>
+      <text x="620" y="76">ServiceAccount controller-manager</text>
+      <rect class="rb" x="606" y="98" width="244" height="38" rx="8"/>
+      <text x="620" y="122">leader-election Role + Binding</text>
+      <rect class="dp" x="606" y="144" width="244" height="38" rx="8"/>
+      <text x="620" y="168">Deployment controller-manager</text>
+      <rect class="ok" x="606" y="190" width="244" height="56" rx="8"/>
+      <text class="t" x="620" y="213">Pod: manager</text>
+      <text class="mono" x="620" y="234">--leader-elect, :8081. :8443</text>
+      <rect class="box" x="606" y="254" width="244" height="38" rx="8"/>
+      <text x="620" y="278">Service: metrics, 8443</text>
+      <rect class="cs" x="606" y="306" width="244" height="78" rx="8"/>
+      <text class="zl" x="620" y="328">পুরো cluster জুড়ে</text>
+      <text x="620" y="350">CRD websites.web.example.com</text>
+      <text x="620" y="372">ClusterRole, ClusterRoleBinding</text>
+
+      <path class="arrow dash" d="M250 330 C 420 400, 540 390, 604 236" marker-end="url(#dp-ahc)"/>
+      <text class="al" x="330" y="384">kubelet node থেকে image নেয়</text>
+    </svg>
+    </div>
+    <figcaption>ছবিতে নাম ছোট করে লেখা। আসল নামের আগে namePrefix বসে: <code>website-operator-controller-manager</code>, <code>website-operator-manager-role</code>। CRD, ClusterRole আর ClusterRoleBinding কোনো namespace-এর না, তাই সবার নিচে আলাদা করে রাখা।</figcaption>
+  </figure>
+
+  <h3>manager-এর Deployment</h3>
+  <p><code>config/manager/manager.yaml</code>-এর গুরুত্বপূর্ণ অংশ (kubebuilder v4.16-এর scaffold থেকে, probe-এর অংশ পরের সেকশনে):</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">config/manager/manager.yaml</span><span class="ch-d">ছোট করে</span></span></figcaption>
+<pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: controller-manager            # namePrefix লেগে: website-operator-controller-manager
+  namespace: system                   # kustomize বদলে দেয়: website-operator-system
+  labels:
+    control-plane: controller-manager
+spec:
+  replicas: 1
+  template:
+    spec:
+      serviceAccountName: controller-manager
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: manager
+        image: controller:latest      # make deploy IMG=... এটা বদলে দেয়; imagePullPolicy লেখা নেই
+        command:
+        - /manager
+        args:
+        - --leader-elect
+        - --health-probe-bind-address=:8081
+        ports:
+        - containerPort: 8081
+          name: health
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - "ALL"
+        resources:
+          limits:
+            cpu: 500m
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 64Mi
+      terminationGracePeriodSeconds: 10</code></pre>
+  </figure>
+  <ul>
+    <li><b>securityContext</b> আগে থেকেই Pod Security-র <code>restricted</code> মানের মতো: root নয়, privilege বাড়ানো বন্ধ, সব Linux capability বাদ, seccomp চালু, আর root filesystem শুধু পড়া যায়। তাই <code>restricted</code> লেবেলের namespace-এও চলে (Lesson 27)। controller কোনো ফাইলে লিখতে চাইলে একটা <code>emptyDir</code> volume mount করতে হবে।</li>
+    <li><b>resources:</b> memory limit মাত্র ১২৮Mi। manager-এর memory মূলত যায় cache-এ। cluster-এ হাজার হাজার ConfigMap থাকলে আর তুমি সব watch করলে, cache-ও তত বড়। তখন limit না বাড়ালে Pod <code>OOMKilled</code> হবে।</li>
+    <li><b>terminationGracePeriodSeconds: 10:</b> SIGTERM-এর পর manager-কে ১০ সেকেন্ড দেওয়া হয় চলমান reconcile শেষ করে থামতে।</li>
+    <li><b>metrics-এর flag</b> এখানে নেই। <code>config/default</code>-এর <code>manager_metrics_patch.yaml</code> manager-কে <code>--metrics-bind-address=:8443</code> দেয়। <code>main.go</code>-তে এই flag-এর default <code>0</code>, মানে metrics বন্ধ, আর <code>--metrics-secure</code>-এর default <code>true</code>, মানে চালু হলে HTTPS আর token যাচাই।</li>
+    <li><b><code>imagePullPolicy</code> লেখা নেই,</b> তাই Kubernetes-এর default খাটে: <code>:latest</code> হলে <code>Always</code>, <code>v0.1</code> হলে <code>IfNotPresent</code>। আগের সেকশনের সাবধানবাণী এখান থেকেই।</li>
+  </ul>
+
+  <h3>কী কী তৈরি হলো, দেখো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal</span></figcaption>
+<pre><code>kubectl -n website-operator-system get deploy,pod,sa,svc,lease
+kubectl get clusterrole,clusterrolebinding | grep website-operator
+kubectl -n website-operator-system logs deploy/website-operator-controller-manager</code></pre>
+  </figure>
+  <p>log-এর শুরুতে দেখবে manager কোন address-এ probe আর metrics খুলল, তারপর <code>Attempting to acquire leader lease...</code>, তারপর <code>Successfully acquired lease</code>, তারপর controller-এর <code>Starting EventSource</code> আর <code>Starting workers</code>। leader হওয়ার আগে কোনো controller শুরু হয় না।</p>
+</section>
+
+<section class="sec" id="leader">
+  <header class="floor-head">
+    <div class="tile dark" style="--lc:var(--l1)"><b>৪</b><span>leader</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#leader" aria-hidden="true" tabindex="-1">#</a>Leader election: দুইজন আছে, রাঁধে একজন</h2>
+      <p class="analog">ডিউটি খাতায় যার নাম, চুলা তার</p>
+    </div>
+  </header>
+
+  <p>controller-এর Pod একটা হলে, তার node মরলে নতুন Pod অন্য node-এ উঠে চালু হওয়া পর্যন্ত কেউ reconcile করে না। তাই production-এ replicas ২ রাখা হয়। কিন্তু দুইজনই একসাথে reconcile করলে বিপদ: দুজনেই দেখবে Deployment নেই, দুজনেই বানাতে যাবে। একজনের update আরেকজনের update-কে মুছে দেবে, log ভরে যাবে <code>the object has been modified</code>-এ। Website-এর status একবার এক রকম, একবার আরেক রকম।</p>
+  <p>সমাধান: replica যতই থাকুক, কাজ করবে একজন, তার নাম <b>leader</b>। বাকিরা <b>standby</b>: চালু আছে, probe-এর উত্তর দেয়, কিন্তু কোনো controller চালায় না। কে leader, সেটা লেখা থাকে একটা <b>Lease</b> object-এ, controller-এর নিজের namespace-এ:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">kubectl -n website-operator-system get lease -o yaml</span><span class="ch-d">ছোট করে</span></span></figcaption>
+<pre><code>apiVersion: coordination.k8s.io/v1
+kind: Lease
+metadata:
+  name: 3f9a1c2e.example.com            # main.go-র LeaderElectionID; hex অংশ প্রতিটা project-এ আলাদা
+  namespace: website-operator-system
+spec:
+  holderIdentity: website-operator-controller-manager-7c9f6d8b5d-xk2p9_8e1b…   # Pod-এর নাম _ uuid
+  leaseDurationSeconds: 15
+  acquireTime: "2026-12-03T10:14:02.118Z"
+  renewTime: "2026-12-03T10:21:48.402Z"  # প্রতি ২ সেকেন্ডে নতুন হয়
+  leaseTransitions: 2                   # leader কতবার বদলেছে</code></pre>
+  </figure>
+
+  <h3>তিনটা সংখ্যা</h3>
+  <p>controller-runtime-এর default, <code>ctrl.Options</code>-এ বদলানো যায় (<code>LeaseDuration</code>, <code>RenewDeadline</code>, <code>RetryPeriod</code>):</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>নাম</th><th>default</th><th>মানে</th></tr></thead>
+      <tbody>
+        <tr data-l="1"><td>RetryPeriod</td><td>২ সেকেন্ড</td><td>leader কতক্ষণ পরপর Lease নবায়ন করে, standby কতক্ষণ পরপর দখলের চেষ্টা করে</td></tr>
+        <tr data-l="4"><td>RenewDeadline</td><td>১০ সেকেন্ড</td><td>leader এতক্ষণ নবায়ন করতে না পারলে নিজেই হাল ছাড়ে: <code>leader election lost</code>, manager থামে, container restart হয়</td></tr>
+        <tr data-l="2"><td>LeaseDuration</td><td>১৫ সেকেন্ড</td><td>standby Lease-এ এতক্ষণ কোনো নতুন সই না দেখলে ধরে নেয় leader নেই, তখন দখল করে</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>খেয়াল করো, RenewDeadline (১০) LeaseDuration (১৫)-এর চেয়ে ছোট। পুরনো leader নিজের কাজ থামায় নতুন leader আসার আগে। মাঝে কয়েক সেকেন্ড কেউ leader থাকে না, সেটা ইচ্ছা করেই: দুজন একসাথে রাঁধার চেয়ে কয়েক সেকেন্ড চুলা বন্ধ থাকা ভালো।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="fig" viewBox="0 0 880 280" role="img" aria-labelledby="tlt tld">
+      <title id="tlt">leader-এর নেটওয়ার্ক কাটলে সময়ের হিসাব</title>
+      <desc id="tld">সময়ের অক্ষ ০ থেকে ৩০ সেকেন্ড। Pod A শুরু থেকে leader, প্রতি ২ সেকেন্ডে Lease নবায়ন করে। ৮ সেকেন্ডে তার নেটওয়ার্ক কাটে, তারপর নবায়ন হয় না। ১৮ সেকেন্ডে, মানে শেষ নবায়নের ১০ সেকেন্ড পরে, A হাল ছাড়ে আর restart হয়। Pod B শুরু থেকে standby, ২৩ সেকেন্ডে, মানে শেষ নবায়নের ১৫ সেকেন্ড পরে, Lease দখল করে leader হয়। ১৮ থেকে ২৩ সেকেন্ড কেউ leader নয়।</desc>
+      <defs>
+        <pattern id="tl-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#372b39"/><line x1="0" y1="0" x2="0" y2="8" stroke="#ff6b7d" stroke-width="2"/></pattern>
+      </defs>
+
+      <text class="t" x="20" y="70">Pod A</text>
+      <text class="t" x="20" y="140">Pod B</text>
+      <text class="t" x="20" y="210">Lease</text>
+
+      <line class="grid" x1="312" y1="28" x2="312" y2="236"/>
+      <line class="grid" x1="552" y1="28" x2="552" y2="236"/>
+      <line class="grid" x1="672" y1="28" x2="672" y2="236"/>
+      <text class="al" x="312" y="22" text-anchor="middle">নেটওয়ার্ক কাটল</text>
+      <text class="al" x="552" y="22" text-anchor="middle">+১০s: A হাল ছাড়ে</text>
+      <text class="al" x="690" y="22">+১৫s: B দখল</text>
+
+      <rect class="bar-lead" x="120" y="50" width="192" height="32" rx="6"/>
+      <text class="wt" x="136" y="71">leader, নবায়ন চলছে</text>
+      <rect class="bar-lost" x="312" y="50" width="240" height="32" rx="6"/>
+      <text class="al" x="324" y="104">নিজেকে leader ভাবছে, কিন্তু নবায়ন যাচ্ছে না</text>
+      <rect class="bar-wait" x="552" y="50" width="288" height="32" rx="6"/>
+      <text class="al" x="566" y="71">restart, তারপর standby</text>
+
+      <rect class="bar-wait" x="120" y="120" width="552" height="32" rx="6"/>
+      <text class="al" x="136" y="141">standby: প্রতি ২s Lease দেখে</text>
+      <rect class="bar-lead" x="672" y="120" width="168" height="32" rx="6"/>
+      <text class="wt" x="686" y="141">নতুন leader</text>
+
+      <rect class="bar-none" x="552" y="160" width="120" height="22" rx="5"/>
+      <text class="al" x="612" y="176" text-anchor="middle">কেউ leader নয়</text>
+
+      <line class="axis" x1="120" y1="228" x2="840" y2="228"/>
+      <line class="tick" x1="120" y1="200" x2="120" y2="220"/>
+      <line class="tick" x1="168" y1="200" x2="168" y2="220"/>
+      <line class="tick" x1="216" y1="200" x2="216" y2="220"/>
+      <line class="tick" x1="264" y1="200" x2="264" y2="220"/>
+      <line class="tick" x1="312" y1="200" x2="312" y2="220"/>
+      <line class="tick" x1="672" y1="200" x2="672" y2="220"/>
+      <line class="tick" x1="720" y1="200" x2="720" y2="220"/>
+      <line class="tick" x1="768" y1="200" x2="768" y2="220"/>
+      <line class="tick" x1="816" y1="200" x2="816" y2="220"/>
+      <text class="al" x="390" y="214">Lease-এ নতুন সই নেই</text>
+      <text class="al" x="120" y="252" text-anchor="middle">0s</text>
+      <text class="al" x="360" y="252" text-anchor="middle">10s</text>
+      <text class="al" x="600" y="252" text-anchor="middle">20s</text>
+      <text class="al" x="840" y="252" text-anchor="middle">30s</text>
+      <text class="al" x="480" y="272" text-anchor="middle">সবুজ দাগ: Lease-এর renewTime নবায়ন</text>
+    </svg>
+    </div>
+    <figcaption>সময়গুলো মোটামুটি। আসলে standby গোনে সে শেষবার কখন Lease-এ বদল দেখেছে সেখান থেকে, আর চেষ্টা করে প্রতি ২ সেকেন্ডে, তাই এক-দুই সেকেন্ড এদিক-ওদিক হয়। Simulator-এ নিজে নেটওয়ার্ক কেটে দেখো।</figcaption>
+  </figure>
+
+  <h3>Pod মুছলে কতক্ষণে নতুন leader</h3>
+  <p>rolling update বা <code>kubectl delete pod</code>-এ leader Pod SIGTERM পায়। default-এ সে Lease না ছেড়েই থামে, ফলে standby-কে পুরো ১৫ সেকেন্ড অপেক্ষা করতে হয়। <code>main.go</code>-তে kubebuilder একটা comment করা লাইন রেখে দেয়, সেটা চালু করলে থামার আগে manager নিজেই Lease ছেড়ে দেয়, standby ২ সেকেন্ডের মধ্যে দায়িত্ব নেয়:</p>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">cmd/main.go</span><span class="ch-d">manager-এর option, ছোট করে</span></span></figcaption>
+<pre><code>mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
+	Scheme:                 scheme,
+	Metrics:                metricsServerOptions,
+	HealthProbeBindAddress: probeAddr,
+	LeaderElection:         enableLeaderElection, // --leader-elect flag থেকে
+	LeaderElectionID:       "3f9a1c2e.example.com", // init-এর সময় এলোমেলো hex
+	// scaffold-এ নিচের লাইন comment করা থাকে। খুললে থামার আগে Lease ছেড়ে দেয়
+	// শর্ত: manager থামার পর program আর কিছু করবে না
+	LeaderElectionReleaseOnCancel: true,
+})</code></pre>
+  </figure>
+  <p>শর্তটা জরুরি। Lease ছাড়ার পর নতুন leader সাথে সাথে কাজ শুরু করে। পুরনোটা তখনো কোনো cleanup-এ cluster-এ লিখলে, অল্প সময়ের জন্য দুজন লেখক হয়ে যায়।</p>
+
+  <div class="note warn">
+    <strong><code>make run</code> আর cluster-এর manager একসাথে চালিয়ো না</strong>
+    <p><code>make run</code>-এ <code>--leader-elect</code> flag যায় না, তাই সে Lease-এর তোয়াক্কা না করে সরাসরি কাজ শুরু করে। cluster-এ deploy করা manager-ও চলছে। ফল: দুই leader, একই Website নিয়ে টানাটানি। deploy করার আগে <code>make run</code>-এর terminal-এ Ctrl+C দাও।</p>
+  </div>
+  <div class="note deep">
+    <strong>Leader election তবু তালা নয়</strong>
+    <p>node-এর ঘড়ি গোলমাল করলে বা process অনেকক্ষণ আটকে থাকলে খুব অল্প সময়ের জন্য দুইজন নিজেকে leader ভাবতে পারে। তাই reconcile সবসময় idempotent রাখো (<a href="05-k8s-operator.html">05</a>-এর কথা): একই কাজ দুবার হলেও ফল যেন একই থাকে। <code>resourceVersion</code>-এর conflict ঠিক এই জায়গায় তোমাকে বাঁচায়।</p>
+  </div>
+</section>
+
+<section class="sec" id="probes">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l3)"><b>৫</b><span>probe</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#probes" aria-hidden="true" tabindex="-1">#</a>Probe আর metrics: নাড়ি দেখা আর বিক্রির খাতা</h2>
+      <p class="analog">:8081-এ সুস্থতা, :8443-এ হিসাব</p>
+    </div>
+  </header>
+
+  <p>manager দুইটা আলাদা port খোলে:</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>port আর path</th><th>কে ডাকে</th><th>কী জানায়</th></tr></thead>
+      <tbody>
+        <tr data-l="3"><td><code>:8081/healthz</code></td><td>kubelet, liveness probe</td><td>process বেঁচে আছে কি না। fail হলে container restart</td></tr>
+        <tr data-l="3"><td><code>:8081/readyz</code></td><td>kubelet, readiness probe</td><td>কাজ নিতে তৈরি কি না। fail হলে Pod NotReady</td></tr>
+        <tr data-l="2"><td><code>:8443/metrics</code></td><td>Prometheus বা তুমি</td><td>reconcile-এর সংখ্যা, error, সময়, queue। HTTPS, token লাগে</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>probe-এর ঠিকানা আসে <code>--health-probe-bind-address=:8081</code> থেকে, আর কী উত্তর দেবে তা <code>main.go</code>-তে বলা:</p>
+  <figure class="code" data-lang="go">
+    <figcaption class="code-head"><span><span class="ch-k">cmd/main.go</span><span class="ch-d">probe, ছোট করে</span></span></figcaption>
+<pre><code>if err := mgr.AddHealthzCheck("healthz", healthz.Ping); err != nil {
+	setupLog.Error(err, "unable to set up health check")
+	os.Exit(1)
+}
+if err := mgr.AddReadyzCheck("readyz", healthz.Ping); err != nil {
+	setupLog.Error(err, "unable to set up ready check")
+	os.Exit(1)
+}</code></pre>
+  </figure>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">config/manager/manager.yaml</span><span class="ch-d">probe অংশ, ছোট করে</span></span></figcaption>
+<pre><code>livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8081
+  initialDelaySeconds: 15
+  periodSeconds: 20
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: 8081
+  initialDelaySeconds: 5
+  periodSeconds: 10</code></pre>
+  </figure>
+  <p>probe-এর তিন রকম শাস্তির কথা <a href="01-k8s-node-components.html#kubelet">01-এর kubelet অংশে</a>। এখানে দুটো জিনিস মাথায় রাখো:</p>
+  <ul>
+    <li><code>healthz.Ping</code> সবসময় “ঠিক আছি” বলে। মানে probe শুধু ধরবে process আটকে গেছে বা HTTP server মরে গেছে। cache sync না হওয়া বা RBAC-এর error এই probe ধরবে না, সেগুলো দেখতে হবে log-এ।</li>
+    <li>standby Pod-ও Ready দেখায়। সে leader না হলেও probe-এর উত্তর দেয়। তাই <code>READY 1/1</code> মানে “এই Pod কাজ করছে” নয়, কাজ করছে যার নাম Lease-এ।</li>
+  </ul>
+  <p>webhook থাকলে readiness-এ <code>mgr.GetWebhookServer().StartedChecker()</code> বসানো ভালো, যাতে webhook server চালু হওয়ার আগে Pod-এ ট্রাফিক না আসে।</p>
+
+  <h3>metrics: কী দেখবে</h3>
+  <p>scaffold metrics endpoint-কে নিরাপদ রাখে। HTTPS-এ চলে, আর যে ডাকে তার token API Server-কে দিয়ে যাচাই করায় (TokenReview দিয়ে কে, SubjectAccessReview দিয়ে অনুমতি আছে কি না)। এজন্যই manager-এর <code>metrics-auth-role</code> লাগে। যে পড়বে তাকে <code>metrics-reader</code> ClusterRole দিতে হয়। তাই “metrics port খোলা, যে কেউ পড়বে” কথাটা এখানে খাটে না।</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>metric</th><th>কী বলে</th><th>কখন চিন্তা</th></tr></thead>
+      <tbody>
+        <tr data-l="3"><td><code>controller_runtime_reconcile_total</code></td><td>কতবার reconcile হলো, <code>result</code> label-এ success, error, requeue</td><td>হঠাৎ অনেক বেড়ে গেলে: হয়তো reconcile নিজেই নিজেকে বারবার ডাকছে</td></tr>
+        <tr data-l="4"><td><code>controller_runtime_reconcile_errors_total</code></td><td>কতবার error ফেরাল</td><td>ক্রমাগত বাড়লে: RBAC, conflict, বা বাইরের কোনো সমস্যা</td></tr>
+        <tr data-l="1"><td><code>workqueue_depth</code></td><td>queue-তে কতগুলো object অপেক্ষায়</td><td>নামছে না: controller কাজের সাথে পারছে না</td></tr>
+        <tr data-l="2"><td><code>controller_runtime_reconcile_time_seconds</code></td><td>একেকটা reconcile কতক্ষণ নিল</td><td>লম্বা হলে: reconcile-এ ধীর কাজ, বাইরের API</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>হাতে পড়ে দেখতে চাইলে <span class="unv">যাচাই করা হয়নি</span></p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">WSL terminal</span><span class="ch-d">metrics হাতে পড়া</span></span></figcaption>
+<pre><code>kubectl create clusterrolebinding website-operator-metrics-binding --clusterrole=website-operator-metrics-reader --serviceaccount=website-operator-system:website-operator-controller-manager
+TOKEN=$(kubectl -n website-operator-system create token website-operator-controller-manager)
+kubectl -n website-operator-system port-forward svc/website-operator-controller-manager-metrics-service 8443:8443 &amp;
+curl -sk -H "Authorization: Bearer $TOKEN" https://localhost:8443/metrics | grep -E 'controller_runtime_reconcile_total|workqueue_depth'
+kill %1
+kubectl delete clusterrolebinding website-operator-metrics-binding</code></pre>
+  </figure>
+  <p><code>-k</code> লাগে কারণ default-এ manager নিজেই একটা self-signed certificate বানিয়ে নেয়। cluster-এ Prometheus Operator থাকলে <code>config/default</code>-এ <code>../prometheus</code> খুলে দিলে একটা ServiceMonitor তৈরি হয়, Prometheus নিজেই নিয়ম করে পড়ে নেবে (Lesson 35)।</p>
+</section>
+
+<section class="sec" id="release">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l6)"><b>৬</b><span>release</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#release" aria-hidden="true" tabindex="-1">#</a>Upgrade, অন্যকে দেওয়া, আর ঠিক ক্রমে uninstall</h2>
+      <p class="analog">চাকরিতে পদোন্নতি, বদলি আর ইস্তফা</p>
+    </div>
+  </header>
+
+  <h3>নতুন version</h3>
+  <p>code বদলালে নতুন tag, নতুন image, আবার deploy। Deployment-এর template-এ image বদলায়, তাই rolling update হয় (<a href="03-k8s-workloads.html#rollout">03</a>-এর মতো):</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">WSL terminal</span><span class="ch-d">v0.2</span></span></figcaption>
+<pre><code>make docker-build IMG=website-operator:v0.2
+minikube -p op image load website-operator:v0.2
+make deploy IMG=website-operator:v0.2
+kubectl -n website-operator-system rollout status deploy/website-operator-controller-manager</code></pre>
+  </figure>
+  <p>নতুন Pod চালু হয়ে আগে standby হয়। পুরনো Pod থামলে Lease খালি হয় (ReleaseOnCancel থাকলে সাথে সাথে, না থাকলে ১৫ সেকেন্ড পরে), তখন নতুনটা leader। মাঝের কয়েক সেকেন্ড reconcile থামে, ক্ষতি নেই: নতুন leader শুরুতেই সব Website একবার list করে মিলিয়ে নেয়।</p>
+
+  <h3>অন্য কাউকে দেওয়া</h3>
+  <ul>
+    <li><b>এক ফাইলে সব:</b> <code>make build-installer IMG=registry.example.com/website-operator:v0.2</code> চালালে <code>dist/install.yaml</code> তৈরি হয়, ভেতরে CRD, RBAC, Deployment সব। অন্য cluster-এ শুধু <code>kubectl apply -f dist/install.yaml</code>। image অবশ্যই registry-তে থাকতে হবে।</li>
+    <li><b>Helm chart:</b> kubebuilder-এর একটা Helm plugin আছে, যেটা <code>config/</code> থেকে chart বানিয়ে দেয়। ব্যবহারকারী তখন values দিয়ে replicas, resources, image বদলাতে পারে। কীভাবে চালাতে হয়, book.kubebuilder.io-র plugin অংশে আছে।</li>
+    <li><b>OLM আর OperatorHub:</b> Operator Lifecycle Manager হলো cluster-এ Operator install আর upgrade সামলানোর আলাদা একটা ব্যবস্থা। Operator SDK দিয়ে একটা “bundle” বানিয়ে OperatorHub.io-তে প্রকাশ করা যায়। OpenShift-এ OLM আগে থেকেই থাকে। শেখার পর্যায়ে এটা লাগবে না, কিন্তু Operator-এর capability level (<a href="05-k8s-operator.html">05</a>) এখানেই দেখায়।</li>
+  </ul>
+
+  <h3>CRD বদলানোর সময় সাবধান</h3>
+  <p>controller-এর code বদলানো সহজ, পুরনো Pod মরে নতুনটা আসে। কিন্তু CRD বদলালে cluster-এ আগে থেকে রাখা সব Website-এর কী হবে, সেটা ভাবতে হয়:</p>
+  <ul>
+    <li>নতুন optional field যোগ করা নিরাপদ।</li>
+    <li>field মোছা বা নাম বদলানো <code>v1</code>-এর ভেতরে কখনো না। যারা আগের field দিয়ে YAML লিখেছে, তাদের সব ভাঙবে।</li>
+    <li>বড় বদল লাগলে নতুন version (<code>v2</code>) বানাও। etcd-তে কোন version-এ জমা হবে, তা ঠিক করে <code>+kubebuilder:storageversion</code> marker। দুই version-এর মধ্যে রূপান্তর করে conversion webhook (<a href="08-k8s-controller-patterns.html#webhook">08</a>)।</li>
+    <li>validation কড়া করলে (যেমন <code>Maximum</code> ১০ থেকে ৫) পুরনো object থাকতে পারে, কিন্তু সেগুলো আর update করা যাবে না যতক্ষণ না মান ঠিক করা হয়।</li>
+  </ul>
+
+  <h3>Uninstall: ক্রমটাই আসল</h3>
+  <p><code>make undeploy</code> পুরো <code>config/default</code> মোছে, তার ভেতরে CRD-ও আছে। CRD মুছলে API Server তার সব Website মুছতে শুরু করে। কিন্তু প্রতিটা Website-এর গায়ে আমাদের finalizer (<a href="08-k8s-controller-patterns.html">08</a>), আর সেটা সরানোর কথা controller-এর, যাকে একই সাথে মুছে দেওয়া হচ্ছে। ফল: Website-গুলো চিরকাল <code>Terminating</code>, CRD-ও আটকে থাকে, <code>make undeploy</code>-এর command ঝুলে থাকে।</p>
+  <ol class="steps" style="--sc:var(--l6)">
+    <li><b>আগে সব Website মোছো,</b> controller তখনো চলছে। প্রতিটার finalizer-এর কাজ (directory থেকে নাম কাটা) শেষ হবে, finalizer সরবে, object মুছবে।</li>
+    <li><b>নিশ্চিত হও</b> একটাও বাকি নেই: <code>kubectl get website -A</code>।</li>
+    <li><b>তারপর <code>make undeploy</code>।</b> শুধু CRD সরাতে চাইলে <code>make uninstall</code>, কিন্তু একই নিয়ম খাটে।</li>
+  </ol>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">WSL terminal</span><span class="ch-d">ঠিক ক্রম</span></span></figcaption>
+<pre><code>kubectl delete website --all -A
+kubectl get website -A                    # No resources found হলে তবেই পরের লাইন
+make undeploy</code></pre>
+  </figure>
+  <div class="note warn">
+    <strong>আটকে গেলে শেষ উপায়</strong>
+    <p>controller ছাড়াই finalizer হাতে সরাতে পারো: <code>kubectl patch website blog --type=merge -p '{"metadata":{"finalizers":null}}'</code>। তাতে object মুছে যাবে, কিন্তু finalizer যে কাজের জন্য ছিল (directory থেকে নাম কাটা) সেটা আর হবে না, ময়লা রয়ে যাবে। বাস্তবের Operator-এ এই কাজ হতে পারে cloud-এর disk বা DNS record মোছা। তাই এটা শেষ উপায়, অভ্যাস নয়।</p>
+  </div>
+</section>
+
+<section class="sec" id="sim">
+  <header class="floor-head">
+    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>simulator</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে চালাও: Lease আর আইডি কার্ড</h2>
+      <p class="analog">বাটন চাপো, দেখো কে leader হয়, কোন call আটকায়</p>
+    </div>
+  </header>
+  <p>দুইটা ছোট simulator। প্রথমটায় তিন replica পর্যন্ত manager আর তাদের Lease: leader Pod মুছে দাও, তার নেটওয়ার্ক কেটে দাও, ReleaseOnCancel চালু-বন্ধ করে পার্থক্য দেখো। দ্বিতীয়টায় ClusterRole-এর নিয়মগুলো একটা একটা করে বন্ধ করো, তারপর manager চালাও, দেখো কোথায় forbidden আসে আর <code>make run</code> কেন সেটা ধরতে পারে না। সব চলে browser-এ। সময়ের হিসাব controller-runtime-এর default মেনে, শুধু ঘড়িটা একটু দ্রুত।</p>
+
+  <div class="lab wide" id="simRoot">
+    <div class="tabs" role="tablist" aria-label="simulator-এর বিষয়">
+      <button class="tab" role="tab" id="tab-a" aria-controls="panel-a" aria-selected="true" style="--tc:var(--b1)"><span class="tn">১</span>Leader election</button>
+      <button class="tab" role="tab" id="tab-b" aria-controls="panel-b" aria-selected="false" tabindex="-1" style="--tc:var(--b5)"><span class="tn">২</span>RBAC যাচাই</button>
+    </div>
+
+    
+    <div class="panel" role="tabpanel" id="panel-a" aria-labelledby="tab-a" data-simroot="a">
+      <div class="actions">
+        <button class="btn danger" type="button" data-l="kill">leader Pod মুছে দাও</button>
+        <button class="btn danger" type="button" data-l="cut" aria-pressed="false">leader-এর নেটওয়ার্ক কাটো</button>
+        <button class="btn" type="button" data-l="change">Website বদলাও</button>
+        <button class="btn toggle" type="button" data-l="rel" aria-pressed="false">ReleaseOnCancel</button>
+        <button class="btn" type="button" data-l="reset">রিসেট</button>
+      </div>
+      <div class="simgrid">
+        <div class="card">
+          <h3>Lease <code>3f9a1c2e.example.com</code></h3>
+          <div class="kv">
+            <div><span>holderIdentity:</span> <output data-out="holder"></output></div>
+            <div><span>renewTime:</span> <output data-out="renew"></output></div>
+            <div><span>leaseDurationSeconds:</span> 15</div>
+            <div><span>leaseTransitions:</span> <output data-out="trans">0</output></div>
+          </div>
+          <div class="meter" data-s="ok" aria-hidden="true"><i></i></div>
+          <p class="meterkey">শেষ নবায়নের পর কত সময়: হলুদ মানে ১০s পার (leader হাল ছাড়বে), লাল মানে ১৫s পার (standby দখল নেবে)।</p>
+          <div class="kv" style="margin-top:10px">
+            <div><span>ঘড়ি:</span> t = <output data-out="clock">0</output>s</div>
+            <div><span>replicas:</span> <span class="stepper"><button type="button" data-l="minus" aria-label="replica এক কমাও">−</button><output data-out="want">2</output><button type="button" data-l="plus" aria-label="replica এক বাড়াও">+</button></span></div>
+          </div>
+        </div>
+        <div class="podbox">
+          <ul class="pods" aria-label="manager Pod"></ul>
+          <ul class="podkey" aria-label="রঙের মানে">
+            <li><i style="--c:var(--b3)"></i>leader</li>
+            <li><i style="--c:var(--b2)"></i>standby</li>
+            <li><i class="d" style="--c:var(--b1)"></i>চালু বা restart হচ্ছে</li>
+            <li><i style="--c:var(--b4)"></i>নেটওয়ার্ক কাটা</li>
+            <li><i style="--c:#99a4b6"></i>Terminating</li>
+          </ul>
+        </div>
+      </div>
+      <div class="status">
+        <h3 id="logA">কী ঘটছে</h3>
+        <ol class="log" aria-live="polite" aria-labelledby="logA"></ol>
+      </div>
+    </div>
+
+    
+    <div class="panel" role="tabpanel" id="panel-b" aria-labelledby="tab-b" data-simroot="b" hidden>
+      <div class="ctlrow">
+        <div class="ctl"><span class="lbl">কে চালাচ্ছে</span><div class="seg" role="group" aria-label="কে চালাচ্ছে" data-cfg="mode"><button type="button" data-v="sa" aria-pressed="true">cluster-এ, ServiceAccount</button><button type="button" data-v="run" aria-pressed="false">make run, তোমার kubeconfig</button></div></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="button" data-r="run">manager চালাও, blog reconcile করো</button>
+        <button class="btn" type="button" data-r="all">সব নিয়ম ফিরিয়ে দাও</button>
+      </div>
+      <div class="simgrid rb">
+        <div class="card">
+          <h3>ClusterRole <code>website-operator-manager-role</code>: নিয়মে চাপ দিয়ে চালু-বন্ধ করো</h3>
+          <ul class="rules" aria-label="ClusterRole-এর নিয়ম"></ul>
+        </div>
+        <div class="card">
+          <h3>এই মুহূর্তের rules, YAML-এ</h3>
+          <pre class="kget" data-out="yaml"></pre>
+        </div>
+      </div>
+      <div class="status">
+        <h3 id="logB">কী ঘটছে</h3>
+        <ol class="log" aria-live="polite" aria-labelledby="logB"></ol>
+      </div>
+    </div>
+    <noscript><p class="stage-note">Simulator চালাতে browser-এ JavaScript চালু থাকতে হবে।</p></noscript>
+  </div>
+  <p class="stage-note" style="color:var(--ink-2)">প্রথম simulator-এ ঘড়ির এক সেকেন্ড আসলে এক সেকেন্ডের চেয়ে একটু কম। দ্বিতীয়টায় আসল marker-এর websites-এর verb-গুলো দুই ভাগে দেখানো (পড়া আর লেখা), যাতে কোন call কোন verb চায় আলাদা করে বোঝা যায়।</p>
+</section>
+
+<section class="sec" id="lab">
+  <header class="floor-head">
+    <div class="tile word" style="--lc:var(--l3)"><b>⌨</b><span>ল্যাব</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের cluster-এ: বসাও, ভাঙো, দায়িত্ব বদলাও</h2>
+      <p class="analog">WSL2-এর terminal আর minikube profile <code>op</code></p>
+    </div>
+  </header>
+  <p>এই ল্যাব <a href="07-k8s-controller-runtime.html">07</a> আর <a href="08-k8s-controller-patterns.html">08</a>-এর পরের ধাপ। সেখানে WSL2-এর Ubuntu-তে বানানো <code>website-operator</code> project আর <code>op</code> নামের minikube cluster-ই এখানে চলবে। kubebuilder আর <code>make</code> Windows-এ সরাসরি চলে না, তাই সব command WSL-এর terminal-এ। 08-এর code (finalizer, directory ConfigMap সহ) শেষ করে নাও, নইলে কয়েকটা ধাপের ফল মিলবে না।</p>
+  <p>সুবিধা চাইলে দ্বিতীয় একটা terminal খোলো, সেখানে <code>kubectl -n website-operator-system get pod -w</code> চালু রেখো।</p>
+
+  <div class="note tip">
+    <strong>কতটা যাচাই করা</strong>
+    <p>kubebuilder v4.16.0-এর বানানো project-এর Dockerfile দিয়ে image বানিয়ে, <code>minikube image load</code> করে, <code>config/default</code> kustomize দিয়ে minikube-এ বসিয়ে মেলানো: namespace আর Deployment-এর নাম, Lease, RBAC ভাঙলে forbidden আর ২ মিনিট পরে restart, leader Pod মুছলে ১৭ সেকেন্ডে দায়িত্ব বদল, আর Website রেখে undeploy করলে CRD আটকে থাকা আর <code>kubectl delete</code> ঝুলে থাকা। <code>make deploy</code> নিজে যা করে (image বসিয়ে <code>kustomize build | kubectl apply</code>) সেটা হাতে করা হয়েছে, WSL-এ <code>make</code> হুবহু চালানো হয়নি। metrics অংশও যাচাই করা হয়নি।</p>
+  </div>
+
+  <h3>০. প্রস্তুতি</h3>
+  <p><code>make run</code> কোনো terminal-এ চালু থাকলে আগে সেখানে Ctrl+C দাও। নইলে deploy-এর পর দুইজন একসাথে reconcile করবে।</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal</span></figcaption>
+<pre><code>cd ~/website-operator
+minikube -p op status
+kubectl config current-context
+kubectl get crd websites.web.example.com</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>minikube-এর host, kubelet, apiserver সব <code>Running</code>। context <code>op</code>। CRD আছে (07-এর <code>make install</code> থেকে)। না থাকলে চিন্তা নেই, <code>make deploy</code> নিজেই বানাবে।</div>
+
+  <h3>১. image বানাও</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal</span></figcaption>
+<pre><code>make docker-build IMG=website-operator:v0.1
+docker images website-operator</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>Docker দুই ধাপে build করে: আগে <code>go mod download</code>, তারপর <code>go build</code>। প্রথমবার কয়েক মিনিট লাগতে পারে। শেষে <code>website-operator</code> repository, tag <code>v0.1</code>, size কয়েক দশ MB। distroless base-এর জন্যই এত ছোট।</div>
+
+  <h3>২. image minikube-এর node-এ তোলো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal</span></figcaption>
+<pre><code>minikube -p op image load website-operator:v0.1
+minikube -p op image ls | grep website-operator</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>docker.io/library/website-operator:v0.1</code>। নাম না দিলে Docker ধরে নেয় image Docker Hub-এর <code>library</code>-তে, তাই পুরো নাম এমন দেখায়। কিন্তু image আসলে node-এর ভেতরেই আছে, কোথাও টানতে হবে না।</div>
+
+  <h3>৩. deploy করো</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal</span></figcaption>
+<pre><code>make deploy IMG=website-operator:v0.1
+kubectl -n website-operator-system rollout status deploy/website-operator-controller-manager
+kubectl -n website-operator-system get deploy,pod,sa</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>make deploy</code> একগাদা <code>created</code> লেখে: namespace, CRD (আগে থাকলে <code>configured</code> বা <code>unchanged</code>), ServiceAccount, Role, ClusterRole, Binding, Service, Deployment। তারপর একটা Pod <code>1/1 Running</code>, আর ServiceAccount-এর তালিকায় <code>default</code>-এর পাশে <code>website-operator-controller-manager</code>।</div>
+  <div class="note tip">
+    <strong>Pod <code>ImagePullBackOff</code>-এ আটকে থাকলে</strong>
+    <p>দেখো <code>IMG</code>-এর tag আর load করা tag হুবহু এক কি না, আর <code>:latest</code> দাওনি তো। <code>kubectl -n website-operator-system describe pod</code>-এর Events-এ দেখা যাবে kubelet কোন image খুঁজছে।</p>
+  </div>
+
+  <h3>৪. cluster-এর manager দিয়ে একটা Website</h3>
+  <p>এক terminal-এ log খোলা রাখো:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal ১</span></figcaption>
+<pre><code>kubectl -n website-operator-system logs deploy/website-operator-controller-manager -f</code></pre>
+  </figure>
+  <p>অন্য terminal-এ নতুন একটা Website বানাও:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal ২</span></figcaption>
+<pre><code>cat &lt;&lt;'EOF' | kubectl apply -f -
+apiVersion: web.example.com/v1
+kind: Website
+metadata:
+  name: blog
+  namespace: default
+spec:
+  replicas: 2
+EOF
+kubectl get website,deploy,svc -n default
+kubectl get configmap website-directory -n default -o yaml</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>প্রথম terminal-এর log-এ <code>blog</code>-এর reconcile: Deployment <code>created</code>। Website-এর তালিকায় <code>blog</code>, একটু পরে READY ২, AVAILABLE <code>True</code>। directory-র <code>data</code>-তে <code>default.blog</code>। এবার কাজটা করল cluster-এর Pod, তোমার terminal নয়। 07-এর পুরনো Website-গুলোও log-এ একবার করে reconcile হয়েছে: নতুন manager শুরুতেই সব list করে।</div>
+
+  <h3>৫. RBAC ভাঙো: configmaps-এর marker মুছে দাও</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal ২</span></figcaption>
+<pre><code>sed -i '/resources=configmaps/d' internal/controller/website_controller.go
+make manifests
+grep -c configmaps config/rbac/role.yaml
+make deploy IMG=website-operator:v0.1
+kubectl auth can-i list configmaps -A --as=system:serviceaccount:website-operator-system:website-operator-controller-manager
+kubectl -n website-operator-system delete pod -l control-plane=controller-manager</code></pre>
+  </figure>
+  <p>log-এর terminal-এ আগের Pod-এর log বন্ধ হয়ে যাবে। নতুন Pod-এর log আবার খোলো:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal ১</span></figcaption>
+<pre><code>kubectl -n website-operator-system logs deploy/website-operator-controller-manager -f</code></pre>
+  </figure>
+  <div class="see bad"><b>কী দেখবে</b><code>grep -c</code> দেখায় <code>0</code>: ClusterRole থেকে configmaps উধাও। <code>can-i</code> বলে <code>no</code>। নতুন Pod-এর log-এ বারবার <code>failed to list *v1.ConfigMap: configmaps is forbidden: User "system:serviceaccount:website-operator-system:website-operator-controller-manager" cannot list resource "configmaps" in API group "" at the cluster scope</code>। প্রথম ২ মিনিট Pod দিব্যি <code>1/1 Running</code> দেখায়, কারণ <code>/healthz</code> আর <code>/readyz</code> শুধু ping, cache-এর খবর রাখে না। তারপর cache sync-এর timeout: log-এর শেষ লাইন <code>Failed to run manager</code>, সাথে <code>failed to wait for website caches to sync … timed out waiting for cache to be synced</code> (error-এ যে kind-এর নাম আসে সেটা ConfigMap না-ও হতে পারে, সব source একসাথে থামে)। manager থামে, RESTARTS ১ হয়, এভাবে চলতে চলতে CrashLoopBackOff। <code>make run</code>-এ এই ভুল কখনো ধরা পড়ত না।</div>
+  <p>ঠিক করো: marker-এর লাইনটা services-এর লাইনের ঠিক পরে ফিরিয়ে দাও, আবার manifest আর deploy, তারপর Pod নতুন করে চালাও:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal ২</span></figcaption>
+<pre><code>sed -i '/resources=services,verbs/a // +kubebuilder:rbac:groups=core,resources=configmaps,verbs=get;list;watch;create;update;patch' internal/controller/website_controller.go
+grep -n 'kubebuilder:rbac' internal/controller/website_controller.go
+make manifests
+make deploy IMG=website-operator:v0.1
+kubectl -n website-operator-system delete pod -l control-plane=controller-manager
+kubectl auth can-i list configmaps -A --as=system:serviceaccount:website-operator-system:website-operator-controller-manager</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>marker-এর ছয়টা লাইন, configmaps আবার services-এর নিচে। <code>can-i</code> বলে <code>yes</code>। নতুন Pod <code>Running</code>, RESTARTS <code>0</code>, log-এ <code>Successfully acquired lease</code> আর তারপর <code>Starting workers</code>।</div>
+
+  <h3>৬. দুই replica, leader বদল</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal ২</span></figcaption>
+<pre><code>kubectl -n website-operator-system scale deploy website-operator-controller-manager --replicas=2
+kubectl -n website-operator-system rollout status deploy/website-operator-controller-manager
+kubectl -n website-operator-system get pod -l control-plane=controller-manager
+kubectl -n website-operator-system get lease -o custom-columns=NAME:.metadata.name,HOLDER:.spec.holderIdentity,TRANSITIONS:.spec.leaseTransitions</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>দুইটা Pod, দুটোই <code>1/1 Running</code>, দুটোই Ready। Lease-এর HOLDER-এ কিন্তু একটাই Pod-এর নাম, তারপর <code>_</code> আর একটা uuid। নতুন Pod-এর log দেখলে শুধু <code>Attempting to acquire leader lease...</code>, তার বেশি কিছু না: সে standby।</div>
+  <p>এবার leader-কে মুছে দাও, আর Lease-এর দিকে চোখ রাখো:</p>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal ২</span></figcaption>
+<pre><code>LEADER=$(kubectl -n website-operator-system get lease -o jsonpath='{.items[0].spec.holderIdentity}' | cut -d_ -f1)
+echo $LEADER
+kubectl -n website-operator-system delete pod $LEADER
+kubectl -n website-operator-system get lease -o custom-columns=HOLDER:.spec.holderIdentity,TRANSITIONS:.spec.leaseTransitions -w</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>কয়েক সেকেন্ড HOLDER-এ পুরনো নামই থাকে। ReleaseOnCancel বন্ধ থাকলে প্রায় ১৫ সেকেন্ড পর HOLDER বদলে হয় standby Pod-এর নাম, TRANSITIONS এক বাড়ে। এর মধ্যে Deployment মুছে যাওয়া Pod-এর জায়গায় নতুন একটা Pod বানিয়েছে, সে এখন standby। Ctrl+C দিয়ে <code>-w</code> থামাও।</div>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">WSL terminal ২</span><span class="ch-d">আবার এক replica</span></span></figcaption>
+<pre><code>kubectl -n website-operator-system scale deploy website-operator-controller-manager --replicas=1</code></pre>
+  </figure>
+
+  <h3>৭. এক ফাইলের installer</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal ২</span></figcaption>
+<pre><code>make build-installer IMG=website-operator:v0.1
+grep '^kind:' dist/install.yaml | sort | uniq -c
+grep -n 'image:' dist/install.yaml</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>kind-গুলোর হিসাব: একটা Namespace, একটা CustomResourceDefinition, ServiceAccount, কয়েকটা Role আর ClusterRole, তাদের Binding, একটা Service, একটা Deployment। <code>image:</code>-এ <code>website-operator:v0.1</code>। এই এক ফাইল দিয়ে অন্য cluster-এ পুরো operator বসানো যায়, যদি সেখানকার node image টানতে পারে।</div>
+
+  <h3>৮. পরিষ্কার, ঠিক ক্রমে</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>WSL terminal ২</span></figcaption>
+<pre><code>kubectl delete website --all -A
+kubectl get website -A
+kubectl get configmap website-directory -n default -o yaml
+make undeploy
+minikube delete -p op</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>Website-গুলো মুছতে এক-দুই সেকেন্ড লাগে, কারণ controller আগে finalizer-এর কাজ সারে। তারপর <code>No resources found</code>, আর directory-র <code>data</code> ফাঁকা (বা নেই)। <code>make undeploy</code> সব <code>deleted</code> লিখে ঝটপট শেষ হয়। শেষ লাইনটা ইচ্ছা হলে, পুরো <code>op</code> cluster মুছে দেয়।</div>
+</section>
+
+<section class="sec" id="recap">
+  <header class="floor-head">
+    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে</h2>
+      <p class="analog">পরীক্ষার আগের রাতের পাতা</p>
+    </div>
+  </header>
+
+  <div class="tblwrap">
+    <table class="tbl map recap">
+      <thead><tr><th>বিষয়</th><th><code>make run</code></th><th>cluster-এ (<code>make deploy</code>)</th></tr></thead>
+      <tbody>
+        <tr data-l="5"><th>কার পরিচয়ে</th><td>তোমার kubeconfig-এর user, minikube-এ cluster-admin</td><td>ServiceAccount <code>website-operator-controller-manager</code></td></tr>
+        <tr data-l="5"><th>RBAC যাচাই</th><td>কার্যত হয় না, সব খোলা</td><td>প্রতিটা call-এ, ClusterRole-এ যা আছে শুধু তা</td></tr>
+        <tr data-l="1"><th>Leader election</th><td>বন্ধ, flag যায় না</td><td><code>--leader-elect</code>, Lease নিজের namespace-এ</td></tr>
+        <tr data-l="c"><th>image</th><td>লাগে না, <code>go run</code></td><td>লাগে, node পর্যন্ত পৌঁছাতে হয়</td></tr>
+        <tr data-l="3"><th>probe আর metrics</th><td>তোমার মেশিনের port-এ</td><td>kubelet-এর probe, HTTPS metrics, token লাগে</td></tr>
+        <tr data-l="2"><th>কখন কাজে লাগে</th><td>code লেখা আর debug</td><td>RBAC-সহ আসল test, আর production</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>পাঁচটা ভুল ধারণা</h3>
+  <ul class="myths">
+    <li><span class="no"><b>ভুল:</b> <code>make run</code>-এ সব চলেছে, তাই RBAC ঠিক আছে।</span><span class="yes"><b>আসলে:</b> <code>make run</code> চলে তোমার admin চাবিতে, ClusterRole-এ কী আছে তা দেখেই না। RBAC-এর আসল পরীক্ষা হয় cluster-এ, ServiceAccount দিয়ে।</span></li>
+    <li><span class="no"><b>ভুল:</b> দুই replica মানে দ্বিগুণ গতি।</span><span class="yes"><b>আসলে:</b> leader election-এ কাজ করে একজনই, বাকিরা অপেক্ষায়। replica বাড়ায় টিকে থাকার ক্ষমতা, গতি নয়। গতি চাইলে একই manager-এ <code>MaxConcurrentReconciles</code>।</span></li>
+    <li><span class="no"><b>ভুল:</b> <code>make undeploy</code> সবসময় নিরাপদ।</span><span class="yes"><b>আসলে:</b> সে CRD-ও মোছে। finalizer-ওয়ালা object থাকলে আর controller একই সাথে মুছে গেলে সব <code>Terminating</code>-এ আটকায়। আগে CR মোছো।</span></li>
+    <li><span class="no"><b>ভুল:</b> local image-এর জন্য <code>:latest</code> ঠিক আছে।</span><span class="yes"><b>আসলে:</b> <code>:latest</code>-এ default pull policy <code>Always</code>, তাই load করা image থাকলেও kubelet registry-তে খোঁজে আর <code>ImagePullBackOff</code>। নির্দিষ্ট tag দাও।</span></li>
+    <li><span class="no"><b>ভুল:</b> metrics port খোলা, যে কেউ পড়তে পারে।</span><span class="yes"><b>আসলে:</b> scaffold-এ metrics HTTPS-এ, token যাচাই করে, পড়তে <code>metrics-reader</code> ClusterRole লাগে। Prometheus-কেও এই অনুমতি দিতে হয়।</span></li>
+  </ul>
+
+  <h3>হাতের কাছে: make target</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">Makefile</span><span class="ch-d">কোনটা কী করে</span></span></figcaption>
+<pre><code>make manifests                                  # marker থেকে CRD আর RBAC-এর YAML
+make generate                                   # DeepCopy-র Go code
+make install                                    # শুধু CRD, cluster-এ
+make run                                        # controller তোমার মেশিনে, তোমার kubeconfig দিয়ে
+make docker-build IMG=website-operator:v0.1     # image বানাও
+make docker-push IMG=registry.example.com/website-operator:v0.1   # registry-তে তোলো
+make deploy IMG=website-operator:v0.1           # CRD + RBAC + manager, config/default থেকে
+make build-installer IMG=registry.example.com/website-operator:v0.1   # dist/install.yaml
+make undeploy                                   # config/default-এর সব মোছে, CRD-সহ
+make uninstall                                  # শুধু CRD মোছে</code></pre>
+  </figure>
+  <figure class="code">
+    <figcaption class="code-head"><span>সমস্যা হলে প্রথম তিন command</span></figcaption>
+<pre><code>kubectl -n website-operator-system logs deploy/website-operator-controller-manager --previous   # আগের crash-এর log
+kubectl -n website-operator-system get lease -o custom-columns=HOLDER:.spec.holderIdentity,RENEW:.spec.renewTime
+kubectl auth can-i --list --as=system:serviceaccount:website-operator-system:website-operator-controller-manager</code></pre>
+  </figure>
+
+<footer>
+    <p>এই পাতা controller-এর তিন পর্বের শেষটা: <a href="07-k8s-controller-runtime.html">07</a>-এ runtime আর reconcile, <a href="08-k8s-controller-patterns.html">08</a>-এ finalizer, condition, watch আর webhook, এখানে cluster-এ বসানো। Operator-এর বড় ছবি <a href="05-k8s-operator.html">05</a>-এ, RBAC-এর ভেতরের কথা <a href="02-k8s-rbac.html">02</a>-এ।</p>
+    <p>scaffold-এর ফাইল আর Makefile target book.kubebuilder.io-র Quick Start, deploy, metrics আর plugin অংশ থেকে মেলানো। leader election-এর default আর cache sync-এর timeout controller-runtime v0.25-এর source থেকে। RBAC আর Lease-এর field kubernetes.io-র docs থেকে। RBAC-এর ClusterRole এই project-এর code-এ controller-gen চালিয়ে বানানো। ডিসেম্বর ২০২৬।</p>
+  </footer>
+</section>
+</div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Controller-এর উন্নত কৌশল" href="08-k8s-controller-patterns.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৮ Controller-এর উন্নত কৌশল</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#golpo" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">রেস্টুরেন্টের গল্প</a></li><li><a href="#rbac" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">ServiceAccount, RBAC</a></li><li><a href="#image" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Container image</a></li><li><a href="#deploy" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">make deploy</a></li><li><a href="#leader" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Leader election</a></li><li><a href="#probes" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Probe, metrics</a></li><li><a href="#release" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Upgrade, uninstall</a></li><li><a href="#sim" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Simulator</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Cluster-এ ল্যাব</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক নজরে</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<script>
+(function(){
+'use strict';
+const RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const BD = '০১২৩৪৫৬৭৮৯';
+const bn = n => String(n).replace(/\d/g, d => BD[d]);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+const CMD = /^\s*(kubebuilder|make|go|docker|kubectl|minikube|kind|curl|cd|sed|grep|cat|echo|kill|helm)\b|^\s*[A-Z_]+=|^\s*EOF\s*$/;
+function hlShell(line){
+  let code = line, cm = '';
+  const m = line.match(/(^|\s)#(\s|$).*$/);
+  if (m) { const i = m.index + m[1].length; code = line.slice(0, i); cm = line.slice(i); }
+  let h = esc(code);
+  if (CMD.test(code)) h = '<span class="tok-cmd">' + h + '</span>';
+  else {
+    h = h.replace(/("[^"]*")/g, '<span class="tok-s">$1</span>');
+    h = h.replace(/^(\s*(?:-\s+)?)([A-Za-z0-9_.\/-]+)(:)(?=\s|$)/, '$1<span class="tok-k">$2</span>$3');
+    h = h.replace(/(:\s+)(\d[\w.%]*)(\s*)$/, '$1<span class="tok-n">$2</span>$3');
+  }
+  return h + (cm ? '<span class="tok-c">' + esc(cm) + '</span>' : '');
+}
+function goSplit(line){
+  let q = null;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '\\' && q === '"') { i++; continue; } if (c === q) q = null; }
+    else if (c === '"' || c === '`') q = c;
+    else if (c === '/' && line[i + 1] === '/') return i;
+  }
+  return -1;
+}
+function goCode(s){
+  let out = '', last = 0;
+  s.replace(/("(?:[^"\\]|\\.)*"|`[^`]*`)|\b(func|return|if|else|var|const|type|struct|package|import|for|range|nil|true|false|err)\b/g, (m, str, kw, idx) => {
+    out += esc(s.slice(last, idx));
+    out += str ? '<span class="tok-s">' + esc(str) + '</span>' : '<span class="tok-k">' + m + '</span>';
+    last = idx + m.length;
+    return m;
+  });
+  return out + esc(s.slice(last));
+}
+function hlGo(line){
+  const i = goSplit(line);
+  const code = i < 0 ? line : line.slice(0, i), cm = i < 0 ? '' : line.slice(i);
+  const cls = /^\/\/\s*\+/.test(cm) ? 'tok-m' : 'tok-c';
+  return goCode(code) + (cm ? '<span class="' + cls + '">' + esc(cm) + '</span>' : '');
+}
+function hlDocker(line){
+  if (/^\s*#/.test(line)) return '<span class="tok-c">' + esc(line) + '</span>';
+  let h = esc(line);
+  h = h.replace(/^(\s*)(FROM|WORKDIR|COPY|RUN|USER|ENTRYPOINT|ARG|ENV|CMD|EXPOSE)\b/, '$1<span class="tok-k">$2</span>');
+  h = h.replace(/\s(AS)\s/, ' <span class="tok-k">$1</span> ');
+  h = h.replace(/(&quot;[^&]*&quot;|"[^"]*")/g, '<span class="tok-s">$1</span>');
+  return h;
+}
+function selectText(el){ const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+document.querySelectorAll('figure.code').forEach(f => {
+  const code = f.querySelector('pre code'); if (!code) return;
+  const raw = code.textContent;
+  const lang = f.dataset.lang || 'sh';
+  const fn = lang === 'go' ? hlGo : lang === 'docker' ? hlDocker : hlShell;
+  code.innerHTML = raw.split('\n').map(fn).join('\n');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'কপি করো';
+  b.addEventListener('click', () => {
+    const done = () => { b.textContent = 'কপি হয়েছে'; setTimeout(() => { b.textContent = 'কপি করো'; }, 1600); };
+    try { navigator.clipboard.writeText(raw).then(done, () => selectText(code)); } catch (e) { selectText(code); }
+  });
+  f.querySelector('.code-head').append(b);
+});
+
+const ALPH = 'bcdfghjklmnpqrstvwxz2456789';
+const rnd5 = () => { let s = ''; for (let i = 0; i < 5; i++) s += ALPH[Math.floor(Math.random() * ALPH.length)]; return s; };
+const hex4 = () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0');
+function makeLog(ol){
+  let n = 0;
+  return {
+    clear(){ ol.innerHTML = ''; n = 0; },
+    add(title, text, cls){
+      ol.querySelectorAll('li.cur').forEach(li => li.classList.remove('cur'));
+      const li = document.createElement('li');
+      li.className = 'cur' + (cls ? ' ' + cls : '');
+      li.innerHTML = '<span class="sn">' + bn(++n) + '</span><div><b>' + title + '</b>' + text + '</div>';
+      ol.append(li);
+      while (ol.children.length > 40) ol.firstElementChild.remove();
+      ol.scrollTop = ol.scrollHeight;
+    }
+  };
+}
+
+function simLE(root){
+  const LD = 15, RD = 10, RP = 2, START = 4, GRACE = 2, TICK = 650;
+  const DEP = 'website-operator-controller-manager-7c9f6d8b5d-';
+  const $ = s => root.querySelector(s);
+  const log = makeLog($('.log'));
+  const podsEl = $('.pods'), meter = $('.meter');
+  const relBtn = $('[data-l="rel"]'), cutBtn = $('[data-l="cut"]');
+  let S, timer = null;
+
+  const short = n => '…' + n.slice(-5);
+  const runningLeader = () => S.pods.find(p => p.st === 'run' && p.leader);
+  function newPod(st){
+    return { name: DEP + rnd5(), st, until: S.t + START, leader: false, cut: false, restarts: 0, lastTry: S.t, lastOk: S.t, fresh: true };
+  }
+  function acquire(p, first){
+    const L = S.lease;
+    p.leader = true; p.lastOk = S.t; p.lastTry = S.t;
+    L.holder = p.name + '_' + hex4() + hex4(); L.pod = p; L.renew = S.t;
+    if (!first) L.trans++;
+  }
+
+  function init(){
+    stop();
+    S = { t: 0, want: 2, pods: [], lease: { holder: null, pod: null, renew: 0, trans: 0 }, release: false, pending: 0, waitSaid: false };
+    const a = newPod('run'), b = newPod('run');
+    a.fresh = b.fresh = false;
+    S.pods.push(a, b);
+    acquire(a, true);
+    log.clear();
+    log.add('শুরু', `দুইটা manager Pod চলছে। Lease-এ নাম <code>${short(a.name)}</code>-এর, তাই সে leader: শুধু সে controller চালায়, প্রতি ${bn(RP)} সেকেন্ডে Lease নবায়ন করে। অন্যজন standby, প্রতি ${bn(RP)} সেকেন্ডে Lease দেখে যায়। এবার উপরের বাটন দিয়ে গোলমাল করো।`, 'ok');
+    relBtn.setAttribute('aria-pressed', 'false');
+    render(); start();
+  }
+  function start(){ if (!timer) timer = setInterval(tick, TICK); }
+  function stop(){ clearInterval(timer); timer = null; }
+
+  function tick(){
+    S.t++;
+    const t = S.t, L = S.lease;
+    // ১. Pod-এর জীবনচক্র
+    S.pods = S.pods.filter(p => !(p.st === 'term' && t >= p.until));
+    S.pods.forEach(p => { if (p.st === 'start' && t >= p.until) { p.st = 'run'; p.lastTry = t - RP; } });
+    // ২. leader: নবায়ন, না পারলে হাল ছাড়া
+    S.pods.forEach(p => {
+      if (p.st !== 'run' || !p.leader) return;
+      if (!p.cut) { if (t - p.lastTry >= RP) { p.lastTry = t; p.lastOk = t; L.renew = t; } return; }
+      if (t - p.lastOk >= RD) {
+        p.leader = false; p.st = 'start'; p.until = t + START; p.restarts++;
+        log.add(`t=${bn(t)}s: পুরনো leader হাল ছাড়ল`, `${bn(RD)} সেকেন্ড (RenewDeadline) ধরে Lease নবায়ন করতে পারেনি। controller-runtime ধরে নেয় সে আর leader নয়: <code>leader election lost</code>, manager থামে, kubelet container restart করে। Lease-এর মেয়াদ (${bn(LD)} সেকেন্ড) শেষ হওয়ার আগেই সে থেমে গেল, তাই দুজন একসাথে কাজ করবে না।`, 'bad');
+      }
+    });
+    // ৩. standby-রা দখলের চেষ্টা করে
+    const free = !L.holder || t - L.renew >= LD;
+    let took = null;
+    S.pods.forEach(p => {
+      if (p.st !== 'run' || p.leader || p.cut || t - p.lastTry < RP) return;
+      p.lastTry = t;
+      if (free && !took) took = p;
+    });
+    if (took) {
+      const why = L.holder ? `শেষ নবায়নের পর ${bn(t - L.renew)} সেকেন্ড পার, মেয়াদ শেষ।` : 'Lease-এ কারও নাম নেই।';
+      acquire(took);
+      S.waitSaid = false;
+      const pend = S.pending ? ` জমে থাকা বদলটাও এতে মিলে গেল।` : '';
+      S.pending = 0;
+      log.add(`t=${bn(t)}s: নতুন leader`, `${why} <code>${short(took.name)}</code> নিজের নাম লিখল: <code>Successfully acquired lease</code>। এখন সে controller চালু করে, cache ভরে, আর শুরুতেই সব Website একবার reconcile করে।${pend}`, 'ok');
+    }
+    // ৪. Deployment controller: Pod কম পড়লে বানায়
+    const alive = S.pods.filter(p => p.st !== 'term').length;
+    for (let i = alive; i < S.want; i++) {
+      const p = newPod('start');
+      S.pods.push(p);
+      log.add(`t=${bn(t)}s: নতুন Pod`, `Deployment চায় ${bn(S.want)}টা, আছে ${bn(alive)}টা। ReplicaSet বানাল <code>${short(p.name)}</code>। চালু হয়ে সে standby হবে।`);
+    }
+    // ৫. reconcile
+    const ld = runningLeader();
+    if (S.pending && ld && !ld.cut) {
+      log.add(`t=${bn(t)}s: reconcile`, `<code>blog</code>-এর বদল ধরল শুধু leader <code>${short(ld.name)}</code>। standby-রা event পেলেও কিছু করে না, ওদের controller চালুই হয়নি।`, 'ok');
+      S.pending = 0;
+    } else if (S.pending && !S.waitSaid) {
+      S.waitSaid = true;
+      log.add(`t=${bn(t)}s: কেউ reconcile করছে না`, 'এই মুহূর্তে কাজ করার মতো কোনো leader নেই। বদলটা হারাবে না: যে-ই নতুন leader হোক, শুরুতে সব Website list করে মিলিয়ে নেবে (level-triggered)।', 'warn');
+    }
+    render();
+  }
+
+  function you(cmd, text){ log.add('তুমি: <code>' + esc(cmd) + '</code>', text); render(); }
+  const acts = {
+    kill(){
+      const p = S.pods.find(x => x.leader && x.st === 'run');
+      if (!p) { log.add('এখন কোনো leader নেই', 'একটু অপেক্ষা করো, কেউ একজন Lease দখল করুক।'); return; }
+      p.st = 'term'; p.until = S.t + GRACE; p.leader = false;
+      let txt = 'kubelet container-কে SIGTERM পাঠাল। ';
+      if (S.release && !p.cut) {
+        S.lease.holder = null; S.lease.pod = null;
+        txt += '<code>LeaderElectionReleaseOnCancel</code> চালু, তাই থামার আগে manager নিজেই Lease ছেড়ে দিল (holderIdentity ফাঁকা)। standby পরের চেষ্টাতেই, ২ সেকেন্ডের মধ্যে, দায়িত্ব নেবে।';
+      } else {
+        txt += `Lease-এ নাম তারই রয়ে গেল${S.release && p.cut ? ' (ReleaseOnCancel চালু, কিন্তু নেটওয়ার্ক কাটা, তাই ছাড়তে পারল না)' : ''}। standby জানে না সে চলে গেছে। শেষ নবায়নের ${bn(LD)} সেকেন্ড পার না হওয়া পর্যন্ত অপেক্ষা করবে।`;
+      }
+      you(`kubectl -n website-operator-system delete pod ${p.name}`, txt);
+    },
+    cut(){
+      if (S.pods.some(p => p.cut && p.st !== 'term')) {
+        S.pods.forEach(p => { p.cut = false; });
+        const still = runningLeader();
+        you('নেটওয়ার্ক জোড়া লাগল', still ? `<code>${short(still.name)}</code> তখনো হাল ছাড়েনি, তাই আবার নবায়ন শুরু করল। Lease-এর মেয়াদ পেরোনোর আগেই ফিরেছে, কিছুই বদলাল না।` : 'কাটা Pod-টা এখন আর leader নয়। সে এখন সাধারণ standby।');
+        return;
+      }
+      const p = S.pods.find(x => x.leader && x.st === 'run');
+      if (!p) { log.add('এখন কোনো leader নেই', 'নেটওয়ার্ক কাটার মতো leader পাওয়া গেল না। একটু অপেক্ষা করো।'); return; }
+      p.cut = true;
+      you(`${short(p.name)}-এর node আর API Server-এর মাঝে নেটওয়ার্ক কাটা`, 'Pod চলছে, নিজেকে এখনো leader ভাবছে, কিন্তু Lease নবায়ন করতে পারছে না, watch-ও বন্ধ। kubelet-এর probe অবশ্য এখনো পাস করছে, কারণ probe আসে node-এর ভেতর থেকে। এবার Lease-এর মিটারে চোখ রাখো।');
+    },
+    change(){
+      S.pending++; S.waitSaid = false;
+      you(`kubectl patch website blog --type=merge -p '{"spec":{"replicas":3}}'`, 'Website-এর spec বদলাল। watch-এর event সব manager Pod-এ যায়। দেখো log-এ কে reconcile করে।');
+    },
+    rel(){
+      S.release = !S.release;
+      relBtn.setAttribute('aria-pressed', String(S.release));
+      log.add(`LeaderElectionReleaseOnCancel: ${S.release ? 'চালু' : 'বন্ধ'}`, S.release ? 'এখন leader Pod মুছলে সে থামার আগে Lease ছেড়ে দেবে। মুছে দেখো standby কত দ্রুত আসে।' : 'leader থামার সময় Lease ছাড়বে না। standby-কে মেয়াদ শেষ হওয়া পর্যন্ত অপেক্ষা করতে হবে।');
+      render();
+    },
+    plus(){
+      if (S.want >= 3) return;
+      S.want++;
+      you(`kubectl -n website-operator-system scale deploy website-operator-controller-manager --replicas=${S.want}`, 'নতুন Pod চালু হয়ে standby হবে। leader একজনই থাকবে: replica বাড়লে কাজের গতি বাড়ে না, অপেক্ষার লোক বাড়ে।');
+    },
+    minus(){
+      if (S.want <= 1) return;
+      S.want--;
+      const pick = S.pods.filter(p => p.st !== 'term').sort((a, b) => (a.leader - b.leader) || (b.st === 'start') - (a.st === 'start'))[0];
+      if (pick) { pick.st = 'term'; pick.until = S.t + GRACE; if (pick.leader) { pick.leader = false; } }
+      you(`kubectl -n website-operator-system scale deploy website-operator-controller-manager --replicas=${S.want}`, pick && pick === S.lease.pod ? 'ReplicaSet সরাল leader-কেই। standby-কে মেয়াদ শেষের অপেক্ষা করতে হবে।' : 'ReplicaSet একটা standby সরাল। leader যেমন ছিল তেমনই।');
+    },
+    reset(){ init(); }
+  };
+  root.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => acts[b.dataset.l]()));
+
+  function render(){
+    const t = S.t, L = S.lease;
+    const ST = p => {
+      if (p.st === 'term') return ['term', 'Terminating'];
+      if (p.st === 'start') return ['start', p.restarts ? 'restart হচ্ছে' : 'চালু হচ্ছে'];
+      if (p.cut) return ['cut', p.leader ? 'নেটওয়ার্ক কাটা, নিজেকে leader ভাবছে' : 'নেটওয়ার্ক কাটা'];
+      if (p.leader) return ['lead', 'leader, controller চালাচ্ছে'];
+      return ['wait', 'standby, Lease দেখছে'];
+    };
+    podsEl.innerHTML = S.pods.map(p => {
+      const [st, label] = ST(p);
+      return `<li class="pod${p.fresh && !RM ? ' new' : ''}" data-st="${st}" title="${p.name}"><b>${short(p.name)}</b><span class="ps">${label}</span><small>restarts: ${p.restarts}</small></li>`;
+    }).join('') || '<li class="empty">কোনো Pod নেই</li>';
+    S.pods.forEach(p => { p.fresh = false; });
+    const age = t - L.renew;
+    $('[data-out="holder"]').textContent = L.holder ? '…' + L.holder.slice(-14, -9) + '_' + L.holder.slice(-8, -4) + '…' : '"" (ফাঁকা)';
+    $('[data-out="renew"]').textContent = L.holder ? `t=${L.renew}s (${age}s আগে)` : '—';
+    $('[data-out="trans"]').textContent = L.trans;
+    $('[data-out="clock"]').textContent = t;
+    $('[data-out="want"]').textContent = S.want;
+    const pct = L.holder ? Math.min(100, age / LD * 100) : 100;
+    meter.querySelector('i').style.width = pct + '%';
+    meter.dataset.s = !L.holder || age >= LD ? 'bad' : age >= RD ? 'warn' : 'ok';
+    const anyCut = S.pods.some(p => p.cut && p.st !== 'term');
+    cutBtn.setAttribute('aria-pressed', String(anyCut));
+    cutBtn.textContent = anyCut ? 'নেটওয়ার্ক জোড়া দাও' : 'leader-এর নেটওয়ার্ক কাটো';
+    $('[data-l="minus"]').disabled = S.want <= 1;
+    $('[data-l="plus"]').disabled = S.want >= 3;
+  }
+
+  S = { t: 0, want: 2, pods: [], lease: { holder: null, pod: null, renew: 0, trans: 0 } };
+  init();
+  return { start, stop };
+}
+
+function simRB(root){
+  const SA = 'system:serviceaccount:website-operator-system:website-operator-controller-manager';
+  const RULES = [
+    { id: 'w-read', grp: 'web.example.com', res: 'websites', verbs: ['get', 'list', 'watch'] },
+    { id: 'w-wr', grp: 'web.example.com', res: 'websites', verbs: ['update', 'patch'] },
+    { id: 'w-st', grp: 'web.example.com', res: 'websites/status', verbs: ['get', 'update', 'patch'] },
+    { id: 'd-read', grp: 'apps', res: 'deployments', verbs: ['get', 'list', 'watch'] },
+    { id: 'd-wr', grp: 'apps', res: 'deployments', verbs: ['create', 'update', 'patch'] },
+    { id: 's-read', grp: 'core', res: 'services', verbs: ['get', 'list', 'watch'] },
+    { id: 's-wr', grp: 'core', res: 'services', verbs: ['create', 'update', 'patch'] },
+    { id: 'c-read', grp: 'core', res: 'configmaps', verbs: ['get', 'list', 'watch'] },
+    { id: 'c-wr', grp: 'core', res: 'configmaps', verbs: ['create', 'update', 'patch'] }
+  ];
+  const $ = s => root.querySelector(s);
+  const log = makeLog($('.log'));
+  const rulesEl = $('.rules'), yamlEl = $('[data-out="yaml"]');
+  const on = {};
+  let mode = 'sa', T = [];
+
+  const g = r => r.grp === 'core' ? '' : r.grp;
+  const full = r => r.res.split('/')[0] + (g(r) ? '.' + g(r) : '');
+  function renderRules(){
+    rulesEl.innerHTML = RULES.map(r => `<li><button type="button" class="rtg" data-rule="${r.id}" aria-pressed="${on[r.id]}"><span class="rk">apiGroup: ${g(r) ? g(r) : '"" (core)'}</span><span><b>${r.res}</b>, <span class="rv">${r.verbs.join(', ')}</span></span></button></li>`).join('');
+    const lines = ['rules:'];
+    RULES.filter(r => on[r.id]).forEach(r => {
+      lines.push(`- apiGroups: ["${g(r)}"]`, `  resources: ["${r.res}"]`, `  verbs: [${r.verbs.map(v => '"' + v + '"').join(', ')}]`);
+    });
+    if (lines.length === 1) lines.push('# কিছুই নেই: সব call forbidden');
+    yamlEl.textContent = lines.join('\n');
+  }
+  rulesEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-rule]'); if (!b) return;
+    const id = b.dataset.rule; on[id] = !on[id];
+    renderRules();
+    const nb = rulesEl.querySelector(`[data-rule="${id}"]`); if (nb) nb.focus();
+  });
+
+  function marker(r){ return `// +kubebuilder:rbac:groups=${r.grp},resources=${r.res},verbs=${r.verbs.join(';')}`; }
+  function cancel(){ T.forEach(clearTimeout); T = []; }
+  function play(seq){ cancel(); seq.forEach((e, i) => T.push(setTimeout(() => log.add(e[0], e[1], e[2]), RM ? 0 : i * 450))); }
+
+  function run(){
+    log.clear();
+    const allow = id => mode === 'run' || on[id];
+    const R = id => RULES.find(r => r.id === id);
+    const seq = [];
+    seq.push(['manager চালু হলো', mode === 'sa'
+      ? `Pod-এ mount করা ServiceAccount token দিয়ে API Server-এ ঢুকল। পরিচয়: <code>${SA}</code>। এখন প্রতিটা call ClusterRole-এর সাথে মেলানো হবে।`
+      : 'তোমার <code>~/.kube/config</code>-এর user দিয়ে ঢুকল। minikube-এ সেটা cluster-admin, RBAC-এ তার জন্য সব খোলা। বাঁয়ের ClusterRole-এ কী আছে, এই মোডে তা কেউ দেখবেই না।', mode === 'sa' ? 'ok' : 'warn']);
+    // ১. cache: list + watch
+    const inf = [['w-read', '*v1.Website'], ['d-read', '*v1.Deployment'], ['s-read', '*v1.Service'], ['c-read', '*v1.ConfigMap']];
+    const missRead = [];
+    inf.forEach(([id, typ]) => {
+      const r = R(id);
+      if (allow(id)) seq.push([`cache: ${r.res} list + watch`, `পুরো cluster-এর ${r.res} একবার list, তারপর watch খোলা রইল।`, 'ok']);
+      else { missRead.push(r); seq.push([`cache: ${r.res} list করা গেল না`, `<code>failed to list ${typ}: ${full(r)} is forbidden: User "${SA}" cannot list resource "${r.res}" in API group "${g(r)}" at the cluster scope</code>`, 'bad']); }
+    });
+    if (missRead.length) {
+      const r = missRead[0];
+      seq.push(['cache sync হলো না', 'controller cache ভরার জন্য অপেক্ষা করে, default ২ মিনিট। তারপর timeout, manager থামে, kubelet আবার চালায়, আবার একই। Pod যায় CrashLoopBackOff-এ। একটা reconcile-ও চলেনি।', 'bad']);
+      seq.push(['ঠিক করার পথ', `marker যোগ করো: <code>${esc(marker(r))}</code>, তারপর <code>make manifests</code> আর <code>make deploy</code>। যাচাই: <code>kubectl auth can-i list ${r.res} -A --as=${SA}</code>`, 'warn']);
+      play(seq); return;
+    }
+    seq.push(['cache ভরা হলো', '<code>Starting workers</code>। এবার <code>default/blog</code>-এর reconcile।', 'ok']);
+    // ২. reconcile-এর call
+    const calls = [
+      ['w-wr', 'finalizer যোগ', 'update', '"blog" ', 'r.Update(ctx, &site)'],
+      ['d-wr', 'Deployment বানানো', 'create', '', 'controllerutil.CreateOrUpdate(…dep…)'],
+      ['s-wr', 'Service বানানো', 'create', '', 'controllerutil.CreateOrUpdate(…svc…)'],
+      ['c-wr', 'directory-তে নাম লেখা', 'update', '"website-directory" ', 'setDirectory(ctx, key, url)'],
+      ['w-st', 'status লেখা', 'update', '"blog" ', 'r.Status().Update(ctx, &site)']
+    ];
+    for (const [id, what, verb, name, fn] of calls) {
+      const r = R(id);
+      if (allow(id)) { seq.push([what, `<code>${esc(fn)}</code>: <code>${verb} ${r.res}</code>, অনুমতি আছে।`, 'ok']); continue; }
+      seq.push([what + ': forbidden', `<code>${full(r)} ${esc(name)}is forbidden: User "${SA}" cannot ${verb} resource "${r.res}" in API group "${g(r)}" in the namespace "default"</code>`, 'bad']);
+      const sub = r.res.includes('/') ? ` --subresource=${r.res.split('/')[1]}` : '';
+      const target = r.res.includes('/') ? full(r) : r.res;
+      seq.push(['Reconcile error ফেরাল', `Pod চলছেই, cache-ও ঠিক। কিন্তু এই call-এ আটকাল, আর workqueue <code>blog</code>-কে আবার পাঠাবে backoff দিয়ে: ৫ms, ১০ms, ২০ms … দ্বিগুণ হতে হতে সর্বোচ্চ ১০০০ সেকেন্ড। নিয়ম যোগ না করা পর্যন্ত প্রতিবার ঠিক এখানে আটকাবে। marker: <code>${esc(marker(r))}</code>। যাচাই: <code>kubectl auth can-i ${verb} ${target}${sub} -n default --as=${SA}</code>`, 'warn']);
+      play(seq); return;
+    }
+    seq.push(['reconcile শেষ', mode === 'sa'
+      ? 'Deployment, Service, directory, status সব ঠিক। এই ClusterRole দিয়ে controller-এর কাজ চলে। এবার একটা একটা নিয়ম বন্ধ করে দেখো কোনটা ছাড়া কী ভাঙে।'
+      : 'সব পার হলো। কিন্তু খেয়াল করো, বাঁয়ের ClusterRole-এ যা-ই থাকুক, এই মোডে সব পার হয়। <code>make run</code> এজন্যই RBAC-এর ভুল ধরতে পারে না। মোড বদলে “cluster-এ” করে আবার চালাও।', 'ok']);
+    play(seq);
+  }
+
+  const B = {
+    run,
+    all(){ RULES.forEach(r => { on[r.id] = true; }); renderRules(); cancel(); log.clear(); log.add('সব নিয়ম ফিরল', 'marker থেকে বানানো ClusterRole আবার পুরো। “manager চালাও” চাপো।', 'ok'); }
+  };
+  root.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => B[b.dataset.r]()));
+  root.querySelectorAll('[data-cfg="mode"] button').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.v;
+    root.querySelectorAll('[data-cfg="mode"] button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    cancel(); log.clear();
+    log.add(mode === 'sa' ? 'মোড: cluster-এ' : 'মোড: make run', mode === 'sa' ? 'manager চলবে নিজের ServiceAccount দিয়ে। বাঁয়ের প্রতিটা নিয়ম গুরুত্বপূর্ণ।' : 'manager চলবে তোমার admin kubeconfig দিয়ে। নিয়ম বন্ধ করে চালিয়ে দেখো কী হয়।', mode === 'sa' ? 'ok' : 'warn');
+  }));
+
+  RULES.forEach(r => { on[r.id] = true; });
+  on['c-read'] = false; on['c-wr'] = false;
+  renderRules();
+  log.add('শুরু', 'বাঁয়ে ClusterRole-এর নিয়ম। configmaps-এর দুটো নিয়ম ইচ্ছা করে বন্ধ রাখা, ল্যাবের ৫ নম্বর ধাপের মতো। “manager চালাও” চাপো, তারপর নিয়ম চালু-বন্ধ করে বা মোড বদলে আবার চালাও।');
+  return { stop: cancel };
+}
+
+const simRoot = document.getElementById('simRoot');
+if (simRoot) {
+  const A = simLE(simRoot.querySelector('[data-simroot="a"]'));
+  const Bs = simRB(simRoot.querySelector('[data-simroot="b"]'));
+  const tabs = Array.from(simRoot.querySelectorAll('[role="tab"]'));
+  const openTab = i => {
+    tabs.forEach((t, j) => {
+      const on = j === i;
+      t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (i === 0) A.start(); else { A.stop(); }
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => openTab(i));
+    t.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      openTab(j); tabs[j].focus();
+    });
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => es.forEach(e => {
+      const aOpen = !document.getElementById('panel-a').hidden;
+      if (e.isIntersecting && aOpen) A.start(); else A.stop();
+    }), { threshold: 0.05 }).observe(simRoot);
+  }
+  void Bs;
+}
+
+})();
+</script>
+<script>
+(function(){var b=document.querySelector('.nb-bar');if(!b)return;var t=0;
+function u(){t=0;var d=document.documentElement,m=d.scrollHeight-innerHeight;b.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')';}
+addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(u)},{passive:true});addEventListener('resize',u);u();})();
+</script>
+<script>
+if (location.hash && document.fonts) document.fonts.ready.then(function () {
+  var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!t || t.classList.contains('view')) return;
+  var off = t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop || 0);
+  if (Math.abs(off) > 8) t.scrollIntoView({ behavior: 'instant' });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../documentation/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Container-এর দেয়াল আর data | Docker নোট</title>
+<meta name="description" content="Container কোনো ছোট VM না। সে host-এর kernel-এ চলা একটা সাধারণ Linux process। তার চারপাশে তিনটা জিনিস: namespace ঠিক করে সে কী দেখবে, cgroup ঠিক করে সে কতটা খাবে, আর volume ঠিক করে container মুছে গেলেও কোন data থেকে যাবে।">
+<meta name="theme-color" content="#161b26">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../documentation/assets/docs.css">
+<link rel="stylesheet" href="../documentation/assets/offline.css">
+<style>
+@scope (.nbody) {
+:where(:not(svg, svg *)){all:revert}
+:scope{--paper:#161b26; --surface:#1c2230; --ink:#eceff4; --ink-2:#a9b2c1; --ink-3:#8a94a6; --rule:#2c3445;
+  --l1:#f2b84b;
+  --l2:#38bdf8; --l2-ink:#7dd3fc; --l2-t:#1f3548;
+  --l3:#3fd0a0; --l3-ink:#7fe3c2; --l3-t:#20373d;
+  --l4:#ff6b7d; --l4-ink:#ff9fab; --l4-t:#372b39;
+  --l5:#b49bff; --l5-ink:#cdbeff; --l5-t:#2e3149;
+  --l6:#4fcde3; --l6-ink:#93e4f2; --l6-t:#223745;
+  --cri:#f5a96b; --cri-ink:#f8c49a; --cri-t:#363237;
+  --gr:#9aa5b6;
+  --lab:#0f141d; --lab-line:#34445E; --lab-ink:#E5EBF4; --lab-mute:#9AA8BC;
+  --b1:#FFC53D; --b2:#82A9FF; --b3:#3FD6A6; --b4:#FF5E72; --b-cri:#F5A96B;
+  --font:"Anek Bangla","Noto Sans Bengali","Nirmala UI","Vrinda",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Anek Bangla","Nirmala UI",monospace;}
+*{box-sizing:border-box}
+:scope{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--l2);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--l2);outline-offset:2px;border-radius:4px}
+.minute :focus-visible{outline-color:var(--b1)}
+code{font-family:var(--mono);font-size:.84em;background:#2d323f;color:#cad7ea;padding:.08em .38em;border-radius:5px}
+.unv{display:inline-block;vertical-align:middle;margin-left:6px;font-family:var(--font);font-size:13px;line-height:1.4;padding:1px 9px;border-radius:999px;background:var(--b1);color:#eceff4;font-weight:650;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:40px;align-items:center;padding:48px 0 16px}
+.hero h1{margin:0;font-weight:800;font-stretch:75%;font-size:clamp(46px,6vw,82px);line-height:1;letter-spacing:-.012em;text-wrap:balance}
+.hero h1 .l2{display:block;margin-top:.5em;font-size:.34em;font-weight:500;font-stretch:100%;line-height:1.35;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:19.5px;line-height:1.8;max-width:33em;margin:26px 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.cta a{display:inline-block;padding:12px 20px;border-radius:12px;font-size:17px;font-weight:600;text-decoration:none;line-height:1.3}
+.cta .p{background:var(--ink);color:#0f1620}
+.cta .s{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.hero figure{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+@media (max-width:920px){
+.hero{grid-template-columns:1fr;padding-top:36px;gap:28px}
+}
+.minute{margin:40px 0 0;max-width:880px;background:var(--board);color:#DCE3EE;border-radius:20px;padding:24px 30px 20px}
+.minute h2{margin:0 0 8px;font-size:30px;line-height:1.3;font-weight:750;font-stretch:85%;color:#fff}
+.minute ul{margin:0;padding-left:1.2em}
+.minute li{margin:.5em 0;font-size:17.5px;line-height:1.7}
+.minute li::marker{color:var(--c,#fff);font-size:1.2em}
+.minute b{color:#fff;font-weight:650}
+.minute code{background:#2B3850;color:#F3F6FB}
+.minute .stop{margin:14px 0 0;color:var(--lab-mute);font-size:15.5px}
+.sec{padding-top:104px}
+.sec > *{max-width:720px}
+.sec > .code,.sec > .tblwrap{max-width:880px}
+.sec > .diagram{max-width:960px}
+.sec > .floor-head{max-width:none}
+.sec h2{font-size:clamp(32px,4vw,44px);line-height:1.2;font-weight:750;font-stretch:85%;margin:0;text-wrap:balance}
+.sec h3{font-size:25px;line-height:1.4;font-weight:650;margin:56px 0 14px;text-wrap:balance}
+.sec p{margin:0 0 1.05em}
+.sec ul,.sec ol{padding-left:1.3em;margin:0 0 1.2em}
+.sec li{margin:.4em 0}
+.floor-head{display:flex;gap:22px;align-items:center;margin-bottom:28px}
+.tile{flex:none;width:88px;height:88px;border-radius:16px;background:var(--lc);color:#0f1620;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.tile b{font-size:46px;font-weight:800}
+.tile span{font-size:13px;margin-top:7px}
+.tile.dark{color:#0f1620}
+.analog{margin:8px 0 0;color:var(--ink-2);font-size:18px;line-height:1.5}
+.ask{font-size:19px;font-weight:600;color:var(--ink-2)}
+.keep{margin:36px 0 0 !important;padding:12px 18px;border-left:4px solid var(--kc,var(--ink));background:var(--surface);border-radius:0 12px 12px 0;font-size:17.5px;line-height:1.65}
+.les{margin-top:10px !important;font-size:15px;color:var(--ink-3)}
+.note{border-left:4px solid var(--nc,var(--ink-3));background:var(--nt,#2b303d);padding:14px 18px;border-radius:0 12px 12px 0;margin:26px 0;font-size:17px;line-height:1.7}
+.note > strong:first-child{display:block;margin-bottom:2px}
+.note p:last-child{margin-bottom:0}
+.note.tip{--nc:var(--l3);--nt:var(--l3-t)}
+.note.warn{--nc:var(--l4);--nt:var(--l4-t)}
+.note.deep{--nc:var(--l2);--nt:var(--l2-t)}
+.tblwrap{overflow-x:auto;margin:24px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;line-height:1.55;background:var(--surface);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.tbl thead th{background:#2d323f;font-weight:650}
+.tbl tbody th{font-weight:600;background:#212733}
+.tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
+.map tr td:first-child,.map tr th:first-child{padding-left:22px;box-shadow:inset 5px 0 0 var(--rc,#424a55)}
+.map tr[data-l="ns"]{--rc:var(--l2)}
+.map tr[data-l="cg"]{--rc:var(--cri)}
+.map tr[data-l="bad"]{--rc:var(--l4)}
+.map tr[data-l="vol"]{--rc:var(--l3)}
+.map tr[data-l="bind"]{--rc:var(--l6)}
+.map tr[data-l="tmp"]{--rc:var(--l5)}
+.map tr[data-l="h"]{--rc:var(--gr)}
+.kinds thead th{box-shadow:inset 0 -4px 0 var(--hc,transparent)}
+.diagram{margin:28px 0;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 18px 14px}
+.diagram figcaption{font-size:15.5px;line-height:1.6;color:var(--ink-2);margin-top:10px}
+.dg-scroll{overflow-x:auto}
+.svgd{display:block;width:100%;height:auto}
+.svgd.fig{min-width:720px}
+.svgd text{font-family:var(--font);font-size:14px;fill:var(--ink)}
+.svgd .t{font-size:15.5px;font-weight:650}
+.svgd .m{font-size:13px;fill:var(--ink-2)}
+.svgd .mono{font-family:var(--mono);font-size:12.5px}
+.svgd .zl{font-size:13px;font-weight:600;fill:var(--ink-3);letter-spacing:.04em}
+.svgd .host{fill:#212733;stroke:#5c6878;stroke-width:1.5;stroke-dasharray:7 6}
+.svgd .proc{fill:#1c2230;stroke:var(--ink);stroke-width:2}
+.svgd .ns{fill:var(--l2-t);stroke:var(--l2);stroke-width:2}
+.svgd .cg{fill:var(--cri-t);stroke:var(--cri);stroke-width:2}
+.svgd .bad{fill:var(--l4-t);stroke:var(--l4);stroke-width:2}
+.svgd .vol{fill:var(--l3-t);stroke:var(--l3);stroke-width:2}
+.svgd .bind{fill:var(--l6-t);stroke:var(--l6);stroke-width:2}
+.svgd .tmp{fill:var(--l5-t);stroke:var(--l5);stroke-width:2}
+.svgd .dash{stroke-dasharray:6 5}
+.svgd .gbox{fill:#1c2230;stroke:var(--cri);stroke-width:2}
+.svgd .gfill{fill:var(--cri)}
+.svgd .lim{stroke:var(--l4);stroke-width:3}
+.svgd .ln{fill:none;stroke-width:2.2}
+.svgd .ln.ns{stroke:var(--l2)}
+.svgd .ln.bad{stroke:var(--l4)}
+.svgd .ln.cg{stroke:var(--cri)}
+.svgd .ln.vol{stroke:var(--l3)}
+.svgd .ln.bind{stroke:var(--l6)}
+.svgd .ln.tmp{stroke:var(--l5)}
+.svgd .k-ns{fill:var(--l2-ink)}
+.svgd .k-cg{fill:var(--cri-ink)}
+.svgd .k-bad{fill:var(--l4-ink)}
+.svgd .k-vol{fill:var(--l3-ink)}
+.svgd .k-bind{fill:var(--l6-ink)}
+.svgd .k-tmp{fill:var(--l5-ink)}
+.svgd .f-ns{fill:var(--l2)}
+.svgd .f-bad{fill:var(--l4)}
+.svgd .f-cg{fill:var(--cri)}
+.svgd .f-vol{fill:var(--l3)}
+.svgd .f-bind{fill:var(--l6)}
+.svgd .f-tmp{fill:var(--l5)}
+.see{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--l3);border-radius:0 12px 12px 0;padding:12px 16px;font-size:16.5px;line-height:1.7}
+.see > b:first-child{display:block;color:var(--l3-ink)}
+.code{background:var(--lab);color:var(--lab-ink);border-radius:14px;margin:22px 0;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:#1A2332;color:var(--lab-mute);font-size:14px;line-height:1.4;min-height:41px}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;tab-size:2}
+.code pre code{background:none;color:inherit;padding:0;font-size:inherit;border-radius:0}
+.code.out{background:#1C2636}
+.code.out pre{color:#C9D3E1}
+.copy{font:inherit;font-size:13.5px;background:transparent;color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:7px;padding:3px 11px;cursor:pointer;flex:none}
+.copy:hover{background:#26334A}
+.tok-c{color:#F2C46B}
+.tok-k{color:#8DB3FF}
+.tok-s{color:#8FE0BF}
+.tok-n{color:#FFB48C}
+.tok-cmd{color:#FFFFFF;font-weight:600}
+.qa{display:grid;gap:10px;margin:20px 0;max-width:820px}
+.qa details{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--qc,var(--gr));border-radius:0 12px 12px 0;padding:12px 18px}
+.qa summary{cursor:pointer;font-weight:600;font-size:17.5px;line-height:1.6}
+.qa details p{margin:8px 0 0;font-size:16.5px;line-height:1.7;color:var(--ink-2)}
+footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:15px;max-width:720px}
+footer p{margin:0 0 .6em}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{transition:none !important;animation:none !important}
+}
+:scope{color-scheme:dark;--text:#cdd3dd;--board:#1a202c;--hair:rgb(255 255 255 / .07)}
+:scope{color:var(--text)}
+::selection{background:color-mix(in srgb,var(--l2) 32%,transparent);color:#fff}
+:is(h1,h2,h3,h4):not(:is(.call,.night,.lab,.minute,.stage,.code) *){color:var(--ink)}
+.hero .lead{color:var(--text)}
+a{color:var(--l2-ink)}
+.code,.lab{border:1px solid var(--hair)}
+.code-head{border-bottom:1px solid var(--hair)}
+.diagram,.trio > div,.duo > div,.myths li,.tbl{border-color:var(--rule)}
+.tbl{box-shadow:0 0 0 1px var(--rule)}
+.note{color:var(--text)}
+footer{border-top-color:var(--rule);color:var(--ink-3)}
+.myths .no,.myths .yes{color:var(--text)}
+.myths .no > b:first-child{color:var(--l4-ink)}
+.myths .yes > b:first-child{color:var(--l3-ink)}
+.pager a{box-shadow:inset 0 0 0 1px #3a4458}
+.pager a:hover{box-shadow:inset 0 0 0 1px var(--l2-ink)}
+:scope{--text:#c9d0db}
+:scope{font-size:17.5px;line-height:1.85}
+h1,h2,h3,h4{font-stretch:100%!important}
+svg text{letter-spacing:0!important}
+code{background:#252b38;color:#d5dbe5}
+.fig .arrow,.sv .arrow,.hfig .ar,.fig .ln,.fig .mg,.fig .phys,.fig .bin,.fig .dot,.sv .wl,.svgd .proc{stroke:#8792a6}
+.fig .ah,.sv .ah{fill:#8792a6}
+.plan .wall,.building .bwall,.building .bfloor,.building .ground{stroke:#56617a;stroke-width:2}
+.hero figure > svg{max-width:580px}
+.hero{display:block;padding:64px 0 0;max-width:880px}
+.hero > div{max-width:720px}
+.hero h1{font-size:clamp(34px,4vw,46px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.hero h1 .l2{margin-top:14px;font-size:clamp(18px,1.5vw,20px);line-height:1.55;font-weight:450;letter-spacing:0;color:var(--ink-2)}
+.hero .lead{font-size:18px;line-height:1.85;margin:22px 0 18px;max-width:none}
+.cta{gap:8px 26px;margin-top:22px}
+.cta a,.cta button,.cta .p,.cta .s{padding:0;border-radius:0;background:none;box-shadow:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.cta a:hover,.cta button:hover,.cta .s:hover{box-shadow:none;text-decoration-color:currentColor}
+.hero figure{margin:44px 0 0;padding:28px 28px 20px;border:1px solid var(--rule);border-radius:14px;background:#191e2a}
+.hero figure > svg{max-width:640px;margin:0 auto}
+.legend{justify-content:center;margin-top:18px;font-size:14.5px}
+.legend i{width:9px;height:9px;border-radius:50%}
+.sec{padding-top:96px}
+.floor-head{position:relative;display:block;margin:0 0 30px;padding-top:28px;border-top:1px solid var(--rule);max-width:880px}
+.floor-head .tile{position:absolute;left:0;top:-1px;width:40px;height:2px;border-radius:0;padding:0;box-shadow:none;background:var(--lc)}
+.floor-head .tile > *{display:none}
+.sec h2{font-size:clamp(27px,2.6vw,33px);line-height:1.3;font-weight:680;letter-spacing:-.005em}
+.sec h3{font-size:21px;line-height:1.45;font-weight:650;margin-top:56px}
+.analog{margin:10px 0 0;font-size:16.5px;line-height:1.6;color:var(--ink-3)}
+.note{border:1px solid color-mix(in srgb,var(--nc,#8a94a6) 26%,transparent);background:color-mix(in srgb,var(--nc,#8a94a6) 6%,transparent);border-radius:12px;padding:16px 20px;font-size:16.5px;line-height:1.8}
+.note > strong:first-child{color:var(--nc,var(--ink))}
+.trio > div,.duo > div{border:1px solid var(--rule);border-radius:12px;background:#1a1f2b}
+.trio h4,.duo h4{display:flex;align-items:center;gap:10px;font-size:17.5px}
+.trio h4::before,.duo h4::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--dc,#5c6678)}
+.myths li{border-radius:10px;background:#1a1f2b}
+.tbl{background:transparent;box-shadow:none;border:1px solid var(--rule);border-collapse:separate;border-spacing:0;border-radius:12px;font-size:15.5px}
+.tbl thead th{background:#1a1f2b;color:var(--ink-2);font-size:14.5px;font-weight:600}
+.tbl tbody th{background:transparent}
+.map tr td:first-child,.map tr th:first-child{box-shadow:inset 2px 0 0 var(--rc,#3a4458);padding-left:18px}
+.steps > li{padding-left:44px}
+.steps > li::before{width:28px;height:28px;top:3px;background:transparent;border:1.5px solid var(--sc,#4a556b);color:var(--sc,var(--ink-2));font-size:14px;font-weight:650}
+.code{border-radius:12px;background:#10151e}
+.code-head{background:#151b26;font-size:13.5px;padding:8px 10px 8px 16px}
+.code-head .ch-k{font-weight:600;color:#d5dbe5}
+.code-head .ch-d{color:var(--lab-mute);margin-left:12px}
+.copy{font-size:12.5px;border-radius:6px;padding:3px 10px;color:var(--lab-mute)}
+.copy:hover{color:var(--lab-ink);background:#222a38}
+.lab{border-radius:16px}
+.labjump,.labjump:hover{padding:0;box-shadow:none;border-radius:0;background:none;color:var(--l2-ink);font-size:16px;font-weight:550;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}
+.labjump:hover{text-decoration-color:currentColor}
+.diagram{border-radius:14px;background:#191e2a;padding:22px 22px 16px}
+.diagram figcaption{font-size:15px;color:var(--ink-3)}
+.minute{border-top-width:1px;border-top-color:var(--rule)}
+.ek,.guess{border-width:1px;border-color:var(--rule)}
+.keep{border-left-width:2px}
+.keep > b:first-child{background:none;color:var(--ink);padding:0;margin-right:6px}
+@media (max-width:1099px){
+.hero{padding-top:40px}
+.hero figure{padding:18px 14px 14px}
+}
+}
+</style>
+<link rel="stylesheet" href="notes.css">
+<script src="../documentation/assets/search-index.js" defer></script>
+<script src="../documentation/assets/perfect-scrollbar.min.js" defer></script>
+<script src="../documentation/assets/docs.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Docker নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Docker</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">৪টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০৪ Container-এর দেয়াল আর data</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="01-docker-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Docker-এর ভেতরের অংশ</a></li><li class="-ms-px flex"><a href="02-docker-image.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> Image আর layer</a></li><li class="-ms-px flex"><a href="03-docker-network.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Docker network</a></li><li class="-ms-px flex"><a href="04-docker-isolation-storage.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Container-এর দেয়াল আর data</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Docker নোট ০৪</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Container-এর দেয়াল আর data</h1>
+<div class="nbody">
+<section class="hero" id="top">
+  <div>
+    <p class="crumb"><a href="../roadmap.html">Docker roadmap</a>, Note 04</p>
+    <p class="nsub">কী একটা container-কে আলাদা রাখে, কী তাকে বেঁধে রাখে, আর তার data থাকে কোথায়</p>
+    <p class="nmeta">পড়তে প্রায় ২৫ মিনিট, ৮টা অংশ</p>
+    <p class="lead">Container কোনো ছোট VM না। সে host-এর kernel-এ চলা একটা সাধারণ Linux process। তার চারপাশে তিনটা জিনিস: namespace ঠিক করে সে কী <b>দেখবে</b>, cgroup ঠিক করে সে কতটা <b>খাবে</b>, আর volume ঠিক করে container মুছে গেলেও কোন data <b>থেকে যাবে</b>।</p>
+    <div class="cta">
+      <a class="p" href="#ek-minute">এক মিনিটে পড়ো</a>
+      <a class="s" href="#lab">সরাসরি ল্যাবে যাও</a>
+    </div>
+  </div>
+  <figure>
+    <svg class="svgd" viewBox="0 0 600 470" role="img" aria-labelledby="hrt hrd">
+      <title id="hrt">একটা container-এর চারপাশে তিনটা জিনিস</title>
+      <desc id="hrd">ধূসর বড় বাক্স Docker Desktop-এর Linux VM, যেখানে kernel একটাই। তার ভেতরে কমলা বাক্স cgroup, পাশে memory-র মিটার: সীমা 128MiB, এখন 32.57MiB, সীমা পেরোলে OOM আর exit 137। কমলার ভেতরে নীল বাক্স namespace, তার ভেতরে nginx process: host থেকে PID 42717, ভেতর থেকে PID 1। নিচে লাল ডটেড writable layer, docker rm দিলে মুছে যায়। সবার নিচে data রাখার তিন জায়গা: সবুজ named volume, টিল bind mount, বেগুনি tmpfs।</desc>
+      <defs>
+        <marker id="h-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-vol"/></marker>
+        <marker id="h-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-bind"/></marker>
+        <marker id="h-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-tmp"/></marker>
+      </defs>
+      <rect class="host" x="8" y="8" width="584" height="454" rx="16"/>
+      <text class="zl" x="26" y="34">Linux VM: kernel একটাই</text>
+
+      <rect class="cg" x="28" y="48" width="544" height="240" rx="14"/>
+      <text class="t k-cg" x="46" y="76">cgroup: কতটা খাবে</text>
+      <rect class="ns" x="46" y="90" width="300" height="182" rx="12"/>
+      <text class="t k-ns" x="64" y="116">namespace: কী দেখবে</text>
+      <rect class="proc" x="64" y="130" width="264" height="76" rx="10"/>
+      <text class="t" x="82" y="160">nginx process</text>
+      <text class="m" x="82" y="186">host থেকে PID 42717. ভেতরে PID 1</text>
+      <rect class="bad dash" x="64" y="218" width="264" height="40" rx="8"/>
+      <text class="m k-bad" x="82" y="243">writable layer: rm দিলেই শেষ</text>
+
+      <text class="m" x="394" y="96" text-anchor="middle">memory</text>
+      <rect class="gbox" x="372" y="106" width="44" height="160" rx="4"/>
+      <rect class="gfill" x="372" y="226" width="44" height="40"/>
+      <line class="lim" x1="364" y1="106" x2="424" y2="106"/>
+      <text class="m k-cg" x="432" y="112">সীমা: 128MiB</text>
+      <text class="m k-bad" x="432" y="138">পেরোলেই OOM,</text>
+      <text class="mono k-bad" x="432" y="158">exit 137</text>
+      <text class="m" x="432" y="236">এখন: 32.57MiB</text>
+      <text class="m" x="432" y="256">(docker stats)</text>
+
+      <path class="ln vol" d="M112 272 V 318" marker-end="url(#h-v)"/>
+      <path class="ln bind" d="M196 272 C 196 300, 300 292, 300 318" marker-end="url(#h-b)"/>
+      <path class="ln tmp" d="M290 272 C 290 304, 487 290, 487 318" marker-end="url(#h-t)"/>
+
+      <rect class="vol" x="28" y="322" width="170" height="122" rx="10"/>
+      <text class="t k-vol" x="44" y="350">named volume</text>
+      <text class="m" x="44" y="374">Docker রাখে</text>
+      <text class="mono" x="44" y="400">-v mydata:/data</text>
+      <text class="m" x="44" y="426">rm-এর পরও থাকে</text>
+      <rect class="bind" x="215" y="322" width="170" height="122" rx="10"/>
+      <text class="t k-bind" x="231" y="350">bind mount</text>
+      <text class="m" x="231" y="374">host-এর folder</text>
+      <text class="mono" x="231" y="400">-v ${PWD}/site:…</text>
+      <text class="m" x="231" y="426">host-এ বদলালেই live</text>
+      <rect class="tmp" x="402" y="322" width="170" height="122" rx="10"/>
+      <text class="t k-tmp" x="418" y="350">tmpfs</text>
+      <text class="m" x="418" y="374">RAM-এ থাকে</text>
+      <text class="mono" x="418" y="400">--tmpfs /cache</text>
+      <text class="m" x="418" y="426">stop দিলেই শেষ</text>
+    </svg>
+    <ul class="legend" aria-label="রঙের মানে">
+      <li><i style="--c:var(--l2)"></i>namespace</li>
+      <li><i style="--c:var(--cri)"></i>cgroup, limit</li>
+      <li><i style="--c:var(--l4)"></i>বিপদ</li>
+      <li><i style="--c:var(--l3)"></i>volume</li>
+      <li><i style="--c:var(--l6)"></i>bind mount</li>
+      <li><i style="--c:var(--l5)"></i>tmpfs</li>
+      <li><i style="--c:#9eaabc"></i>host, VM</li>
+    </ul>
+  </figure>
+</section>
+
+<section class="minute" id="ek-minute" aria-labelledby="ekm-h">
+  <h2 id="ekm-h">এক মিনিটে</h2>
+  <ul>
+    <li style="--c:#abb6c5"><b>Container = Linux process।</b> host-এর kernel-এই চলে। host থেকে দেখলে PID 42717, ভেতর থেকে PID 1: একই process।</li>
+    <li style="--c:var(--b2)"><b>Namespace ঠিক করে কী দেখবে:</b> নিজের PID, network, hostname, filesystem। কিন্তু user namespace default-এ host-এরই, তাই ভেতরের root kernel-এর চোখেও root।</li>
+    <li style="--c:var(--b-cri)"><b>Cgroup ঠিক করে কতটা খাবে:</b> <code>--memory 128m</code> মানে <code>memory.max</code> = 134217728। সীমা পেরোলে kernel মেরে দেয়: exit 137, <code>OOMKilled true</code>। CPU-র সীমা শুধু ধীর করে।</li>
+    <li style="--c:var(--b4)"><b>নিরাপদ অভ্যাস:</b> root হয়ে চালিও না (<code>USER app</code>), capability কমাও, <code>--privileged</code> দিও না, secret image-এ রেখো না।</li>
+    <li style="--c:var(--b3)"><b>Data:</b> container-এর ভেতরে লেখা জিনিস <code>docker rm</code>-এ যায়। রাখতে চাইলে named volume, host-এর folder চাইলে bind mount, ক্ষণিকের জিনিস tmpfs (RAM)।</li>
+    <li style="--c:var(--b3)"><b>Database থামাও <code>docker stop</code> দিয়ে,</b> <code>rm -f</code> দিয়ে না। SIGTERM পেলে Redis data লিখে তবে থামে, SIGKILL পেলে সেই সময়ই পায় না।</li>
+  </ul>
+  <p class="stop">এটুকুই পুরো পাতা। ক্লান্ত লাগলে এখানেই থামো, বাকিটা আরেক দিন।</p>
+</section>
+
+<section class="sec" id="namespaces">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l2)"><b>১</b><span>Namespace</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#namespaces" aria-hidden="true" tabindex="-1">#</a>Namespace: container কী দেখতে পায়</h2>
+      <p class="analog">এক বাড়ি, এক রান্নাঘর (kernel), কিন্তু প্রত্যেকের আলাদা ঘর</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশের প্রশ্ন: container আসলে কী, আর সে কেন ভাবে মেশিনটা তার একার?</p>
+  <p>Container চালালে Docker নতুন kernel বা VM চালু করে না। সে host-এর kernel-কে বলে, “এই process-টা চালাও, তবে কয়েকটা আলাদা ঘরে রেখে।” এই ঘরগুলোর নাম <b>namespace</b>। ঘরের ভেতর থেকে process যা দেখে, সেটাই তার পুরো দুনিয়া।</p>
+  <p>Windows বা Mac-এ Docker Desktop একটা ছোট Linux VM চালায়। এই পাতায় “host” মানে সেই VM, তোমার Windows না।</p>
+
+  <h3>একই process, দুই নম্বর</h3>
+  <p>একটা nginx container চালিয়ে দুই দিক থেকে দেখো। <code>docker top</code> দেখায় host-এর চোখে, <code>docker exec ... ps</code> দেখায় container-এর চোখে:</p>
+  <figure class="code out">
+    <figcaption class="code-head"><span>যা দেখা গেছে (ছোট করে)</span></figcaption>
+<pre><code>> docker top web
+UID     PID     ...   CMD
+root    42717   ...   nginx: master process nginx -g daemon off;
+statd   ...     ...   nginx: worker process
+
+> docker exec web ps
+PID   USER     TIME  COMMAND
+    1 root      0:00 nginx: master process nginx -g daemon off;
+   31 nginx     0:00 nginx: worker process</code></pre>
+  </figure>
+  <p>একই nginx master: host-এ PID 42717, ভেতরে PID 1। worker-দের user host-এ <code>statd</code> দেখায়, ভেতরে <code>nginx</code>। কারণ নাম না, নম্বরটাই আসল: UID 101। host-এর user তালিকায় 101-এর নাম অন্য।</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="svgd fig" viewBox="0 0 880 330" role="img" aria-labelledby="nst nsd">
+      <title id="nst">একটা process, চারপাশে তিনটা ঘর</title>
+      <desc id="nsd">ধূসর বড় বাক্স host, মানে Docker Desktop-এর Linux VM। মাঝখানে একটা nginx process। বাঁয়ে উপরে নীল pid ঘর: ভেতর থেকে আমি PID 1, host থেকে PID 42717। ডানে উপরে নীল net ঘর: নিজের eth0, নিজের IP, নিজের port 80। বাঁয়ে নিচে নীল uts ঘর: hostname 716cd01a47d1, যা container ID-র শুরু। ডানে নিচে লাল ডটেড বাক্স: user আর time-এর আলাদা ঘর নেই, host-এরটাই ভাগ করা, তাই ভেতরের root kernel-এর চোখেও root।</desc>
+      <rect class="host" x="8" y="8" width="864" height="314" rx="16"/>
+      <text class="zl" x="28" y="34">Host = Docker Desktop-এর Linux VM, kernel একটাই</text>
+
+      <path class="ln ns" d="M396 150 L 312 112"/>
+      <path class="ln ns" d="M484 150 L 568 112"/>
+      <path class="ln ns" d="M396 206 L 312 246"/>
+      <path class="ln bad dash" d="M484 206 L 568 246"/>
+      <circle class="proc" cx="440" cy="178" r="54"/>
+      <text class="t" x="440" y="174" text-anchor="middle">nginx</text>
+      <text class="m" x="440" y="196" text-anchor="middle">একটাই process</text>
+
+      <rect class="ns" x="40" y="58" width="272" height="104" rx="12"/>
+      <text class="t k-ns" x="58" y="88">pid ঘর</text>
+      <text class="m" x="58" y="114">ভেতর থেকে: আমি PID 1</text>
+      <text class="m" x="58" y="138">host থেকে: PID 42717</text>
+
+      <rect class="ns" x="568" y="58" width="272" height="104" rx="12"/>
+      <text class="t k-ns" x="586" y="88">net ঘর</text>
+      <text class="m" x="586" y="114">নিজের eth0, নিজের IP</text>
+      <text class="m" x="586" y="138">নিজের port 80</text>
+
+      <rect class="ns" x="40" y="196" width="272" height="104" rx="12"/>
+      <text class="t k-ns" x="58" y="226">uts ঘর</text>
+      <text class="m" x="58" y="252">hostname: <tspan class="mono">716cd01a47d1</tspan></text>
+      <text class="m" x="58" y="276">= container ID-র প্রথম ১২ অক্ষর</text>
+
+      <rect class="bad dash" x="568" y="196" width="272" height="104" rx="12"/>
+      <text class="t k-bad" x="586" y="226">user, time: আলাদা ঘর নেই</text>
+      <text class="m" x="586" y="252">host-এরটাই ভাগ করা</text>
+      <text class="m k-bad" x="586" y="276">তাই ভেতরের root = kernel-এর root</text>
+    </svg>
+    </div>
+    <figcaption>আরও তিনটা ঘর আছে: <code>mnt</code> (নিজের filesystem), <code>ipc</code> আর <code>cgroup</code>। নিচের টেবিলে আটটাই।</figcaption>
+  </figure>
+
+  <h3>আটটা namespace</h3>
+  <p>VM-এর ভেতর থেকে nginx-এর <code>/proc/42717/ns</code> খুললে ঠিক এই আটটা নাম পাওয়া যায় (সাথে <code>pid_for_children</code> আর <code>time_for_children</code>, নতুন child process কোন ঘরে যাবে তার জন্য)।</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>Namespace</th><th>কী আলাদা করে</th><th>Docker default-এ</th></tr></thead>
+      <tbody>
+        <tr data-l="ns"><td><code>pid</code></td><td>process-এর নম্বর। ভেতরে নিজের PID 1, বাইরের process চোখেই পড়ে না</td><td>নিজের ঘর</td></tr>
+        <tr data-l="ns"><td><code>net</code></td><td>network interface, IP, port, routing table। তাই দুটো container-ই নিজের port 80 ধরতে পারে</td><td>নিজের ঘর</td></tr>
+        <tr data-l="ns"><td><code>mnt</code></td><td>mount-এর তালিকা। container নিজের <code>/</code> দেখে, যা image-এর layer দিয়ে বানানো</td><td>নিজের ঘর</td></tr>
+        <tr data-l="ns"><td><code>uts</code></td><td>hostname। default-এ container ID-র প্রথম ১২ অক্ষর</td><td>নিজের ঘর</td></tr>
+        <tr data-l="ns"><td><code>ipc</code></td><td>shared memory আর message queue: process-দের নিজেদের মধ্যে কথা বলার পথ</td><td>নিজের ঘর</td></tr>
+        <tr data-l="ns"><td><code>cgroup</code></td><td>cgroup-এর গাছের কতটা দেখা যাবে। ভেতরে <code>/proc/self/cgroup</code> শুধু <code>0::/</code> দেখায়, যেন নিজেই গোড়া</td><td>নিজের ঘর</td></tr>
+        <tr data-l="bad"><td><code>user</code></td><td>UID আর GID-এর হিসাব: ভেতরের UID 0 বাইরে কে?</td><td><b>host-এরটাই</b>, তাই ভেতরের root বাইরেও UID 0</td></tr>
+        <tr data-l="h"><td><code>time</code></td><td>boot থেকে কত সময় গেল, সেই ঘড়ি</td><td><b>host-এরটাই</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>কীভাবে জানলাম? container-এর <code>user</code> আর <code>time</code> link-এর নম্বর (<code>user:[4026531837]</code>, <code>time:[4026531834]</code>) VM-এর PID 1-এর নম্বরের সাথে হুবহু মেলে। বাকি ছয়টার নম্বর আলাদা। আর <code>nsenter -t 42717 -u hostname</code> চালালে আসে <code>716cd01a47d1</code>, যা container ID-র শুরু। কীভাবে নিজে দেখবে, <a href="#lab">ল্যাবের ২ নম্বর ধাপে</a>।</p>
+  <div class="note warn">
+    <strong>ভেতরের root আসলে কে?</strong>
+    <p>user namespace আলাদা না, তাই container-এর root kernel-এর চোখে সত্যিকারের UID 0। বাকি দেয়ালগুলোই তাকে আটকে রাখে। দেয়ালে ফাঁক থাকলে কী হয়, <a href="#security">নিরাপত্তার অংশে</a>।</p>
+  </div>
+
+  <p class="keep" style="--kc:var(--l2)"><b>মনে রাখো:</b> namespace শুধু চোখের সামনে দেয়াল তোলে। kernel সবার একটাই।</p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-3/13-namespaces.html">Lesson 13. Container = Linux process</a></p>
+</section>
+
+<section class="sec" id="cgroups">
+  <header class="floor-head">
+    <div class="tile dark" style="--lc:var(--cri)"><b>২</b><span>Cgroup</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#cgroups" aria-hidden="true" tabindex="-1">#</a>Cgroup: container কতটা খেতে পারে</h2>
+      <p class="analog">বিদ্যুতের মিটার আর ফিউজ: মিটার গোনে, ফিউজ কেটে দেয়</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশের প্রশ্ন: একটা container মেশিনের সব RAM বা CPU খেয়ে ফেলা থেকে কে আটকায়?</p>
+  <p>Namespace শুধু চোখ ঢাকে। চোখ ঢাকা container-ও সব RAM খেয়ে বাকিদের ডুবিয়ে দিতে পারে। এটা আটকায় <b>cgroup</b> (control group): kernel-এর একটা হিসাবের খাতা। কয়েকটা process-কে এক দলে রেখে বলা হয়, “তোমরা সবাই মিলে এর বেশি না।” প্রতিটা container নিজের একটা cgroup পায়।</p>
+  <p>এখানে cgroup v2। প্রতিটা সীমা একটা ছোট ফাইলে লেখা থাকে, container-এর ভেতর থেকে <code>/sys/fs/cgroup/</code>-এ পড়া যায়। <code>docker run</code>-এর flag আসলে এই ফাইলগুলোতেই লেখে:</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th><code>docker run</code>-এর flag</th><th>cgroup-এর ফাইল</th><th>ভেতরে লেখা</th><th>মানে</th></tr></thead>
+      <tbody>
+        <tr data-l="h"><td>কিছু না দিলে</td><td><code>memory.max</code>, <code>cpu.max</code>, <code>pids.max</code></td><td><code>max</code>, <code>max 100000</code>, <code>max</code></td><td>কোনো সীমা নেই</td></tr>
+        <tr data-l="cg"><td><code>--memory 128m</code></td><td><code>memory.max</code></td><td><code>134217728</code></td><td>128 × 1024 × 1024 byte</td></tr>
+        <tr data-l="cg"><td><code>--cpus 0.5</code></td><td><code>cpu.max</code></td><td><code>50000 100000</code></td><td>প্রতি 100000µs-এ (০.১ সেকেন্ড) মাত্র 50000µs CPU</td></tr>
+        <tr data-l="cg"><td><code>--pids-limit 100</code></td><td><code>pids.max</code></td><td><code>100</code></td><td>দল মিলে ১০০টার বেশি process বা thread না</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>সীমা পেরোলে কী হয়</h3>
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="svgd fig" viewBox="0 0 880 262" role="img" aria-labelledby="cgt cgd">
+      <title id="cgt">cgroup-এর মিটার: memory আর CPU-র সীমা</title>
+      <desc id="cgd">বাঁয়ে কমলা বাক্স cgroup, ভেতরে একটা খাড়া মিটার। মিটারের মাথায় লাল দাগ: memory.max 134217728, মানে --memory 128m। মিটারের নিচের অংশ ভরা: এখন 32.57MiB, docker stats থেকে। লাল দাগ থেকে তীর ডানে উপরের লাল বাক্সে: সীমা পেরোলে kernel-এর OOM killer process মেরে দেয়, exit 137, OOMKilled true। ডানে নিচের কমলা বাক্স: CPU-র সীমা মারে না, ধীর করে; cpu.max 50000 100000।</desc>
+      <defs>
+        <marker id="cg-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-bad"/></marker>
+        <marker id="cg-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-cg"/></marker>
+      </defs>
+      <rect class="cg" x="10" y="10" width="420" height="242" rx="14"/>
+      <text class="t k-cg" x="30" y="40">cgroup: একটা container-এর খাতা</text>
+      <rect class="gbox" x="40" y="66" width="70" height="170" rx="5"/>
+      <rect class="gfill" x="40" y="193" width="70" height="43"/>
+      <line class="lim" x1="30" y1="66" x2="120" y2="66"/>
+      <text class="mono k-cg" x="132" y="88">memory.max = 134217728</text>
+      <text class="m" x="132" y="108">(--memory 128m)</text>
+      <text class="m" x="132" y="140">দলের সব process মিলে যা খায়,</text>
+      <text class="m" x="132" y="160">সব এই এক মিটারে ওঠে</text>
+      <text class="mono" x="132" y="212">এখন 32.57MiB / 128MiB</text>
+      <text class="m" x="132" y="234">docker stats থেকে</text>
+
+      <path class="ln bad" d="M122 66 C 300 66, 300 60, 466 60" marker-end="url(#cg-r)"/>
+      <rect class="bad" x="470" y="10" width="400" height="112" rx="12"/>
+      <text class="t k-bad" x="490" y="40">memory পেরোলে: মৃত্যু</text>
+      <text class="m" x="490" y="66">kernel-এর OOM killer process-কে SIGKILL দেয়</text>
+      <text class="mono k-bad" x="490" y="94">exit 137. OOMKilled true</text>
+      <text class="m" x="490" y="114">137 = 128 + 9 (SIGKILL-এর নম্বর)</text>
+
+      <path class="ln cg" d="M432 196 H 466" marker-end="url(#cg-o)"/>
+      <rect class="cg" x="470" y="140" width="400" height="112" rx="12"/>
+      <text class="t k-cg" x="490" y="170">CPU পেরোলে: শুধু ধীর</text>
+      <text class="mono" x="490" y="196">cpu.max = 50000 100000</text>
+      <text class="m" x="490" y="222">ভাগের সময় শেষ হলে kernel থামিয়ে রাখে,</text>
+      <text class="m" x="490" y="242">পরের ০.১ সেকেন্ডে আবার চলে (throttle)</text>
+    </svg>
+    </div>
+    <figcaption>Memory ধার করা যায় না, তাই সীমা পেরোলে kernel process মেরে জায়গা খালি করে। CPU সময় পরের মুহূর্তে আবার পাওয়া যায়, তাই সেখানে শুধু অপেক্ষা।</figcaption>
+  </figure>
+
+  <p>তিনটাই চালিয়ে দেখা:</p>
+  <ul>
+    <li><b>Memory:</b> <code>docker run --name hog --memory 64m python:3.13-slim python -c "x = bytearray(200 * 1024 * 1024)"</code> 200MB চাইল, পেল 64MB। ফল: exit <code>137</code>, <code>docker inspect</code>-এ <code>OOMKilled true</code>। log-এ কিছুই লেখা থাকে না, কারণ app লেখার সময়ই পায়নি।</li>
+    <li><b>CPU:</b> <code>--cpus 0.5</code> দিয়ে ৩ সেকেন্ডের একটা ফাঁকা loop চালালে process মরে না। কিন্তু <code>cpu.stat</code>-এ দেখা গেল ৩১টা period-এর ৩০টাতেই সে আটকে ছিল (<code>nr_throttled 30</code>)।</li>
+    <li><b>Process সংখ্যা:</b> <code>--pids-limit 5</code> দিয়ে ৮টা <code>sleep</code> খুলতে চাইলে: <code>sh: can't fork: Resource temporarily unavailable</code>। এতে fork bomb-এর মতো ভুলও আটকায়।</li>
+  </ul>
+  <p>চলন্ত container কতটা খাচ্ছে, দেখার সবচেয়ে সহজ উপায় <code>docker stats</code>। memory-র কলামে আসে <code>32.57MiB / 128MiB</code>: এখন কত, সীমা কত। Compose-এ একই সীমা <code>deploy.resources.limits</code> দিয়ে দেওয়া যায় (<code>memory: 128m</code>, <code>cpus: "0.5"</code>); <code>docker inspect</code>-এ তখন <code>Memory 134217728</code>, <code>NanoCpus 500000000</code>।</p>
+
+  <p class="keep" style="--kc:var(--cri)"><b>মনে রাখো:</b> namespace বলে কী দেখবে, cgroup বলে কতটা পাবে। memory পেরোলে মৃত্যু (137), CPU পেরোলে শুধু ধীর।</p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-2/10-limits.html">Lesson 10. Healthcheck + limit + restart</a>, <a href="../documentation/level-3/13-namespaces.html">Lesson 13</a></p>
+</section>
+
+<section class="sec" id="security">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l4)"><b>৩</b><span>নিরাপত্তা</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#security" aria-hidden="true" tabindex="-1">#</a>দেয়ালের ফাঁক: root, capability আর বিপজ্জনক flag</h2>
+      <p class="analog">দরজায় তালা আছে, কিন্তু চাবিটা কার হাতে?</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশের প্রশ্ন: container-এর ভেতরের root কতটা ক্ষমতাবান, আর কোন flag দেয়াল ভেঙে দেয়?</p>
+
+  <h3>Default user: root</h3>
+  <p>Dockerfile-এ কিছু না বললে container চলে root হয়ে। আর user namespace host-এর, তাই kernel-এর চোখে এটা সত্যিকারের UID 0। এখন namespace আর capability তাকে আটকে রাখছে। কিন্তু একটা ভুল mount বা <code>--privileged</code> দিলেই সে VM-এর আসল root। তাই সবচেয়ে সহজ অভ্যাস: root হয়েই চালিও না।</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">terminal</span><span class="ch-d">কে চালাচ্ছে</span></span></figcaption>
+<pre><code>docker run --rm counter:v1 whoami                     # root
+docker run --rm counter:v3 whoami                     # app  (Dockerfile-এ USER app)
+docker run --rm counter:v3 id                         # uid=1000(app) gid=1000(app) groups=1000(app)
+docker run --rm --user 1000:1000 alpine:3.24 id       # uid=1000 gid=1000 groups=1000</code></pre>
+  </figure>
+  <p>root না হওয়ার তিন উপায়: Dockerfile-এ <code>RUN useradd --create-home app</code> আর <code>USER app</code>; distroless-এর <code>:nonroot</code> image, যার user আগে থেকেই <code>65532</code>; অথবা চালানোর সময় <code>--user 1000:1000</code>।</p>
+
+  <h3>Capability: root-এর ক্ষমতা টুকরো করা</h3>
+  <p>Linux root-এর ক্ষমতাকে ৪০-এর বেশি টুকরোয় ভাগ করেছে। প্রতিটা টুকরোর নাম <b>capability</b>: <code>CHOWN</code> (ফাইলের মালিক বদলানো), <code>KILL</code>, <code>NET_BIND_SERVICE</code> (১০২৪-এর নিচের port)। Docker container-এর root-কে সব দেয় না, মাত্র ১৪টা রাখে। <code>NET_ADMIN</code> বা <code>SYS_ADMIN</code>-এর মতো বড়গুলো বাদ।</p>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">terminal</span><span class="ch-d">capability কমাও, দরকারেরটা ফেরাও</span></span></figcaption>
+<pre><code>docker run --rm alpine:3.24 grep CapEff /proc/self/status
+# CapEff: 00000000a80425fb    (১৪টা)
+docker run --rm --cap-drop ALL alpine:3.24 grep CapEff /proc/self/status
+# CapEff: 0000000000000000    (একটাও না)
+docker run --rm --cap-drop ALL alpine:3.24 sh -c "touch /f; chown 1000 /f"
+# chown: /f: Operation not permitted
+docker run --rm --cap-drop ALL --cap-add CHOWN alpine:3.24 sh -c "touch /f; chown 1000 /f &amp;&amp; echo ok"
+# ok</code></pre>
+  </figure>
+  <p>root হয়েও <code>chown</code> পারল না, কারণ <code>CHOWN</code> capability নেই। নিয়মটা তাই: <code>--cap-drop ALL</code>, তারপর app-এর সত্যিই যেটা লাগে শুধু সেটা <code>--cap-add</code>।</p>
+
+  <h3>যে flag দেয়াল খুলে দেয়</h3>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>Flag</th><th>কোন দেয়াল যায়</th><th>চালিয়ে যা দেখা গেছে</th></tr></thead>
+      <tbody>
+        <tr data-l="bad"><td><code>--privileged</code></td><td>প্রায় সব। সব capability পায়</td><td><code>CapEff: 000001ffffffffff</code> (৪১টাই)। <code>--pid=host</code>-এর সাথে মিলে অন্য container-এর ঘরে ঢোকা যায় (<code>nsenter</code>)</td></tr>
+        <tr data-l="bad"><td><code>--pid=host</code></td><td>pid ঘর</td><td>VM-এর সব process দেখা যায়: <code>ps</code>-এ ৪৪ লাইন, না দিলে ৪</td></tr>
+        <tr data-l="bad"><td><code>--net=host</code></td><td>net ঘর</td><td>VM-এর network-ই তার। Lesson 14-এ এভাবেই Docker-এর নিজের iptables নিয়ম পড়া গেছে</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>এগুলো debug-এর যন্ত্র। এই পাতার ল্যাবেও একবার লাগবে, VM-এর ভেতরে উঁকি দিতে। কাজ শেষ, container-ও শেষ (<code>--rm</code>)। app চালাতে এগুলো কখনো না।</p>
+  <p>আরও দুটো ছোট জিনিস। <code>--read-only</code> দিলে container নিজের filesystem-এ লিখতেই পারে না: <code>touch: /x: Read-only file system</code>। লেখার জায়গা লাগলে শুধু সেটুকু খুলে দাও, যেমন <code>--read-only --tmpfs /tmp</code>। আর secret কখনো image-এ না: <code>ARG</code> বা <code>ENV</code>-এ দেওয়া token <code>docker history --no-trunc</code>-এ পরিষ্কার পড়া যায় (<code>ARG TOKEN=gopon123</code>)। বিস্তারিত <a href="02-docker-image.html#dockerfile">Note 02-এর Dockerfile অংশে</a>।</p>
+
+  <h3>নিরাপদ container-এর ৬টা অভ্যাস</h3>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>অভ্যাস</th><th>কীভাবে</th></tr></thead>
+      <tbody>
+        <tr data-l="bad"><td>১. root হয়ে চালিও না</td><td>Dockerfile-এ <code>USER app</code>, বা <code>--user 1000:1000</code>। distroless <code>:nonroot</code> হলে আপনিই হয়</td></tr>
+        <tr data-l="bad"><td>২. capability কমাও</td><td><code>--cap-drop ALL</code>, তারপর দরকারেরটা <code>--cap-add</code></td></tr>
+        <tr data-l="bad"><td>৩. দেয়াল-খোলা flag না</td><td><code>--privileged</code>, <code>--pid=host</code>, <code>--net=host</code> শুধু debug-এ, জেনেবুঝে</td></tr>
+        <tr data-l="bad"><td>৪. filesystem শুধু পড়ার</td><td><code>--read-only</code>; লেখার জায়গা লাগলে <code>--tmpfs /tmp</code> বা volume</td></tr>
+        <tr data-l="cg"><td>৫. সীমা দাও</td><td><code>--memory</code>, <code>--cpus</code>, <code>--pids-limit</code>: একটা container যেন সবাইকে না ডোবায়</td></tr>
+        <tr data-l="bad"><td>৬. secret image-এ না</td><td>build-এ <code>ARG</code>/<code>ENV</code>-এ token না। চালানোর সময় env বা ফাইল হিসেবে দাও</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="keep" style="--kc:var(--l4)"><b>মনে রাখো:</b> container-এর root আর VM-এর root একই UID 0। দেয়ালগুলোই তাকে আটকে রাখে, তাই দেয়াল খুলো না, আর root হয়ে চালিও না।</p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-2/09-small-image.html">Lesson 9. ছোট + নিরাপদ image</a></p>
+</section>
+
+<section class="sec" id="volumes">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--l3)"><b>৪</b><span>Data</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#volumes" aria-hidden="true" tabindex="-1">#</a>Data কোথায় থাকে: volume, bind mount, tmpfs</h2>
+      <p class="analog">হোটেলের ঘর, রিসেপশনের লকার আর নিজের ব্যাগ</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশের প্রশ্ন: container মুছে দিলে তার data কোথায় যায়, আর কীভাবে বাঁচাবে?</p>
+  <p>প্রতিটা container image-এর ওপর একটা পাতলা লেখার স্তর পায়, নাম <b>writable layer</b>। ভেতরে যা লেখো, সেখানে যায়। <code>stop</code> আর <code>start</code>-এ টিকে থাকে, কিন্তু <code>docker rm</code> দিলে স্তরটাসহ মুছে যায়। হোটেলের ঘরের মতো: checkout করলে ঘর পরিষ্কার। যা রাখতে চাও, সেটা ঘরের বাইরে রাখতে হবে। বাইরে রাখার তিনটা জায়গা:</p>
+
+  <figure class="diagram wide">
+    <div class="dg-scroll">
+    <svg class="svgd fig" viewBox="0 0 880 304" role="img" aria-labelledby="vot vod">
+      <title id="vot">container-এর তিনটা folder, তিন জায়গায় জমা</title>
+      <desc id="vod">বাঁয়ে container, তার ভেতরে তিনটা path। /data থেকে সবুজ তীর named volume mydata-তে, যা থাকে /var/lib/docker/volumes/mydata/_data-তে, Docker Desktop-এ VM-এর ভেতরে, rm-এর পরও থাকে। /usr/share/nginx/html থেকে টিল তীর bind mount-এ: host-এর site folder, :ro দিলে শুধু পড়া, host-এ বদলালে সাথে সাথে দেখা যায়। /cache থেকে বেগুনি তীর tmpfs-এ: RAM, stop দিলেই শেষ। container-এর বাকি সব writable layer-এ, লাল ডটেড, rm দিলেই শেষ।</desc>
+      <defs>
+        <marker id="vo-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-vol"/></marker>
+        <marker id="vo-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-bind"/></marker>
+        <marker id="vo-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-tmp"/></marker>
+      </defs>
+      <rect class="proc" x="14" y="30" width="290" height="250" rx="14"/>
+      <text class="t" x="34" y="62">container</text>
+      <rect class="vol" x="34" y="80" width="250" height="36" rx="8"/>
+      <text class="mono" x="50" y="103">/data</text>
+      <rect class="bind" x="34" y="128" width="250" height="36" rx="8"/>
+      <text class="mono" x="50" y="151">/usr/share/nginx/html</text>
+      <rect class="tmp" x="34" y="176" width="250" height="36" rx="8"/>
+      <text class="mono" x="50" y="199">/cache</text>
+      <rect class="bad dash" x="34" y="224" width="250" height="40" rx="8"/>
+      <text class="m k-bad" x="50" y="249">বাকি সব: writable layer, rm-এ শেষ</text>
+
+      <path class="ln vol" d="M286 98 C 420 98, 420 56, 552 56" marker-end="url(#vo-v)"/>
+      <text class="mono k-vol" x="312" y="64">-v mydata:/data</text>
+      <path class="ln bind" d="M286 146 H 552" marker-end="url(#vo-b)"/>
+      <text class="mono k-bind" x="312" y="136">-v ${PWD}/site:…:ro</text>
+      <path class="ln tmp" d="M286 194 C 420 194, 420 248, 552 248" marker-end="url(#vo-t)"/>
+      <text class="mono k-tmp" x="312" y="184">--tmpfs /cache</text>
+
+      <rect class="vol" x="556" y="14" width="310" height="86" rx="12"/>
+      <text class="t k-vol" x="572" y="40">named volume: mydata</text>
+      <text class="mono" x="572" y="64">/var/lib/docker/volumes/mydata/_data</text>
+      <text class="m" x="572" y="88">rm-এর পরও থাকে, VM-এর ভেতরে</text>
+      <rect class="bind" x="556" y="110" width="310" height="86" rx="12"/>
+      <text class="t k-bind" x="572" y="136">bind mount: host-এর folder</text>
+      <text class="mono" x="572" y="160">${PWD}/site</text>
+      <text class="m" x="572" y="184">host-এ বদলালেই ভেতরে দেখা যায়</text>
+      <rect class="tmp" x="556" y="206" width="310" height="86" rx="12"/>
+      <text class="t k-tmp" x="572" y="232">tmpfs: RAM</text>
+      <text class="mono" x="572" y="256">tmpfs 7.8G 0 7.8G 0% /cache</text>
+      <text class="m" x="572" y="280">stop দিলেই শেষ, disk-এ কিছু লেখে না</text>
+    </svg>
+    </div>
+    <figcaption>container-এর চোখে তিনটাই সাধারণ folder। তফাত শুধু data আসলে কোথায় জমা হচ্ছে, আর কতদিন টিকবে।</figcaption>
+  </figure>
+
+  <div class="tblwrap">
+    <table class="tbl kinds">
+      <thead><tr><th></th><th style="--hc:var(--l3)">named volume</th><th style="--hc:var(--l6)">bind mount</th><th style="--hc:var(--l5)">tmpfs</th></tr></thead>
+      <tbody>
+        <tr><th>Flag</th><td><code>-v mydata:/data</code></td><td><code>-v ${PWD}/site:/usr/share/nginx/html:ro</code></td><td><code>--tmpfs /cache</code></td></tr>
+        <tr><th>কোথায় থাকে</th><td>Docker-এর folder: <code>/var/lib/docker/volumes/mydata/_data</code>। Docker Desktop-এ সেটা VM-এর ভেতরে, Windows Explorer-এ খুঁজে পাবে না</td><td>host-এর যে folder তুমি দাও</td><td>RAM-এ</td></tr>
+        <tr><th>কে সামলায়</th><td>Docker: <code>docker volume ls</code>, <code>docker volume rm</code></td><td>তুমি নিজে</td><td>kernel</td></tr>
+        <tr><th><code>docker rm</code>-এর পর</th><td>থাকে</td><td>থাকে, ফাইলগুলো তো host-এর</td><td>নেই। <code>stop</code>-এই শেষ</td></tr>
+        <tr><th>কখন নেবে</th><td>database, যে data রাখতেই হবে</td><td>development-এ code বা config, host থেকে সরাসরি বদলাতে</td><td>ক্ষণিকের cache, যা disk-এ যাওয়া উচিত না</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>bind mount-এর তিনটা জিনিস চালিয়ে দেখা: host-এ <code>index.html</code> বদলালে <code>curl</code>-এ সাথে সাথে নতুন লেখা আসে। <code>:ro</code> দিলে ভেতর থেকে লিখতে গেলে <code>Read-only file system</code>। আর host-এর path ভুল হলে Docker কোনো error দেয় না, চুপচাপ একটা খালি folder বানিয়ে নেয়। nginx তখন উত্তর দেয় <code>403 Forbidden</code>। 403 দেখলে আগে path মেলাও।</p>
+  <p>নাম ছাড়া <code>-v /data</code> দিলে Docker নিজেই একটা volume বানায়, নাম লম্বা একটা hex। এটাকে বলে <b>anonymous volume</b>। সাধারণ <code>docker rm</code>-এ এটা থেকে যায়, <code>docker rm -v</code> বা <code>docker run --rm</code> হলে container-এর সাথেই যায়।</p>
+
+  <h3>Redis-এর গল্প: volume থাকলেও data হারায় কেন</h3>
+  <p>Redis (<code>redis:8-alpine</code>), <code>/data</code>-তে volume। একটা key লিখে তিনভাবে container মুছে দেখা হলো:</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>কী করা হলো</th><th>নতুন container-এ key</th></tr></thead>
+      <tbody>
+        <tr data-l="bad"><td><code>docker rm -f db</code></td><td>নেই, data হারাল</td></tr>
+        <tr data-l="vol"><td><code>docker stop db</code>, তারপর <code>docker rm db</code></td><td>আছে</td></tr>
+        <tr data-l="vol"><td><code>redis-server --appendonly yes</code> দিয়ে চালিয়ে, তারপর <code>docker rm -f db</code></td><td>আছে</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Redis data রাখে RAM-এ, disk-এ লেখে মাঝে মাঝে, আর থামার ঠিক আগে। <code>docker stop</code> আগে <b>SIGTERM</b> পাঠায়: “গুছিয়ে থামো।” Redis তখন data লিখে তবে বিদায় নেয়। <code>docker rm -f</code> সরাসরি <b>SIGKILL</b> পাঠায় (তার help-এই লেখা: <code>uses SIGKILL</code>)। process সাথে সাথে শেষ, লেখার সময়ই পায় না। <code>--appendonly yes</code> দিলে Redis প্রতিটা বদল সাথে সাথে একটা ফাইলে যোগ করে রাখে, তাই হঠাৎ মৃত্যুতেও কিছু হারায় না।</p>
+  <p>যে process SIGTERM শোনে না, তাকে <code>docker stop</code> একটু অপেক্ষা করে SIGKILL দেয়, তখনও exit 137। ধীরে থামা app-কে বেশি সময় দিতে চাইলে <code>docker stop -t 30</code>।</p>
+
+  <div class="note warn">
+    <strong>পরিষ্কার করার সময় সাবধান</strong>
+    <p><code>docker volume prune</code> শুধু অব্যবহৃত <b>anonymous</b> volume মোছে। named volume-ও মুছতে হলে <code>-a</code> লাগে; help-এ লেখা: <code>Remove all unused volumes, not just anonymous ones</code>। এই নিয়ম Docker 23 থেকে <span class="unv">যাচাই করা হয়নি</span>। <code>-a</code> দিলে মোছা container-এর database volume-ও যাবে। এই পাতার জন্য prune চালানো হয়নি; নিজের বানানো জিনিস নাম ধরে <code>docker volume rm dk-data</code> দিয়ে মোছাই নিরাপদ।</p>
+  </div>
+
+  <p class="keep" style="--kc:var(--l3)"><b>মনে রাখো:</b> container ক্ষণিকের, volume থাকে। database থামাও <code>stop</code> দিয়ে, <code>rm -f</code> দিয়ে না।</p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-1/04-volume.html">Lesson 4. Volume + bind mount</a>, <a href="../documentation/level-2/12-project-2.html">Lesson 12. Project 2: web + Redis</a></p>
+</section>
+
+<section class="sec" id="k8s">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--gr)"><b>৫</b><span>K8s</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#k8s" aria-hidden="true" tabindex="-1">#</a>Kubernetes-এ একই জিনিস, অন্য নামে</h2>
+      <p class="analog">Docker-এর flag থেকে Pod-এর YAML-এ</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশের প্রশ্ন: এই পাতার চারটা ধারণা Kubernetes-এ কোথায় পাবো?</p>
+  <p>Kubernetes-ও শেষে container চালায় একই kernel-এর namespace আর cgroup দিয়ে। নতুন শুধু নাম আর লেখার জায়গা: flag-এর বদলে Pod-এর YAML।</p>
+  <div class="tblwrap">
+    <table class="tbl map">
+      <thead><tr><th>Docker-এ</th><th>Kubernetes-এ</th><th>মনে রাখার কথা</th></tr></thead>
+      <tbody>
+        <tr data-l="ns"><td>প্রতিটা container-এর নিজের namespace</td><td>Pod-এর সব container <code>net</code> আর <code>ipc</code> (সাথে <code>uts</code>) ভাগ করে। <code>pid</code> ভাগ চাইলে <code>shareProcessNamespace: true</code></td><td>তাই একই Pod-এ <code>localhost</code> দিয়ে কথা হয়। Docker-এ একই কাজ <code>--network container:hello</code></td></tr>
+        <tr data-l="cg"><td><code>--memory</code>, <code>--cpus</code></td><td><code>resources.limits</code>; scheduler-এর জন্য আলাদা <code>requests</code></td><td>limit পেরোলে একই OOM: <code>kubectl describe pod</code>-এ <code>Reason: OOMKilled</code>, <code>Exit Code: 137</code></td></tr>
+        <tr data-l="bad"><td><code>USER app</code>, <code>--user</code></td><td><code>securityContext.runAsNonRoot: true</code>, <code>runAsUser</code></td><td>root হয়ে চালাতে চাওয়া image-কে চালুই হতে দেয় না</td></tr>
+        <tr data-l="bad"><td><code>--cap-drop ALL</code>, <code>--read-only</code></td><td><code>capabilities.drop: ["ALL"]</code>, <code>readOnlyRootFilesystem: true</code></td><td>দুটোই <code>securityContext</code>-এর ভেতরে</td></tr>
+        <tr data-l="tmp"><td>anonymous volume, <code>--tmpfs</code></td><td><code>emptyDir</code> (<code>medium: Memory</code> দিলে RAM-এ)</td><td>Pod-এর সাথে জন্ম, Pod-এর সাথে মৃত্যু</td></tr>
+        <tr data-l="bind"><td>bind mount</td><td><code>hostPath</code></td><td>node-এর folder। Pod অন্য node-এ গেলে data পায় না</td></tr>
+        <tr data-l="vol"><td>named volume</td><td>PVC (PersistentVolumeClaim)</td><td>data থাকে cluster-এর storage-এ, Pod মুছলেও থাকে</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure class="code">
+    <figcaption class="code-head"><span>Pod YAML-এর টুকরো, পাশে Docker-এর flag <span class="unv">যাচাই করা হয়নি</span></span></figcaption>
+<pre><code>containers:
+- name: web
+  image: counter:v3
+  resources:
+    limits:
+      memory: "128Mi"                # --memory 128m
+      cpu: "500m"                    # --cpus 0.5
+  securityContext:
+    runAsNonRoot: true               # USER app
+    runAsUser: 1000
+    readOnlyRootFilesystem: true     # --read-only
+    capabilities:
+      drop: ["ALL"]                  # --cap-drop ALL
+  volumeMounts:
+  - name: cache
+    mountPath: /cache
+volumes:
+- name: cache
+  emptyDir:
+    medium: Memory                   # --tmpfs /cache</code></pre>
+  </figure>
+  <p>এখানে <code>runAsUser: 1000</code> কেন? image-এর user যদি নাম হয় (<code>app</code>), সংখ্যা না, তাহলে Kubernetes মেলাতে পারে না সে root কি না, তাই Pod চালু করে না। সংখ্যাটা বলে দিলে মেলে। <span class="unv">যাচাই করা হয়নি</span></p>
+  <p>Kubernetes-এর দিকটা আগেই চালিয়ে দেখেছ: Pod-এর ভেতরে কে কী ভাগ করে, <a href="../../k8s/notes/00-k8s-architecture.html#pod">k8s Note 00</a>-এ; OOMKilled-এর আসল ঘটনা <a href="../../k8s/notes/06-k8s-incidents.html#inc-3">k8s Note 06</a>-এ।</p>
+
+  <p class="keep" style="--kc:var(--gr)"><b>মনে রাখো:</b> Pod মানে কয়েকটা container, যারা কয়েকটা namespace ভাগ করে। বাকি সব Docker-এর flag-ই, শুধু YAML-এ লেখা।</p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-4/17-to-k8s.html">Lesson 17. Docker থেকে Kubernetes</a></p>
+</section>
+
+<section class="sec" id="lab">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--ink)"><b>⌨</b><span>ল্যাব</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে: ১৫ মিনিটের ল্যাব</h2>
+      <p class="analog">Docker Desktop আর PowerShell, প্রতিটা ধাপে কী দেখার কথা সহ</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশের প্রশ্ন: উপরের কথাগুলো নিজের মেশিনে কীভাবে দেখবে?</p>
+  <p>সব কিছুর নাম <code>dk-</code> দিয়ে শুরু, port 18010 আর 18011, যাতে তোমার অন্য container-এর সাথে না মেলে। <code>counter:v1</code> আর <code>counter:v3</code> Lesson 2 আর Lesson 9-এ বানানো; না থাকলে ৫ নম্বর ধাপের প্রথম দুই লাইন বাদ দাও। শেষে এক জায়গায় পরিষ্কার।</p>
+  <div class="note deep">
+    <strong>Git Bash-এ চালালে</strong>
+    <p>Git Bash <code>/sys/...</code> বা <code>/proc/...</code>-এর মতো path-কে Windows path বানিয়ে ফেলে (<code>C:/Program Files/Git/sys/...</code>), আর command ভাঙে। আগে <code>export MSYS_NO_PATHCONV=1</code> দাও, অথবা PowerShell-এ চালাও।</p>
+  </div>
+
+  <h3>১. একই process, দুই চোখে</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker run -d --name dk-web -p 18010:80 nginx:1.29-alpine
+docker top dk-web                 # host-এর চোখে
+docker exec dk-web ps             # container-এর চোখে
+docker exec dk-web hostname       # docker ps-এর CONTAINER ID-র সাথে মেলাও</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>docker top</code>-এ master process-এর PID বড় একটা সংখ্যা (যেমন 42717), worker-দের user <code>statd</code>। <code>ps</code>-এ সেই master-ই PID 1, worker-রা <code>nginx</code>। hostname আর container ID-র প্রথম ১২ অক্ষর এক।</div>
+
+  <h3>২. VM-এর ভেতরে উঁকি: namespace-এর link</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell, তারপর alpine-এর shell</span></figcaption>
+<pre><code>docker inspect dk-web --format '{{.State.Pid}}'                # top-এর সেই PID, লিখে রাখো
+docker run --rm -it --privileged --pid=host alpine:3.24 sh
+ls -l /proc/&lt;PID&gt;/ns                 # &lt;PID&gt;-এর জায়গায় উপরের সংখ্যা
+ls -l /proc/1/ns | grep -E 'user|time'
+nsenter -t &lt;PID&gt; -u hostname
+exit</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>আটটা নাম: <code>cgroup ipc mnt net pid time user uts</code> (সাথে দুটো <code>_for_children</code>)। <code>user:[4026531837]</code> আর <code>time:[4026531834]</code> দুই জায়গায় হুবহু এক: ওই দুটো host-এরই। <code>nsenter</code> nginx-এর uts ঘরে ঢুকে তার hostname বলে। <code>exit</code> দিলে উঁকির container নিজেই মুছে যায় (<code>--rm</code>)।</div>
+
+  <h3>৩. cgroup-এর ফাইল আর মিটার</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker run -d --name dk-lim --memory 128m --cpus 0.5 nginx:1.29-alpine
+docker exec dk-lim cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/cpu.max
+docker stats --no-stream dk-lim</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>134217728</code> আর <code>50000 100000</code>। <code>docker stats</code>-এর <code>MEM USAGE / LIMIT</code> কলামে ছোট একটা সংখ্যা (আমাদের বেলায় 10.12MiB), তারপর <code>/ 128MiB</code>।</div>
+
+  <h3>৪. OOM: সীমা পেরোলে মৃত্যু</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker run --name dk-hog --memory 64m python:3.13-slim python -c "x = bytearray(200 * 1024 * 1024)"
+docker inspect dk-hog --format '{{.State.ExitCode}} {{.State.OOMKilled}}'</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>প্রথম command কোনো লেখা ছাড়াই ফিরে আসে। দ্বিতীয়টা বলে <code>137 true</code>।</div>
+
+  <h3>৫. root, app আর capability</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker run --rm counter:v1 whoami
+docker run --rm counter:v3 whoami
+docker run --rm --cap-drop ALL alpine:3.24 sh -c "touch /f; chown 1000 /f"</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b><code>root</code>, তারপর <code>app</code>। শেষ লাইনে root হয়েও <code>chown: /f: Operation not permitted</code>।</div>
+
+  <h3>৬. Volume container-এর চেয়ে বেশি বাঁচে</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>docker run --rm -v dk-data:/data alpine:3.24 sh -c "echo saved > /data/note.txt"
+docker run --rm -v dk-data:/data alpine:3.24 cat /data/note.txt
+docker volume inspect dk-data --format '{{.Mountpoint}}'</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>প্রথম container লিখেই মুছে গেছে (<code>--rm</code>), তবু দ্বিতীয়টা পড়ে <code>saved</code>। শেষ লাইনে <code>/var/lib/docker/volumes/dk-data/_data</code>: VM-এর ভেতরের ঠিকানা।</div>
+
+  <h3>৭. Bind mount, শুধু পড়ার জন্য</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span>PowerShell</span></figcaption>
+<pre><code>mkdir dk-site; Set-Content dk-site\index.html "hello from host"
+docker run -d --name dk-site -p 18011:80 -v ${PWD}/dk-site:/usr/share/nginx/html:ro nginx:1.29-alpine
+curl.exe -s localhost:18011
+Set-Content dk-site\index.html "edited on host"
+curl.exe -s localhost:18011
+docker exec dk-site sh -c "echo hack > /usr/share/nginx/html/index.html"</code></pre>
+  </figure>
+  <div class="see"><b>কী দেখবে</b>প্রথমে <code>hello from host</code>, host-এ বদলানোর পর restart ছাড়াই <code>edited on host</code>। শেষ লাইনে <code>sh: can't create /usr/share/nginx/html/index.html: Read-only file system</code>।</div>
+
+  <h3>৮. পরিষ্কার</h3>
+  <figure class="code">
+    <figcaption class="code-head"><span><span class="ch-k">PowerShell</span><span class="ch-d">শুধু এই ল্যাবের dk- জিনিস</span></span></figcaption>
+<pre><code>docker rm -f dk-web dk-lim dk-hog dk-site
+docker volume rm dk-data
+Remove-Item -Recurse dk-site</code></pre>
+  </figure>
+  <p class="keep" style="--kc:var(--l3)"><b>মনে রাখো:</b> নিজের বানানো জিনিস নাম ধরে মোছো। <code>prune</code> সব কিছুতে হাত দেয়, তোমার অন্য project-এর জিনিসেও।</p>
+</section>
+
+<section class="sec" id="recap">
+  <header class="floor-head">
+    <div class="tile" style="--lc:var(--gr)"><b>✓</b><span>সারাংশ</span></div>
+    <div>
+      <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>নিজেকে প্রশ্ন</h2>
+      <p class="analog">উত্তর খোলার আগে মনে মনে বলো</p>
+    </div>
+  </header>
+
+  <p class="ask">এই অংশের প্রশ্ন: পুরো পাতাটা মাথায় বসেছে কি না?</p>
+  <div class="qa">
+    <details style="--qc:var(--gr)"><summary>Container কি একটা ছোট VM?</summary><p>না। host-এর kernel-এ চলা একটা সাধারণ Linux process। namespace তাকে আলাদা দেখায়, cgroup তাকে মেপে দেয়।</p></details>
+    <details style="--qc:var(--l2)"><summary><code>docker top</code>-এ PID 42717, ভেতরে PID 1। কোনটা ঠিক?</summary><p>দুটোই। একই process, দুই ঘর থেকে দুই নম্বর। ভেতরের নম্বরটা pid namespace-এর।</p></details>
+    <details style="--qc:var(--l4)"><summary>Container-এর root কি host-এর root?</summary><p>kernel-এর চোখে হ্যাঁ, UID 0, কারণ user namespace default-এ host-এরই। capability আর বাকি দেয়াল তাকে আটকে রাখে। নিরাপদ পথ: <code>USER app</code>।</p></details>
+    <details style="--qc:var(--cri)"><summary>Exit 137 আর <code>OOMKilled true</code> মানে কী?</summary><p>memory-র সীমা (<code>memory.max</code>) পেরিয়েছে, kernel SIGKILL দিয়েছে। 128 + 9 = 137। সীমা বাড়াও, বা app-এর memory কমাও।</p></details>
+    <details style="--qc:var(--cri)"><summary><code>--cpus 0.5</code> দিলে cgroup-এ কী লেখা হয়, আর পেরোলে কী হয়?</summary><p><code>cpu.max</code> = <code>50000 100000</code>: প্রতি ০.১ সেকেন্ডে ০.০৫ সেকেন্ড CPU। পেরোলে মরে না, শুধু অপেক্ষা করে (throttle)।</p></details>
+    <details style="--qc:var(--l3)"><summary>Database-এর data কোথায় রাখবে, আর কীভাবে থামাবে?</summary><p>named volume-এ। থামাবে <code>docker stop</code> দিয়ে, যাতে SIGTERM পেয়ে data লিখে বিদায় নিতে পারে। <code>rm -f</code> মানে SIGKILL, লেখার সময় নেই।</p></details>
+    <details style="--qc:var(--l3)"><summary><code>docker volume prune</code> কি named volume মোছে?</summary><p>default-এ না, শুধু অব্যবহৃত anonymous volume। <code>-a</code> দিলে named-ও যায়। চালানোর আগে <code>docker volume ls</code> দেখো, পারলে নাম ধরে মোছো।</p></details>
+  </div>
+
+<footer>
+    <p>আগের note: <a href="03-docker-network.html">03. Network</a>, ফিরে যাও: <a href="../roadmap.html">Docker roadmap</a></p>
+    <p>এই পাতার command আর output ৪ ডিসেম্বর ২০২৬-এ Docker Desktop 29.4.1-এ (WSL2 kernel 6.18, cgroup v2, containerd image store) চালিয়ে দেখা, “যাচাই করা হয়নি” লেখা অংশ বাদে। PID, ID আর memory-র সংখ্যা তোমার মেশিনে আলাদা হবে।</p>
+  </footer>
+</section>
+</div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Docker network" href="03-docker-network.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৩ Docker network</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#ek-minute" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক মিনিটে</a></li><li><a href="#namespaces" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Namespace</a></li><li><a href="#cgroups" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Cgroup, limit</a></li><li><a href="#security" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">নিরাপত্তা</a></li><li><a href="#volumes" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Volume, mount</a></li><li><a href="#k8s" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Kubernetes-এ</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">ল্যাব</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">নিজেকে প্রশ্ন</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Docker রোডম্যাপ: ভুলে যাওয়া Docker আবার হাতে আনার recap।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<script>
+(function(){
+'use strict';
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function hl(src){
+  return src.split('\n').map(line => {
+    let code = line, cm = '';
+    const m = line.match(/(^|\s)#(\s|$).*$/);
+    if (m) { const i = m.index + m[1].length; code = line.slice(0, i); cm = line.slice(i); }
+    let h = esc(code);
+    if (/^\s*(docker|curl\.exe|Set-Content|mkdir|Remove-Item|ls|nsenter|exit)\b/.test(code)) {
+      h = '<span class="tok-cmd">' + h + '</span>';
+    } else {
+      h = h.replace(/("[^"]*")/g, '<span class="tok-s">$1</span>');
+      h = h.replace(/^(\s*(?:-\s+)?)([A-Za-z0-9_.\/-]+)(:)(?=\s|$)/, '$1<span class="tok-k">$2</span>$3');
+    }
+    return h + (cm ? '<span class="tok-c">' + esc(cm) + '</span>' : '');
+  }).join('\n');
+}
+function selectText(el){ const r = document.createRange(); r.selectNodeContents(el); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+document.querySelectorAll('figure.code:not(.out)').forEach(f => {
+  const code = f.querySelector('pre code'); if (!code) return;
+  const raw = code.textContent;
+  code.innerHTML = hl(raw);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'কপি করো';
+  b.addEventListener('click', () => {
+    const done = () => { b.textContent = 'কপি হয়েছে'; setTimeout(() => { b.textContent = 'কপি করো'; }, 1600); };
+    try { navigator.clipboard.writeText(raw).then(done, () => selectText(code)); } catch (e) { selectText(code); }
+  });
+  f.querySelector('.code-head').append(b);
+});
+
+})();
+</script>
+<script>
+(function(){var b=document.querySelector('.nb-bar');if(!b)return;var t=0;
+function u(){t=0;var d=document.documentElement,m=d.scrollHeight-innerHeight;b.style.transform='scaleX('+(m>0?Math.min(1,scrollY/m):0)+')';}
+addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(u)},{passive:true});addEventListener('resize',u);u();})();
+</script>
+<script>
+if (location.hash && document.fonts) document.fonts.ready.then(function () {
+  var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!t || t.classList.contains('view')) return;
+  var off = t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop || 0);
+  if (Math.abs(off) > 8) t.scrollIntoView({ behavior: 'instant' });
+});
+</script>
+</body>
+</html>
