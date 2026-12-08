@@ -1,4 +1,4 @@
-# devops-k8s-z
+# devops-docs
 
 Pachta roadmap, eki look e:
 
@@ -14,13 +14,13 @@ Docker ar Linux jana thakle din e 1 ghonta kore CKA porjonto moto 14 shoptaho la
 
 ## Kivabe shuru korbo
 
-Online e porte [arafath-dev.github.io/devops-k8s-z](https://arafath-dev.github.io/devops-k8s-z/) kholo. Home page e 5 ta roadmap ek jaygay, ar `Ctrl K` diye shob set e ek shathe khoja jay. Offline e porte:
+Online e porte [arafathshemanto.github.io/devops-docs](https://arafathshemanto.github.io/devops-docs/) kholo. Home page e 5 ta roadmap ek jaygay, ar `Ctrl K` diye shob set e ek shathe khoja jay. Offline e porte:
 
 1. Repo clone koro:
 
    ```
-   git clone https://github.com/arafath-dev/devops-k8s-z.git
-   cd devops-k8s-z
+   git clone https://github.com/ArafathShemanto/devops-docs.git
+   cd devops-docs
    ```
 
 2. Browser e `k8s/roadmap.html` kholo. Lesson e tick dile browser nije mone rakhe, kono server lage na.
