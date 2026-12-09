@@ -251,7 +251,7 @@
 
 <header class="top">
   <a class="home" href="../index.html" lang="bn" aria-label="সব রোডম্যাপ" title="সব রোডম্যাপ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
-  <a class="brand" href="#top" lang="bn">Go রোডম্যাপ <span class="badge">১৫টা lesson</span></a>
+  <a class="brand" href="#top" lang="bn">Go রোডম্যাপ <span class="badge">২৪টা lesson</span></a>
   <div class="prog">
     <span id="count"></span>
     <span class="bar" id="bar" role="progressbar" aria-label="মোট progress" aria-valuemin="0"><i></i></span>
@@ -273,7 +273,7 @@
     <div class="inner">
       <section class="hero" id="top">
         <h1 lang="bn">Go রোডম্যাপ</h1>
-        <p class="lede">ভুলে যাওয়া Go আবার হাতে আনার recap, আর শেষে নিজের MiniShop backend-এ নতুন feature। প্রতিটা lesson ১৫-২৫ মিনিট: এক মিনিটের সারকথা, চোখে দেখার animation, code আর আসল output। তাড়া নেই: দিনে একটা lesson, ক্লান্ত দিনে শুধু cheat sheet। “শুধু দ্রুত recap” বাছলে Level 1-2-এর ৯টা lesson থাকে।</p>
+        <p class="lede">ভুলে যাওয়া Go আবার হাতে আনার recap, নিজের MiniShop backend-এ নতুন feature, আর শেষে সেটাকে বিক্রি করার মতো product বানানো। প্রতিটা lesson ১৫-২৫ মিনিট: এক মিনিটের সারকথা, চোখে দেখার animation, code আর আসল output। তাড়া নেই: দিনে একটা lesson, ক্লান্ত দিনে শুধু cheat sheet। “শুধু দ্রুত recap” বাছলে Level 1-2-এর ৯টা lesson থাকে।</p>
         <nav class="track" id="track" aria-label="সব lesson"></nav>
         <div class="now" id="now"></div>
       </section>
@@ -829,6 +829,322 @@ const LEVELS = [
      [
       "net/http: ServeMux patterns",
       "https://pkg.go.dev/net/http#hdr-Patterns-ServeMux"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "n": 5,
+  "name": "MiniShop থেকে product",
+  "time": "সপ্তাহ ৫-৬",
+  "after": true,
+  "lessons": [
+   {
+    "k": "module-pattern",
+    "t": "এক pattern: module",
+    "why": "এখন থেকে প্রতিটা feature একই ছাঁচে: একটা folder, একই নামের file, একই ক্রম। আজ MiniShop-এর product আর order অংশকে সেই ছাঁচে আনবে। Behaviour একটুও বদলাবে না, শুধু code কোথায় থাকে সেটা বদলাবে।",
+    "topic": "এক feature এক folder: `model.go`, `dto.go`, `repository.go`, `service.go`, `handler.go`, `routes.go`, test; repository pattern (`Repository` interface), service-এ নিয়ম আর sentinel error, `httpx` আর `server.Module`, `main.go` শুধু জোড়া, import cycle",
+    "files": [
+     [
+      "backend/internal/product/repository.go (interface)",
+      "type Repository interface {\n\tList(ctx context.Context, f Filter) ([]Product, error)\n\tGet(ctx context.Context, id int64) (Product, error)\n\tCreate(ctx context.Context, p Product) (Product, error)\n\t// ...\n}"
+     ],
+     [
+      "backend/cmd/api/main.go",
+      "products := product.NewHandler(product.NewService(product.NewRepository(pool)))\norders := order.NewHandler(order.NewService(order.NewRepository(pool)))\n\nh := server.New(pool.Ping, hostname, cfg.AppVersion, products, orders)"
+     ]
+    ],
+    "cmd": "git switch -c level-5\ngo build ./...\ngo vet ./...\ngo test ./...\n# server chalu kore Lesson 14 er curl abar: uttor hubohu age moto\ngit add -A\ngit commit -m \"Split backend into product and order modules\"",
+    "lab": "Order module নিজে বানাও, product দেখে দেখে: একই সাত file, পুরনো `PlaceOrder` যায় `repository.go`-তে, `validateOrder` যায় `service.go`-তে। আটকে গেলে lesson-এর \"order module-এর আটটা file\" খোলো।",
+    "brk": "`httpx` থেকে `minishop/internal/product` import করলে `import cycle not allowed`: httpx সবার নিচে, কাউকে চেনে না।",
+    "ms": "`internal/handler` আর `internal/repository` থেকে `internal/product`, `internal/order`, `internal/httpx`, `internal/server`, `internal/platform/database`",
+    "folder": "MiniShop-এর `backend`",
+    "pass": "Docs না দেখে সাতটা file-এর নাম আর কোনটার কাজ কী বলতে পারো, আর product আর order দুটোই module-এ এনে `go test ./...` সবুজ রেখে commit করতে পারো",
+    "docs": [
+     [
+      "Organizing a Go module",
+      "https://go.dev/doc/modules/layout"
+     ],
+     [
+      "Package names",
+      "https://go.dev/blog/package-names"
+     ]
+    ]
+   },
+   {
+    "k": "gorm",
+    "t": "GORM: SQL ছাড়া query",
+    "why": "Product-এর database code sqlc থেকে GORM-এ যায়। SQL file আর generate করা code আর লাগে না; Go-তেই chain করে query লেখো: `Where`, `Order`, `First`, `Create`। আর repository pattern-এর লাভটা চোখে দেখবে: service, handler, test একটুও বদলায় না।",
+    "topic": "GORM: `gorm.Open` আর pgx pool, `WithContext`, `Where`/`Order`/`Find`/`First`/`Create`/`Delete`, `gorm.ErrRecordNotFound` থেকে `ErrNotFound`, `RowsAffected`, `Debug()` দিয়ে SQL দেখা, service আর test অপরিবর্তিত",
+    "files": [
+     [
+      "backend/internal/product/repository.go (Get)",
+      "func (r *gormRepository) Get(ctx context.Context, id int64) (Product, error) {\n\tvar p Product\n\terr := r.db.WithContext(ctx).First(&p, id).Error\n\tif errors.Is(err, gorm.ErrRecordNotFound) {\n\t\treturn Product{}, fmt.Errorf(\"%w: id %d\", ErrNotFound, id)\n\t}\n\treturn p, err\n}"
+     ]
+    ],
+    "cmd": "go get gorm.io/gorm gorm.io/driver/postgres\ngo build ./...\ngo test ./...\ngit diff --stat\ncurl.exe -s \"http://localhost:8090/api/products?brand=Sony\"\ncurl.exe -s http://localhost:8090/api/products/999",
+    "lab": "`Debug()` দিয়ে `List`-এর SQL দেখো category আর brand দুটো filter সহ। তারপর `Delete`-এ নেই এমন id দিলে 404 আসে কিনা দেখো (`RowsAffected == 0`)।",
+    "brk": "`gorm.ErrRecordNotFound`-কে `ErrNotFound`-এ না বদলালে নেই এমন product-এ 404-এর জায়গায় 500, log-এ `record not found`।",
+    "ms": "`internal/product/repository.go` (GORM), `internal/platform/database/database.go`-এ `Gorm(pool)`, `main.go`",
+    "folder": "MiniShop-এর `backend`",
+    "pass": "`git diff --stat`-এ service বা handler নেই, `curl.exe`-এ product-এর পাঁচটা route আগের মতো উত্তর দেয়, আর `Debug()` দিয়ে একটা query-র SQL দেখাতে পারো",
+    "docs": [
+     [
+      "GORM: Query",
+      "https://gorm.io/docs/query.html"
+     ],
+     [
+      "GORM: Conventions",
+      "https://gorm.io/docs/conventions.html"
+     ],
+     [
+      "GORM: Error handling",
+      "https://gorm.io/docs/error_handling.html"
+     ],
+     [
+      "GORM: Logger",
+      "https://gorm.io/docs/logger.html"
+     ]
+    ]
+   },
+   {
+    "k": "gorm-transaction",
+    "t": "GORM transaction",
+    "why": "Order-এর database code-ও GORM-এ যায়। একটা order মানে কয়েকটা product-এর stock কমানো আর order লেখা: হয় সব হবে, নয়তো কিছুই না। `Transaction`, row lock, আর ২০টা order একসাথে এলেও stock কখনো শূন্যের নিচে নামে না।",
+    "topic": "`db.Transaction(func(tx) error)`: nil মানে commit, error মানে rollback; `clause.Locking{Strength: \"UPDATE\"}` (`FOR UPDATE`), id-র ক্রমে lock, `gorm.Expr(\"stock - ?\")`, snapshot JSON, ২০টা order একসাথে",
+    "files": [
+     [
+      "backend/internal/order/repository.go (Place-এর ভেতরে)",
+      "err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {\n\t// for each product id, in order:\n\terr := tx.Clauses(clause.Locking{Strength: \"UPDATE\"}).First(&p, id).Error\n\t// ... check stock, then:\n\terr = tx.Model(&p).Update(\"stock\", gorm.Expr(\"stock - ?\", qty)).Error\n\t// ...\n\treturn tx.Create(&order).Error\n})"
+     ]
+    ],
+    "cmd": "go test ./...\n# body file e rakho, PowerShell e JSON er quote hariye jay\ncurl.exe -s -X POST http://localhost:8090/api/orders -d \"@order.json\"\ncurl.exe -s -Z -X POST -d \"@load.json\" -w \"%{http_code}\\n\" -o NUL \"http://localhost:8090/api/orders?n=[1-20]\" |\n  Select-String '^\\d{3}$' | Group-Object | Select-Object Count, Name",
+    "lab": "দুটো product-এর এমন order দাও যার দ্বিতীয়টায় stock নেই, তারপর প্রথমটার stock আগের মতো আছে কিনা দেখো। তারপর ২০টা একসাথের test stock 5 দিয়ে আবার চালাও: ঠিক ৫টা 201?",
+    "brk": "Transaction-এর ভেতরে `tx`-এর বদলে `r.db` দিলে request আটকে যায় (নিজের lock-এ), timeout-এর পরে stock কমে কিন্তু order নেই।",
+    "ms": "`internal/order/repository.go` (GORM transaction), `main.go`",
+    "folder": "MiniShop-এর `backend`",
+    "pass": "২০টা order একসাথে পাঠিয়ে stock যতটা ঠিক ততগুলো 201 পাও, একটা আধা-ব্যর্থ order-এর পর stock আগের মতো দেখাতে পারো, আর বলতে পারো ভেতরে `r.db` কেন ভুল",
+    "docs": [
+     [
+      "GORM: Transactions",
+      "https://gorm.io/docs/transactions.html"
+     ],
+     [
+      "PostgreSQL: Explicit locking",
+      "https://www.postgresql.org/docs/current/explicit-locking.html"
+     ]
+    ]
+   },
+   {
+    "k": "migration",
+    "t": "Migration: goose",
+    "why": "Schema-ও এখন version ধরে চলে। `schema.sql` আর sqlc চলে যায়; আসে `migrations/` folder-এ নম্বর দেওয়া ছোট SQL file। goose সেগুলো ক্রম ধরে একবার করে চালায় আর মনে রাখে কোনটা হয়ে গেছে। Demo data আলাদা, GORM দিয়ে।",
+    "topic": "goose: `migrations/00001_init.sql` (`-- +goose Up`/`Down`), `go:embed`, `goose.NewProvider` আর `NewPostgresSessionLocker`, `goose_db_version`, আলাদা seed (`product.Seed`, advisory lock), sqlc বাদ",
+    "files": [
+     [
+      "backend/migrations/00002_products_brand_index.sql",
+      "-- +goose Up\n-- The shop filters by brand on every click.\nCREATE INDEX products_brand_idx ON products (brand);\n\n-- +goose Down\nDROP INDEX products_brand_idx;"
+     ],
+     [
+      "backend/migrations/embed.go",
+      "package migrations\n\nimport \"embed\"\n\n//go:embed *.sql\nvar FS embed.FS"
+     ]
+    ],
+    "cmd": "go get github.com/pressly/goose/v3\ngit mv db/schema.sql migrations/00001_init.sql\ngit rm -r -q db internal/db sqlc.yaml\ngo mod tidy\ngo run ./cmd/api -migrate\ndocker compose exec postgres psql -U minishop -d minishop -c \"SELECT version_id, is_applied FROM goose_db_version ORDER BY id;\"",
+    "lab": "`00003_products_name_index.sql` নিজে লেখো (`Up`-এ index, `Down`-এ drop), server চালিয়ে log-এ \"migration applied\" আর `goose_db_version`-এ version 3 দেখো।",
+    "brk": "Migration-এ বানান ভুল (`CREATE INDX`): app চালু হয় না, `partial migration error`, version আগের জায়গায় থাকে।",
+    "ms": "`migrations/`, `internal/platform/migrate`, `internal/product/seed.go`, `main.go`; `db/`, `internal/db`, `sqlc.yaml` মুছে যায়",
+    "folder": "MiniShop-এর `backend`",
+    "pass": "আগের database-এ app চালিয়ে `goose_db_version` দেখাতে পারো, একটা নতুন migration যোগ করে log-এ \"migration applied\" পাও, আর বলতে পারো চলে যাওয়া file কেন বদলাবে না",
+    "docs": [
+     [
+      "goose (README)",
+      "https://github.com/pressly/goose"
+     ],
+     [
+      "goose package",
+      "https://pkg.go.dev/github.com/pressly/goose/v3"
+     ],
+     [
+      "Go: embed",
+      "https://pkg.go.dev/embed"
+     ]
+    ]
+   },
+   {
+    "k": "validation",
+    "t": "Validation: 422",
+    "why": "Input check হাতে লেখা `if`-এর বদলে dto-র tag-এ: `validate:\"required,max=100\"`। একটা helper body পড়ে, পরিষ্কার করে, tag মিলিয়ে দেখে; ভুল হলে 422 আর প্রতিটা field-এর নিজের message। Service-এ থাকে শুধু আসল business নিয়ম।",
+    "topic": "`go-playground/validator/v10`: dto-র `validate` tag (`required`, `max`, `gte`, `dive`, `omitempty`), `Normalize()`, `httpx.DecodeValid`, JSON-এর নাম (`RegisterTagNameFunc`), ভাঙা JSON 400, ভুল value 422 আর `fields`",
+    "files": [
+     [
+      "backend/internal/product/dto.go",
+      "type CreateRequest struct {\n\tName       string `json:\"name\" validate:\"required,max=100\"`\n\tPriceCents int64  `json:\"price_cents\" validate:\"gte=0,lte=10000000\"`\n\t// ...\n}"
+     ],
+     [
+      "backend/internal/product/handler.go (create)",
+      "var req CreateRequest\nif !httpx.DecodeValid(w, r, &req) {\n\treturn\n}"
+     ]
+    ],
+    "cmd": "go get github.com/go-playground/validator/v10\ngo test ./...\ncurl.exe -s -X POST http://localhost:8090/api/products -d '{}'\ncurl.exe -si -X POST http://localhost:8090/api/products -d \"@bad-product.json\"",
+    "lab": "`CreateRequest`-এর `Category`-তে `oneof=...` tag দিয়ে শুধু seed-এর চেনা category নাও, `message()`-এ `oneof`-এর একটা পড়ার মতো লেখা দাও, test-এ একটা 422-এর row।",
+    "brk": "Tag-এ বানান ভুল (`requird`): `go build` চুপ, `go test`-এ `panic: Undefined validation function 'requird'`।",
+    "ms": "`internal/httpx/validate.go`, দুই module-এর `dto.go`, handler-এ `DecodeValid`, service থেকে পুরনো check বাদ",
+    "folder": "MiniShop-এর `backend`",
+    "pass": "তিনটা ভুল সহ একটা body পাঠিয়ে 422-এ তিনটা `fields` পাও, ভাঙা JSON-এ 400, আর বলতে পারো কোন নিয়ম tag-এ আর কোনটা service-এ যায়",
+    "docs": [
+     [
+      "validator v10",
+      "https://pkg.go.dev/github.com/go-playground/validator/v10"
+     ],
+     [
+      "HTTP 422 Unprocessable Content",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422"
+     ],
+     [
+      "Laravel: Validation error response",
+      "https://laravel.com/docs/validation#validation-error-response-format"
+     ]
+    ]
+   },
+   {
+    "k": "pagination",
+    "t": "Pagination আর sort",
+    "why": "List আর সব row একবারে দেয় না। `?page=2&per_page=20` দিয়ে এক পাতা, `?sort=price_cents&order=desc` দিয়ে ক্রম, আর উত্তরে `data`-র পাশে `meta`: মোট কত, শেষ পাতা কোনটা। Laravel-এর paginate-এর মতো একই নাম, তাই যেকোনো frontend চেনে।",
+    "topic": "`?page=&per_page=&sort=&order=`, `httpx.ParsePage`, generic `httpx.Page[T]` আর `meta` (`total`, `last_page`), GORM `Scopes`, `Count`, `Offset`/`Limit`, sort whitelist আর `clause.OrderByColumn`, frontend-এ `.data`",
+    "files": [
+     [
+      "backend/internal/product/handler.go (list-এর শেষ)",
+      "products, total, err := h.svc.List(r.Context(), lq)\n// ...\nhttpx.JSON(w, http.StatusOK, httpx.NewPage(products, page, total))"
+     ]
+    ],
+    "cmd": "curl.exe -s \"http://localhost:8090/api/products?per_page=3\"\ncurl.exe -s \"http://localhost:8090/api/products?sort=price_cents&order=desc&per_page=2&page=2\"\ncurl.exe -s \"http://localhost:8090/api/products?sort=password\"\n# frontend folder e:\npnpm build",
+    "lab": "Order-এর list-এ `?sort=` যোগ করো (`created_at`, `total_cents`), product-এর মতো whitelist আর `clause.OrderByColumn` দিয়ে। Frontend-এর Orders tab-এ `meta.last_page` দিয়ে \"আগের, পরের\" button।",
+    "brk": "Whitelist আর `clause.Column` সরিয়ে `Order(q.Sort)` দিলে `sort=(SELECT 1 FROM pg_sleep(3))` সত্যিই database-এ চলে: SQL injection।",
+    "ms": "`internal/httpx/page.go`, দুই module-এর list (dto, repository, handler), frontend-এর `lib/types.ts` আর `lib/api.ts`",
+    "folder": "MiniShop-এর `backend` আর `frontend`",
+    "pass": "`?page=2&per_page=2&sort=price_cents&order=desc`-এ ঠিক ৩ আর ৪ নম্বর product আর ঠিক `meta` পাও, `sort=password`-এ 400, আর বলতে পারো sort-এ whitelist কেন লাগে কিন্তু category-তে না",
+    "docs": [
+     [
+      "GORM: Scopes",
+      "https://gorm.io/docs/scopes.html"
+     ],
+     [
+      "GORM: Security",
+      "https://gorm.io/docs/security.html"
+     ],
+     [
+      "Laravel: Paginating API responses",
+      "https://laravel.com/docs/pagination#converting-results-to-json"
+     ]
+    ]
+   },
+   {
+    "k": "admin-auth",
+    "t": "Admin login: JWT",
+    "why": "এখন যে কেউ product মুছতে পারে। এই lesson-এ `auth` module: `admins` table, bcrypt password, login করলে JWT token, আর `RequireAdmin` middleware যেটা লেখার route আর order তালিকা পাহারা দেয়। প্রথম admin আসে `.env` থেকে, CodeCanyon item-এর \"default login\"-এর মতো।",
+    "topic": "`auth` module: `admins` migration, bcrypt hash, `golang-jwt/jwt/v5` (HS256, `sub`, `exp`), `POST /api/auth/login`, `RequireAdmin` middleware আর `httpx.Middleware`, `ADMIN_EMAIL`/`ADMIN_PASSWORD` থেকে seed, frontend-এ `AdminGate` আর proxy-তে `authorization`",
+    "files": [
+     [
+      "backend/internal/product/routes.go",
+      "mux.HandleFunc(\"GET /api/products\", h.list)\nmux.HandleFunc(\"POST /api/products\", h.admin(h.create))\nmux.HandleFunc(\"DELETE /api/products/{id}\", h.admin(h.delete))"
+     ],
+     [
+      "backend/cmd/api/main.go",
+      "authSvc := auth.NewService(auth.NewRepository(db), cfg.JWTSecret, cfg.JWTTTL)\nadmin := authSvc.RequireAdmin\nproducts := product.NewHandler(product.NewService(product.NewRepository(db)), admin)"
+     ]
+    ],
+    "cmd": "go get github.com/golang-jwt/jwt/v5 golang.org/x/crypto\n$env:JWT_SECRET = \"dev-only-secret-change-me-0123456789abcdef\"\n$env:ADMIN_PASSWORD = \"admin12345\"\ngo run ./cmd/api\n# arekta terminal e:\n$token = (curl.exe -s -X POST http://localhost:8090/api/auth/login -d \"@login.json\" | ConvertFrom-Json).token\ncurl.exe -s \"http://localhost:8090/api/orders?per_page=1\" -H \"Authorization: Bearer $token\"",
+    "lab": "`GET /api/auth/me`: token থেকে admin id নিয়ে email ফেরত দাও (`Verify` id দেয়, repository-তে `ByID`)। Route `h.admin(...)` দিয়ে মোড়াও, test-এ token ছাড়া 401।",
+    "brk": "`JWT_TTL=2s`: একই token প্রথমে 200, ৩ সেকেন্ড পরে 401, log-এ `token is expired`।",
+    "ms": "`migrations/00003_admins.sql`, `internal/auth`, `config.go`, product আর order-এর routes; frontend-এর `lib/auth.ts`, `lib/api.ts`, proxy route, `components/admin-gate.tsx`",
+    "folder": "MiniShop-এর `backend` আর `frontend`",
+    "pass": "token ছাড়া DELETE-এ 401, login করে পাওয়া token দিয়ে stock বদলাতে পারো, বদলানো আর মেয়াদ শেষ token-এ 401 দেখাতে পারো, আর frontend-এ Orders login চায়",
+    "docs": [
+     [
+      "golang-jwt v5",
+      "https://pkg.go.dev/github.com/golang-jwt/jwt/v5"
+     ],
+     [
+      "bcrypt",
+      "https://pkg.go.dev/golang.org/x/crypto/bcrypt"
+     ],
+     [
+      "Introduction to JSON Web Tokens",
+      "https://jwt.io/introduction"
+     ],
+     [
+      "OWASP: Password Storage",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+     ]
+    ]
+   },
+   {
+    "k": "config-docs",
+    "t": ".env আর Swagger docs",
+    "why": "Buyer-এর প্রথম দুটো প্রশ্ন: \"কোথায় কী বসাব\" আর \"API-টা কী কী করে\"। প্রথমটার উত্তর `.env.example`: সব setting এক file-এ, ব্যাখ্যা সহ, আর `.env` থাকলে app নিজেই পড়ে। দ্বিতীয়টার উত্তর Swagger: handler-এর ওপরের comment থেকে `swag init` docs বানায়, `/docs/`-এ চালিয়ে দেখার পাতা।",
+    "topic": "`godotenv.Load()` (আসল env আগে), `.env.example`, `.gitignore`-এ `.env`, swag annotation (`@Summary`, `@Param`, `@Success`, `@Security`, `@Router`), `swag init --pdl 3`, `httpx.ErrorResponse`, `server.Docs()`, `DOCS_ENABLED`",
+    "files": [
+     [
+      "backend/internal/product/handler.go (get-এর ওপরে)",
+      "// get godoc\n//\n//\t@Summary\tGet one product\n//\t@Tags\t\tproducts\n//\t@Param\t\tid\tpath\t\tint\ttrue\t\"Product id\"\n//\t@Success\t200\t{object}\tproduct.Product\n//\t@Failure\t404\t{object}\thttpx.ErrorResponse\n//\t@Router\t\t/api/products/{id} [get]"
+     ]
+    ],
+    "cmd": "go get github.com/joho/godotenv github.com/swaggo/http-swagger/v2\ngo install github.com/swaggo/swag/cmd/swag@v1.16.6\nCopy-Item .env.example .env\nswag init -d ./cmd/api -g main.go --pdl 3 --parseInternal -o docs\ngo run ./cmd/api\n# browser e: http://localhost:8090/docs/",
+    "lab": "Order-এর `list` আর `place`-এর annotation নিজে লেখো (product দেখে), `swag init` চালাও, `/docs/`-এ Authorize দিয়ে `GET /api/orders` চালাও।",
+    "brk": "Annotation-এ type-এর বানান ভুল (`product.Prodcut`): `swag init` থামে `cannot find type definition`, exit 1।",
+    "ms": "`config.go` (godotenv, `DOCS_ENABLED`), `.env.example`, সব handler-এর annotation, `docs/`, `internal/server/docs.go`, `main.go`",
+    "folder": "MiniShop-এর `backend`",
+    "pass": "`.env` থেকে server চালাতে পারো, `.env` ছাড়া চালালে কী কী নেই তা একসাথে দেখো, `/docs/`-এ login করে Authorize দিয়ে একটা admin route চালাও, আর `DOCS_ENABLED=false`-এ 404 পাও",
+    "docs": [
+     [
+      "swaggo/swag: Declarative comments",
+      "https://github.com/swaggo/swag#declarative-comments-format"
+     ],
+     [
+      "godotenv",
+      "https://pkg.go.dev/github.com/joho/godotenv"
+     ],
+     [
+      "OpenAPI: What is OpenAPI?",
+      "https://www.openapis.org/what-is-openapi"
+     ],
+     [
+      "The Twelve-Factor App: Config",
+      "https://12factor.net/config"
+     ]
+    ]
+   },
+   {
+    "k": "release-starter",
+    "t": "Release আর starter",
+    "why": "শেষ ধাপ: বিক্রির মতো করে বাঁধা। Binary নিজের version জানে, `make` দিয়ে test, docs, Linux আর Windows binary, Docker image; সাথে buyer-এর README আর CHANGELOG। তারপর এই সব কিছু একটা খালি `starter`-এ, যেটা copy করে নাম বদলালেই পরের project শুরু।",
+    "topic": "`-ldflags \"-X main.version=1.0.0\"` আর `-version`, Makefile (`help`, `test`, `docs`, `build`, `docker`), Linux আর Windows binary, Docker `ARG VERSION`, CHANGELOG (Keep a Changelog, SemVer), buyer README, বিক্রির আগের checklist, `golang/starter` থেকে নতুন project",
+    "files": [
+     [
+      "backend/cmd/api/main.go",
+      "// version is stamped in at build time:\n//\n//\tgo build -ldflags \"-X main.version=1.0.0\" ./cmd/api\nvar version = \"dev\""
+     ]
+    ],
+    "cmd": "make help\nmake test build VERSION=1.0.0\n./dist/minishop-api-linux-amd64 -version\nmake docker VERSION=1.0.0\n# notun project, starter theke:\ngo mod edit -module shopapi\ngo build ./... ; go test ./...",
+    "lab": "Starter থেকে `notes` নামে নতুন project: `internal/task` copy করে `note` module (title, body), migration সহ। README-র recipe-র ৯টা ধাপ ধরে, শেষে `make test`।",
+    "brk": "শুধু `go mod edit -module shopapi`, import না বদলালে `package starter/internal/auth is not in std`।",
+    "ms": "`main.go` (`version`, `-version`), `Dockerfile`, `Makefile`, `CHANGELOG.md`, `README.md`; আর এই repo-র `golang/starter`",
+    "folder": "MiniShop-এর `backend`, আর এই repo-র `golang/starter`",
+    "pass": "`-version` দিলে তোমার দেওয়া নম্বর দেখায় এমন Linux আর Windows binary বানাতে পারো, CHANGELOG-এ 1.0.0 লেখো, আর starter থেকে নতুন নামের একটা project বানিয়ে login করে একটা task যোগ করতে পারো",
+    "docs": [
+     [
+      "Keep a Changelog",
+      "https://keepachangelog.com/en/1.1.0/"
+     ],
+     [
+      "Semantic Versioning",
+      "https://semver.org/"
+     ],
+     [
+      "Go: cmd/link (-X flag)",
+      "https://pkg.go.dev/cmd/link"
      ]
     ]
    }

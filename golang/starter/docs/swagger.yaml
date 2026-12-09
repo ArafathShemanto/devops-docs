@@ -1,0 +1,278 @@
+basePath: /
+definitions:
+  auth.LoginRequest:
+    properties:
+      email:
+        maxLength: 254
+        type: string
+      password:
+        description: bcrypt reads at most 72 bytes
+        maxLength: 72
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  auth.LoginResponse:
+    properties:
+      expires_at:
+        type: string
+      token:
+        type: string
+    type: object
+  httpx.ErrorResponse:
+    properties:
+      error:
+        example: 'task not found: id 9'
+        type: string
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+    type: object
+  httpx.Meta:
+    properties:
+      last_page:
+        type: integer
+      page:
+        type: integer
+      per_page:
+        type: integer
+      total:
+        type: integer
+    type: object
+  httpx.Page-task_Task:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/task.Task'
+        type: array
+      meta:
+        $ref: '#/definitions/httpx.Meta'
+    type: object
+  task.CreateRequest:
+    properties:
+      title:
+        maxLength: 200
+        type: string
+    required:
+    - title
+    type: object
+  task.Task:
+    properties:
+      created_at:
+        type: string
+      done:
+        type: boolean
+      id:
+        type: integer
+      title:
+        type: string
+    type: object
+  task.UpdateRequest:
+    properties:
+      done:
+        type: boolean
+      title:
+        maxLength: 200
+        type: string
+    required:
+    - done
+    - title
+    type: object
+info:
+  contact: {}
+  description: Admin login and a sample task module.
+  title: Starter API
+  version: "1.0"
+paths:
+  /api/auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Email and password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.LoginResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Log in as admin
+      tags:
+      - auth
+  /api/tasks:
+    get:
+      parameters:
+      - description: Sort column
+        enum:
+        - id
+        - title
+        - created_at
+        in: query
+        name: sort
+        type: string
+      - description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Page number, from 1
+        in: query
+        name: page
+        type: integer
+      - description: Rows per page, at most 100
+        in: query
+        name: per_page
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpx.Page-task_Task'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: List tasks
+      tags:
+      - tasks
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: The new task
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/task.CreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/task.Task'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a task
+      tags:
+      - tasks
+  /api/tasks/{id}:
+    delete:
+      parameters:
+      - description: Task id
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a task
+      tags:
+      - tasks
+    get:
+      parameters:
+      - description: Task id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/task.Task'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Get one task
+      tags:
+      - tasks
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Task id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Title and done
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/task.UpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/task.Task'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Replace a task
+      tags:
+      - tasks
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer " and then the token from POST /api/auth/login.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 16: এক pattern: module | Go রোডম্যাপ</title>
+<meta name="description" content="এখন থেকে প্রতিটা feature একই ছাঁচে: একটা folder, একই নামের file, একই ক্রম। আজ MiniShop-এর product আর order অংশকে সেই ছাঁচে আনবে। Behaviour একটুও বদলাবে না, শুধু code কোথায় থাকে সেটা বদলাবে।">
+<meta name="theme-color" content="#030712">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="stylesheet" href="../assets/offline.css">
+<link rel="stylesheet" href="../assets/anim.css">
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/perfect-scrollbar.min.js" defer></script>
+<script src="../assets/docs.js" defer></script>
+<script src="../assets/anim.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a>
+<header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../index.html" aria-label="Go রোডম্যাপ, প্রথম পাতা" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Go</span><span class="text-[15px] text-gray-400">রোডম্যাপ</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">২৪টা lesson</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header>
+<div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">Level 5: MiniShop থেকে product</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">Lesson 16</li></ol></div>
+<div class="grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0">
+<aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 0: প্রস্তুতি</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">শুরু</a></li><li class="-ms-px flex"><a href="../level-0/niyom.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">নিয়ম</a></li><li class="-ms-px flex"><a href="../level-0/age-ja-jana-lagbe.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে যা জানা লাগবে</a></li><li class="-ms-px flex"><a href="../level-0/setup.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Setup</a></li><li class="-ms-px flex"><a href="../level-0/age-kichu-shikhecho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে কিছু শিখেছ?</a></li><li class="-ms-px flex"><a href="../level-0/porishkar-rakho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">পরিষ্কার রাখো</a></li><li class="-ms-px flex"><a href="../level-0/cheat-sheet.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Cheat sheet</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 1: Core recap</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-1/01-hello.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">1. Hello + go tool</a></li><li class="-ms-px flex"><a href="../level-1/02-basics.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">2. Variable, type, loop</a></li><li class="-ms-px flex"><a href="../level-1/03-func.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">3. Function, closure, defer</a></li><li class="-ms-px flex"><a href="../level-1/04-project-1.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">4. Package + Project 1</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 2: Go-এর নিজস্ব জিনিস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-2/05-slice.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">5. Slice</a></li><li class="-ms-px flex"><a href="../level-2/06-map-struct.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">6. Map, struct, JSON</a></li><li class="-ms-px flex"><a href="../level-2/07-pointer-method.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">7. Pointer, method</a></li><li class="-ms-px flex"><a href="../level-2/08-interface.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">8. Interface</a></li><li class="-ms-px flex"><a href="../level-2/09-error.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">9. Error</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 3: Test, concurrency, web</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-3/10-test.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">10. Test</a></li><li class="-ms-px flex"><a href="../level-3/11-goroutine.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">11. Goroutine, channel</a></li><li class="-ms-px flex"><a href="../level-3/12-context.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">12. Context, graceful shutdown</a></li><li class="-ms-px flex"><a href="../level-3/13-project-2.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">13. Project 2: Todo API</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 4: MiniShop</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-4/14-minishop-tour.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">14. MiniShop tour</a></li><li class="-ms-px flex"><a href="../level-4/15-minishop-feature.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">15. MiniShop-এ নতুন endpoint</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 5: MiniShop থেকে product</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="16-module-pattern.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">16. এক pattern: module</a></li><li class="-ms-px flex"><a href="17-gorm.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">17. GORM: SQL ছাড়া query</a></li><li class="-ms-px flex"><a href="18-gorm-transaction.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">18. GORM transaction</a></li><li class="-ms-px flex"><a href="19-migration.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">19. Migration: goose</a></li><li class="-ms-px flex"><a href="20-validation.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">20. Validation: 422</a></li><li class="-ms-px flex"><a href="21-pagination.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">21. Pagination আর sort</a></li><li class="-ms-px flex"><a href="22-admin-auth.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">22. Admin login: JWT</a></li><li class="-ms-px flex"><a href="23-config-docs.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">23. .env আর Swagger docs</a></li><li class="-ms-px flex"><a href="24-release-starter.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">24. Release আর starter</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এরপর</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../er-por/er-por.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">এরপর (দরকার হলে)</a></li><li class="-ms-px flex"><a href="../er-por/resources.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">সব সময় কাজে লাগবে</a></li></ul></div></nav></div></div></aside>
+<div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div>
+<main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]">
+<article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 5: MiniShop থেকে product</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Lesson 16: এক pattern: module</h1><p class="mt-2 font-mono text-xs/6 text-gray-400">সপ্তাহ ৫, folder <span class="whitespace-nowrap">MiniShop-এর</span> <code>backend</code></p><p data-slot="docs-lead" class="mt-6 text-base/7 text-pretty text-gray-300">এখন থেকে প্রতিটা feature একই ছাঁচে: একটা folder, একই নামের file, একই ক্রম। আজ <span class="whitespace-nowrap">MiniShop-এর</span> product আর order অংশকে সেই ছাঁচে আনবে। Behaviour একটুও বদলাবে না, শুধু code কোথায় থাকে সেটা বদলাবে।</p>
+<section id="ek-minute" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#ek-minute" aria-label="“এক মিনিটে” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>এক মিনিটে</h2><div data-slot="docs-prose" class="mt-4"><div class="rounded-xl bg-white/2.5 px-5 py-4 inset-ring inset-ring-white/10 docs-flow"><ul><li>এক feature = এক folder: <span class="whitespace-nowrap"><code>internal/product/</code>-এ</span> model, dto, repository, service, handler, routes আর test। Order, auth, পরে যা-ই আসুক, একই file, একই নাম।</li><li>কাজ ভাগ করা: handler শুধু HTTP, service শুধু নিয়ম, repository শুধু database। কেউ অন্যের কাজ করে না।</li><li>Service database চেনে না, চেনে শুধু <code>Repository</code> interface। এটাই <strong>repository pattern</strong>: পেছনের code বদলালে (পরের <span class="whitespace-nowrap">lesson-এ</span> sqlc থেকে GORM) service আর <span class="whitespace-nowrap">test-এ</span> হাত লাগে না।</li></ul><p class="mt-3 text-gray-400">রেস্টুরেন্ট: ওয়েটার (handler) অর্ডার নেয়, রাঁধুনি (service) রান্নার নিয়ম জানে, ভাঁড়ার (repository) থেকে মাল আসে। রাঁধুনি জানে না ভাঁড়ারে মাল কোন দোকান থেকে আসে।</p></div></div></section>
+<section id="chokhe-dekho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#chokhe-dekho" aria-label="“চোখে দেখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>চোখে দেখো</h2><div data-slot="docs-prose" class="mt-4"><figure class="anim" data-slot="anim" tabindex="0" aria-label="একটা request, একটা module, সাতটা file"><p class="anim-title">একটা request, একটা module, সাতটা file</p><div class="anim-stage"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 346" role="img" aria-label="একটা request, একটা module, সাতটা file"><defs><marker id="l16a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-acc"/></marker></defs><g data-c="1:hl"><rect x="16" y="20" width="112" height="50" rx="7"/><text x="28" y="42" class="tm th">HTTP</text><text x="28" y="60" class="ts">request</text></g>
+<g data-c="1-2:hl;5:hl"><rect x="152" y="20" width="120" height="50" rx="7"/><text x="164" y="42" class="tm th">handler</text><text x="164" y="60" class="ts">handler.go</text></g>
+<g data-c="3:hl"><rect x="296" y="20" width="120" height="50" rx="7"/><text x="308" y="42" class="tm th">service</text><text x="308" y="60" class="ts">service.go</text></g>
+<g data-c="4:hl;6:hl"><rect x="440" y="20" width="136" height="50" rx="7"/><text x="452" y="42" class="tm th">Repository</text><text x="452" y="60" class="ts">interface</text></g>
+<g data-c="4:hl;6:dim"><rect x="600" y="20" width="104" height="50" rx="7"/><text x="612" y="42" class="tm th">PostgreSQL</text><text x="612" y="60" class="ts">sqlRepository</text></g>
+<path d="M128,45 L150,45" class="ln acc" marker-end="url(#l16a)" data-on="1-"/>
+<path d="M272,45 L294,45" class="ln acc" marker-end="url(#l16a)" data-on="3-"/>
+<path d="M416,45 L438,45" class="ln acc" marker-end="url(#l16a)" data-on="4-"/>
+<path d="M576,45 L598,45" class="ln acc" marker-end="url(#l16a)" data-on="4-5"/>
+<g data-on="1"><text x="16" y="98" class="tm tacc">routes.go: mux.HandleFunc(&quot;POST /api/products&quot;, h.create)</text></g>
+<g data-on="2"><text x="16" y="98" class="ts">handler: JSON পড়ে CreateRequest (dto.go), তারপর service ডাকে</text></g>
+<g data-on="3"><text x="16" y="98" class="ts">service: trim, নিয়ম দেখা, placeholder ছবি, তারপর Product (model.go)</text></g>
+<g data-on="4"><text x="16" y="98" class="tm tacc">service শুধু interface চেনে: s.repo.Create(ctx, p)</text></g>
+<g data-on="5"><text x="16" y="98" class="ts">ErrNotFound ফেরত আসে, handler-এর writeError সেটাকে 404 বানায়</text></g>
+<g data-on="6"><text x="16" y="98" class="ts">test-এ একই interface, পেছনে fakeRepo: database লাগে না</text></g>
+<g data-on="6" data-c="6:ok"><rect x="600" y="104" width="104" height="36" rx="7"/><text x="652" y="127" class="tm th" text-anchor="middle">fakeRepo</text></g>
+<path d="M560,70 L612,102" class="ln acc" marker-end="url(#l16a)" data-on="6"/>
+<rect x="16" y="154" width="688" height="130" rx="9" class="zone"/>
+<g><text x="30" y="176" class="tm th">internal/product/</text></g>
+<g data-c="1:hl"><rect x="30" y="190" width="158" height="34" rx="7"/><text x="42" y="212" class="tm">routes.go</text></g>
+<g data-c="2:hl;5:hl"><rect x="196" y="190" width="158" height="34" rx="7"/><text x="208" y="212" class="tm">handler.go</text></g>
+<g data-c="2:hl"><rect x="362" y="190" width="158" height="34" rx="7"/><text x="374" y="212" class="tm">dto.go</text></g>
+<g data-c="3:hl"><rect x="528" y="190" width="158" height="34" rx="7"/><text x="540" y="212" class="tm">service.go</text></g>
+<g data-c="3:hl"><rect x="30" y="234" width="158" height="34" rx="7"/><text x="42" y="256" class="tm">model.go</text></g>
+<g data-c="4:hl"><rect x="196" y="234" width="158" height="34" rx="7"/><text x="208" y="256" class="tm">repository.go</text></g>
+<g data-c="6:ok"><rect x="362" y="234" width="158" height="34" rx="7"/><text x="374" y="256" class="tm">handler_test.go</text></g>
+<g data-on="6" data-c="6:ok"><rect x="16" y="294" width="688" height="51" rx="8"/><text x="30" y="314" class="tm ts">go test ./...</text><text x="30" y="335" class="tm tok-t">ok   minishop/internal/product</text></g>
+</svg></div><ol class="anim-caps" aria-live="polite"><li>ধাপ ১: Request আসে। কোন URL কোন <span class="whitespace-nowrap">function-এ</span> যাবে, সেটা বলে <span class="whitespace-nowrap">module-এর</span> নিজের <code>routes.go</code>। <code>main.go</code> বা <code>server</code> আর product চেনে না।</li><li>ধাপ ২: Handler শুধু <span class="whitespace-nowrap">HTTP-র</span> কাজ করে: body থেকে <code>CreateRequest</code> (dto.go) বানায়, তারপর service ডাকে। এখানে কোনো নিয়ম নেই।</li><li>ধাপ ৩: সব নিয়ম <span class="whitespace-nowrap">service-এ</span>: নাম খালি কিনা, দাম কত পর্যন্ত, ছবি না দিলে placeholder। ফল একটা <code>Product</code> (model.go)।</li><li>ধাপ ৪: Service database চেনে না। সে ডাকে <code>Repository</code> <span class="whitespace-nowrap">interface-এর</span> method, পেছনে আসল code <code>sqlRepository</code>। এটাই <strong>repository pattern</strong>।</li><li>ধাপ ৫: উল্টো পথে error আসে। <code>ErrNotFound</code> কোন HTTP status হবে, সেটা ঠিক করে <span class="whitespace-nowrap">handler-এর</span> <code>writeError</code>: 404। Service HTTP চেনে না।</li><li>ধাপ ৬: <span class="whitespace-nowrap">Test-এ</span> <span class="whitespace-nowrap">interface-এর</span> পেছনে বসে <code>fakeRepo</code>। Service আর handler আসলটাই চলে, শুধু database বদলায়। PostgreSQL ছাড়াই <code>go test</code> সবুজ।</li></ol></figure></div></section>
+<section id="bojho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bojho" aria-label="“বোঝো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>বোঝো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>চলছে তো, বদলাবে কেন।</strong> এখন product আর <span class="whitespace-nowrap">order-এর</span> নিয়ম (<code>validateProduct</code>, <code>validateOrder</code>) বসে আছে <span class="whitespace-nowrap"><code>repository/postgres.go</code>-তে</span>, database <span class="whitespace-nowrap">code-এর</span> পাশে। সব route এক <span class="whitespace-nowrap"><code>handler.go</code>-তে</span>। নতুন feature মানে তিনটা বড় <span class="whitespace-nowrap">file-এ</span> ছড়িয়ে হাত দেওয়া। <span class="whitespace-nowrap">Module-এ</span> ভাগ করলে নতুন feature মানে একটা নতুন folder, আর পুরনো <span class="whitespace-nowrap">file-এ</span> প্রায় হাতই লাগে না।</p><p><strong>কোন <span class="whitespace-nowrap">file-এ</span> কী।</strong> এই টেবিলটাই পুরো Level <span class="whitespace-nowrap">5-এর</span> মানচিত্র। পরের প্রতিটা lesson এর কোনো একটা ঘরে কিছু যোগ করে:</p><div data-scrollbar="x" data-slot="docs-table" class="relative overflow-x-auto overflow-y-hidden rounded-xl border border-white/10"><table class="w-full border-collapse text-start text-sm/6 [&amp;_code]:whitespace-nowrap"><thead><tr><th scope="col" class="min-w-[8.5rem] bg-white/5 px-4 py-2.5 text-start align-bottom text-[13px]/6 font-semibold text-white">File</th><th scope="col" class="min-w-[8.5rem] bg-white/5 px-4 py-2.5 text-start align-bottom text-[13px]/6 font-semibold text-white">কাজ</th><th scope="col" class="min-w-[8.5rem] bg-white/5 px-4 py-2.5 text-start align-bottom text-[13px]/6 font-semibold text-white">কাকে চেনে</th></tr></thead><tbody><tr><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><code>model.go</code></td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><span class="whitespace-nowrap">table-এর</span> একটা row, একটা struct</td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">কাউকে না</td></tr><tr><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><code>dto.go</code></td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><span class="whitespace-nowrap">request-এর</span> body আর query (Data Transfer Object)</td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">কাউকে না</td></tr><tr><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><code>repository.go</code></td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><code>Repository</code> interface আর তার database code</td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">database</td></tr><tr><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><code>service.go</code></td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">নিয়ম আর sentinel error</td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">শুধু <code>Repository</code></td></tr><tr><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><code>handler.go</code></td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">JSON পড়া, service ডাকা, status লেখা</td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">service, <code>httpx</code></td></tr><tr><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><code>routes.go</code></td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><code>Register(mux)</code>: কোন URL কোন handler</td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">handler</td></tr><tr><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300"><code>*_test.go</code></td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">fake repository দিয়ে test</td><td class="min-w-[8.5rem] border-t border-white/10 px-4 py-2.5 align-top text-gray-300">সব, database ছাড়া</td></tr></tbody></table></div><p><strong>Repository pattern।</strong> Lesson <span class="whitespace-nowrap">8-এ</span> interface দেখেছ: যে <span class="whitespace-nowrap">method-গুলো</span> পারে, সে-ই চলে। <code>Repository</code> ঠিক তাই। Service বলে "আমার <code>List</code>, <code>Get</code>, <code>Create</code> লাগবে", কে দেবে সেটা জানে না। আসল <span class="whitespace-nowrap">app-এ</span> দেয় <code>sqlRepository</code>, <span class="whitespace-nowrap">test-এ</span> <code>fakeRepo</code>। <span class="whitespace-nowrap">Laravel-এ</span> এই স্তরটা <span class="whitespace-nowrap">Eloquent-এর</span> ভেতরে লুকানো থাকে; <span class="whitespace-nowrap">Go-তে</span> নিজে লেখো, তাই চোখে দেখা যায়।</p><p><strong><code>httpx</code>: সবার কাজের জিনিস এক জায়গায়।</strong> <code>JSON</code>, <code>Error</code>, <code>ServerError</code>, <code>Decode</code>, <code>PathID</code> প্রতিটা <span class="whitespace-nowrap">module-এর</span> লাগে, তাই এগুলো কোনো <span class="whitespace-nowrap">module-এর</span> ভেতরে না, <span class="whitespace-nowrap"><code>internal/httpx</code>-এ</span>। নিয়ম একটাই: <span class="whitespace-nowrap">module-রা</span> httpx import করে, httpx কোনো module import করে না। উল্টোটা হলে import cycle, নিচে ভাঙো অংশে দেখবে।</p><p><strong><code>server</code>: module নিজের route নিজে দেয়।</strong> <code>server.New</code> জানে না product কী। সে চেনে শুধু <code>Module</code> interface, যার একটাই method: <code>Register(mux)</code>। <code>main.go</code> সব module বানিয়ে সারিতে দেয়। নতুন module মানে <span class="whitespace-nowrap"><code>main.go</code>-তে</span> একটা লাইন।</p><p><strong>নাম ছোট, package নাম prefix।</strong> <span class="whitespace-nowrap">Package-এর</span> নাম <code>product</code>, তাই ভেতরে <code>Service</code>, <code>Handler</code>, <code>NewRepository</code>। বাইরে থেকে পড়লে <code>product.NewService</code>, <code>ProductService</code> লেখার দরকার নেই।</p></div></section>
+<section id="hate-koro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#hate-koro" aria-label="“হাতে করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>হাতে করো</h2><div data-slot="docs-prose" class="mt-4"><p><span class="whitespace-nowrap">MiniShop-এর</span> <code>backend</code> folder থেকে কাজ। আগে <code>git status</code> দেখো; কিছু বদলানো থাকলে commit করো। এই lesson অনেক file সরায়, তাই আলাদা <span class="whitespace-nowrap">branch-এ</span> করো, ভুল হলে পুরো branch ফেলে দিলেই হবে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">git switch -c level-5
+New-Item -ItemType Directory -Force internal/httpx, internal/server, internal/platform/database, internal/product, internal/order | Out-Null</code></pre></div></figure><p>শেষে <span class="whitespace-nowrap">folder-গুলো</span> এমন দেখাবে। পুরনো <code>internal/handler</code> আর <code>internal/repository</code> একদম শেষ ধাপে মুছবে; ততক্ষণ পুরনো app চলতেই থাকে, তাই প্রতিটা ধাপের পর <code>go build ./...</code> সবুজ থাকে।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">লক্ষ্য</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">backend/
+  cmd/api/main.go             wiring only
+  internal/
+    config/                   (unchanged)
+    httpx/                    respond.go, middleware.go: shared by every module
+    server/                   server.go: probes + Module list
+    platform/database/        database.go (Connect), migrate.go
+    product/                  model, dto, repository, service, handler, routes, tests
+    order/                    the same seven files</code></pre></div></figure><p><strong>ধাপ ১, <code>httpx</code>।</strong> পুরনো <span class="whitespace-nowrap"><code>handler/respond.go</code>-র</span> <span class="whitespace-nowrap">helper-গুলো</span> সবার জন্য খোলা করো (নাম বড় হাতের অক্ষরে)। <code>middleware.go</code> <span class="whitespace-nowrap">file-টা</span> <code>internal/handler</code> থেকে এখানে সরাও আর ওপরে <code>package httpx</code> করো:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/httpx/respond.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package httpx holds the HTTP helpers every module shares: JSON responses,
+// the error format, body decoding and middleware.
+package httpx
+
+import (
+	&quot;encoding/json&quot;
+	&quot;log/slog&quot;
+	&quot;net/http&quot;
+	&quot;strconv&quot;
+)
+
+const maxBodyBytes = 64 &lt;&lt; 10 // 64 KiB is plenty for any request here
+
+// JSON writes v as a JSON response with the given status.
+func JSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		slog.Error(&quot;write response&quot;, &quot;err&quot;, err)
+	}
+}
+
+// Error sends {&quot;error&quot;: msg}. Only use it for messages safe to show users.
+func Error(w http.ResponseWriter, status int, msg string) {
+	JSON(w, status, map[string]string{&quot;error&quot;: msg})
+}
+
+// ServerError logs the real cause and returns a generic 500.
+func ServerError(w http.ResponseWriter, r *http.Request, err error) {
+	slog.Error(&quot;request failed&quot;, &quot;method&quot;, r.Method, &quot;path&quot;, r.URL.Path, &quot;err&quot;, err)
+	Error(w, http.StatusInternalServerError, &quot;internal server error&quot;)
+}
+
+// Decode reads a size-limited JSON body that may only contain known fields.
+// It answers 400 itself and returns false when the body is invalid.
+func Decode(w http.ResponseWriter, r *http.Request, v any) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		Error(w, http.StatusBadRequest, &quot;invalid JSON body&quot;)
+		return false
+	}
+	return true
+}
+
+// PathID parses the {id} path value, answering 400 when it is not a
+// positive number.
+func PathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue(&quot;id&quot;), 10, 64)
+	if err != nil || id &lt;= 0 {
+		Error(w, http.StatusBadRequest, &quot;id must be a positive number&quot;)
+		return 0, false
+	}
+	return id, true
+}</code></pre></div></figure><p><strong>ধাপ ২, <span class="whitespace-nowrap">product-এর</span> model আর dto।</strong> Model হলো <span class="whitespace-nowrap">table-এর</span> row; dto হলো client যা পাঠায়। দুটো আলাদা, কারণ client <code>id</code> পাঠায় না, আর পরে <span class="whitespace-nowrap">dto-তে</span> validation tag বসবে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/product/model.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package product is the product module: model, repository, service and
+// HTTP handler, each in its own file.
+package product
+
+// Product is one row of the products table. Money is integer cents (USD).
+type Product struct {
+	ID         int64  `json:&quot;id&quot;`
+	Name       string `json:&quot;name&quot;`
+	Brand      string `json:&quot;brand&quot;`
+	Category   string `json:&quot;category&quot;`
+	PriceCents int64  `json:&quot;price_cents&quot;`
+	Stock      int32  `json:&quot;stock&quot;`
+	ImageURL   string `json:&quot;image_url&quot;`
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/product/dto.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+// CreateRequest is the body of POST /api/products. Brands and categories are
+// plain text, so a new brand or category appears as soon as one product uses it.
+type CreateRequest struct {
+	Name       string `json:&quot;name&quot;`
+	Brand      string `json:&quot;brand&quot;`
+	Category   string `json:&quot;category&quot;`
+	PriceCents int64  `json:&quot;price_cents&quot;`
+	Stock      int32  `json:&quot;stock&quot;`
+	ImageURL   string `json:&quot;image_url&quot;` // optional; defaults to a placeholder
+}
+
+// StockRequest is the body of PUT /api/products/{id}/stock. Stock is a
+// pointer, so a missing field isn&#x27;t read as 0.
+type StockRequest struct {
+	Stock *int32 `json:&quot;stock&quot;`
+}
+
+// Filter narrows List. An empty field means &quot;any&quot;.
+type Filter struct {
+	Category string
+	Brand    string
+}</code></pre></div></figure><p><strong>ধাপ ৩, repository।</strong> <span class="whitespace-nowrap"><code>PostgresStore</code>-এর</span> product অংশ প্রায় হুবহু এখানে আসে, শুধু নিয়ম ছাড়া। ওপরে interface, নিচে তার sqlc code:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/product/repository.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+
+	&quot;minishop/internal/db&quot;
+)
+
+// Repository is everything the service needs from the database. The service
+// only knows this interface, so the code behind it can change freely.
+type Repository interface {
+	List(ctx context.Context, f Filter) ([]Product, error)
+	Get(ctx context.Context, id int64) (Product, error)
+	Create(ctx context.Context, p Product) (Product, error)
+	SetStock(ctx context.Context, id int64, stock int32) (Product, error)
+	Delete(ctx context.Context, id int64) error
+}
+
+// sqlRepository implements Repository with the sqlc-generated queries.
+type sqlRepository struct {
+	q *db.Queries
+}
+
+func NewRepository(pool *pgxpool.Pool) Repository {
+	return &amp;sqlRepository{q: db.New(pool)}
+}
+
+func (r *sqlRepository) List(ctx context.Context, f Filter) ([]Product, error) {
+	rows, err := r.q.ListProducts(ctx, db.ListProductsParams{
+		Category: optional(f.Category),
+		Brand:    optional(f.Brand),
+	})
+	if err != nil {
+		return nil, err
+	}
+	products := make([]Product, len(rows))
+	for i, row := range rows {
+		products[i] = Product(row)
+	}
+	return products, nil
+}
+
+func (r *sqlRepository) Get(ctx context.Context, id int64) (Product, error) {
+	row, err := r.q.GetProduct(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Product{}, fmt.Errorf(&quot;%w: id %d&quot;, ErrNotFound, id)
+	}
+	return Product(row), err
+}
+
+func (r *sqlRepository) Create(ctx context.Context, p Product) (Product, error) {
+	row, err := r.q.InsertProduct(ctx, db.InsertProductParams{
+		Name:       p.Name,
+		Brand:      p.Brand,
+		Category:   p.Category,
+		PriceCents: p.PriceCents,
+		Stock:      p.Stock,
+		ImageURL:   p.ImageURL,
+	})
+	return Product(row), err
+}
+
+func (r *sqlRepository) SetStock(ctx context.Context, id int64, stock int32) (Product, error) {
+	row, err := r.q.SetStock(ctx, db.SetStockParams{ID: id, Stock: stock})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Product{}, fmt.Errorf(&quot;%w: id %d&quot;, ErrNotFound, id)
+	}
+	return Product(row), err
+}
+
+// Delete removes a product. Past orders keep their item snapshot.
+func (r *sqlRepository) Delete(ctx context.Context, id int64) error {
+	n, err := r.q.DeleteProduct(ctx, id)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return fmt.Errorf(&quot;%w: id %d&quot;, ErrNotFound, id)
+	}
+	return nil
+}
+
+func optional(s string) *string {
+	if s == &quot;&quot; {
+		return nil
+	}
+	return &amp;s
+}</code></pre></div></figure><p><strong>ধাপ ৪, service।</strong> পুরনো <code>validateProduct</code> এখানে আসে। Service শুধু <code>Repository</code> চেনে, pgx বা sqlc না:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/product/service.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+	&quot;unicode/utf8&quot;
+)
+
+const (
+	maxName         = 100
+	maxLabel        = 50         // brand and category
+	maxPriceCents   = 10_000_000 // $100,000
+	maxStock        = 100_000
+	placeholderPath = &quot;/products/placeholder.svg&quot;
+)
+
+var (
+	ErrInvalid  = errors.New(&quot;invalid product&quot;)
+	ErrNotFound = errors.New(&quot;product not found&quot;)
+)
+
+// Service holds the product rules. It talks to the database only through
+// Repository.
+type Service struct {
+	repo Repository
+}
+
+func NewService(repo Repository) *Service {
+	return &amp;Service{repo: repo}
+}
+
+func (s *Service) List(ctx context.Context, f Filter) ([]Product, error) {
+	return s.repo.List(ctx, f)
+}
+
+func (s *Service) Get(ctx context.Context, id int64) (Product, error) {
+	return s.repo.Get(ctx, id)
+}
+
+func (s *Service) Create(ctx context.Context, req CreateRequest) (Product, error) {
+	p, err := validate(req)
+	if err != nil {
+		return Product{}, err
+	}
+	return s.repo.Create(ctx, p)
+}
+
+func (s *Service) SetStock(ctx context.Context, id int64, stock int32) (Product, error) {
+	if stock &lt; 0 || stock &gt; maxStock {
+		return Product{}, fmt.Errorf(&quot;%w: stock must be between 0 and %d&quot;, ErrInvalid, maxStock)
+	}
+	return s.repo.SetStock(ctx, id, stock)
+}
+
+func (s *Service) Delete(ctx context.Context, id int64) error {
+	return s.repo.Delete(ctx, id)
+}
+
+// validate trims and checks the input and fills in the default image.
+func validate(req CreateRequest) (Product, error) {
+	p := Product{
+		Name:       strings.TrimSpace(req.Name),
+		Brand:      strings.TrimSpace(req.Brand),
+		Category:   strings.TrimSpace(req.Category),
+		PriceCents: req.PriceCents,
+		Stock:      req.Stock,
+		ImageURL:   strings.TrimSpace(req.ImageURL),
+	}
+	if p.ImageURL == &quot;&quot; {
+		p.ImageURL = placeholderPath
+	}
+
+	invalid := func(msg string, args ...any) (Product, error) {
+		return Product{}, fmt.Errorf(&quot;%w: %s&quot;, ErrInvalid, fmt.Sprintf(msg, args...))
+	}
+	switch {
+	case p.Name == &quot;&quot; || utf8.RuneCountInString(p.Name) &gt; maxName:
+		return invalid(&quot;name is required and must be at most %d characters&quot;, maxName)
+	case p.Brand == &quot;&quot; || utf8.RuneCountInString(p.Brand) &gt; maxLabel:
+		return invalid(&quot;brand is required and must be at most %d characters&quot;, maxLabel)
+	case p.Category == &quot;&quot; || utf8.RuneCountInString(p.Category) &gt; maxLabel:
+		return invalid(&quot;category is required and must be at most %d characters&quot;, maxLabel)
+	case p.PriceCents &lt; 0 || p.PriceCents &gt; maxPriceCents:
+		return invalid(&quot;price_cents must be between 0 and %d&quot;, maxPriceCents)
+	case p.Stock &lt; 0 || p.Stock &gt; maxStock:
+		return invalid(&quot;stock must be between 0 and %d&quot;, maxStock)
+	case !strings.HasPrefix(p.ImageURL, &quot;/&quot;) || strings.HasPrefix(p.ImageURL, &quot;//&quot;):
+		return invalid(&quot;image_url must be a local path like /products/my-item.svg&quot;)
+	}
+	return p, nil
+}</code></pre></div></figure><p><strong>ধাপ ৫, handler আর routes।</strong> পুরনো <span class="whitespace-nowrap"><code>handler.go</code>-র</span> product <span class="whitespace-nowrap">function-গুলো</span>, এখন <code>h.svc</code> ডাকে। কোন error কোন status, সেটা <span class="whitespace-nowrap"><code>writeError</code>-এ</span>:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/product/handler.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	&quot;errors&quot;
+	&quot;net/http&quot;
+
+	&quot;minishop/internal/httpx&quot;
+)
+
+// Handler turns HTTP requests into service calls and service results into
+// JSON. It holds no rules of its own.
+type Handler struct {
+	svc *Service
+}
+
+func NewHandler(svc *Service) *Handler {
+	return &amp;Handler{svc: svc}
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	products, err := h.svc.List(r.Context(), Filter{Category: q.Get(&quot;category&quot;), Brand: q.Get(&quot;brand&quot;)})
+	if err != nil {
+		httpx.ServerError(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, products)
+}
+
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.PathID(w, r)
+	if !ok {
+		return
+	}
+	product, err := h.svc.Get(r.Context(), id)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, product)
+}
+
+func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
+	var req CreateRequest
+	if !httpx.Decode(w, r, &amp;req) {
+		return
+	}
+	product, err := h.svc.Create(r.Context(), req)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, product)
+}
+
+func (h *Handler) setStock(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.PathID(w, r)
+	if !ok {
+		return
+	}
+	var req StockRequest
+	if !httpx.Decode(w, r, &amp;req) {
+		return
+	}
+	if req.Stock == nil {
+		httpx.Error(w, http.StatusBadRequest, &quot;stock is required&quot;)
+		return
+	}
+	product, err := h.svc.SetStock(r.Context(), id, *req.Stock)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, product)
+}
+
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.PathID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.svc.Delete(r.Context(), id); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// writeError maps the module&#x27;s errors to HTTP status codes. Their messages
+// are written for users; anything unexpected becomes a logged 500.
+func writeError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, ErrInvalid):
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, ErrNotFound):
+		httpx.Error(w, http.StatusNotFound, err.Error())
+	default:
+		httpx.ServerError(w, r, err)
+	}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/product/routes.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import &quot;net/http&quot;
+
+// Register adds the product routes to mux.
+func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc(&quot;GET /api/products&quot;, h.list)
+	mux.HandleFunc(&quot;GET /api/products/{id}&quot;, h.get)
+	mux.HandleFunc(&quot;POST /api/products&quot;, h.create)
+	mux.HandleFunc(&quot;PUT /api/products/{id}/stock&quot;, h.setStock)
+	mux.HandleFunc(&quot;DELETE /api/products/{id}&quot;, h.delete)
+}</code></pre></div></figure><p><strong>ধাপ ৬, test।</strong> <code>fakeRepo</code> চারটা <span class="whitespace-nowrap">method-এর</span> সহজ উত্তর দেয়; table test প্রতিটা <span class="whitespace-nowrap">route-এর</span> status দেখে:</p><details class="my-5 rounded-xl bg-white/2.5 px-4 py-3 inset-ring inset-ring-white/10"><summary class="cursor-pointer text-[15px]/7 font-semibold text-white"><code>product/handler_test.go</code> আর <code>service_test.go</code> (খুলে দেখো)</summary><div class="docs-flow mt-3"><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/product/handler_test.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+// fakeRepo stands in for the database: the real service and handler run
+// against it, so these tests need no PostgreSQL.
+type fakeRepo struct {
+	err error
+}
+
+func (f fakeRepo) List(context.Context, Filter) ([]Product, error) {
+	return []Product{}, f.err
+}
+
+func (f fakeRepo) Get(_ context.Context, id int64) (Product, error) {
+	return Product{ID: id, Name: &quot;Pen&quot;}, f.err
+}
+
+func (f fakeRepo) Create(_ context.Context, p Product) (Product, error) {
+	p.ID = 1
+	return p, f.err
+}
+
+func (f fakeRepo) SetStock(_ context.Context, id int64, stock int32) (Product, error) {
+	return Product{ID: id, Stock: stock}, f.err
+}
+
+func (f fakeRepo) Delete(context.Context, int64) error { return f.err }
+
+func newMux(repo Repository) *http.ServeMux {
+	mux := http.NewServeMux()
+	NewHandler(NewService(repo)).Register(mux)
+	return mux
+}
+
+func TestHandlerStatus(t *testing.T) {
+	notFound := fmt.Errorf(&quot;%w: id 9&quot;, ErrNotFound)
+	tests := []struct {
+		name         string
+		method, path string
+		body         string
+		repoErr      error
+		want         int
+	}{
+		{&quot;list&quot;, http.MethodGet, &quot;/api/products&quot;, &quot;&quot;, nil, http.StatusOK},
+		{&quot;get&quot;, http.MethodGet, &quot;/api/products/1&quot;, &quot;&quot;, nil, http.StatusOK},
+		{&quot;get unknown product&quot;, http.MethodGet, &quot;/api/products/9&quot;, &quot;&quot;, notFound, http.StatusNotFound},
+		{&quot;get bad id&quot;, http.MethodGet, &quot;/api/products/abc&quot;, &quot;&quot;, nil, http.StatusBadRequest},
+		{&quot;create&quot;, http.MethodPost, &quot;/api/products&quot;, `{&quot;name&quot;:&quot;Hub&quot;,&quot;brand&quot;:&quot;Anker&quot;,&quot;category&quot;:&quot;Hubs&quot;,&quot;price_cents&quot;:2999,&quot;stock&quot;:5}`, nil, http.StatusCreated},
+		{&quot;create invalid&quot;, http.MethodPost, &quot;/api/products&quot;, `{&quot;name&quot;:&quot;&quot;}`, nil, http.StatusBadRequest},
+		{&quot;create unknown field&quot;, http.MethodPost, &quot;/api/products&quot;, `{&quot;name&quot;:&quot;Hub&quot;,&quot;color&quot;:&quot;red&quot;}`, nil, http.StatusBadRequest},
+		{&quot;set stock&quot;, http.MethodPut, &quot;/api/products/1/stock&quot;, `{&quot;stock&quot;:7}`, nil, http.StatusOK},
+		{&quot;set stock missing field&quot;, http.MethodPut, &quot;/api/products/1/stock&quot;, `{}`, nil, http.StatusBadRequest},
+		{&quot;set stock negative&quot;, http.MethodPut, &quot;/api/products/1/stock&quot;, `{&quot;stock&quot;:-1}`, nil, http.StatusBadRequest},
+		{&quot;set stock unknown product&quot;, http.MethodPut, &quot;/api/products/9/stock&quot;, `{&quot;stock&quot;:7}`, notFound, http.StatusNotFound},
+		{&quot;delete&quot;, http.MethodDelete, &quot;/api/products/1&quot;, &quot;&quot;, nil, http.StatusNoContent},
+		{&quot;delete unknown product&quot;, http.MethodDelete, &quot;/api/products/9&quot;, &quot;&quot;, notFound, http.StatusNotFound},
+		{&quot;delete bad id&quot;, http.MethodDelete, &quot;/api/products/0&quot;, &quot;&quot;, nil, http.StatusBadRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
+			newMux(fakeRepo{err: tt.repoErr}).ServeHTTP(rec, req)
+			if rec.Code != tt.want {
+				t.Fatalf(&quot;status = %d, want %d (body %s)&quot;, rec.Code, tt.want, rec.Body)
+			}
+		})
+	}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/product/service_test.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	&quot;errors&quot;
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func TestValidate(t *testing.T) {
+	valid := CreateRequest{Name: &quot; Hub &quot;, Brand: &quot;Anker&quot;, Category: &quot;Hubs&quot;, PriceCents: 2999, Stock: 5}
+	got, err := validate(valid)
+	if err != nil {
+		t.Fatalf(&quot;unexpected error: %v&quot;, err)
+	}
+	if got.Name != &quot;Hub&quot; || got.ImageURL != placeholderPath {
+		t.Fatalf(&quot;got name %q image %q, want trimmed name and placeholder image&quot;, got.Name, got.ImageURL)
+	}
+
+	invalid := map[string]func(r *CreateRequest){
+		&quot;empty name&quot;:              func(r *CreateRequest) { r.Name = &quot;  &quot; },
+		&quot;long brand&quot;:              func(r *CreateRequest) { r.Brand = strings.Repeat(&quot;b&quot;, maxLabel+1) },
+		&quot;empty category&quot;:          func(r *CreateRequest) { r.Category = &quot;&quot; },
+		&quot;negative price&quot;:          func(r *CreateRequest) { r.PriceCents = -1 },
+		&quot;negative stock&quot;:          func(r *CreateRequest) { r.Stock = -1 },
+		&quot;external image&quot;:          func(r *CreateRequest) { r.ImageURL = &quot;https://example.com/x.png&quot; },
+		&quot;protocol-relative image&quot;: func(r *CreateRequest) { r.ImageURL = &quot;//example.com/x.png&quot; },
+	}
+	for name, mutate := range invalid {
+		t.Run(name, func(t *testing.T) {
+			r := valid
+			mutate(&amp;r)
+			if _, err := validate(r); !errors.Is(err, ErrInvalid) {
+				t.Fatalf(&quot;err = %v, want ErrInvalid&quot;, err)
+			}
+		})
+	}
+}</code></pre></div></figure></div></details><p><strong>ধাপ ৭, order module।</strong> একই সাত file, একই ক্রম। এবার নিজে চেষ্টা করো: পুরনো <code>PlaceOrder</code> যায় <span class="whitespace-nowrap"><code>repository.go</code>-তে</span> (transaction সহ), <code>validateOrder</code> যায় <span class="whitespace-nowrap"><code>service.go</code>-তে</span>। আটকে গেলে মিলিয়ে নাও:</p><details class="my-5 rounded-xl bg-white/2.5 px-4 py-3 inset-ring inset-ring-white/10"><summary class="cursor-pointer text-[15px]/7 font-semibold text-white">order <span class="whitespace-nowrap">module-এর</span> আটটা file (আটকে গেলে)</summary><div class="docs-flow mt-3"><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/order/model.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package order is the order module: model, repository, service and HTTP
+// handler, each in its own file.
+package order
+
+import (
+	&quot;encoding/json&quot;
+	&quot;time&quot;
+)
+
+// Order is one row of the orders table.
+type Order struct {
+	ID           int64           `json:&quot;id&quot;`
+	CustomerName string          `json:&quot;customer_name&quot;`
+	Items        json.RawMessage `json:&quot;items&quot;` // []Item as JSON
+	TotalCents   int64           `json:&quot;total_cents&quot;`
+	CreatedAt    time.Time       `json:&quot;created_at&quot;`
+}
+
+// Item is the snapshot stored in orders.items, so past orders keep the name
+// and price that were charged even if the product changes later.
+type Item struct {
+	ProductID  int64  `json:&quot;product_id&quot;`
+	Name       string `json:&quot;name&quot;`
+	PriceCents int64  `json:&quot;price_cents&quot;`
+	Quantity   int32  `json:&quot;quantity&quot;`
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/order/dto.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+// PlaceRequest is the body of POST /api/orders. Prices are never taken from
+// the client.
+type PlaceRequest struct {
+	CustomerName string `json:&quot;customer_name&quot;`
+	Items        []Line `json:&quot;items&quot;`
+}
+
+// Line is one requested product and quantity.
+type Line struct {
+	ProductID int64 `json:&quot;product_id&quot;`
+	Quantity  int32 `json:&quot;quantity&quot;`
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/order/repository.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import (
+	&quot;context&quot;
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;slices&quot;
+
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+
+	&quot;minishop/internal/db&quot;
+)
+
+// Repository is everything the service needs from the database.
+type Repository interface {
+	List(ctx context.Context) ([]Order, error)
+	// Place locks the products, checks and lowers their stock and stores
+	// the order, all in one transaction.
+	Place(ctx context.Context, customer string, quantities map[int64]int32) (Order, error)
+}
+
+// sqlRepository implements Repository with the sqlc-generated queries.
+type sqlRepository struct {
+	pool *pgxpool.Pool
+	q    *db.Queries
+}
+
+func NewRepository(pool *pgxpool.Pool) Repository {
+	return &amp;sqlRepository{pool: pool, q: db.New(pool)}
+}
+
+func (r *sqlRepository) List(ctx context.Context) ([]Order, error) {
+	rows, err := r.q.ListOrders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	orders := make([]Order, len(rows))
+	for i, row := range rows {
+		orders[i] = Order(row)
+	}
+	return orders, nil
+}
+
+func (r *sqlRepository) Place(ctx context.Context, customer string, quantities map[int64]int32) (Order, error) {
+	// Locking rows in ascending id order means two concurrent orders for
+	// the same products can never wait on each other in a cycle (deadlock).
+	ids := make([]int64, 0, len(quantities))
+	for id := range quantities {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+
+	var order Order
+	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
+		q := r.q.WithTx(tx)
+
+		items := make([]Item, 0, len(ids))
+		var total int64
+		for _, id := range ids {
+			qty := quantities[id]
+
+			p, err := q.GetProductForUpdate(ctx, id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return fmt.Errorf(&quot;%w: id %d&quot;, ErrProductNotFound, id)
+			}
+			if err != nil {
+				return fmt.Errorf(&quot;lock product %d: %w&quot;, id, err)
+			}
+			if p.Stock &lt; qty {
+				return fmt.Errorf(&quot;%w: %s has %d left, you asked for %d&quot;, ErrInsufficientStock, p.Name, p.Stock, qty)
+			}
+			if err := q.DecrementStock(ctx, db.DecrementStockParams{ID: id, Quantity: qty}); err != nil {
+				return fmt.Errorf(&quot;decrement stock of product %d: %w&quot;, id, err)
+			}
+
+			items = append(items, Item{ProductID: id, Name: p.Name, PriceCents: p.PriceCents, Quantity: qty})
+			total += p.PriceCents * int64(qty)
+		}
+
+		itemsJSON, err := json.Marshal(items)
+		if err != nil {
+			return fmt.Errorf(&quot;encode order items: %w&quot;, err)
+		}
+		row, err := q.CreateOrder(ctx, db.CreateOrderParams{
+			CustomerName: customer,
+			Items:        itemsJSON,
+			TotalCents:   total,
+		})
+		if err != nil {
+			return fmt.Errorf(&quot;create order: %w&quot;, err)
+		}
+		order = Order(row)
+		return nil
+	})
+	return order, err
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/order/service.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+	&quot;unicode/utf8&quot;
+)
+
+const (
+	maxCustomerName = 100
+	maxQuantity     = 1000 // per product, per order
+)
+
+var (
+	ErrInvalid           = errors.New(&quot;invalid order&quot;)
+	ErrProductNotFound   = errors.New(&quot;product not found&quot;)
+	ErrInsufficientStock = errors.New(&quot;insufficient stock&quot;)
+)
+
+// Service holds the order rules. It talks to the database only through
+// Repository.
+type Service struct {
+	repo Repository
+}
+
+func NewService(repo Repository) *Service {
+	return &amp;Service{repo: repo}
+}
+
+func (s *Service) List(ctx context.Context) ([]Order, error) {
+	return s.repo.List(ctx)
+}
+
+// Place checks the request, then lets the repository do the transaction.
+func (s *Service) Place(ctx context.Context, req PlaceRequest) (Order, error) {
+	name := strings.TrimSpace(req.CustomerName)
+	quantities, err := validate(name, req.Items)
+	if err != nil {
+		return Order{}, err
+	}
+	return s.repo.Place(ctx, name, quantities)
+}
+
+// validate checks the input and merges repeated product ids into one
+// quantity per product.
+func validate(name string, lines []Line) (map[int64]int32, error) {
+	switch {
+	case name == &quot;&quot;:
+		return nil, fmt.Errorf(&quot;%w: customer_name is required&quot;, ErrInvalid)
+	case utf8.RuneCountInString(name) &gt; maxCustomerName:
+		return nil, fmt.Errorf(&quot;%w: customer_name must be at most %d characters&quot;, ErrInvalid, maxCustomerName)
+	case len(lines) == 0:
+		return nil, fmt.Errorf(&quot;%w: order must contain at least one item&quot;, ErrInvalid)
+	}
+
+	quantities := make(map[int64]int32, len(lines))
+	for _, l := range lines {
+		if l.Quantity &lt;= 0 {
+			return nil, fmt.Errorf(&quot;%w: quantity must be positive&quot;, ErrInvalid)
+		}
+		if int64(quantities[l.ProductID])+int64(l.Quantity) &gt; maxQuantity {
+			return nil, fmt.Errorf(&quot;%w: at most %d of one product per order&quot;, ErrInvalid, maxQuantity)
+		}
+		quantities[l.ProductID] += l.Quantity
+	}
+	return quantities, nil
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/order/handler.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import (
+	&quot;errors&quot;
+	&quot;net/http&quot;
+
+	&quot;minishop/internal/httpx&quot;
+)
+
+// Handler turns HTTP requests into service calls and service results into
+// JSON. It holds no rules of its own.
+type Handler struct {
+	svc *Service
+}
+
+func NewHandler(svc *Service) *Handler {
+	return &amp;Handler{svc: svc}
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	orders, err := h.svc.List(r.Context())
+	if err != nil {
+		httpx.ServerError(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, orders)
+}
+
+func (h *Handler) place(w http.ResponseWriter, r *http.Request) {
+	var req PlaceRequest
+	if !httpx.Decode(w, r, &amp;req) {
+		return
+	}
+	order, err := h.svc.Place(r.Context(), req)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, order)
+}
+
+// writeError maps the module&#x27;s errors to HTTP status codes. Their messages
+// are written for users; anything unexpected becomes a logged 500.
+func writeError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, ErrInvalid):
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, ErrProductNotFound):
+		httpx.Error(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, ErrInsufficientStock):
+		httpx.Error(w, http.StatusConflict, err.Error())
+	default:
+		httpx.ServerError(w, r, err)
+	}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/order/routes.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import &quot;net/http&quot;
+
+// Register adds the order routes to mux.
+func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc(&quot;GET /api/orders&quot;, h.list)
+	mux.HandleFunc(&quot;POST /api/orders&quot;, h.place)
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/order/handler_test.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+// fakeRepo stands in for the database: the real service and handler run
+// against it, so these tests need no PostgreSQL.
+type fakeRepo struct {
+	err error
+}
+
+func (f fakeRepo) List(context.Context) ([]Order, error) { return []Order{}, f.err }
+
+func (f fakeRepo) Place(_ context.Context, customer string, _ map[int64]int32) (Order, error) {
+	return Order{ID: 1, CustomerName: customer, Items: []byte(&quot;[]&quot;)}, f.err
+}
+
+func TestHandlerStatus(t *testing.T) {
+	const valid = `{&quot;customer_name&quot;:&quot;Ada&quot;,&quot;items&quot;:[{&quot;product_id&quot;:1,&quot;quantity&quot;:1}]}`
+	tests := []struct {
+		name    string
+		body    string
+		repoErr error
+		want    int
+	}{
+		{&quot;created&quot;, valid, nil, http.StatusCreated},
+		{&quot;malformed json&quot;, `{&quot;customer_name&quot;:`, nil, http.StatusBadRequest},
+		{&quot;unknown field&quot;, `{&quot;customer_name&quot;:&quot;Ada&quot;,&quot;price&quot;:1}`, nil, http.StatusBadRequest},
+		{&quot;invalid order&quot;, `{&quot;customer_name&quot;:&quot;Ada&quot;,&quot;items&quot;:[]}`, nil, http.StatusBadRequest},
+		{&quot;unknown product&quot;, valid, fmt.Errorf(&quot;%w: id 9&quot;, ErrProductNotFound), http.StatusNotFound},
+		{&quot;out of stock&quot;, valid, fmt.Errorf(&quot;%w: has 0 left&quot;, ErrInsufficientStock), http.StatusConflict},
+		{&quot;unexpected&quot;, valid, errors.New(&quot;connection reset&quot;), http.StatusInternalServerError},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mux := http.NewServeMux()
+			NewHandler(NewService(fakeRepo{err: tt.repoErr})).Register(mux)
+
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, &quot;/api/orders&quot;, strings.NewReader(tt.body)))
+			if rec.Code != tt.want {
+				t.Fatalf(&quot;status = %d, want %d (body %s)&quot;, rec.Code, tt.want, rec.Body)
+			}
+			if tt.want == http.StatusInternalServerError &amp;&amp; strings.Contains(rec.Body.String(), &quot;connection reset&quot;) {
+				t.Fatal(&quot;500 response leaks the internal error&quot;)
+			}
+		})
+	}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/order/service_test.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import (
+	&quot;errors&quot;
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func TestValidate(t *testing.T) {
+	got, err := validate(&quot;Ada&quot;, []Line{
+		{ProductID: 2, Quantity: 1},
+		{ProductID: 1, Quantity: 2},
+		{ProductID: 2, Quantity: 3},
+	})
+	if err != nil {
+		t.Fatalf(&quot;unexpected error: %v&quot;, err)
+	}
+	if len(got) != 2 || got[1] != 2 || got[2] != 4 {
+		t.Fatalf(&quot;merged quantities = %v, want map[1:2 2:4]&quot;, got)
+	}
+
+	invalid := []struct {
+		name  string
+		cname string
+		lines []Line
+	}{
+		{&quot;empty name&quot;, &quot;&quot;, []Line{{ProductID: 1, Quantity: 1}}},
+		{&quot;long name&quot;, strings.Repeat(&quot;a&quot;, maxCustomerName+1), []Line{{ProductID: 1, Quantity: 1}}},
+		{&quot;no items&quot;, &quot;Ada&quot;, nil},
+		{&quot;zero quantity&quot;, &quot;Ada&quot;, []Line{{ProductID: 1, Quantity: 0}}},
+		{&quot;negative quantity&quot;, &quot;Ada&quot;, []Line{{ProductID: 1, Quantity: -1}}},
+		{&quot;too many after merge&quot;, &quot;Ada&quot;, []Line{{ProductID: 1, Quantity: maxQuantity}, {ProductID: 1, Quantity: 1}}},
+	}
+	for _, tt := range invalid {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := validate(tt.cname, tt.lines); !errors.Is(err, ErrInvalid) {
+				t.Fatalf(&quot;err = %v, want ErrInvalid&quot;, err)
+			}
+		})
+	}
+}</code></pre></div></figure></div></details><p><strong>ধাপ ৮, server আর database।</strong> Probe (<code>/healthz</code>, <code>/readyz</code>) আর middleware মোড়ানো যায় <span class="whitespace-nowrap"><code>server</code>-এ</span>। <code>Connect</code> যায় <span class="whitespace-nowrap"><code>platform/database/database.go</code>-তে</span>, আর <code>migrate.go</code> সরে একই <span class="whitespace-nowrap">folder-এ</span> যায়; সেখানে <code>Migrate</code> এখন method না, function: <code>Migrate(ctx, pool)</code>। এরা কোনো module চেনে না:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">git mv internal/repository/migrate.go internal/platform/database/migrate.go</code></pre></div></figure><details class="my-5 rounded-xl bg-white/2.5 px-4 py-3 inset-ring inset-ring-white/10"><summary class="cursor-pointer text-[15px]/7 font-semibold text-white"><code>server/server.go</code>, <code>database.go</code> আর <code>migrate.go</code></summary><div class="docs-flow mt-3"><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/server/server.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package server builds the HTTP handler: the probes, every module&#x27;s routes
+// and the shared middleware.
+package server
+
+import (
+	&quot;context&quot;
+	&quot;log/slog&quot;
+	&quot;net/http&quot;
+	&quot;sync/atomic&quot;
+	&quot;time&quot;
+
+	&quot;minishop/internal/httpx&quot;
+)
+
+// Pinger checks that the database answers, for example pool.Ping.
+type Pinger func(ctx context.Context) error
+
+// Module is anything that adds its own routes to the mux.
+type Module interface {
+	Register(mux *http.ServeMux)
+}
+
+// Server routes requests and tracks readiness for Kubernetes probes.
+type Server struct {
+	ping  Pinger
+	ready atomic.Bool
+	http.Handler
+}
+
+// New builds the router. hostname and version are sent on every response
+// (X-Served-By, X-App-Version) so you can see which pod answered.
+func New(ping Pinger, hostname, version string, modules ...Module) *Server {
+	s := &amp;Server{ping: ping}
+	s.ready.Store(true)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /healthz&quot;, s.healthz)
+	mux.HandleFunc(&quot;GET /readyz&quot;, s.readyz)
+	for _, m := range modules {
+		m.Register(mux)
+	}
+
+	s.Handler = httpx.LogRequests(httpx.ServerHeaders(hostname, version, mux))
+	return s
+}
+
+// MarkNotReady makes /readyz fail so Kubernetes stops routing new traffic
+// here before the server shuts down.
+func (s *Server) MarkNotReady() {
+	s.ready.Store(false)
+}
+
+// healthz is the liveness probe: it never checks dependencies, otherwise a
+// database outage would make Kubernetes restart every healthy pod.
+func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) {
+	httpx.JSON(w, http.StatusOK, map[string]string{&quot;status&quot;: &quot;ok&quot;})
+}
+
+// readyz is the readiness probe: ready only when not shutting down and the
+// database answers.
+func (s *Server) readyz(w http.ResponseWriter, r *http.Request) {
+	if !s.ready.Load() {
+		httpx.Error(w, http.StatusServiceUnavailable, &quot;shutting down&quot;)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if err := s.ping(ctx); err != nil {
+		slog.Warn(&quot;readiness check failed&quot;, &quot;err&quot;, err)
+		httpx.Error(w, http.StatusServiceUnavailable, &quot;database unavailable&quot;)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]string{&quot;status&quot;: &quot;ok&quot;})
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/platform/database/database.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package database opens the PostgreSQL connection pool.
+package database
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;log/slog&quot;
+	&quot;time&quot;
+
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+)
+
+const connectTimeout = 60 * time.Second
+
+// Connect opens a pool and pings it with exponential backoff, so the API can
+// start before PostgreSQL is ready (normal in Compose and Kubernetes).
+func Connect(ctx context.Context, databaseURL string, maxConns int32) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(databaseURL)
+	if err != nil {
+		return nil, fmt.Errorf(&quot;parse database config: %w&quot;, err)
+	}
+	cfg.MaxConns = maxConns
+
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return nil, fmt.Errorf(&quot;create pool: %w&quot;, err)
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, connectTimeout)
+	defer cancel()
+
+	backoff := 500 * time.Millisecond
+	for attempt := 1; ; attempt++ {
+		err := pool.Ping(ctx)
+		if err == nil {
+			return pool, nil
+		}
+		slog.Warn(&quot;database not ready, retrying&quot;, &quot;attempt&quot;, attempt, &quot;retry_in&quot;, backoff.String(), &quot;err&quot;, err)
+
+		select {
+		case &lt;-ctx.Done():
+			pool.Close()
+			return nil, fmt.Errorf(&quot;database unreachable after %s: %w&quot;, connectTimeout, err)
+		case &lt;-time.After(backoff):
+		}
+		backoff = min(backoff*2, 5*time.Second)
+	}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/platform/database/migrate.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package database
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+
+	sqlfiles &quot;minishop/db&quot;
+	&quot;minishop/internal/db&quot;
+)
+
+// migrateLockID is an arbitrary constant shared by every replica.
+const migrateLockID int64 = 727_001
+
+var seedProducts = []db.InsertProductParams{
+	{Name: &quot;AirPods Pro 2&quot;, Brand: &quot;Apple&quot;, Category: &quot;Audio&quot;, PriceCents: 24900, Stock: 25, ImageURL: &quot;/products/airpods-pro-2.svg&quot;},
+	{Name: &quot;WH-1000XM5 Headphones&quot;, Brand: &quot;Sony&quot;, Category: &quot;Audio&quot;, PriceCents: 39999, Stock: 12, ImageURL: &quot;/products/sony-wh-1000xm5.svg&quot;},
+	{Name: &quot;WF-1000XM5 Earbuds&quot;, Brand: &quot;Sony&quot;, Category: &quot;Audio&quot;, PriceCents: 29999, Stock: 2, ImageURL: &quot;/products/sony-wf-1000xm5.svg&quot;},
+	{Name: &quot;Q1 Max Mechanical Keyboard&quot;, Brand: &quot;Keychron&quot;, Category: &quot;Keyboards&quot;, PriceCents: 21900, Stock: 18, ImageURL: &quot;/products/keychron-q1-max.svg&quot;},
+	{Name: &quot;K2 HE Wireless Keyboard&quot;, Brand: &quot;Keychron&quot;, Category: &quot;Keyboards&quot;, PriceCents: 13900, Stock: 0, ImageURL: &quot;/products/keychron-k2-he.svg&quot;},
+	{Name: &quot;MX Keys S Keyboard&quot;, Brand: &quot;Logitech&quot;, Category: &quot;Keyboards&quot;, PriceCents: 10999, Stock: 30, ImageURL: &quot;/products/logitech-mx-keys-s.svg&quot;},
+	{Name: &quot;MX Master 3S Mouse&quot;, Brand: &quot;Logitech&quot;, Category: &quot;Accessories&quot;, PriceCents: 9999, Stock: 40, ImageURL: &quot;/products/logitech-mx-master-3s.svg&quot;},
+	{Name: &quot;Magic Trackpad&quot;, Brand: &quot;Apple&quot;, Category: &quot;Accessories&quot;, PriceCents: 12900, Stock: 15, ImageURL: &quot;/products/apple-magic-trackpad.svg&quot;},
+}
+
+// Migrate applies the embedded schema and seeds products when the table is
+// empty. The transaction-scoped advisory lock makes replicas that boot at the
+// same time run this one after another, so tables are never created twice and
+// products are never seeded twice. The lock is released on commit/rollback.
+func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, &quot;SELECT pg_advisory_xact_lock($1)&quot;, migrateLockID); err != nil {
+			return fmt.Errorf(&quot;acquire migration lock: %w&quot;, err)
+		}
+		if _, err := tx.Exec(ctx, sqlfiles.Schema); err != nil {
+			return fmt.Errorf(&quot;apply schema: %w&quot;, err)
+		}
+
+		q := db.New(tx)
+		count, err := q.CountProducts(ctx)
+		if err != nil {
+			return fmt.Errorf(&quot;count products: %w&quot;, err)
+		}
+		if count &gt; 0 {
+			return nil
+		}
+		for _, p := range seedProducts {
+			if _, err := q.InsertProduct(ctx, p); err != nil {
+				return fmt.Errorf(&quot;seed product %q: %w&quot;, p.Name, err)
+			}
+		}
+		return nil
+	})
+}</code></pre></div></figure></div></details><p><strong>ধাপ ৯, <span class="whitespace-nowrap"><code>main.go</code>-তে</span> জোড়া দাও।</strong> প্রতিটা module একই ভাবে তৈরি: repository থেকে service, service থেকে handler:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/cmd/api/main.go (বদলানো লাইনগুলো)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">pool, err := database.Connect(ctx, cfg.DatabaseURL, cfg.DBMaxConns)
+// ...
+if err := database.Migrate(ctx, pool); err != nil {
+// ...
+// Every module is built the same way: repository -&gt; service -&gt; handler.
+products := product.NewHandler(product.NewService(product.NewRepository(pool)))
+orders := order.NewHandler(order.NewService(order.NewRepository(pool)))
+
+h := server.New(pool.Ping, hostname, cfg.AppVersion, products, orders)</code></pre></div></figure><p><strong>ধাপ ১০, পুরনো file মোছো, তারপর সব চালাও।</strong> <code>go vet</code> আর <code>go test</code> সবুজ থাকলে কিছু হারায়নি:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">git rm -r -q internal/handler internal/repository
+go build ./...
+go vet ./...
+go test ./...</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">?   	minishop/cmd/api	[no test files]
+?   	minishop/db	[no test files]
+?   	minishop/internal/config	[no test files]
+?   	minishop/internal/db	[no test files]
+?   	minishop/internal/httpx	[no test files]
+ok  	minishop/internal/order	(cached)
+?   	minishop/internal/platform/database	[no test files]
+ok  	minishop/internal/product	(cached)
+ok  	minishop/internal/server	(cached)</code></pre></div></figure><p>শেষে server চালিয়ে Lesson <span class="whitespace-nowrap">14-এর</span> <code>curl.exe</code> আবার চালাও; উত্তর হুবহু আগের মতো। তারপর commit:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">git add -A
+git commit -m &quot;Split backend into product and order modules&quot;</code></pre></div></figure></div></section>
+<section id="minishop" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#minishop" aria-label="“MiniShop-এ কোথায়” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a><span class="whitespace-nowrap">MiniShop-এ</span> কোথায়</h2><div data-slot="docs-prose" class="mt-4"><p>আগে <span class="whitespace-nowrap">product-এর</span> নিয়ম ছিল database <span class="whitespace-nowrap">file-এ</span>। <code>validateProduct</code> ফেরত দিত <span class="whitespace-nowrap">sqlc-র</span> <code>db.InsertProductParams</code>, মানে নিয়ম আর database একসাথে বাঁধা:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">আগে: backend/internal/repository/postgres.go (validateProduct, শুরু)</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// validateProduct trims and checks the input and fills in the default image.
+func validateProduct(in NewProduct) (db.InsertProductParams, error) {
+	p := db.InsertProductParams{
+		Name:       strings.TrimSpace(in.Name),
+		Brand:      strings.TrimSpace(in.Brand),
+		Category:   strings.TrimSpace(in.Category),
+		PriceCents: in.PriceCents,
+		Stock:      in.Stock,
+		ImageURL:   strings.TrimSpace(in.ImageURL),
+	}
+	if p.ImageURL == &quot;&quot; {
+		p.ImageURL = placeholderPath
+	// ...</code></pre></div></figure><p>এখন একই নিয়ম <span class="whitespace-nowrap"><code>product/service.go</code>-র</span> <span class="whitespace-nowrap"><code>validate</code>-এ</span>, আর ফেরত দেয় নিজের <code>Product</code>। <span class="whitespace-nowrap">sqlc-র</span> কোনো type <span class="whitespace-nowrap">service-এ</span> ঢোকে না। পরের <span class="whitespace-nowrap">lesson-এ</span> sqlc পুরো সরে যাবে, তখন এই <span class="whitespace-nowrap">file-এ</span> একটা অক্ষরও বদলাবে না।</p><p><span class="whitespace-nowrap">README-র</span> "Adding a <span class="whitespace-nowrap">feature"-এর</span> ধাপগুলোও তাই বদলায়: এখন থেকে নতুন feature মানে নতুন folder, আর ক্রম model, dto, repository, service, handler, routes, test।</p></div></section>
+<section id="bhango" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bhango" aria-label="“ভাঙো আর ঠিক করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>ভাঙো আর ঠিক করো</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-callout" data-tone="warning" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-amber-400/10 inset-ring-amber-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-amber-300" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p>ইচ্ছা করে ভাঙো, <span class="whitespace-nowrap">error-টা</span> পড়ো, তারপর ঠিক করো। Error চিনে রাখলে পরে আসল কাজে ভয় লাগে না।</p></div></div><p>ধরো ভাবলে "<span class="whitespace-nowrap">404-এর</span> কাজ তো সব <span class="whitespace-nowrap">module-এর</span>", তাই <span class="whitespace-nowrap"><code>httpx/respond.go</code>-তে</span> <code>product.ErrNotFound</code> চিনতে <code>minishop/internal/product</code> import করলে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">backend/internal/httpx/respond.go (ভুল)</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">import (
+	// ...
+	&quot;minishop/internal/product&quot;
+)</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go build ./...</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label out-bad">Error</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package minishop/cmd/api
+	imports minishop/internal/order from main.go
+	imports minishop/internal/httpx from handler.go
+	imports minishop/internal/product from respond.go
+	imports minishop/internal/httpx from handler.go: import cycle not allowed</code></pre></div></figure><p><span class="whitespace-nowrap">Go-তে</span> দুটো package একে অন্যকে import করতে পারে না। Product httpx import করে (<code>httpx.JSON</code>), তাই httpx আর product import করতে পারে না। <span class="whitespace-nowrap">Error-টা</span> পুরো চক্রটা দেখায়: main থেকে order, order থেকে httpx, httpx থেকে product, product থেকে আবার httpx।</p><p><strong>ঠিক করো:</strong> <span class="whitespace-nowrap">import-টা</span> মুছে দাও। কোন <span class="whitespace-nowrap">module-এর</span> কোন error কোন status, সেটা সেই <span class="whitespace-nowrap">module-এর</span> <code>writeError</code> জানে। httpx সবার নিচে থাকে আর কাউকে চেনে না।</p></div></section>
+<section id="mone-rakho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#mone-rakho" aria-label="“মনে রাখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>মনে রাখো</h2><div data-slot="docs-prose" class="mt-4"><p class="keep">এক feature এক folder: model, dto, repository, service, handler, routes, test। Service চেনে শুধু <code>Repository</code> interface, httpx কোনো module চেনে না।</p></div></section>
+<section id="pass" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#pass" aria-label="“পাসের শর্ত” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>পাসের শর্ত</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-callout" data-tone="tip" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-emerald-400/10 inset-ring-emerald-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-emerald-300" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p class="font-semibold text-emerald-300">Pass</p><p>Docs না দেখে সাতটা <span class="whitespace-nowrap">file-এর</span> নাম আর কোনটার কাজ কী বলতে পারো, আর product আর order দুটোই <span class="whitespace-nowrap">module-এ</span> এনে <code>go test ./...</code> সবুজ রেখে commit করতে পারো</p></div></div></div></section>
+<section id="aro-poro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#aro-poro" aria-label="“আরও পড়ো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>আরও পড়ো</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-cards"><ul class="grid list-none grid-cols-1 gap-3 ps-0 sm:grid-cols-2"><li><a data-slot="docs-card" href="https://go.dev/doc/modules/layout" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">Organizing a Go module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">go.dev</span></a></li><li><a data-slot="docs-card" href="https://go.dev/blog/package-names" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">Package names</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">go.dev blog</span></a></li><li><a data-slot="docs-card" href="../level-2/08-interface.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">Lesson 8: Interface</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">এই set, interface আবার দেখো</span></a></li><li><a data-slot="docs-card" href="../level-4/15-minishop-feature.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">Lesson 15: <span class="whitespace-nowrap">MiniShop-এ</span> নতুন endpoint</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">আগের নিয়মে feature কেমন ছিল</span></a></li></ul></div></div></section>
+<nav aria-label="আরও পাতা" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের: Lesson 15: MiniShop-এ নতুন endpoint" href="../level-4/15-minishop-feature.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 15: MiniShop-এ নতুন endpoint</span></a><a rel="next" aria-label="পরের: Lesson 17: GORM: SQL ছাড়া query" href="17-gorm.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 17: GORM: SQL ছাড়া query</span></a></nav></article>
+<aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#ek-minute" aria-current="location" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-primary font-semibold text-(--site-ink)">এক মিনিটে</a></li><li><a href="#chokhe-dekho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">চোখে দেখো</a></li><li><a href="#bojho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">বোঝো</a></li><li><a href="#hate-koro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">হাতে করো</a></li><li><a href="#minishop" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">MiniShop-এ কোথায়</a></li><li><a href="#bhango" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">ভাঙো আর ঠিক করো</a></li><li><a href="#mone-rakho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">মনে রাখো</a></li><li><a href="#pass" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">পাসের শর্ত</a></li><li><a href="#aro-poro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">আরও পড়ো</a></li></ul></nav></div></aside></div>
+<footer class="mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Go রোডম্যাপ: ভুলে যাওয়া Go আবার হাতে আনার recap, শেষে নিজের project।</footer></main>
+<div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+</body>
+</html>

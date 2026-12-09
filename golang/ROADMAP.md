@@ -1,6 +1,6 @@
 # Go রোডম্যাপ
 
-Bhule jaoa Go abar hate anar recap, ar sheshe nijer MiniShop backend e notun feature. Protita lesson 15-25 minute: ek minute er sarkotha, chokhe dekhar animation, code ar asol output. Browser e dekhte `roadmap.html` kholo, lesson er alada page `documentation/index.html` e. Lesson page e animation ache, tai ogulo browser ei poro.
+Bhule jaoa Go abar hate anar recap, nijer MiniShop backend e notun feature, ar sheshe sheta ke bikri korar moto product banano. Protita lesson 15-25 minute: ek minute er sarkotha, chokhe dekhar animation, code ar asol output. Browser e dekhte `roadmap.html` kholo, lesson er alada page `documentation/index.html` e. Lesson page e animation ache, tai ogulo browser ei poro.
 
 Ekta i niyom: tara nei. Klanto din e shudhu `documentation/level-0/cheat-sheet.html` dekho. Druto recap chaile shudhu Level 1-2 (Lesson 1-9) koro.
 
@@ -603,7 +603,7 @@ Folder: `08-interface`
 - **Topic:** interface, `implements` chara mela, choto interface, dependency hishebe interface, test er fake, embedding, type switch, nil interface er fand, generics er jhalok (`Map[T, U any]`, `slices.Contains` er signature)
 - **Lab:** `Notifier` interface banao (`Notify(msg string) error`). Duita type lekho: `consoleNotifier` ar `fakeNotifier` (message slice e jomay). `checkout(n Notifier)` duita diyei dako, sheshe `fakeNotifier` er slice dekhe bolo thik message gechhe kina.
 - **Bhango:** `List` ke `Lst` likhe `missing method List` dekho. Receiver pointer kore value dao: `method List has pointer receiver`. nil `*NotFoundError` ferot diye `err == nil` false dekho.
-- **Note:** Go 1.27 theke embed kora struct er field shoshori literal e lekha jay (`Shop{prefix: ...}`). `go.mod` e `go 1.26` thakle compiler bole `requires go1.27 or later`.
+- **Note:** Go 1.27 theke embed kora struct er field shoshori literal e lekha jay (`Shop{prefix: ...}`). `go.mod` e `go 1.26` thakle compiler bole `requires go1.27 or later`. Ei koushol er naam **repository pattern**; Lesson 16 theke protita module e eta-i `repository.go`.
 - **MiniShop:** `store.go` te `Store` interface, `handler_test.go` te `fakeStore`, `middleware.go` te `statusRecorder` embed kore `http.ResponseWriter`
 - **Pass:** Na dekhe ek method er ekta interface, tar duita type (ekta fake) ar sheta neoa ekta function likhte paro, ar bolte paro nil pointer bhora interface keno nil na
 - **Docs:** [Effective Go: Interfaces](https://go.dev/doc/effective_go#interfaces), [Go FAQ: Why is my nil error value not equal to nil?](https://go.dev/doc/faq#nil_error), [Tutorial: Getting started with generics](https://go.dev/doc/tutorial/generics)
@@ -1388,7 +1388,7 @@ Folder: MiniShop er `backend`
 - **Topic:** git diye safety net, `go vet ./...`, `go test ./...`, `docker compose up -d postgres`, env diye config, `go run ./cmd/api`, ekta request er poth: middleware, `ServeMux`, handler, `Store` interface, sqlc, PostgreSQL
 - **Lab:** Nije poth dhoro: `POST /api/orders` kon handler e jay, `Store` er kon method dake, ar stock kom thakle kon HTTP status ashe, shudhu file khule khuje ber koro. Uttor: `placeOrder`, `PlaceOrder`, 409. MiniShop na thakle Lesson 13 er todo API te `DELETE /todos/{id}` er poth dhoro.
 - **Bhango:** `respond.go` te stock kom hole 409 er jaygay 400 dao: `go test` bole `status = 400, want 409`. `git diff` dekho, `git restore` diye ferao.
-- **Note:** MiniShop na thakle ei lesson ta Lesson 13 er todo API diye koro: chalao, ekta request er poth dhoro, ekta status code bodle test bhango, git diye ferao.
+- **Note:** MiniShop na thakle ei lesson ta Lesson 13 er todo API diye koro: chalao, ekta request er poth dhoro, ekta status code bodle test bhango, git diye ferao. `Store` interface ar `PostgresStore` mile ja dekhle, setai **repository pattern**; Level 5 e eta protita module er nijer `repository.go`.
 - **MiniShop:** Puro lesson tai MiniShop: `handler.go` er `New`, `middleware.go`, `listProducts`, `postgres.go`, `db/queries.sql`
 - **Pass:** Na dekhe bolte paro `GET /api/products` kon choyta jayga diye jay, ar ekta file bhenge `git diff` ar `git restore` diye ferate paro
 - **Docs:** [Routing enhancements for Go 1.22](https://go.dev/blog/routing-enhancements), [log/slog](https://pkg.go.dev/log/slog), [sqlc documentation](https://docs.sqlc.dev/en/latest/)
@@ -1502,6 +1502,339 @@ curl.exe -s http://localhost:8090/api/products/abc
 Invoke-RestMethod http://localhost:8090/api/products/4
 ```
 
+## Level 5: MiniShop theke product (Shoptaho 5-6, iccha hole)
+
+Level 1-4 er por, jodi MiniShop ke CodeCanyon er moto bikrir jinish banate chao. Ek ta pattern shob jaygay: migration -> model -> dto -> repository -> service -> handler -> routes -> test. Tairi kathamo `golang/starter` e.
+
+### [ ] Lesson 16: Ek pattern: module
+
+Folder: MiniShop er `backend`
+
+- **Keno:** Ekhon theke protita feature ek chhache: ekta folder, eki naam er file, eki kram. Aj MiniShop er product ar order ke shei chhache anbe. Behaviour ektuo bodlabe na, shudhu code kothay thake sheta bodlay.
+- **Topic:** ek feature ek folder: `model.go`, `dto.go`, `repository.go`, `service.go`, `handler.go`, `routes.go`, test; repository pattern (`Repository` interface), service e niyom ar sentinel error, `httpx` ar `server.Module`, `main.go` shudhu jora, import cycle
+- **Lab:** Order module nije banao, product dekhe: eki shat file, purono `PlaceOrder` jay `repository.go` te, `validateOrder` jay `service.go` te.
+- **Bhango:** `httpx` theke `minishop/internal/product` import korle `import cycle not allowed`: httpx shobar niche, kauke chene na.
+- **MiniShop:** `internal/handler` ar `internal/repository` theke `internal/product`, `internal/order`, `internal/httpx`, `internal/server`, `internal/platform/database`
+- **Pass:** Docs na dekhe shat ta file er naam ar kontar kaj ki bolte paro, ar product ar order duto i module e ene `go test ./...` shobuj rekhe commit korte paro
+- **Docs:** [Organizing a Go module](https://go.dev/doc/modules/layout), [Package names](https://go.dev/blog/package-names)
+- **Page:** [documentation/level-5/16-module-pattern.html](documentation/level-5/16-module-pattern.html)
+
+File `backend/internal/product/repository.go (interface)`:
+
+```
+type Repository interface {
+	List(ctx context.Context, f Filter) ([]Product, error)
+	Get(ctx context.Context, id int64) (Product, error)
+	Create(ctx context.Context, p Product) (Product, error)
+	// ...
+}
+```
+
+File `backend/cmd/api/main.go`:
+
+```
+products := product.NewHandler(product.NewService(product.NewRepository(pool)))
+orders := order.NewHandler(order.NewService(order.NewRepository(pool)))
+
+h := server.New(pool.Ping, hostname, cfg.AppVersion, products, orders)
+```
+
+```
+git switch -c level-5
+go build ./...
+go vet ./...
+go test ./...
+# server chalu kore Lesson 14 er curl abar: uttor hubohu age moto
+git add -A
+git commit -m "Split backend into product and order modules"
+```
+
+### [ ] Lesson 17: GORM: SQL chara query
+
+Folder: MiniShop er `backend`
+
+- **Keno:** Product er database code sqlc theke GORM e jay. SQL file ar generate kora code ar lage na; Go tei chain kore query: `Where`, `Order`, `First`, `Create`. Ar repository pattern er labh chokhe dekhbe: service, handler, test ektuo bodlay na.
+- **Topic:** GORM: `gorm.Open` ar pgx pool, `WithContext`, `Where`/`Order`/`Find`/`First`/`Create`/`Delete`, `gorm.ErrRecordNotFound` theke `ErrNotFound`, `RowsAffected`, `Debug()` diye SQL dekha
+- **Lab:** `Debug()` diye `List` er SQL dekho category ar brand duto filter shoho. Tarpor `Delete` e nei emon id dile 404 ashe kina dekho (`RowsAffected == 0`).
+- **Bhango:** `gorm.ErrRecordNotFound` ke `ErrNotFound` e na bodlale nei emon product e 404 er jaygay 500, log e `record not found`.
+- **MiniShop:** `internal/product/repository.go` (GORM), `internal/platform/database/database.go` e `Gorm(pool)`, `main.go`
+- **Pass:** `git diff --stat` e service ba handler nei, `curl.exe` e product er pach ta route ager moto uttor dey, ar `Debug()` diye ekta query r SQL dekhate paro
+- **Docs:** [GORM: Query](https://gorm.io/docs/query.html), [GORM: Conventions](https://gorm.io/docs/conventions.html), [GORM: Error handling](https://gorm.io/docs/error_handling.html), [GORM: Logger](https://gorm.io/docs/logger.html)
+- **Page:** [documentation/level-5/17-gorm.html](documentation/level-5/17-gorm.html)
+
+File `backend/internal/product/repository.go (Get)`:
+
+```
+func (r *gormRepository) Get(ctx context.Context, id int64) (Product, error) {
+	var p Product
+	err := r.db.WithContext(ctx).First(&p, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return Product{}, fmt.Errorf("%w: id %d", ErrNotFound, id)
+	}
+	return p, err
+}
+```
+
+```
+go get gorm.io/gorm gorm.io/driver/postgres
+go build ./...
+go test ./...
+git diff --stat
+curl.exe -s "http://localhost:8090/api/products?brand=Sony"
+curl.exe -s http://localhost:8090/api/products/999
+```
+
+### [ ] Lesson 18: GORM transaction
+
+Folder: MiniShop er `backend`
+
+- **Keno:** Order er database code o GORM e. Ekta order mane koyekta product er stock komano ar order lekha: hoy shob hobe, noyto kichui na. `Transaction`, row lock, ar 20 ta order eksathe eleo stock kokhono shunner niche name na.
+- **Topic:** `db.Transaction(func(tx) error)`: nil mane commit, error mane rollback; `clause.Locking{Strength: "UPDATE"}` (`FOR UPDATE`), id r krame lock, `gorm.Expr("stock - ?")`, snapshot JSON, 20 ta order eksathe
+- **Lab:** Duto product er emon order dao jar ditiyotay stock nei, tarpor prothomtar stock ager moto ache kina dekho. Tarpor 20 tar test stock 5 diye abar: thik 5 ta 201?
+- **Bhango:** Transaction er bhitore `tx` er bodole `r.db` dile request atke jay (nijer lock e), timeout er pore stock kome kintu order nei.
+- **MiniShop:** `internal/order/repository.go` (GORM transaction), `main.go`
+- **Pass:** 20 ta order eksathe pathiye stock jotota thik totogulo 201 pao, ekta adha-byartho order er pore stock ager moto dekhate paro, ar bolte paro bhitore `r.db` keno bhul
+- **Docs:** [GORM: Transactions](https://gorm.io/docs/transactions.html), [PostgreSQL: Explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html)
+- **Page:** [documentation/level-5/18-gorm-transaction.html](documentation/level-5/18-gorm-transaction.html)
+
+File `backend/internal/order/repository.go (Place er bhitore)`:
+
+```
+err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	// for each product id, in order:
+	err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&p, id).Error
+	// ... check stock, then:
+	err = tx.Model(&p).Update("stock", gorm.Expr("stock - ?", qty)).Error
+	// ...
+	return tx.Create(&order).Error
+})
+```
+
+```
+go test ./...
+# body file e rakho, PowerShell e JSON er quote hariye jay
+curl.exe -s -X POST http://localhost:8090/api/orders -d "@order.json"
+curl.exe -s -Z -X POST -d "@load.json" -w "%{http_code}\n" -o NUL "http://localhost:8090/api/orders?n=[1-20]" |
+  Select-String '^\d{3}$' | Group-Object | Select-Object Count, Name
+```
+
+### [ ] Lesson 19: Migration: goose
+
+Folder: MiniShop er `backend`
+
+- **Keno:** Schema o ekhon version dhore chole. `schema.sql` ar sqlc chole jay; ashe `migrations/` folder e number deoa choto SQL file. goose kram dhore ekbar kore chalay ar mone rakhe konta hoye geche. Demo data alada, GORM diye.
+- **Topic:** goose: `migrations/00001_init.sql` (`-- +goose Up`/`Down`), `go:embed`, `goose.NewProvider` ar `NewPostgresSessionLocker`, `goose_db_version`, alada seed (`product.Seed`), sqlc bad
+- **Lab:** `00003_products_name_index.sql` nije lekho (`Up` e index, `Down` e drop), log e "migration applied" ar `goose_db_version` e version 3 dekho.
+- **Bhango:** Migration e banan bhul (`CREATE INDX`): app chalu hoy na, `partial migration error`, version ager jaygay thake.
+- **MiniShop:** `migrations/`, `internal/platform/migrate`, `internal/product/seed.go`, `main.go`; `db/`, `internal/db`, `sqlc.yaml` muchhe jay
+- **Pass:** Ager database e app chaliye `goose_db_version` dekhate paro, ekta notun migration jog kore log e "migration applied" pao, ar bolte paro chole jaoa file keno bodlabe na
+- **Docs:** [goose (README)](https://github.com/pressly/goose), [goose package](https://pkg.go.dev/github.com/pressly/goose/v3), [Go: embed](https://pkg.go.dev/embed)
+- **Page:** [documentation/level-5/19-migration.html](documentation/level-5/19-migration.html)
+
+File `backend/migrations/00002_products_brand_index.sql`:
+
+```
+-- +goose Up
+-- The shop filters by brand on every click.
+CREATE INDEX products_brand_idx ON products (brand);
+
+-- +goose Down
+DROP INDEX products_brand_idx;
+```
+
+File `backend/migrations/embed.go`:
+
+```
+package migrations
+
+import "embed"
+
+//go:embed *.sql
+var FS embed.FS
+```
+
+```
+go get github.com/pressly/goose/v3
+git mv db/schema.sql migrations/00001_init.sql
+git rm -r -q db internal/db sqlc.yaml
+go mod tidy
+go run ./cmd/api -migrate
+docker compose exec postgres psql -U minishop -d minishop -c "SELECT version_id, is_applied FROM goose_db_version ORDER BY id;"
+```
+
+### [ ] Lesson 20: Validation: 422
+
+Folder: MiniShop er `backend`
+
+- **Keno:** Input check hate lekha `if` er bodole dto r tag e: `validate:"required,max=100"`. Ekta helper body pore, porishkar kore, tag milay; bhul hole 422 ar protita field er nijer message. Service e thake shudhu asol business niyom.
+- **Topic:** `go-playground/validator/v10`: dto r `validate` tag (`required`, `max`, `gte`, `dive`, `omitempty`), `Normalize()`, `httpx.DecodeValid`, JSON er naam, bhanga JSON 400, bhul value 422 ar `fields`
+- **Lab:** `CreateRequest` er `Category` te `oneof=...` tag diye shudhu seed er chena category nao, `message()` e `oneof` er jonno porar moto lekha, test e ekta 422 er row.
+- **Bhango:** Tag e banan bhul (`requird`): `go build` chup, `go test` e `panic: Undefined validation function 'requird'`.
+- **MiniShop:** `internal/httpx/validate.go`, duto module er `dto.go`, handler e `DecodeValid`, service theke purono check bad
+- **Pass:** Tinta bhul shoho ekta body pathiye 422 e tinta `fields` pao, bhanga JSON e 400, ar bolte paro kon niyom tag e ar konta service e jay
+- **Docs:** [validator v10](https://pkg.go.dev/github.com/go-playground/validator/v10), [HTTP 422 Unprocessable Content](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422), [Laravel: Validation error response](https://laravel.com/docs/validation#validation-error-response-format)
+- **Page:** [documentation/level-5/20-validation.html](documentation/level-5/20-validation.html)
+
+File `backend/internal/product/dto.go`:
+
+```
+type CreateRequest struct {
+	Name       string `json:"name" validate:"required,max=100"`
+	PriceCents int64  `json:"price_cents" validate:"gte=0,lte=10000000"`
+	// ...
+}
+```
+
+File `backend/internal/product/handler.go (create)`:
+
+```
+var req CreateRequest
+if !httpx.DecodeValid(w, r, &req) {
+	return
+}
+```
+
+```
+go get github.com/go-playground/validator/v10
+go test ./...
+curl.exe -s -X POST http://localhost:8090/api/products -d '{}'
+curl.exe -si -X POST http://localhost:8090/api/products -d "@bad-product.json"
+```
+
+### [ ] Lesson 21: Pagination ar sort
+
+Folder: MiniShop er `backend` ar `frontend`
+
+- **Keno:** List ar shob row ekbare dey na. `?page=2&per_page=20` diye ek pata, `?sort=price_cents&order=desc` diye kram, ar uttore `data` er pashe `meta`: mot koto, shesh pata konta. Laravel er paginate er moto eki naam.
+- **Topic:** `?page=&per_page=&sort=&order=`, `httpx.ParsePage`, generic `httpx.Page[T]` ar `meta`, GORM `Scopes`, `Count`, `Offset`/`Limit`, sort whitelist ar `clause.OrderByColumn`, frontend e `.data`
+- **Lab:** Order er list e `?sort=` jog koro (`created_at`, `total_cents`), whitelist ar `clause.OrderByColumn` diye. Frontend er Orders tab e `meta.last_page` diye "ager, porer" button.
+- **Bhango:** Whitelist ar `clause.Column` shoriye `Order(q.Sort)` dile `sort=(SELECT 1 FROM pg_sleep(3))` shotti database e chole: SQL injection.
+- **MiniShop:** `internal/httpx/page.go`, duto module er list, frontend er `lib/types.ts` ar `lib/api.ts`
+- **Pass:** `?page=2&per_page=2&sort=price_cents&order=desc` e thik 3 ar 4 number product ar thik `meta` pao, `sort=password` e 400, ar bolte paro sort e whitelist keno lage kintu category te na
+- **Docs:** [GORM: Scopes](https://gorm.io/docs/scopes.html), [GORM: Security](https://gorm.io/docs/security.html), [Laravel: Paginating API responses](https://laravel.com/docs/pagination#converting-results-to-json)
+- **Page:** [documentation/level-5/21-pagination.html](documentation/level-5/21-pagination.html)
+
+File `backend/internal/product/handler.go (list er shesh)`:
+
+```
+products, total, err := h.svc.List(r.Context(), lq)
+// ...
+httpx.JSON(w, http.StatusOK, httpx.NewPage(products, page, total))
+```
+
+```
+curl.exe -s "http://localhost:8090/api/products?per_page=3"
+curl.exe -s "http://localhost:8090/api/products?sort=price_cents&order=desc&per_page=2&page=2"
+curl.exe -s "http://localhost:8090/api/products?sort=password"
+# frontend folder e:
+pnpm build
+```
+
+### [ ] Lesson 22: Admin login: JWT
+
+Folder: MiniShop er `backend` ar `frontend`
+
+- **Keno:** Ekhon je keu product muchhte pare. Ei lesson e `auth` module: `admins` table, bcrypt password, login korle JWT token, ar `RequireAdmin` middleware jeta lekhar route ar order list pahara dey. Prothom admin ashe `.env` theke, CodeCanyon item er "default login" er moto.
+- **Topic:** `auth` module: `admins` migration, bcrypt hash, `golang-jwt/jwt/v5` (HS256), `POST /api/auth/login`, `RequireAdmin` ar `httpx.Middleware`, `ADMIN_EMAIL`/`ADMIN_PASSWORD` theke seed, frontend e `AdminGate` ar proxy te `authorization`
+- **Lab:** `GET /api/auth/me`: token theke admin id niye email ferot dao (repository te `ByID`). Route `h.admin(...)` diye morao, test e token chara 401.
+- **Bhango:** `JWT_TTL=2s`: eki token prothome 200, 3 second pore 401, log e `token is expired`.
+- **MiniShop:** `migrations/00003_admins.sql`, `internal/auth`, `config.go`, product ar order er routes; frontend er `lib/auth.ts`, `lib/api.ts`, proxy route, `components/admin-gate.tsx`
+- **Pass:** Token chara DELETE e 401, login kore paoa token diye stock bodlate paro, bodlano ar meyad shesh token e 401 dekhate paro, ar frontend e Orders login chay
+- **Docs:** [golang-jwt v5](https://pkg.go.dev/github.com/golang-jwt/jwt/v5), [bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt), [Introduction to JSON Web Tokens](https://jwt.io/introduction), [OWASP: Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- **Page:** [documentation/level-5/22-admin-auth.html](documentation/level-5/22-admin-auth.html)
+
+File `backend/internal/product/routes.go`:
+
+```
+mux.HandleFunc("GET /api/products", h.list)
+mux.HandleFunc("POST /api/products", h.admin(h.create))
+mux.HandleFunc("DELETE /api/products/{id}", h.admin(h.delete))
+```
+
+File `backend/cmd/api/main.go`:
+
+```
+authSvc := auth.NewService(auth.NewRepository(db), cfg.JWTSecret, cfg.JWTTTL)
+admin := authSvc.RequireAdmin
+products := product.NewHandler(product.NewService(product.NewRepository(db)), admin)
+```
+
+```
+go get github.com/golang-jwt/jwt/v5 golang.org/x/crypto
+$env:JWT_SECRET = "dev-only-secret-change-me-0123456789abcdef"
+$env:ADMIN_PASSWORD = "admin12345"
+go run ./cmd/api
+# arekta terminal e:
+$token = (curl.exe -s -X POST http://localhost:8090/api/auth/login -d "@login.json" | ConvertFrom-Json).token
+curl.exe -s "http://localhost:8090/api/orders?per_page=1" -H "Authorization: Bearer $token"
+```
+
+### [ ] Lesson 23: .env ar Swagger docs
+
+Folder: MiniShop er `backend`
+
+- **Keno:** Buyer er prothom duto proshno: "kothay ki boshabo" ar "API ta ki ki kore". Prothomtar uttor `.env.example`, ar `.env` thakle app nijei pore. Ditiyotar uttor Swagger: handler er oporer comment theke `swag init` docs banay, `/docs/` e chaliye dekhar pata.
+- **Topic:** `godotenv.Load()` (asol env age), `.env.example`, `.gitignore` e `.env`, swag annotation (`@Summary`, `@Param`, `@Success`, `@Security`, `@Router`), `swag init --pdl 3`, `httpx.ErrorResponse`, `server.Docs()`, `DOCS_ENABLED`
+- **Lab:** Order er `list` ar `place` er annotation nije lekho, `swag init` chalao, `/docs/` e Authorize diye `GET /api/orders` chalao.
+- **Bhango:** Annotation e type er banan bhul (`product.Prodcut`): `swag init` thame `cannot find type definition`, exit 1.
+- **MiniShop:** `config.go` (godotenv, `DOCS_ENABLED`), `.env.example`, shob handler er annotation, `docs/`, `internal/server/docs.go`, `main.go`
+- **Pass:** `.env` theke server chalate paro, `.env` chara chalale ki ki nei ta eksathe dekho, `/docs/` e login kore Authorize diye ekta admin route chalao, ar `DOCS_ENABLED=false` e 404 pao
+- **Docs:** [swaggo/swag: Declarative comments](https://github.com/swaggo/swag#declarative-comments-format), [godotenv](https://pkg.go.dev/github.com/joho/godotenv), [OpenAPI: What is OpenAPI?](https://www.openapis.org/what-is-openapi), [The Twelve-Factor App: Config](https://12factor.net/config)
+- **Page:** [documentation/level-5/23-config-docs.html](documentation/level-5/23-config-docs.html)
+
+File `backend/internal/product/handler.go (get er opore)`:
+
+```
+// get godoc
+//
+//	@Summary	Get one product
+//	@Tags		products
+//	@Param		id	path		int	true	"Product id"
+//	@Success	200	{object}	product.Product
+//	@Failure	404	{object}	httpx.ErrorResponse
+//	@Router		/api/products/{id} [get]
+```
+
+```
+go get github.com/joho/godotenv github.com/swaggo/http-swagger/v2
+go install github.com/swaggo/swag/cmd/swag@v1.16.6
+Copy-Item .env.example .env
+swag init -d ./cmd/api -g main.go --pdl 3 --parseInternal -o docs
+go run ./cmd/api
+# browser e: http://localhost:8090/docs/
+```
+
+### [ ] Lesson 24: Release ar starter
+
+Folder: MiniShop er `backend`, ar ei repo r `golang/starter`
+
+- **Keno:** Shesh dhap: bikrir moto kore bandha. Binary nijer version jane, `make` diye test, docs, Linux ar Windows binary, Docker image; sathe buyer er README ar CHANGELOG. Tarpor ei shob kichu ekta khali `starter` e, jeta copy kore naam bodlalei porer project shuru.
+- **Topic:** `-ldflags "-X main.version=1.0.0"` ar `-version`, Makefile, Linux ar Windows binary, Docker `ARG VERSION`, CHANGELOG (Keep a Changelog, SemVer), buyer README, bikrir ager checklist, `golang/starter` theke notun project
+- **Lab:** Starter theke `notes` name notun project: `internal/task` copy kore `note` module (title, body), migration shoho, README r recipe dhore, sheshe `make test`.
+- **Bhango:** Shudhu `go mod edit -module shopapi`, import na bodlale `package starter/internal/auth is not in std`.
+- **MiniShop:** `main.go` (`version`, `-version`), `Dockerfile`, `Makefile`, `CHANGELOG.md`, `README.md`; ar ei repo r `golang/starter`
+- **Pass:** `-version` dile tomar deoa number dekhay emon Linux ar Windows binary banate paro, CHANGELOG e 1.0.0 lekho, ar starter theke notun naam er project baniye login kore ekta task jog korte paro
+- **Docs:** [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), [Semantic Versioning](https://semver.org/), [Go: cmd/link (-X flag)](https://pkg.go.dev/cmd/link)
+- **Page:** [documentation/level-5/24-release-starter.html](documentation/level-5/24-release-starter.html)
+
+File `backend/cmd/api/main.go`:
+
+```
+// version is stamped in at build time:
+//
+//	go build -ldflags "-X main.version=1.0.0" ./cmd/api
+var version = "dev"
+```
+
+```
+make help
+make test build VERSION=1.0.0
+./dist/minishop-api-linux-amd64 -version
+make docker VERSION=1.0.0
+# notun project, starter theke:
+go mod edit -module shopapi
+go build ./... ; go test ./...
+```
 ## Er por (dorkar hole)
 
 - [ ] MiniShop ke Kubernetes e: Kubernetes roadmap, Lesson 1 theke ([shekho](../k8s/roadmap.html))
