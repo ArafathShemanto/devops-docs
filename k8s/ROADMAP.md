@@ -2,6 +2,8 @@
 
 Zero theke CKA, tarpor production. Browser e dekhte `roadmap.html` kholo.
 
+> **Amar tier (2026-12-10, office DevOps er jonno):** protita lesson e `Amar tier` line ache. **Must** = 1-11, 16 (10 lesson + 2 project). **Kaj e lagle** = 21, 22, 24, 26, 28, 29, 35-39. **Ekhon na** = baki gulo. Browser e `roadmap.html` e eki badge dekhabe.
+
 ## Level 0: Prostuti
 
 ### Niyom
@@ -78,6 +80,7 @@ minikube profile list
 
 Folder: `01-pod`
 
+- **Amar tier:** **Must**
 - **Keno:** Kubernetes e container shorashori chole na, Pod er bhitore chole. Baki sob kichu Pod er upor dariye.
 - **Topic:** API server, etcd, scheduler, controller manager, kubelet, kube-proxy, Pod, `kubectl` basic, `kubectl explain`
 - **Lab:** Browser e `http://localhost:8080` kholo. Tarpor Pod ta delete kore nijer lekha `pod.yaml` diye abar banao: field mone na thakle `kubectl explain` dekho.
@@ -101,6 +104,7 @@ kubectl port-forward pod/web 8080:80
 
 Folder: `02-deployment`
 
+- **Amar tier:** **Must**
 - **Keno:** Ekta Pod more gele keu ferot ane na. Deployment shob shomoy thik koyta Pod chalay, ar downtime chara version bodlay.
 - **Topic:** Label, selector, ReplicaSet, Deployment, scale, rolling update, rollback
 - **Lab:** Eki jinish nijer lekha `deployment.yaml` diye koro.
@@ -123,6 +127,7 @@ kubectl rollout undo deployment/web
 
 Folder: `03-service`
 
+- **Amar tier:** **Must**
 - **Keno:** Pod notun holei IP bodlay. Service ekta sthir naam ar IP dey, pichone Pod bodlaleo.
 - **Topic:** ClusterIP, NodePort, LoadBalancer, EndpointSlice, cluster DNS
 - **Lab:** `client` Pod theke naam diye dako, ar browser e NodePort er URL kholo.
@@ -145,6 +150,7 @@ minikube service web-np --url
 
 Folder: `04-namespace`
 
+- **Amar tier:** **Must**
 - **Keno:** Ek cluster e dev ar prod alada rakhte, ar bhul cluster e command na chalate.
 - **Topic:** Namespace, `-n`, kubeconfig, context, onno namespace er DNS naam
 - **Lab:** `dev` ar `staging` e eki app chalao, duita alada replica shongkha diye.
@@ -166,6 +172,7 @@ kubectl config set-context --current --namespace=default
 
 Folder: `05-config`
 
+- **Amar tier:** **Must**
 - **Keno:** Config image er bhitore thakle protita poribesh er jonno alada image lage. Baire thakle ek image sobkhane chole.
 - **Topic:** env hishebe, file hishebe mount, Secret base64 (eta encryption na)
 - **Lab:** Eki ConfigMap ekbar env, ekbar volume hishebe mount koro.
@@ -186,6 +193,7 @@ kubectl get secret db-secret -o yaml
 
 Folder: `06-project-1`
 
+- **Amar tier:** **Must**
 - **Keno:** Level 1 er sob kichu ek jaygay.
 - **Lab:** Ekta web app + Redis banao (nijer app na thakle docs er Guestbook example dekho): duita Deployment, duita Service, ConfigMap, Secret, alada Namespace. Sob YAML ek folder e rakho.
 - **Bhango:** Namespace ta delete koro.
@@ -199,6 +207,7 @@ Folder: `06-project-1`
 
 Folder: `07-storage`
 
+- **Amar tier:** **Must**
 - **Keno:** Container er file Pod er shathe more jay. Database er data Pod er baire rakhte hoy.
 - **Topic:** emptyDir, PV, PVC, StorageClass, dynamic provisioning, access mode, reclaim policy
 - **Lab:** `data` naam e 1Gi er PVC likho, Pod e `/data` te mount koro, file likho, Pod delete koro, file ache kina dekho.
@@ -218,6 +227,7 @@ kubectl describe pvc data
 
 Folder: `08-probes`
 
+- **Amar tier:** **Must**
 - **Keno:** Container chalu mane app toiri na. Probe diye Kubernetes bojhe kokhon traffic dibe, kokhon restart korbe.
 - **Topic:** startupProbe, readinessProbe, livenessProbe
 - **Lab:** nginx Deployment e tin ta probe likho. Rolling update er shomoy `client` theke loop e request pathao.
@@ -237,6 +247,7 @@ kubectl get pods -l app=web -w
 
 Folder: `09-resources`
 
+- **Amar tier:** **Must**
 - **Keno:** Na dile ek app puro node er RAM kheye onno app mere felte pare.
 - **Topic:** requests, limits, QoS class, OOMKilled, exit code 137, CPU throttling
 - **Lab:** Ekta Deployment e requests ar limits likho, `kubectl describe pod` e QoS class dekho.
@@ -255,6 +266,7 @@ kubectl top pods
 
 Folder: `10-troubleshooting`
 
+- **Amar tier:** **Must**
 - **Keno:** CKA er 30% etai, ar chakri te protidin lage.
 - **Topic:** `get`, `describe`, `logs --previous`, `exec`, `get events`, `kubectl debug`
 - **Lab:** Nicher protita error nije banao, tarpor thik koro.
@@ -273,6 +285,7 @@ Folder: `10-troubleshooting`
 
 Folder: `11-project-2`
 
+- **Amar tier:** **Must**
 - **Keno:** Asol app er moto tin layer.
 - **Lab:** Frontend, backend ar Postgres (ek replica, PVC shoho). Probe, requests, limits, ConfigMap, Secret sob lagao.
 - **Bhango:** Database er Pod delete koro.
@@ -286,6 +299,7 @@ Folder: `11-project-2`
 
 Folder: `12-netns`
 
+- **Amar tier:** Ekhon na
 - **Keno:** CNI plugin ja kore, seta ekbar hate korle Calico, Flannel, Cilium sob shohoj lage.
 - **Topic:** network namespace, veth pair, bridge, pause container
 - **Bhango:** `ip link set va-br down` dao, ping bondho hobe. `up` diye ferao.
@@ -319,6 +333,7 @@ ip netns exec a ping -c 3 10.10.0.3
 
 Folder: `13-cni`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Alada node er Pod shorashori IP te kotha bole. Ei kaj CNI kore.
 - **Topic:** Pod CIDR, overlay (VXLAN), routing (BGP), MTU
 - **Lab:** Alada node er duita Pod bachho, ekta theke onnotar IP te `wget` koro.
@@ -342,6 +357,7 @@ kubectl config use-context minikube
 
 Folder: `14-coredns`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Network er onek shomossha asole DNS er shomossha.
 - **Topic:** kube-dns Service, Corefile, `/etc/resolv.conf`, search domain
 - **Bhango:** `kubectl scale deployment coredns -n kube-system --replicas=0` dao: naam diye hobe na, IP diye hobe. `--replicas=1` diye ferao.
@@ -361,6 +377,7 @@ kubectl exec client -- nslookup kubernetes.default.svc.cluster.local
 
 Folder: `15-kube-proxy`
 
+- **Amar tier:** Ekhon na
 - **Keno:** ClusterIP kono machine e boshano nai. Packet tahole kothay jay, seta ekhane bojha jay.
 - **Topic:** DNAT, conntrack, iptables, nftables mode
 - **Lab:** Lesson 2-3 er `web` na thakle abar banao. ClusterIP theke KUBE-SVC, tarpor KUBE-SEP, tarpor Pod IP porjonto rule dhore dhore jao.
@@ -380,6 +397,7 @@ minikube ssh -- "sudo iptables-save -t nat | grep default/web"
 
 Folder: `16-ingress`
 
+- **Amar tier:** **Must**
 - **Keno:** Protita Service er jonno alada LoadBalancer na niye ek dorja diye sob app khola.
 - **Topic:** Ingress, Ingress controller, host ar path rule, TLS Secret
 - **Lab:** `/api` ar `/web` duita Service e pathao, `ingressClassName: traefik` diye. Tarpor `openssl` diye `shop.local` er self-signed cert banao, `kubectl create secret tls` diye Secret koro, Ingress er `tls` e dao.
@@ -403,6 +421,7 @@ curl -ik --resolve shop.local:8443:127.0.0.1 https://shop.local:8443/
 
 Folder: `17-gateway`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Ingress er notun uttorshuri. CKA te ache.
 - **Topic:** GatewayClass, Gateway, HTTPRoute
 - **Lab:** Gateway API support kore emon ekta controller (Envoy Gateway, Traefik ba Cilium) er official guide dhore boshao. Ager lesson er Ingress ta HTTPRoute diye koro.
@@ -418,6 +437,7 @@ kubectl api-resources --api-group=gateway.networking.k8s.io
 
 Folder: `18-netpol`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Default e shob Pod shob Pod er shathe kotha bolte pare. Ek Pod hack hole database o khola.
 - **Topic:** default deny, ingress, egress, podSelector, namespaceSelector, DNS er egress
 - **Lab:** `lab` namespace e Project 2 chalao. Prothome default deny, tarpor DNS khulo, tarpor shudhu backend ke database er port e dhukte dao.
@@ -441,6 +461,7 @@ kubectl exec -n lab test-fe -- nc -zv -w 2 db 5432
 
 Folder: `19-cni-compare`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Production e CNI bachai korte hoy, ar eBPF ekhon khub cholche.
 - **Topic:** Calico, Flannel, Cilium, eBPF, Hubble
 - **Lab:** Cilium er guide dhore Hubble chalu koro, Pod er traffic dekho.
@@ -458,6 +479,7 @@ minikube delete -p cilium
 
 Folder: `20-net-debug`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Networking level er final test.
 - **Lab:** Project 2 ke `lab` cluster e chalao (NetworkPolicy er jonno Calico lage), tarpor eigula ek ek kore bhango. Onno keu bhangle aro bhalo.
   - [ ] Service selector bhul
@@ -473,6 +495,7 @@ Folder: `20-net-debug`
 
 Folder: `21-statefulset`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Database er protita Pod er nijer naam ar nijer disk lage.
 - **Topic:** Sthir naam, headless Service, volumeClaimTemplates, ordered start
 - **Lab:** 3 replica er StatefulSet banao, Pod er naam ar PVC dekho.
@@ -485,6 +508,7 @@ Folder: `21-statefulset`
 
 Folder: `22-jobs`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Sob kaj shob shomoy chole na. Kichu protita node e, kichu ekbar, kichu protidin.
 - **Topic:** DaemonSet, Job, backoffLimit, CronJob, concurrencyPolicy
 - **Bhango:** Job er command `false` dao, koybar retry hoy dekho. `backoffLimit: 1` diye abar.
@@ -505,6 +529,7 @@ kubectl delete cronjob tick
 
 Folder: `23-multi-container`
 
+- **Amar tier:** Ekhon na
 - **Keno:** App er age kichu kaj, ba app er pashe shohojogi container lagle.
 - **Topic:** initContainers, native sidecar (`restartPolicy: Always`), shared volume, localhost
 - **Lab:** Init container diye database er jonno wait koro. Sidecar diye app er log file poro.
@@ -517,6 +542,7 @@ Folder: `23-multi-container`
 
 Folder: `24-hpa`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Bhir barle Pod nije barbe, komle komabe.
 - **Topic:** metrics-server, HPA, target utilization, requests er shathe shomporko
 - **Bhango:** requests chara ekta Deployment e HPA dao, `<unknown>` dekhabe.
@@ -541,6 +567,7 @@ kubectl delete pod load
 
 Folder: `25-scheduling`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Kon Pod kon node e boshbe, ar node bondho korar shomoy app jeno na pore.
 - **Topic:** nodeSelector, taint, toleration, affinity, topology spread, drain, PodDisruptionBudget
 - **Lab:** Toleration likho jate shudhu ekta Deployment `multi-m02` te boshte pare. Tarpor `spread` er PDB rekhe `multi-m02` drain koro: Pod onno node e jay, kintu 3 tar kom kokhono chalu thake na.
@@ -570,6 +597,7 @@ kubectl uncordon multi-m02
 
 Folder: `26-rbac`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Kar ki korar permission ache, seta thik na korle ek bhul command e shob jay.
 - **Topic:** ServiceAccount, Role, ClusterRole, RoleBinding
 - **Lab:** Shesher duita command e prothomta `yes`, porerta `no` hobe.
@@ -592,6 +620,7 @@ kubectl auth can-i delete pods -n dev --as=system:serviceaccount:dev:viewer
 
 Folder: `27-pod-security`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Container root hishebe chalale hack hole khoti beshi.
 - **Topic:** SecurityContext, runAsNonRoot, readOnlyRootFilesystem, capabilities, Pod Security Admission
 - **Lab:** Error ta poro, tarpor SecurityContext likhe Pod ta pass korao.
@@ -609,6 +638,7 @@ kubectl run bad -n secure --image=nginx:1.29-alpine
 
 Folder: `28-kustomize`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Dev ar prod er YAML er beshir bhag eki. Copy na kore shudhu farak tuku lekha.
 - **Topic:** base, overlay, patch, `kubectl apply -k`
 - **Lab:** Project 2 ke base koro, `dev` e 1 replica ar `prod` e 3 replica.
@@ -624,6 +654,7 @@ kubectl apply -k overlays/dev
 
 Folder: `29-helm`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Onner banano app install, ar nijer app package kora.
 - **Topic:** chart, values, release, upgrade, rollback
 - **Lab:** Project 2 er Helm chart banao.
@@ -643,6 +674,7 @@ helm rollback demo 1
 
 Folder: `30-operator`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Backup, failover er moto kaj Operator nije kore. CKA te ache.
 - **Topic:** CRD, CR, controller, reconciliation loop
 - **Lab:** Nije ekta choto CRD ar CR likho. Tarpor cert-manager ba CloudNativePG install kore tar CR banao.
@@ -664,6 +696,7 @@ kubectl explain mydatabase.spec
 
 Folder: `31-kubeadm`
 
+- **Amar tier:** Ekhon na
 - **Keno:** minikube sob lukiye rakhe. Asol cluster nije banale bojha jay bhitore ki ache.
 - **Topic:** kubeadm init, join, container runtime, CNI boshano, HA control plane
 - **Lab:** Duita Linux VM e (ba Killercoda te) 1 control plane + 1 worker banao.
@@ -675,6 +708,7 @@ Folder: `31-kubeadm`
 
 Folder: `32-maintenance`
 
+- **Amar tier:** Ekhon na
 - **Keno:** etcd te cluster er sob data. Backup na thakle cluster sesh.
 - **Topic:** cordon, drain, uncordon, kubeadm upgrade, etcdctl snapshot, etcdutl restore
 - **Lab:** Cluster ek minor version upgrade koro. etcd snapshot niye ekta Deployment delete koro, tarpor restore koro.
@@ -696,6 +730,7 @@ sudo etcdutl snapshot restore /tmp/etcd.db --data-dir /var/lib/etcd-restore
 
 Folder: `33-cluster-debug`
 
+- **Amar tier:** Ekhon na
 - **Keno:** App thik, kintu node ba control plane noshto hole ki korbe.
 - **Topic:** kubelet, static Pod, `journalctl -u kubelet`, `crictl`, certificate
 - **Lab:** Nicher protita nije bhango, tarpor thik koro. Emon cluster e koro ja delete korleo khoti nai.
@@ -711,6 +746,7 @@ Folder: `33-cluster-debug`
 
 Folder: `34-cka`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Exam 2 ghonta, 15-20 ta hate kora kaj, pass 66%, Kubernetes v1.37 (December 2026 er tottho).
 - **Topic:** Troubleshooting 30%, Cluster Architecture 25%, Services + Networking 20%, Workloads + Scheduling 15%, Storage 10%
 - **Lab:** Registration er shathe killer.sh er 2 ta mock pawa jay. Prothomta diye durbol jayga ber koro, sheshta exam er 1 shoptaho age.
@@ -730,6 +766,7 @@ k explain deployment.spec.strategy
 
 Folder: `35-monitoring`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Customer er age tomar jana uchit je site bondho.
 - **Topic:** Prometheus, Grafana, Alertmanager, metrics
 - **Lab:** kube-prometheus-stack Helm chart install koro, ekta dashboard ar ekta alert banao.
@@ -742,6 +779,7 @@ Folder: `35-monitoring`
 
 Folder: `36-logging`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Pod more gele tar log o jay, tai baire joma rakhte hoy.
 - **Topic:** node log agent, Loki, log query
 - **Lab:** Loki ar ekta log agent boshao, Grafana te log khojo.
@@ -753,6 +791,7 @@ Folder: `36-logging`
 
 Folder: `37-cicd`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Hate build ar deploy korle bhul hoy.
 - **Topic:** test, image build, registry, image tag
 - **Lab:** GitHub Actions e: push, test, image build, registry (jemon `ghcr.io`) te pathao.
@@ -764,6 +803,7 @@ Folder: `37-cicd`
 
 Folder: `38-gitops`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Cluster e ki cholche, Git dekhei bola jay.
 - **Topic:** Argo CD, sync, drift, self-heal
 - **Lab:** Argo CD boshao, Git e push korle auto deploy hoy emon koro.
@@ -777,6 +817,7 @@ Folder: `38-gitops`
 
 Folder: `39-cloud`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Onek company EKS, GKE ba AKS chalay.
 - **Topic:** managed control plane, node pool, cloud LoadBalancer, IAM
 - **Lab:** EKS, GKE ba AKS er ekta te Project 2 chalao.
@@ -787,6 +828,7 @@ Folder: `39-cloud`
 
 Folder: `40-capstone`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Interview te dekhanor moto kaj.
 - **Lab:** Project 2 ke: Helm + GitOps + RBAC + NetworkPolicy + monitoring. README te chobi ar ki shikhecho likho.
 - **Pass:** Notun cluster e shudhu Git theke sob dar kore

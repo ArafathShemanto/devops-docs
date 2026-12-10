@@ -178,6 +178,12 @@
   .is-done summary h3 { color: var(--mute); font-weight: 500; }
   summary:hover h3 { color: #fff; }
   .tag { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; color: var(--sky-2); background: rgb(142 162 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(142 162 255 / 0.3); }
+  /* Amar tier (office DevOps): Must / Kaj e lagle / Ekhon na */
+  .tier { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; }
+  .tier-must { color: #fcd34d; background: rgb(252 211 77 / 0.1); box-shadow: inset 0 0 0 1px rgb(252 211 77 / 0.35); }
+  .tier-later { color: var(--mute); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .tier-not { color: var(--faint); box-shadow: inset 0 0 0 1px var(--ring); }
+  .lesson[data-tier="not"] summary h3 { color: var(--faint); font-weight: 500; }
   .chev { flex: none; width: 1rem; height: 1rem; color: var(--faint); transition: transform 0.2s ease; }
   summary:hover .chev { color: #fff; }
   details[open] .chev { transform: rotate(180deg); }
@@ -675,15 +681,22 @@ const codeHtml = s => `<div class="code"><pre><code>${s.split("\n").map(x => /^\
 const check = ([id, text, url]) =>
   `<li><label class="chk" for="c-${id}"><input class="box" type="checkbox" id="c-${id}" data-id="${id}"><span>${fmt(text)}${url ? " " + link("শেখো", url, "shekho") : ""}</span></label></li>`;
 
+// Amar tier (2026-12-10, office DevOps er jonno). Bistarito: E:\PROJECTS\k8s\growth-path.md
+const TIER_MUST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16];
+const TIER_LATER = [21, 22, 24, 26, 28, 29, 35, 36, 37, 38, 39];
+const tierOf = n => TIER_MUST.includes(n) ? "must" : TIER_LATER.includes(n) ? "later" : "not";
+const TIER_LABEL = { must: "Must", later: "Kaj e lagle", not: "Ekhon na" };
+
 function lessonHtml(l) {
+  const tier = tierOf(l.n);
   const row = (k, v, c) => v ? `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>` : "";
   const f = v => v && fmt(v);
   const subs = l.subs && `<ul class="checks">${l.subs.map((s, i) => check([`${l.k}-${i}`, s])).join("")}</ul>`;
   const read = [bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
   const notes = LOCAL && l.notes && l.notes.map(([t, u]) => link(t, "notes/" + u, "chip")).join("");
-  return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}">
+  return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}" data-tier="${tier}">
     <input class="tick" type="checkbox" id="c-${l.k}" data-id="${l.k}" aria-label="Lesson ${l.n}, ${esc(l.t)}: শেষ">
-    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3><span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
+    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3><span class="tier tier-${tier}">${TIER_LABEL[tier]}</span><span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
       <div class="body"><dl>${row("কেন", f(l.why))}${row("বিষয়", f(l.topic))}${row("Command", l.cmd && codeHtml(l.cmd))}${row("Lab", f(l.lab))}${row("তালিকা", subs)}${row("ভাঙো", f(l.brk))}${row("নোট", f(l.note))}${row("Pass", f(l.pass), "pass")}${row("Docs", read && `<div class="chips">${read}</div>`)}${row("Notes", notes && `<div class="chips">${notes}</div>`)}${row("Folder", `<code>${l.d}</code>`)}</dl></div>
     </details></li>`;
 }
