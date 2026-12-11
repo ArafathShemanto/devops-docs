@@ -10,6 +10,8 @@
  *   web app's (docs-search.tsx).
  * - "On this page" follows the scroll (docs-toc.tsx, useActiveDocHeading.ts).
  * - "Copy" copies a code block (docs-code.tsx).
+ * - Code blocks get their colors from Prism (prism.js, next to this file),
+ *   in the language the label above them names.
  * - Scroll areas get the slim scrollbar (perfect-scrollbar-wrapper.tsx).
  *
  * The class names are the web app's, copied from those components and the
@@ -808,6 +810,43 @@
     });
   }
 
+  /* ----------------------------------------------------------- code colors */
+
+  /** The folder docs.js was loaded from; prism.js sits next to it. */
+  var ASSETS = (function () {
+    var script = document.currentScript;
+    return script && script.src ? script.src.replace(/[^/]*$/, "") : "";
+  })();
+
+  /**
+   * Colors the page's code blocks with prism.js, loaded only when the page has
+   * some. The label above a block names its language (Prism.languageOfLabel,
+   * at the end of prism.js); a block whose label names none stays plain.
+   */
+  function setUpCodeColors() {
+    var figures = document.querySelectorAll('[data-slot="docs-code"]');
+    if (figures.length === 0 || !ASSETS) return;
+
+    // "manual" stops Prism from coloring every code element by itself when it loads.
+    window.Prism = window.Prism || { manual: true };
+    var script = document.createElement("script");
+    script.src = ASSETS + "prism.js";
+    script.onload = function () {
+      var Prism = window.Prism;
+      if (!Prism || typeof Prism.languageOfLabel !== "function") return;
+      figures.forEach(function (figure) {
+        var code = figure.querySelector("pre code");
+        var label = figure.querySelector("figcaption > span");
+        if (!code) return;
+        var language = Prism.languageOfLabel(label ? label.textContent : "", code.textContent);
+        if (!Prism.languages[language]) return;
+        code.classList.add("language-" + language);
+        Prism.highlightElement(code);
+      });
+    };
+    document.head.appendChild(script);
+  }
+
   /* ----------------------------------------------------------------- start */
 
   function start() {
@@ -819,6 +858,7 @@
     setUpSearch();
     setUpToc();
     setUpCopyButtons();
+    setUpCodeColors();
   }
 
   if (document.readyState === "loading") {

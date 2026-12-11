@@ -75,3 +75,35 @@ html[data-docs-locked] body {
 [data-slot="docs-prose"] {
   line-height: 1.85;
 }
+
+/*
+ * Code colors. docs.js colors the words of each code block with Prism
+ * (prism.js), in the language the label above the block names. The colors are
+ * GitHub's dark theme. Comments keep the body gray rather than a dimmer one,
+ * because many of them carry the Bangla explanation.
+ */
+[data-slot="docs-code"] .token:is(.comment, .prolog, .doctype, .cdata) {
+  color: var(--color-gray-400);
+}
+[data-slot="docs-code"] .token:is(.keyword, .operator, .rule, .deleted) {
+  color: #ff7b72;
+}
+[data-slot="docs-code"] .token:is(.string, .char, .regex, .url, .attr-value) {
+  color: #a5d6ff;
+}
+[data-slot="docs-code"] .token:is(.function, .decorator) {
+  color: #d2a8ff;
+}
+[data-slot="docs-code"] .token:is(.builtin, .class-name, .variable, .assign-left) {
+  color: #ffa657;
+}
+[data-slot="docs-code"] .token:is(.number, .boolean, .constant, .important, .parameter, .attr-name, .symbol) {
+  color: #79c0ff;
+}
+[data-slot="docs-code"] .token:is(.property, .key, .tag, .selector, .inserted) {
+  color: #7ee787;
+}
+[data-slot="docs-code"] .token.title {
+  color: #79c0ff;
+  font-weight: 600;
+}

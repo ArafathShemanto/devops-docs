@@ -200,6 +200,15 @@
   .code pre { overflow-x: auto; padding: 0.85rem 4.75rem 0.85rem 1rem; font: 400 13px/1.7 var(--mono); color: var(--text); }
   .code code { all: unset; }
   .code .c { color: var(--faint); }
+  /* Code colors from documentation/assets/prism.js: GitHub's dark theme, as in the documentation. */
+  .code .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--mute); }
+  .code .token:is(.keyword, .operator, .rule, .deleted) { color: #ff7b72; }
+  .code .token:is(.string, .char, .regex, .url, .attr-value) { color: #a5d6ff; }
+  .code .token:is(.function, .decorator) { color: #d2a8ff; }
+  .code .token:is(.builtin, .class-name, .variable, .assign-left) { color: #ffa657; }
+  .code .token:is(.number, .boolean, .constant, .important, .parameter, .attr-name, .symbol) { color: #79c0ff; }
+  .code .token:is(.property, .key, .tag, .selector, .inserted) { color: #7ee787; }
+  .code .token.title { color: #79c0ff; font-weight: 600; }
   .copy { position: absolute; top: 0.45rem; right: 0.45rem; font: 500 12px/1 var(--sans); color: var(--mute); background: #111827; border: 0; border-radius: 0.375rem; padding: 0.45rem 0.6rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
   .copy:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
 
@@ -1296,7 +1305,30 @@ async function copyCode(b) {
   setTimeout(() => { b.textContent = "Copy"; }, 1800);
 }
 
+// Code colors: prism.js from the documentation, the language from the file name above a block
+// (a block without one is a command). A copy of this page on its own stays plain.
+function colorCode() {
+  const codes = document.querySelectorAll(".code code");
+  if (!LOCAL || !codes.length) return;
+  window.Prism = window.Prism || { manual: true };
+  const s = document.createElement("script");
+  s.src = DOC + "assets/prism.js";
+  s.onload = () => {
+    const P = window.Prism;
+    if (!P || typeof P.languageOfLabel !== "function") return;
+    codes.forEach(c => {
+      const name = c.closest(".code").querySelector(".fname");
+      const lang = c.dataset.lang || (name ? P.languageOfLabel(name.textContent, c.textContent) : "bash");
+      if (!P.languages[lang]) return;
+      c.classList.add("language-" + lang);
+      P.highlightElement(c);
+    });
+  };
+  document.head.append(s);
+}
+
 build();
+colorCode();
 const first = paint();
 const fromHash = (location.hash.match(/^#lesson-(\d+)$/) || [])[1];
 if (fromHash) openLesson(fromHash); else if (first) openLesson(first.n);
