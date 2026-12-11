@@ -639,7 +639,7 @@ kubectl --context minikube -n counter get pods
 Branch: `08-safe-rollout`
 
 - **Keno:** Push e deploy chalu holo. Ebar kharap version ele? Deploy er por dekho app shotti chalu holo kina, na hole ageratay fero. Ar purono jekono version hate beche chalanor ekta button rakho.
-- **Topic:** `rollout status --timeout` diye deploy er fol, `if: failure()` step, `rollout undo`, `concurrency` (ekshathe duto deploy na), `workflow_dispatch` er `inputs`, env var diye input, environment approval (public repo ba Pro te)
+- **Topic:** `rollout status --timeout` diye deploy er fol, `if: failure()` step, `rollout undo`, `concurrency` (ekshathe duto deploy na), `workflow_dispatch` er `inputs`, env var diye input, environment approval (public repo te; private repo te shudhu Enterprise plan e)
 - **Lab:** Merge er por Actions, deploy, Run workflow e ager kono commit er puro SHA dao: app shei version e fere. `kubectl -n counter get deploy counter -o wide` e image dekho. Tarpor abar notun ta dao.
 - **Bhango:** Run workflow e emon tag dao ja nei, jemon `nai`. Notun Pod `ErrImagePull` e atkay, `rollout status` 120 second por `timed out` diye lal, tarpor undo step chole. `kubectl -n counter get pods`: purono Pod gulo puro shomoy cholchilo, app ekbaro bondho hoyni.
 - **Note:** Rolling update notun Pod ready na howa porjonto purono gulo rakhe, tai kharap version eo app cholte thake; undo shudhu Deployment ke ager obosthay feray. PowerShell 5.1 e `||` nei, tai undo alada step e, `if: failure()` diye. Free plan e private repo te environment nei; public repo te environment e required reviewer dile deploy job karo approve er opekkha kore. kubectl er ongsho minikube e chaliye dekha; workflow GitHub e chaliye dekha hoyni.
