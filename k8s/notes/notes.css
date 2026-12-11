@@ -153,7 +153,8 @@ footer a{color:var(--n-muted)}
 .hero figure > svg{min-width:34rem}
 .diagram > svg{min-width:44rem}
 :is(.hero figure,.diagram):has(> svg) > :not(svg){position:sticky;left:0}
-:is(.hero figure,.diagram):has(> svg, > .dg-scroll)::before{content:"ছবিটা পাশে টেনে পুরোটা দেখো";position:sticky;left:0;display:block;margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--n-faint)}
+:is(.hero figure,.diagram):has(> svg, > .dg-scroll, > .scroll)::before,.stage:has(> svg)::before{content:"ছবিটা পাশে টেনে পুরোটা দেখো";position:sticky;left:0;display:block;margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--n-faint)}
+.stage:has(> svg)::before{padding:10px 12px 0;margin:0}
 .diagram{padding:16px 14px 12px}
 .note,.see,.mone{padding:12px 14px 12px 42px}
 .note::before,.see::before,.mone::before{left:14px;top:17px}
