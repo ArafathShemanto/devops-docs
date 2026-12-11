@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Controller-এর কলকবজা: controller-runtime আর Reconcile | Kubernetes নোট</title>
-<meta name="description" content="Operator-এর note-এ (05) Informer, workqueue, level-triggered আর idempotent, চারটা কথা এক কার্ড করে পড়েছ। এই পাতায় এক তলা নিচে নামব। kubebuilder দিয়ে একটা আসল controller বানাব, লাইন ধরে পড়ব। খবর কোথা থেকে আসে, কোথায় জমে, তোমার function কখন ডাক পায়, আর সে যা ফেরত দেয় তার মানে কী। শেষে simulator আর নিজের cluster-এর ল্যাব।">
+<meta name="description" content="Operator-এর note-এ (05) Informer, workqueue, level-triggered আর idempotent, চারটা কথা একেকটা কার্ডে পড়েছ। এই পাতায় এক তলা নিচে নামব। kubebuilder দিয়ে একটা আসল controller বানাব, লাইন ধরে পড়ব। খবর কোথা থেকে আসে, কোথায় জমে, তোমার function কখন ডাক পায়, আর সে যা ফেরত দেয় তার মানে কী। শেষে simulator আর নিজের cluster-এর ল্যাব।">
 <meta name="theme-color" content="#161b26">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -339,7 +339,7 @@ code{background:#252b38;color:#d5dbe5}
   <div>
     <p class="nsub">controller-runtime আর Reconcile: Manager, Cache, workqueue, আর মাঝখানে তোমার লেখা একটা function</p>
     <p class="nmeta">পড়তে প্রায় ৪৫ মিনিট, ৮টা অংশ</p>
-    <p class="lead">Operator-এর note-এ (<a href="05-k8s-operator.html#deep">05</a>) Informer, workqueue, level-triggered আর idempotent, চারটা কথা এক কার্ড করে পড়েছ। এই পাতায় এক তলা নিচে নামব। kubebuilder দিয়ে একটা আসল controller বানাব, লাইন ধরে পড়ব। খবর কোথা থেকে আসে, কোথায় জমে, তোমার function কখন ডাক পায়, আর সে যা ফেরত দেয় তার মানে কী। শেষে simulator আর নিজের cluster-এর ল্যাব।</p>
+    <p class="lead">Operator-এর note-এ (<a href="05-k8s-operator.html#deep">05</a>) Informer, workqueue, level-triggered আর idempotent, চারটা কথা একেকটা কার্ডে পড়েছ। এই পাতায় এক তলা নিচে নামব। kubebuilder দিয়ে একটা আসল controller বানাব, লাইন ধরে পড়ব। খবর কোথা থেকে আসে, কোথায় জমে, তোমার function কখন ডাক পায়, আর সে যা ফেরত দেয় তার মানে কী। শেষে simulator আর নিজের cluster-এর ল্যাব।</p>
     <div class="cta">
       <a class="p" href="#golpo">গল্প দিয়ে শুরু করো</a>
       <a class="s" href="#sim">সরাসরি simulator-এ যাও</a>
@@ -348,7 +348,7 @@ code{background:#252b38;color:#d5dbe5}
   <figure>
     <svg class="plan" viewBox="0 0 600 524" role="img" aria-labelledby="hpt hpd">
       <title id="hpt">Kube Kitchen-এর শিফট: controller-runtime-এর লোকবল</title>
-      <desc id="hpd">উপরে হেড অফিস, মানে API Server। নিচে বড় একটা ঘর: শিফট ম্যানেজার, মানে Manager। তার ভেতরে বাঁয়ে নোটিশ বোর্ডের কপি (Cache আর Informer), হেড অফিস থেকে watch দিয়ে হালনাগাদ হয়। মাঝে অর্ডার স্লিপের শিক (workqueue), তাতে default/hello লেখা একটা স্লিপ। ডানে রাঁধুনি (Reconciler), শিক থেকে স্লিপ নেন আর হেড অফিসে লেখেন। নিচে কোডবই (Scheme) আর দূত (Client)।</desc>
+      <desc id="hpd">উপরে হেড অফিস। তার রিসেপশন, মানে API Server, দিয়েই সব কথা হয়। নিচে বড় একটা ঘর: শিফট-ইনচার্জ, মানে Manager। তার ভেতরে বাঁয়ে নোটিশ বোর্ডের কপি (Cache আর Informer), হেড অফিস থেকে watch দিয়ে হালনাগাদ হয়। মাঝে অর্ডার স্লিপের শিক (workqueue), তাতে default/hello লেখা একটা স্লিপ। ডানে kitchen manager (Reconciler), শিক থেকে স্লিপ নেন আর হেড অফিসে লেখেন। নিচে কোডবই (Scheme) আর দূত (Client)।</desc>
       <defs>
         <marker id="hp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker>
         <marker id="hp-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ahw"/></marker>
@@ -361,7 +361,7 @@ code{background:#252b38;color:#d5dbe5}
 
       
       <g class="zone mg"><rect class="z" x="16" y="118" width="568" height="352" rx="12"/></g>
-      <text class="rn" x="34" y="144">শিফট ম্যানেজার</text>
+      <text class="rn" x="34" y="144">শিফট-ইনচার্জ</text>
       <text class="rk" x="34" y="166">Manager</text>
 
       
@@ -385,7 +385,7 @@ code{background:#252b38;color:#d5dbe5}
 
       
       <rect class="ck" x="404" y="186" width="162" height="150" rx="8"/>
-      <text class="rn" x="420" y="210">রাঁধুনি</text>
+      <text class="rn" x="420" y="210">kitchen manager</text>
       <text class="rk" x="420" y="234">Reconciler</text>
       <g class="person" transform="translate(485 300)"><circle cy="-22" r="10"/><rect x="-14" y="-9" width="28" height="34" rx="11"/></g>
       <text class="mono" x="485" y="352" text-anchor="middle" style="font-size:12px">Reconcile(req)</text>
@@ -420,19 +420,19 @@ code{background:#252b38;color:#d5dbe5}
   <header class="floor-head">
     <div class="tile word" style="--lc:#9aa5b6"><b>গল্প</b><span>উপমা</span></div>
     <div>
-      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: রাঁধুনির পেছনের লোকবল</h2>
+      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: ম্যানেজারের পেছনের লোকবল</h2>
       <p class="analog">Kube Kitchen-এর একটা শিফট কীভাবে চলে</p>
     </div>
   </header>
 
-  <p>Operator-এর note-এ Kube Kitchen-এ একজন অভিজ্ঞ রাঁধুনি এসেছিলেন। তিনি জানেন Postgres-এর মতো কঠিন খাবার কীভাবে বসাতে হয়, ভাঙলে কীভাবে সারাতে হয়। কিন্তু শুধু অভিজ্ঞতায় রান্নাঘর চলে না। রাঁধুনি যদি প্রতি মিনিটে হেড অফিসে ফোন করে জিজ্ঞেস করেন, “নতুন অর্ডার আছে?”, হেড অফিসের লাইন জ্যাম হয়ে যাবে। আবার একই টেবিল থেকে পাঁচবার “লবণ কম” খবর এলে তিনি পাঁচবার নতুন করে রাঁধবেন, এটাও বোকামি।</p>
+  <p>Operator-এর note-এ (<a href="05-k8s-operator.html">০৫</a>) রান্নাঘরে একজন অভিজ্ঞ kitchen manager এসেছিলেন। তিনি জানেন Postgres-এর মতো কঠিন খাবার কীভাবে বসাতে হয়, ভাঙলে কীভাবে সারাতে হয়। কিন্তু শুধু অভিজ্ঞতায় রান্নাঘর চলে না। ম্যানেজার যদি প্রতি মিনিটে হেড অফিসে ফোন করে জিজ্ঞেস করেন, “নতুন অর্ডার আছে?”, হেড অফিসের লাইন জ্যাম হয়ে যাবে। আবার একই টেবিল থেকে পাঁচবার “লবণ কম” খবর এলে তিনি পাঁচবার পুরো কাজ নতুন করে করবেন, এটাও বোকামি।</p>
   <p>সিনিয়র ভাই বললেন, “তাই প্রতিটা শিফট একটা বাঁধা নিয়মে চলে। নিয়মটা কেউ নিজে বানায় না, সবাই একই ছাঁচ নেয়। ছাঁচটার নাম controller-runtime। তুমি শুধু রেসিপিটা লেখো, মানে একটা <code>Reconcile</code> function। বাকি লোকবল লাইব্রেরি দেয়।”</p>
 
   <div class="duo">
     <div style="--dc:var(--l5)">
-      <h4>শিফট ম্যানেজার = Manager</h4>
-      <p>শিফট শুরু করেন, সবাইকে জায়গামতো বসান, নোটিশ বোর্ড আর দূতদের সবার মধ্যে ভাগ করে দেন। একই শিফট দুই জায়গায় চালু হয়ে গেলে কে আসল ম্যানেজার, সেটাও ঠিক করেন (leader election)।</p>
-      <small>এক process-এ একজন Manager। তার অধীনে এক বা একাধিক controller।</small>
+      <h4>শিফট-ইনচার্জ = Manager</h4>
+      <p>শিফট শুরু করেন, সবাইকে জায়গামতো বসান, নোটিশ বোর্ড আর দূতদের (Client: এরা বোর্ড পড়ে আর হেড অফিসে চিঠি নিয়ে যায়) সবার মধ্যে ভাগ করে দেন। একই শিফটের দুটো কপি চালু হয়ে গেলে দুই ইনচার্জই একটা চাবি নিতে চান। যার হাতে চাবি, শুধু তিনিই শিফট চালান, অন্যজন অপেক্ষা করেন (leader election)।</p>
+      <small>এক process-এ একজন Manager। তার অধীনে এক বা একাধিক controller। নামে গোলমাল কোরো না: code-এর <code>Manager</code> হলো এই শিফট-ইনচার্জ, ০৫-এর kitchen manager না।</small>
     </div>
     <div style="--dc:var(--l6)">
       <h4>নোটিশ বোর্ডের কপি = Cache, Informer</h4>
@@ -445,9 +445,9 @@ code{background:#252b38;color:#d5dbe5}
       <small>রান্না পুড়লে স্লিপ আবার গাঁথা হয়, কিন্তু প্রতিবার একটু বেশি দেরিতে (backoff)।</small>
     </div>
     <div style="--dc:var(--l2)">
-      <h4>রাঁধুনি = Reconciler</h4>
+      <h4>kitchen manager = Reconciler</h4>
       <p>শিক থেকে একটা স্লিপ খুলে নেন। দেয়ালের বোর্ড দেখে মেলান, টেবিল কী চেয়েছিল আর এখন কী আছে। যা কম আছে তা বানান, যা বেশি আছে সরান, তারপর বোর্ডে লিখে দেন এখনকার অবস্থা।</p>
-      <small>স্লিপে লেখা থাকে না কী বদলেছে, শুধু কোন টেবিল। তাই রাঁধুনি প্রতিবার পুরোটা মিলিয়ে দেখেন।</small>
+      <small>স্লিপে লেখা থাকে না কী বদলেছে, শুধু কোন টেবিল। তাই ম্যানেজার প্রতিবার পুরোটা মিলিয়ে দেখেন।</small>
     </div>
   </div>
 
@@ -456,13 +456,13 @@ code{background:#252b38;color:#d5dbe5}
     <table class="tbl map">
       <thead><tr><th>রান্নাঘরে</th><th>controller-runtime-এ</th><th>এক লাইনে কাজ</th></tr></thead>
       <tbody>
-        <tr data-l="k"><td>হেড অফিস</td><td>API Server</td><td>সব object-এর আসল ঠিকানা, জমা থাকে etcd-তে</td></tr>
-        <tr data-l="5"><td>শিফট ম্যানেজার</td><td>Manager</td><td>Cache, Client, Scheme আর সব controller চালু রাখে</td></tr>
+        <tr data-l="k"><td>হেড অফিসের রিসেপশন</td><td>API Server</td><td>সব object-এর আসল ঠিকানা, জমা থাকে etcd-তে</td></tr>
+        <tr data-l="5"><td>শিফট-ইনচার্জ</td><td>Manager</td><td>Cache, Client, Scheme আর সব controller চালু রাখে</td></tr>
         <tr data-l="6"><td>নোটিশ বোর্ডের কপি</td><td>Cache (Informer দিয়ে ভরা)</td><td>List + Watch করে object-এর local কপি রাখে</td></tr>
         <tr data-l="c"><td>কোন খবরে কোন স্লিপ</td><td>Event handler</td><td>খবরের object থেকে কোন key queue-তে যাবে, ঠিক করে</td></tr>
         <tr data-l="c"><td>দরকারি খবর বাছাই</td><td>Predicate</td><td>অদরকারি খবর শিক পর্যন্ত পৌঁছাতেই দেয় না</td></tr>
         <tr data-l="1"><td>স্লিপের শিক</td><td>workqueue</td><td>key জমায়, একই key জোড়া লাগায়, ব্যর্থ হলে দেরি করে ফেরায়</td></tr>
-        <tr data-l="2"><td>রাঁধুনি</td><td>Reconciler (তোমার code)</td><td>চাওয়া আর পাওয়া মেলায়</td></tr>
+        <tr data-l="2"><td>kitchen manager</td><td>Reconciler (তোমার code)</td><td>চাওয়া আর পাওয়া মেলায়</td></tr>
         <tr data-l="k"><td>দূত</td><td>Client</td><td>পড়ে Cache থেকে, লেখে API Server-এ</td></tr>
         <tr data-l="k"><td>মেনুর কোডবই</td><td>Scheme</td><td>কোন Go type কোন Kubernetes kind</td></tr>
       </tbody>
@@ -475,7 +475,7 @@ code{background:#252b38;color:#d5dbe5}
     <div class="tile" style="--lc:var(--l5)"><b>১</b><span>Manager</span></div>
     <div>
       <h2><a class="h-anchor" href="#runtime" aria-hidden="true" tabindex="-1">#</a>controller-runtime: তোমার function-এর চারপাশের কাঠামো</h2>
-      <p class="analog">শিফট ম্যানেজার, নোটিশ বোর্ড, স্লিপের শিক</p>
+      <p class="analog">শিফট-ইনচার্জ, নোটিশ বোর্ড, স্লিপের শিক</p>
     </div>
   </header>
 
@@ -555,7 +555,7 @@ code{background:#252b38;color:#d5dbe5}
       <text class="al wr" x="312" y="338" text-anchor="middle">লেখা: সরাসরি API Server-এ (Create, Update, Patch, Delete, Status().Update)</text>
     </svg>
     </div>
-    <figcaption>টিল রঙের পথ পড়া, লাল পথ লেখা। পড়া কখনো API Server পর্যন্ত যায় না, Cache থেকেই ফেরে। লেখা সবসময় API Server-এ যায়, আর সেই বদল আবার Watch হয়ে Informer-এ ফিরে আসে। এভাবেই Reconcile নিজের লেখা নিজেই পরের বার দেখে।</figcaption>
+    <figcaption>নীলচে-সবুজ পথ পড়া, লাল পথ লেখা। পড়া কখনো API Server পর্যন্ত যায় না, Cache থেকেই ফেরে। লেখা সবসময় API Server-এ যায়, আর সেই বদল আবার Watch হয়ে Informer-এ ফিরে আসে। এভাবেই Reconcile নিজের লেখা নিজেই পরের বার দেখে।</figcaption>
   </figure>
 
   <h3>Manager: সবকিছুর মালিক</h3>
@@ -570,7 +570,7 @@ code{background:#252b38;color:#d5dbe5}
   <p><code>mgr.Start(ctx)</code> ডাকলে সব একসাথে চালু হয়। process বন্ধের সংকেত (SIGTERM) এলে সব গুছিয়ে থামে, হাতের কাজ শেষ করে।</p>
 
   <h3>Cache আর Informer: পড়া হয় কপি থেকে</h3>
-  <p>প্রতিটা ধরনের (GVK, মানে Group-Version-Kind) জন্য একটা informer। শুরুতে সে একবার List করে সব object আনে, তারপর একটা Watch খোলা রাখে। প্রতিটা খবর (ADDED, MODIFIED, DELETED) দিয়ে local cache হালনাগাদ রাখে, আর যারা শুনতে চায় তাদের জানায়। informer সব controller ভাগ করে নেয়: দশটা controller Deployment দেখলেও API Server-এ Deployment-এর Watch একটাই।</p>
+  <p>প্রতিটা ধরনের (GVK, মানে Group-Version-Kind) জন্য একটা informer। শুরুতে সে একবার List করে সব object আনে, তারপর একটা Watch খোলা রাখে। প্রতিটা খবর (ADDED, MODIFIED, DELETED) দিয়ে local cache হালনাগাদ রাখে, আর যারা শুনতে চায় তাদের জানায়। একই Manager-এর সব controller informer ভাগ করে নেয়: এক process-এ দশটা controller Deployment দেখলেও API Server-এ Deployment-এর Watch একটাই।</p>
   <p>informer চালু হয় দরকার পড়লে। কোনো controller কোনো ধরন watch করতে বললে, বা তোমার code প্রথমবার কোনো ধরনের object <code>Get</code> বা <code>List</code> করলে। আমাদের controller Deployment পড়ে, তাই আলাদা করে না বললেও Deployment-এর informer চলে। খবর আসে, কিন্তু শোনার মতো কোনো handler না থাকলে খবরটা সেখানেই থেমে যায়। Simulator-এ এটা নিজে দেখবে।</p>
 
   <div class="note warn">
@@ -588,14 +588,14 @@ r.Create(ctx, dep)                                      // সরাসরি AP
 r.Status().Update(ctx, &amp;site)                           // শুধু status subresource
 mgr.GetAPIReader().Get(ctx, req.NamespacedName, &amp;site)  // দরকার হলে সরাসরি API Server থেকে পড়া</code></pre>
   </figure>
-  <p><b>Scheme</b> একটা অভিধান: Go type থেকে GVK, GVK থেকে Go type। Client-কে <code>&amp;webv1.Website{}</code> দিলে সে কীভাবে বোঝে URL হবে <code>/apis/web.example.com/v1/namespaces/default/websites/hello</code>? Scheme দেখে। <code>main.go</code>-তে <code>webv1.AddToScheme(scheme)</code> না থাকলে error আসে, <code>no kind is registered for the type v1.Website in scheme</code>। ownerReference বসাতেও (মালিকের apiVersion আর kind) Scheme লাগে।</p>
+  <p><b>Scheme</b> একটা অভিধান: Go type থেকে GVK, GVK থেকে Go type। Client-কে <code>&amp;webv1.Website{}</code> দিলে সে কীভাবে বোঝে এটা কোন জিনিস? Scheme দেখে: এটা <code>web.example.com/v1</code>-এর <code>Website</code> kind। তারপর RESTMapper (API Server-এর discovery থেকে) বলে দেয় resource-এর নাম <code>websites</code>, তাই URL হয় <code>/apis/web.example.com/v1/namespaces/default/websites/hello</code>। <code>main.go</code>-তে <code>webv1.AddToScheme(scheme)</code> না থাকলে error আসে, <code>no kind is registered for the type v1.Website in scheme</code>। ownerReference বসাতেও (মালিকের apiVersion আর kind) Scheme লাগে।</p>
 
   <h3>Controller: খবর থেকে key, key থেকে Reconcile</h3>
   <ol class="steps" style="--sc:var(--l5)">
     <li><b>Source:</b> informer থেকে খবর আসে। কোন কোন ধরন শোনা হবে, তা builder-এ বলে দাও: <code>For</code>, <code>Owns</code>, <code>Watches</code>।</li>
     <li><b>Event handler:</b> খবরের object থেকে কোন key queue-তে যাবে, ঠিক করে। <code>For</code> হলে object-এর নিজের namespace/name। <code>Owns</code> হলে object-এর ownerReferences-এ যে controller-মালিক, তার নাম। <code>Watches</code> হলে তুমি যে map function দাও, সে যা বলে। শেষ দুটো <a href="08-k8s-controller-patterns.html">08</a>-এ।</li>
     <li><b>Predicate:</b> খবরটা আদৌ দরকারি কি না ছাঁকে। যেমন শুধু spec বদলালে নাও, status বদলালে ফেলো (08-এ)।</li>
-    <li><b>workqueue:</b> key জমায়। একই key আগে থেকে থাকলে আরেকটা বসে না। একটা key একসাথে দুইজন worker কখনো পায় না। কাজ চলার সময় নতুন খবর এলে key-এ শুধু দাগ পড়ে (dirty), কাজ শেষ হলে key আবার queue-তে আসে।</li>
+    <li><b>workqueue:</b> key জমায়। একই key আগে থেকে থাকলে আরেকটা বসে না। একটা key একসাথে দুজন worker কখনো পায় না। কাজ চলার সময় নতুন খবর এলে key-এ শুধু দাগ পড়ে (dirty), কাজ শেষ হলে key আবার queue-তে আসে।</li>
     <li><b>Worker:</b> queue থেকে key নিয়ে তোমার <code>Reconcile(ctx, req)</code> ডাকে। default-এ worker একটা (<code>MaxConcurrentReconciles: 1</code>)। বাড়ানো যায়, তবুও একই key এক সময়ে একজনের হাতেই থাকে।</li>
   </ol>
   <figure class="code" data-lang="go">
@@ -678,7 +678,7 @@ type WebsiteSpec struct {
 // +kubebuilder:printcolumn:name="Available",type=string,JSONPath=`.status.conditions[?(@.type=="Available")].status`
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=`.metadata.creationTimestamp`</code></pre>
   </figure>
-  <p>scaffold-এর <code>Website</code> struct-এ <code>Spec WebsiteSpec `json:"spec"`</code> (<code>+required</code> marker-সহ), আর metadata ও status-এ <code>omitzero</code>। ওগুলোতে হাত দিয়ো না।</p>
+  <p>scaffold-এর <code>Website</code> struct-এ দুটো জিনিস অচেনা লাগতে পারে: <code>Spec WebsiteSpec `json:"spec"`</code>-এর ওপরে <code>+required</code> marker, আর metadata ও status-এর json tag-এ <code>omitzero</code>। এগুলো নতুন kubebuilder-এর default, যেমন আছে রাখো।</p>
   <p>বেগুনি রঙের <code>// +kubebuilder:...</code> লাইনগুলো সাধারণ comment নয়, marker। এগুলো থেকে CRD-র default, validation, <code>kubectl get</code>-এর কলাম তৈরি হয়। <code>Replicas</code> pointer (<code>*int32</code>), কারণ pointer হলে “লেখা হয়নি” (nil) আর “০” আলাদা করে চেনা যায়। <code>URL</code> আর <code>Conditions</code> এই পাতায় খালি থাকবে। 08-এ controller এগুলো ভরবে, তাই ছাঁচটা এখনই পুরো রাখা হলো, যাতে পরে আবার CRD বদলাতে না হয়।</p>
 
   <h3 id="controller">এবার controller</h3>
@@ -834,7 +834,7 @@ func (r *WebsiteReconciler) SetupWithManager(mgr ctrl.Manager) error {
       <thead><tr><th>ফেরত</th><th>মানে</th><th>workqueue কী করে</th></tr></thead>
       <tbody>
         <tr data-l="3"><td><code>ctrl.Result{}, nil</code></td><td>কাজ শেষ</td><td>key-এর ব্যর্থতার হিসাব মুছে দেয় (Forget)। পরের খবর না আসা পর্যন্ত আর ডাক নেই।</td></tr>
-        <tr data-l="4"><td><code>ctrl.Result{}, err</code></td><td>ব্যর্থ, আবার চেষ্টা করো</td><td>log-এ <code>Reconciler error</code>। key ফেরে rate limiter দিয়ে: ৫ms, ১০ms, ২০ms, প্রতিবার দ্বিগুণ, সর্বোচ্চ ১০০০ সেকেন্ড। (পুরনো workqueue-তে এর সাথে পুরো controller-এর জন্য সেকেন্ডে ১০টার সীমাও ছিল। v0.25-এ default priority queue, সেখানে এই সীমা নেই।)</td></tr>
+        <tr data-l="4"><td><code>ctrl.Result{}, err</code></td><td>ব্যর্থ, আবার চেষ্টা করো</td><td>log-এ <code>Reconciler error</code>। key ফেরে rate limiter দিয়ে: ৫ms, ১০ms, ২০ms, প্রতিবার দ্বিগুণ, সর্বোচ্চ ১০০০ সেকেন্ড।</td></tr>
         <tr data-l="2"><td><code>ctrl.Result{RequeueAfter: d}, nil</code></td><td>সফল, তবু <code>d</code> পরে আবার দেখো</td><td>Forget, তারপর <code>d</code> পরে key আবার queue-তে।</td></tr>
         <tr data-l="c"><td><code>ctrl.Result{RequeueAfter: d}, err</code></td><td>দুটোই দিলে</td><td>error জেতে। Result উপেক্ষা হয়, log-এ একটা warning আসে, backoff চলে।</td></tr>
         <tr data-l="k"><td><code>ctrl.Result{}, reconcile.TerminalError(err)</code></td><td>এমন ভুল যা আবার চেষ্টায় সারবে না</td><td>error log আর metric-এ ওঠে, কিন্তু key আর ফেরে না।</td></tr>
@@ -852,9 +852,10 @@ return ctrl.Result{}, reconcile.TerminalError(err)       // আর চেষ্�
 
   <h3>backoff-এর হিসাব</h3>
   <p>একই key পরপর ব্যর্থ হলে অপেক্ষা দ্বিগুণ হয়: ৫ms, ১০ms, ২০ms, ৪০ms, … দশম বারে প্রায় ২.৬ সেকেন্ড, পনেরোতম বারে প্রায় ৮২ সেকেন্ড, আর আঠারো-উনিশ বারের পর থেকে প্রতিবার ১০০০ সেকেন্ড (প্রায় ১৭ মিনিট)। একবার সফল হলেই (<code>nil</code> ফেরত) হিসাব আবার শূন্য থেকে। তাই API Server কিছুক্ষণ গোলমাল করলে controller তাকে চাপে ফেলে না, আবার ঠিক হতেই কাজ ধরে।</p>
+  <p>পুরনো workqueue-তে এর ওপর পুরো controller-এর জন্য একটা সীমাও ছিল: সেকেন্ডে ১০টা। controller-runtime v0.25-এ default queue হলো priority queue, সেখানে এই সীমা নেই।</p>
 
   <div class="note deep">
-    <strong>SyncPeriod: দশ ঘণ্টায় একবারের পুরো মিলানো</strong>
+    <strong>SyncPeriod: দশ ঘণ্টায় একবার পুরোটা মেলানো</strong>
     <p>Cache প্রতি দশ ঘণ্টা (default, একটু এদিক-ওদিক করে) সব object-এর খবর আবার পাঠায়, তখন সব key একবার করে Reconcile হয়। এটা একটা নিরাপত্তা জাল, মূল ব্যবস্থা নয়। কিছু বদলালে সেকেন্ডের মধ্যে জানতে চাইলে সেই ধরনটা watch করো (<code>Owns</code>, <code>Watches</code>)। দশ ঘণ্টার ভরসায় থাকলে ভাঙা Deployment দশ ঘণ্টা ভাঙাই থাকতে পারে।</p>
   </div>
   <div class="note tip">
@@ -872,7 +873,7 @@ return ctrl.Result{}, reconcile.TerminalError(err)       // আর চেষ্�
     </div>
   </header>
 
-  <p>controller-runtime library, kubebuilder হলো তার চারপাশের যন্ত্রপাতি: একটা CLI যা project বানায়, আর একটা Makefile যা CRD, RBAC, Docker image, deploy সব সামলায়। Operator SDK-র Go project-ও ভেতরে kubebuilder-এর এই ছাঁচই ব্যবহার করে।</p>
+  <p>controller-runtime হলো library। kubebuilder হলো তার চারপাশের যন্ত্রপাতি: একটা CLI যা project বানায়, আর একটা Makefile যা CRD, RBAC, Docker image, deploy সব সামলায়। Operator SDK-র Go project-ও ভেতরে kubebuilder-এর এই ছাঁচই ব্যবহার করে।</p>
 
   <h3>যা লাগবে</h3>
   <ul>
@@ -1005,13 +1006,13 @@ func main() {
 
 <section class="sec" id="sim">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>simulator</span></div>
+    <div class="tile" style="--lc:var(--ink)"><b>৫</b><span>simulator</span></div>
     <div>
       <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে চালাও: খবর, queue আর Reconcile</h2>
       <p class="analog">বাটন চাপো, আর দেখো key কোথায় যায়, কখন ফেরে</p>
     </div>
   </header>
-  <p>উপরের controller-টাই এখানে চলছে, browser-এর ভেতরে। বাঁয়ে API Server-এ এখন কী আছে, মাঝে workqueue, ডানে Reconcile কোন ধাপে কী করল আর কী ফেরত দিল। শুরুতে <code>Owns(Deployment)</code> “নেই”, মানে ঠিক এই পাতার code। Deployment মুছে দেখো কী হয়, তারপর “আছে” করে আবার মুছে দেখো। API Server-এর error চালু করে backoff-এর সংখ্যা বাড়তে দেখো।</p>
+  <p>উপরের controller-এর একটা নকল এখানে browser-এ চলছে, একই নিয়ম মেনে। বাঁয়ে API Server-এ এখন কী আছে, মাঝে workqueue, ডানে Reconcile কোন ধাপে কী করল আর কী ফেরত দিল। শুরুতে <code>Owns(Deployment)</code> “নেই”, মানে ঠিক এই পাতার code। Deployment মুছে দেখো কী হয়, তারপর “আছে” করে আবার মুছে দেখো। API Server-এর error চালু করে backoff-এর সংখ্যা বাড়তে দেখো।</p>
 
   <div class="lab wide" id="simRoot">
     <div class="actions" role="group" aria-label="API Server-এ ঘটনা ঘটাও">
@@ -1059,7 +1060,7 @@ func main() {
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--l3)"><b>⌨</b><span>ল্যাব</span></div>
+    <div class="tile" style="--lc:var(--l3)"><b>৬</b><span>ল্যাব</span></div>
     <div>
       <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের cluster-এ: প্রথম controller</h2>
       <p class="analog">WSL2-এর Ubuntu, minikube আর <code>make run</code></p>
@@ -1070,7 +1071,7 @@ func main() {
     <strong>এই ল্যাব Windows-এর PowerShell-এ নয়</strong>
     <p>kubebuilder-এর Makefile Linux shell ধরে নিয়ে লেখা। Windows-এ সরাসরি চলে না। তাই পুরো ল্যাব WSL2-এর Ubuntu-তে, Docker Desktop-এর WSL integration চালু রেখে (Docker Desktop → Settings → Resources → WSL integration → Ubuntu)। Ubuntu না থাকলে PowerShell-এ একবার <code>wsl --install -d Ubuntu</code>। Linux বা Mac-এ থাকলে সরাসরি terminal-এ করো।</p>
   </div>
-  <p>এখানে আলাদা একটা minikube profile <code>op</code> চলবে, Ubuntu-র ভেতর থেকে। 03-এর <code>lab</code> cluster-এর সাথে এর কোনো সম্পর্ক নেই। project ফোল্ডারটা ল্যাব শেষে মুছো না: 08 আর 09 এখান থেকেই এগোবে।</p>
+  <p>এখানে আলাদা একটা minikube profile <code>op</code> চলবে, Ubuntu-র ভেতর থেকে। 03 আর 06-এর <code>lab</code> cluster-এর সাথে এর কোনো সম্পর্ক নেই। project ফোল্ডারটা ল্যাব শেষে মুছো না: 08 আর 09 এখান থেকেই এগোবে।</p>
 
   <div class="note tip">
     <strong>কতটা যাচাই করা</strong>
@@ -1078,6 +1079,7 @@ func main() {
   </div>
 
   <h3>০. যন্ত্রপাতি (একবারই) <span class="unv">যাচাই করা হয়নি</span></h3>
+  <p>নিচের link-গুলো সাধারণ Intel/AMD মেশিনের (<code>amd64</code>)। ARM ল্যাপটপে <code>amd64</code>-এর জায়গায় <code>arm64</code> লেখো।</p>
   <figure class="code" data-lang="sh">
     <figcaption class="code-head"><span><span class="ch-k">Ubuntu (WSL2)</span><span class="ch-d">bash</span></span></figcaption>
 <pre><code>sudo apt-get update &amp;&amp; sudo apt-get install -y make curl tar
@@ -1219,7 +1221,7 @@ kubectl get deploy,website
 kubectl annotate website hello kick=1 --overwrite
 kubectl get deploy hello</code></pre>
   </figure>
-  <div class="see"><b>কী দেখবে</b>Deployment মুছে যায়, আর ফেরে না। terminal ১ চুপ। Website তখনও READY <code>3</code> দেখায়, কারণ status হলো controller শেষবার যা দেখেছিল, আর সে এর পরে আর দেখেনি। কারণ: Deployment-এর informer খবরটা পেয়েছিল, কিন্তু এই controller Deployment-এর কোনো handler বসায়নি। তারপর Website-এ একটা annotation বসাও, হাতে একটা ধাক্কা (kick): Website বদলানো মানে Website-এর খবর, তাই Reconcile চলে, terminal ১-এ <code>"operation": "created"</code>, Deployment ফিরে আসে। 08-এ <code>Owns(&amp;appsv1.Deployment{})</code> এক লাইনে ফাঁকটা সারাবে। সেখানে predicate যোগ হলে annotation-এর এই ধাক্কাও আর কাজ করবে না, কারণ annotation বদলালে spec-এর generation বাড়ে না।</div>
+  <div class="see"><b>কী দেখবে</b>Deployment মুছে যায়, আর ফেরে না, terminal ১ চুপ। কেন? Deployment-এর informer খবরটা পেয়েছিল, কিন্তু এই controller Deployment-এর কোনো handler বসায়নি। Website তখনও READY <code>3</code> দেখায়, কারণ status হলো controller শেষবার যা দেখেছিল। তারপর Website-এ একটা annotation বসাও, হাতে একটা ধাক্কা (kick): Website বদলানো মানে Website-এর খবর, তাই Reconcile চলে, terminal ১-এ <code>"operation": "created"</code>, Deployment ফিরে আসে। 08-এ <code>Owns(&amp;appsv1.Deployment{})</code> এক লাইনে ফাঁকটা সারাবে। সেখানে predicate যোগ হলে annotation-এর এই ধাক্কাও আর কাজ করবে না, কারণ annotation বদলালে <code>metadata.generation</code> বাড়ে না, ওটা বাড়ে spec বদলালে।</div>
 
   <h3>১১. মালিক মুছলে অধীনও যায়</h3>
   <figure class="code" data-lang="sh">
@@ -1228,7 +1230,7 @@ kubectl get deploy hello</code></pre>
 kubectl delete website hello
 kubectl get deploy,svc,pod</code></pre>
   </figure>
-  <div class="see"><b>কী দেখবে</b>প্রথম লাইনে <code>Website/hello controller=true</code>: <code>SetControllerReference</code>-এর লেখা। Website মুছতেই সেকেন্ড পাঁচেকের মধ্যে Deployment, তার Pod আর Service চলে যায়। কাজটা garbage collector-এর, controller-এর নয়। terminal ১-এ Reconcile একবার চলে, <code>Get</code> NotFound পায়, <code>IgnoreNotFound</code> সেটা nil বানায়, কিছু করার থাকে না।</div>
+  <div class="see"><b>কী দেখবে</b>প্রথম লাইনে <code>Website/hello controller=true</code>: <code>SetControllerReference</code>-এর লেখা। Website মুছতেই সেকেন্ড পাঁচেকের মধ্যে Deployment, তার Pod আর Service চলে যায়। কাজটা garbage collector-এর, controller-এর নয়। Reconcile একবার চলে, <code>Get</code> NotFound পায়, <code>IgnoreNotFound</code> সেটা nil বানায়। কোনো log লাইন লেখার আগেই ফিরে যায়, তাই terminal ১-এ নতুন কিছু দেখবে না।</div>
 
   <h3>১২. গুছিয়ে রাখো</h3>
   <figure class="code" data-lang="sh">
@@ -1241,7 +1243,7 @@ minikube stop -p op</code></pre>
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:#9aa5b6"><b>৭</b><span>সারাংশ</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে</h2>
       <p class="analog">পরীক্ষার আগের রাতের পাতা</p>
@@ -1253,7 +1255,7 @@ minikube stop -p op</code></pre>
       <thead><tr><th>অংশ</th><th>কাজ</th><th>কোথায় দেখবে</th></tr></thead>
       <tbody>
         <tr data-l="5"><th>Manager</th><td>Cache, Client, Scheme, controller, metrics, health probe, leader election একসাথে চালায়</td><td><code>cmd/main.go</code>, <code>ctrl.NewManager</code></td></tr>
-        <tr data-l="6"><th>Informer, Cache</th><td>প্রতি ধরনে একটা List + Watch, local কপি, সব controller ভাগ করে</td><td>log-এ <code>Starting EventSource</code></td></tr>
+        <tr data-l="6"><th>Informer, Cache</th><td>প্রতি ধরনে একটা List + Watch, local কপি, একই Manager-এর সব controller ভাগ করে</td><td>log-এ <code>Starting EventSource</code></td></tr>
         <tr data-l="c"><th>Event handler</th><td>খবর থেকে key: For নিজের, Owns মালিকের, Watches তোমার function-এর</td><td><code>SetupWithManager</code></td></tr>
         <tr data-l="c"><th>Predicate</th><td>অদরকারি খবর ছাঁকে</td><td>08</td></tr>
         <tr data-l="1"><th>workqueue</th><td>key জমায়, একই key জোড়া লাগায়, ব্যর্থ হলে backoff</td><td>metrics: <code>workqueue_depth</code></td></tr>
@@ -1298,7 +1300,7 @@ return ctrl.Result{}, client.IgnoreNotFound(err)         // মুছে গে�
   </div>
 
 <footer>
-    <p>এই পাতা Operator-এর note (05) আর পরের দুটো note-এর (08: advanced patterns, 09: cluster-এ deploy) মাঝের ধাপ। Controller pattern-এর গোড়ার কথা আছে <a href="03-k8s-workloads.html#loop">03</a>-এ, RBAC-এর <a href="02-k8s-rbac.html">02</a>-এ।</p>
+    <p>এই পাতা “Operator সহজপাঠ” (05) আর পরের দুটো note-এর (08: Controller-এর উন্নত কৌশল, 09: Controller-কে cluster-এ বসানো) মাঝের ধাপ। Controller pattern-এর গোড়ার কথা আছে <a href="03-k8s-workloads.html#loop">03</a>-এ, RBAC-এর <a href="02-k8s-rbac.html">02</a>-এ।</p>
     <p>উৎস: The Kubebuilder Book (book.kubebuilder.io: quick start, getting started, project layout) আর pkg.go.dev-তে controller-runtime v0.25-এর docs (manager, cache, client, reconcile, workqueue)। পাতার controller kubebuilder v4.16.0-এর বানানো project-এ (controller-runtime v0.25) compile করে minikube-এ চালিয়ে দেখা, ডিসেম্বর ২০২৬।</p>
   </footer>
 </section>

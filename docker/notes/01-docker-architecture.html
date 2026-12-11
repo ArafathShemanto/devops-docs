@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docker-এর ভেতরের অংশ | Docker নোট</title>
-<meta name="description" content="Terminal-এ docker run লিখে Enter দিলে এক সেকেন্ডের মধ্যে app চালু হয়ে যায়। দেখতে একটা কাজ, কিন্তু ভেতরে পাঁচটা আলাদা program পালা করে হাত বদল করে। এই পাতায় সেই পথ, image আর container-এর তফাত, container-এর জীবনের ধাপ, Windows-এ engine আসলে কোথায় থাকে, আর Kubernetes-এ এর কতটুকু একই থাকে।">
+<meta name="description" content="Terminal-এ docker run লিখে Enter দিলে এক সেকেন্ডের মধ্যে app চালু হয়ে যায়। দেখতে একটা কাজ, কিন্তু ভেতরে পাঁচটা আলাদা program একজনের হাত থেকে আরেকজনের হাতে কাজটা তুলে দেয়। এই পাতায় সেই পথ, image আর container-এর তফাত, container-এর জীবনের ধাপ, Windows-এ engine আসলে কোথায় থাকে, আর Kubernetes-এ এর কতটুকু একই থাকে।">
 <meta name="theme-color" content="#161b26">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -247,7 +247,7 @@ code{background:#252b38;color:#d5dbe5}
   <div>
     <p class="nsub"><code>docker run</code> লেখা থেকে একটা চলন্ত process পর্যন্ত, মাঝখানে কে কী করে</p>
     <p class="nmeta">পড়তে প্রায় ২০ মিনিট, ৮টা অংশ</p>
-    <p class="lead">Terminal-এ <code>docker run</code> লিখে Enter দিলে এক সেকেন্ডের মধ্যে app চালু হয়ে যায়। দেখতে একটা কাজ, কিন্তু ভেতরে পাঁচটা আলাদা program পালা করে হাত বদল করে। এই পাতায় সেই পথ, image আর container-এর তফাত, container-এর জীবনের ধাপ, Windows-এ engine আসলে কোথায় থাকে, আর Kubernetes-এ এর কতটুকু একই থাকে।</p>
+    <p class="lead">Terminal-এ <code>docker run</code> লিখে Enter দিলে এক সেকেন্ডের মধ্যে app চালু হয়ে যায়। দেখতে একটা কাজ, কিন্তু ভেতরে পাঁচটা আলাদা program একজনের হাত থেকে আরেকজনের হাতে কাজটা তুলে দেয়। এই পাতায় সেই পথ, image আর container-এর তফাত, container-এর জীবনের ধাপ, Windows-এ engine আসলে কোথায় থাকে, আর Kubernetes-এ এর কতটুকু একই থাকে।</p>
     <div class="cta">
       <a class="p" href="#ek-minute">এক মিনিটে পড়ো</a>
       <a class="s" href="#lab">সরাসরি ল্যাবে যাও</a>
@@ -321,7 +321,7 @@ code{background:#252b38;color:#d5dbe5}
       <li>জীবনের ধাপ: <code>created → running ⇄ paused → exited → removed</code>। <code>stop</code>-এর পর ভেতরে লেখা ফাইল থাকে, <code>rm</code>-এর পর যায় (named volume বাদে)।</li>
       <li>Exit code: 125 = Docker নিজেই পারেনি, 126/127 = command চালানো যায়নি বা পাওয়া যায়নি, 137 = SIGKILL বা OOM, 143 = SIGTERM, বাকিটা app-এর নিজের।</li>
       <li>Windows-এ engine চলে একটা ছোট Linux VM-এ (WSL 2)। <code>--net=host</code> বা <code>--pid=host</code> মানে সেই VM, তোমার Windows না।</li>
-      <li>Kubernetes Docker ছাড়াই চলে (dockershim 1.24-এ বাদ), কিন্তু নিচে সেই একই containerd আর runc। Image OCI format-এ, তাই হুবহু চলে।</li>
+      <li>Kubernetes Docker ছাড়াই চলে (dockershim 1.24-এ বাদ), কিন্তু বেশিরভাগ cluster-এ নিচে সেই একই containerd আর runc। Image OCI format-এ, তাই হুবহু চলে।</li>
     </ul>
   </div>
 </section>
@@ -331,7 +331,7 @@ code{background:#252b38;color:#d5dbe5}
     <div class="tile" style="--lc:var(--l2)"><b>১</b><span>অংশগুলো</span></div>
     <div>
       <h2><a class="h-anchor" href="#parts" aria-hidden="true" tabindex="-1">#</a>Docker-এর অংশগুলো: কে কাকে ডাকে</h2>
-      <p class="analog">এই অংশ বলে: Enter চাপার পর কোন program কোন কাজটা করে, আর শেষে কী চলতে থাকে।</p>
+      <p class="analog">Enter চাপার পর কে কোন কাজ করে, আর শেষে চলতে থাকে কী?</p>
     </div>
   </header>
 
@@ -446,7 +446,7 @@ Server: Docker Desktop 4.71.0 (225177)
  runc:
   Version:          1.3.5</code></pre>
   </figure>
-  <p>দুই দিকেই <code>API version</code> লেখা, কারণ ওটাই ওদের মধ্যে চুক্তি। CLI কোন দরজায় টোকা দেয়, সেটা দেখায় <code>docker context ls</code>: এই machine-এ <code>npipe:////./pipe/dockerDesktopLinuxEngine</code>, মানে Windows-এর একটা named pipe। Linux machine-এ এই দরজা সাধারণত একটা Unix socket, <code>/var/run/docker.sock</code>।</p>
+  <p>দুই দিকেই <code>API version</code> লেখা, কারণ ওটাই ওদের মধ্যে চুক্তি। CLI কোন দরজায় টোকা দেয়, সেটা দেখায় <code>docker context ls</code>: Windows-এর Docker Desktop-এ এটা <code>npipe:////./pipe/dockerDesktopLinuxEngine</code>, মানে Windows-এর একটা named pipe। Linux machine-এ এই দরজা সাধারণত একটা Unix socket, <code>/var/run/docker.sock</code>।</p>
 
   <h3>আরও দুই সাহায্যকারী: BuildKit আর Compose</h3>
   <div class="duo">
@@ -457,12 +457,12 @@ Server: Docker Desktop 4.71.0 (225177)
     </div>
     <div style="--dc:var(--l2)">
       <h4>Compose: CLI-র একটা plugin</h4>
-      <p><code>docker compose</code> আলাদা engine না। এটা <code>C:\Program Files\Docker\cli-plugins\docker-compose.exe</code>, version v5.1.3। YAML পড়ে সে একই REST API-কে বলে network, volume আর container বানাতে।</p>
+      <p><code>docker compose</code> আলাদা engine না। এটা Docker CLI-এর <code>cli-plugins</code> folder-এ রাখা একটা আলাদা program (<code>docker-compose</code>)। তোমারটার version দেখো <code>docker compose version</code> দিয়ে। YAML পড়ে সে একই REST API-কে বলে network, volume আর container বানাতে।</p>
       <p>তাই তার বানানো <code>counter-web-1</code>, <code>counter-redis-1</code> সাধারণ <code>docker ps</code>-এই দেখা যায়। বিস্তারিত <a href="../documentation/level-2/07-compose.html">Lesson 7</a>-এ।</p>
     </div>
   </div>
 
-  <p class="more">আরও পড়ো: <a href="../documentation/level-1/01-container.html">Lesson 1: Image + Container</a>, <a href="../documentation/level-3/13-namespaces.html">Lesson 13: Container = Linux process</a></p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-1/01-container.html">Lesson 1: Image + Container</a>, <a href="../documentation/level-3/13-namespaces.html">Lesson 13: Container = Linux process</a></p>
   <p class="mone"><b>মনে রাখো:</b> CLI শুধু অনুরোধ পাঠায়, dockerd সামলায়, containerd আর shim ধরে রাখে, runc চালু করে চলে যায়, আর শেষে থাকে একটা সাধারণ Linux process।</p>
 </section>
 
@@ -471,7 +471,7 @@ Server: Docker Desktop 4.71.0 (225177)
     <div class="tile dark" style="--lc:#b6bdc9"><b>২</b><span>Image</span></div>
     <div>
       <h2><a class="h-anchor" href="#image-vs-container" aria-hidden="true" tabindex="-1">#</a>Image বনাম container</h2>
-      <p class="analog">এই অংশ বলে: image আর container-এর তফাত কোথায়, আর একটা image থেকে কীভাবে অনেক container হয়।</p>
+      <p class="analog">একটা image থেকে কীভাবে অনেক container হয়, আর দুটোর তফাত ঠিক কোথায়?</p>
     </div>
   </header>
 
@@ -530,9 +530,9 @@ Server: Docker Desktop 4.71.0 (225177)
     </table>
   </div>
 
-  <p>Config-ও container-এর নিজের। <code>docker run --rm counter:v1 python -c "print(1+1)"</code> চালালে image-এর <code>CMD ["python" "app.py"]</code>-এর জায়গায় চলে নতুন command, ছাপে <code>2</code>। Image একটুও বদলায়নি, শুধু এই container-এর config আলাদা।</p>
+  <p>Config-ও container-এর নিজের। <code>docker run --rm counter:v1 python -c "print(1+1)"</code> চালালে (<code>counter:v1</code> বানানো হয় <a href="../documentation/level-1/02-dockerfile.html">Lesson 2</a>-এ) image-এর <code>CMD ["python" "app.py"]</code>-এর জায়গায় চলে নতুন command, ছাপে <code>2</code>। Image একটুও বদলায়নি, শুধু এই container-এর config আলাদা।</p>
 
-  <p class="more">আরও পড়ো: <a href="../documentation/level-1/01-container.html">Lesson 1: Image + Container</a>, <a href="../documentation/level-3/15-layers.html">Lesson 15: Image layer + storage</a>, <a href="02-docker-image.html#layers">Image-এর note: layer</a></p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-1/01-container.html">Lesson 1: Image + Container</a>, <a href="../documentation/level-3/15-layers.html">Lesson 15: Image layer + storage</a>। আরও গভীরে: <a href="02-docker-image.html#layers">Image-এর note: layer</a></p>
   <p class="mone"><b>মনে রাখো:</b> Image কখনো বদলায় না। Container-এর সব বদল তার নিজের পাতলা layer-এ, আর container মুছলে সেটাও যায়।</p>
 </section>
 
@@ -541,7 +541,7 @@ Server: Docker Desktop 4.71.0 (225177)
     <div class="tile dark" style="--lc:var(--l1)"><b>৩</b><span>জীবন</span></div>
     <div>
       <h2><a class="h-anchor" href="#lifecycle" aria-hidden="true" tabindex="-1">#</a>Container-এর জীবন: জন্ম থেকে মুছে যাওয়া</h2>
-      <p class="analog">এই অংশ বলে: container কোন কোন অবস্থায় থাকে, কোন command তাকে কোথায় নেয়, থামলে কী থাকে, আর exit code কী বলে।</p>
+      <p class="analog">container কোন কোন অবস্থায় থাকে, কোন command তাকে কোথায় নেয়, থামলে কী থাকে, আর exit code কী বলে?</p>
     </div>
   </header>
 
@@ -610,15 +610,21 @@ Server: Docker Desktop 4.71.0 (225177)
 
   <div class="note deep">
     <strong>stop কতক্ষণ অপেক্ষা করে</strong>
-    <p><code>docker stop</code> আগে image-এর <code>STOPSIGNAL</code> পাঠায়। বেশিরভাগ image-এ সেটা SIGTERM; nginx image-এ SIGQUIT, তাই nginx সুন্দর করে থামে, exit 0। তারপর অপেক্ষা: Docker docs-এর default ১০ সেকেন্ড, <code>-t</code> দিয়ে বদলানো যায়। মেপে দেখা: PID 1 হয়ে চলা <code>sleep</code> SIGTERM কানে নেয় না, তাই <code>docker stop -t 10</code> নিল 10.6 সেকেন্ড, তারপর SIGKILL, exit 137। <code>--init</code> দিলে ছোট একটা init process PID 1 হয়ে signal পৌঁছে দেয়, তখন সাথে সাথে থামে, exit 143।</p>
-    <p>এই machine-এ নতুন container-এর <code>Config.StopTimeout</code> দেখাল <code>1</code>, তাই <code>-t</code> ছাড়া অপেক্ষা ছিল মাত্র ১ সেকেন্ড। নিজেরটা দেখো: <code>docker inspect --format '{{.Config.StopTimeout}}' demo</code>।</p>
+    <p><code>docker stop</code> তিন ধাপে থামায়:</p>
+    <ol>
+      <li>image-এর <code>STOPSIGNAL</code> পাঠায়। বেশিরভাগ image-এ সেটা SIGTERM; nginx image-এ SIGQUIT, তাই nginx সুন্দর করে থামে, exit 0।</li>
+      <li>অপেক্ষা করে: Docker docs-এর default ১০ সেকেন্ড, <code>-t</code> দিয়ে বদলানো যায়।</li>
+      <li>তবু না থামলে SIGKILL, exit 137।</li>
+    </ol>
+    <p>মেপে দেখা: PID 1 হয়ে চলা <code>sleep</code> SIGTERM কানে নেয় না, তাই <code>docker stop -t 10</code> নিল 10.6 সেকেন্ড, তারপর SIGKILL, exit 137। <code>--init</code> দিলে ছোট একটা init process PID 1 হয়ে signal পৌঁছে দেয়, তখন সাথে সাথে থামে, exit 143।</p>
+    <p>তবে মেপে দেখা একটা Docker Desktop-এ নতুন container-এর <code>Config.StopTimeout</code> ছিল <code>1</code>, মানে <code>-t</code> ছাড়া অপেক্ষা মাত্র ১ সেকেন্ড। তোমার machine-এ কত, দেখো: <code>docker inspect --format '{{.Config.StopTimeout}}' demo</code>।</p>
   </div>
 
   <h3>stop বনাম rm: কী থাকে, কী যায়</h3>
   <div class="duo">
     <div style="--dc:var(--l1)">
       <h4><code>docker stop</code>, তারপর <code>start</code></h4>
-      <p><b>থাকে:</b> ভেতরে লেখা ফাইল (<code>/tmp/note.txt</code> পড়লে আবার <code>hi</code>), <code>docker logs</code>, নাম, ID, config, port।</p>
+      <p><b>থাকে:</b> ভেতরে লেখা ফাইল (ল্যাবের ২ নম্বর ধাপে <code>/tmp/note.txt</code>-এ <code>hi</code> লিখে দেখবে, <code>start</code>-এর পরও থাকে), <code>docker logs</code>, নাম, ID, config, port।</p>
       <p><b>যায়:</b> শুধু process আর তার RAM।</p>
     </div>
     <div style="--dc:var(--gp)">
@@ -630,11 +636,11 @@ Server: Docker Desktop 4.71.0 (225177)
 
   <div class="note chef">
     <strong>stop-এর ভদ্রতা কেন জরুরি</strong>
-    <p>Lesson 4-এর Redis: volume থাকার পরও <code>docker rm -f db</code>-এর পর ডেটা ফাঁকা, কিন্তু <code>docker stop db</code> তারপর <code>rm</code> করলে ডেটা টিকে ছিল। stop-এর signal পেয়ে Redis বন্ধ হওয়ার আগে ডেটা disk-এ লিখে নেয়; <code>rm -f</code> সেই সময়টুকু দেয় না। (<code>--appendonly yes</code> দিলে <code>rm -f</code>-এও ডেটা টিকেছিল।)</p>
+    <p>একটা উদাহরণ: Redis-এ volume থাকার পরও <code>docker rm -f</code> দিলে ডেটা হারায়, <code>docker stop</code> দিয়ে থামিয়ে তারপর মুছলে থাকে। কারণ stop-এর signal পেয়ে Redis থামার আগে ডেটা disk-এ লেখে; <code>rm -f</code> সেই সময়টুকু দেয় না। পুরো পরীক্ষা <a href="04-docker-isolation-storage.html#volumes">04-এর Data অংশে</a>।</p>
   </div>
 
   <h3>Exit code: container কেন থামল</h3>
-  <p>Container থামলে <code>docker ps -a</code>-এ লেখা থাকে <code>Exited (137)</code>। এই সংখ্যাটা পড়তে পারলে অর্ধেক debugging হয়ে যায়। মোটা দাগে তিন ভাগ: 125 থেকে 127 আসে Docker আর runc থেকে, মানে process চালুই হয়নি; 128-এর বেশি মানে signal-এ মরেছে (128 + signal নম্বর); বাকি সব app নিজে ফেরত দিয়েছে। বাঁয়ের দাগ: ধূসর = তোমার process, লাল = চালুই হয়নি, বেগুনি = kernel-এর signal।</p>
+  <p>Container থামলে <code>docker ps -a</code>-এ লেখা থাকে <code>Exited (137)</code>। এই সংখ্যাটা পড়তে পারলে অর্ধেক debugging হয়ে যায়। মোটা দাগে তিন ভাগ: 125 থেকে 127 সাধারণত আসে Docker আর runc থেকে, মানে process চালুই হয়নি (ভেতরের shell-ও command না পেলে 127 দেয়); 128-এর বেশি মানে signal-এ মরেছে (128 + signal নম্বর); বাকি সব app নিজে ফেরত দিয়েছে। বাঁয়ের দাগ: ধূসর = তোমার process, লাল = চালুই হয়নি, বেগুনি = kernel-এর signal।</p>
   <div class="tblwrap">
     <table class="tbl map">
       <thead><tr><th>Code</th><th>মানে</th><th>এখানে চালিয়ে যা দেখা গেছে</th></tr></thead>
@@ -657,7 +663,7 @@ docker inspect --format '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKille
 docker run --rm alpine:3.24 sh -c "exit 3"; $LASTEXITCODE    # 3</code></pre>
   </figure>
 
-  <p class="more">আরও পড়ো: <a href="../documentation/level-1/01-container.html">Lesson 1: Image + Container</a>, <a href="../documentation/level-2/10-limits.html">Lesson 10: Healthcheck + limit + restart</a>, <a href="../documentation/level-2/11-debug.html">Lesson 11: Debug</a></p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-1/01-container.html">Lesson 1: Image + Container</a>, <a href="../documentation/level-2/10-limits.html">Lesson 10: Healthcheck + limit + restart</a>, <a href="../documentation/level-2/11-debug.html">Lesson 11: Debug</a></p>
   <p class="mone"><b>মনে রাখো:</b> stop মানে ভদ্রভাবে থামাও, ফাইল থাকে; rm মানে মুছে ফেলো, volume বাদে সব যায়। 137 দেখলে আগে <code>OOMKilled</code> দেখো।</p>
 </section>
 
@@ -666,11 +672,11 @@ docker run --rm alpine:3.24 sh -c "exit 3"; $LASTEXITCODE    # 3</code></pre>
     <div class="tile" style="--lc:var(--l5)"><b>৪</b><span>Desktop</span></div>
     <div>
       <h2><a class="h-anchor" href="#desktop" aria-hidden="true" tabindex="-1">#</a>Docker Desktop: engine আসলে কোথায় চলে</h2>
-      <p class="analog">এই অংশ বলে: Windows-এ Linux container চলে কীভাবে, আর “host” বললে কোন machine বোঝায়।</p>
+      <p class="analog">Windows-এ Linux container চলে কীভাবে? আর এখানে “host” বললে কোন machine বোঝায়?</p>
     </div>
   </header>
 
-  <p>Container আসলে একটা Linux process, তাই নিচে একটা Linux kernel লাগে। Windows-এ সেটা নেই। তাই Docker Desktop একটা ছোট Linux VM চালায়: Windows-এ WSL 2 দিয়ে, Mac-এও একই ধারণা, একটা ছোট Linux VM। CLI থাকে Windows-এ, engine আর সব container থাকে VM-এ।</p>
+  <p>Container আসলে একটা Linux process, তাই নিচে একটা Linux kernel লাগে। Windows-এ সেটা নেই। তাই Docker Desktop একটা ছোট Linux VM চালায়: Windows-এ সেটা চলে WSL 2 দিয়ে, Mac-এ Apple-এর virtualization দিয়ে। CLI থাকে Windows-এ, engine আর সব container থাকে VM-এ।</p>
 
   <figure class="diagram wide">
     <div class="dg-scroll">
@@ -733,13 +739,13 @@ docker run --rm alpine:3.24 sh -c "exit 3"; $LASTEXITCODE    # 3</code></pre>
 
   <div class="note kern">
     <strong>“host” মানে VM</strong>
-    <p>Linux server-এ <code>--net=host</code> মানে আসল machine-এর network, <code>--pid=host</code> মানে আসল machine-এর process। Docker Desktop-এ দুটোই মানে VM। Lesson 13-এর namespace-এর পরীক্ষা (<code>nsenter</code>, <code>/proc/&lt;pid&gt;/ns</code>) সব এই VM-এর ভেতরেই হয়েছিল।</p>
+    <p>Linux server-এ <code>--net=host</code> মানে আসল machine-এর network, <code>--pid=host</code> মানে আসল machine-এর process। Docker Desktop-এ দুটোই মানে VM। <a href="../documentation/level-3/13-namespaces.html">Lesson 13</a>-এর namespace-এর পরীক্ষা (<code>nsenter</code>, <code>/proc/&lt;pid&gt;/ns</code>) সব এই VM-এর ভেতরেই হয়েছিল।</p>
   </div>
 
   <h3>Port: Windows-এর localhost থেকে container পর্যন্ত</h3>
-  <p><code>-p 18080:80</code> দিলে Docker Desktop Windows-এর <code>localhost:18080</code>-এ শোনে, আর request VM পেরিয়ে container-এর 80-তে পৌঁছে দেয়। <code>docker port</code> দেখায় <code>80/tcp -&gt; 0.0.0.0:18080</code> আর <code>80/tcp -&gt; [::]:18080</code>; Windows-এ <code>curl.exe -sI http://localhost:18080</code> দেয় <code>HTTP/1.1 200 OK</code>। ফাইলও একইভাবে VM পেরোয়: <code>-v ${PWD}/site:/usr/share/nginx/html:ro</code> দিলে Windows-এ ফাইল বদলালে container-এ সাথে সাথে দেখা যায় (Lesson 4)।</p>
+  <p><code>-p 18080:80</code> দিলে Docker Desktop Windows-এর 18080 port-এ শোনে, সব interface-এ (<code>0.0.0.0</code>): <code>localhost</code> থেকে তো বটেই, Windows firewall আটকে না দিলে LAN-এর অন্য machine থেকেও। তারপর request VM পেরিয়ে container-এর 80-তে পৌঁছে দেয়। <code>docker port</code> দেখায় <code>80/tcp -&gt; 0.0.0.0:18080</code> আর <code>80/tcp -&gt; [::]:18080</code>; Windows-এ <code>curl.exe -sI http://localhost:18080</code> দেয় <code>HTTP/1.1 200 OK</code>। ফাইলও একইভাবে VM পেরোয়: <code>-v ${PWD}/site:/usr/share/nginx/html:ro</code> দিলে Windows-এ ফাইল বদলালে container-এ সাথে সাথে দেখা যায় (<a href="../documentation/level-1/04-volume.html">Lesson 4</a>)।</p>
 
-  <p class="more">আরও পড়ো: <a href="../documentation/level-3/13-namespaces.html">Lesson 13: Container = Linux process</a>, <a href="../documentation/level-1/03-network.html">Lesson 3: Port + Network</a>, <a href="03-docker-network.html#publish">Network-এর note: port publish</a></p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-3/13-namespaces.html">Lesson 13: Container = Linux process</a>, <a href="../documentation/level-1/03-network.html">Lesson 3: Port + Network</a>। আরও গভীরে: <a href="03-docker-network.html#publish">Network-এর note: port publish</a></p>
   <p class="mone"><b>মনে রাখো:</b> Windows-এ “host” মানে Docker Desktop-এর Linux VM। Windows থেকে container-এ ঢোকার দরজা হলো publish করা port।</p>
 </section>
 
@@ -748,11 +754,11 @@ docker run --rm alpine:3.24 sh -c "exit 3"; $LASTEXITCODE    # 3</code></pre>
     <div class="tile" style="--lc:var(--l3)"><b>৫</b><span>K8s</span></div>
     <div>
       <h2><a class="h-anchor" href="#k8s" aria-hidden="true" tabindex="-1">#</a>Kubernetes-এ Docker কোথায়</h2>
-      <p class="analog">এই অংশ বলে: Kubernetes যদি Docker না চালায়, তবে তোমার Docker image সেখানে চলে কীভাবে।</p>
+      <p class="analog">Kubernetes Docker চালায় না। তাহলে তোমার Docker image সেখানে চলে কীভাবে?</p>
     </div>
   </header>
 
-  <p>Kubernetes node-এ container চালায় kubelet। সে কোনো runtime-কে নাম ধরে চেনে না, কথা বলে একটা ঠিক করা ভাষায়: <b>CRI</b> (Container Runtime Interface)। containerd সেই ভাষা বোঝে। dockerd বোঝে না, তাই আগে মাঝখানে একটা অনুবাদক লাগত, নাম <b>dockershim</b>। Kubernetes 1.24-এ সেটা বাদ গেছে। এখন kubelet সরাসরি containerd-কে বলে, আর containerd আগের মতোই shim আর runc দিয়ে process চালায়।</p>
+  <p>Kubernetes node-এ container চালায় kubelet। সে কোনো runtime-কে নাম ধরে চেনে না, কথা বলে একটা ঠিক করা ভাষায়: <b>CRI</b> (Container Runtime Interface)। containerd সেই ভাষা বোঝে। dockerd বোঝে না, তাই আগে মাঝখানে একটা অনুবাদক লাগত, নাম <b>dockershim</b>। Kubernetes 1.24-এ সেটা বাদ গেছে। এখন kubelet সরাসরি containerd-কে বলে (কিছু cluster-এ containerd-এর জায়গায় CRI-O, কাজ একই), আর containerd আগের মতোই shim আর runc দিয়ে process চালায়।</p>
 
   <figure class="diagram wide">
     <div class="dg-scroll">
@@ -802,7 +808,7 @@ docker run --rm alpine:3.24 sh -c "exit 3"; $LASTEXITCODE    # 3</code></pre>
     <figcaption>উপরের অংশ আলাদা: তোমার PC-তে আদেশ আসে docker CLI থেকে dockerd হয়ে, node-এ আসে API Server থেকে kubelet হয়ে। নিচের অংশ এক: containerd, shim, runc, আর একই image থেকে বানানো process। লাল ভাঙা দাগে পুরনো পথ, dockershim।</figcaption>
   </figure>
 
-  <p>তাতে তোমার কিছু হারায়নি। Docker যে image বানায় সেটা OCI format-এ: <code>docker buildx imagetools inspect</code> দেখায় MediaType <code>application/vnd.oci.image.index.v1+json</code>। containerd-ও OCI বোঝে, তাই Docker-এ বানানো image কোনো বদল ছাড়াই cluster-এ চলে। Kubernetes বাদ দিয়েছে dockerd-কে, তোমার image-কে না।</p>
+  <p>তাতে তোমার কিছু হারায়নি। Docker যে image বানায় সেটা OCI format-এ: <code>docker buildx imagetools inspect nginx</code> দেখায় MediaType <code>application/vnd.oci.image.index.v1+json</code>। containerd-ও OCI বোঝে, তাই Docker-এ বানানো image কোনো বদল ছাড়াই cluster-এ চলে। Kubernetes বাদ দিয়েছে dockerd-কে, তোমার image-কে না।</p>
 
   <div class="tblwrap">
     <table class="tbl">
@@ -824,18 +830,18 @@ docker run --rm alpine:3.24 sh -c "exit 3"; $LASTEXITCODE    # 3</code></pre>
 minikube image ls                     # তালিকায় counter:v3 থাকার কথা
 minikube ssh -- sudo crictl ps        # node-এর চলন্ত container, Docker CLI ছাড়া</code></pre>
   </figure>
-  <p>Tag <code>:latest</code> না হলে <code>imagePullPolicy</code>-এর default <code>IfNotPresent</code>, তাই load করা image-ই চলে, registry-তে খুঁজতে যায় না। পুরো পথ Lesson 17-এ।</p>
+  <p>Tag <code>:latest</code> না হলে <code>imagePullPolicy</code>-এর default <code>IfNotPresent</code>, তাই load করা image-ই চলে, registry-তে খুঁজতে যায় না। পুরো পথ <a href="../documentation/level-4/17-to-k8s.html">Lesson 17</a>-এ।</p>
 
-  <p class="more">আরও পড়ো: <a href="../documentation/level-4/17-to-k8s.html">Lesson 17: Docker থেকে Kubernetes</a>, <a href="../../k8s/notes/01-k8s-node-components.html#kubelet">k8s note: kubelet আর containerd</a></p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-4/17-to-k8s.html">Lesson 17: Docker থেকে Kubernetes</a>। আরও গভীরে: <a href="../../k8s/notes/01-k8s-node-components.html#kubelet">k8s note: kubelet আর containerd</a></p>
   <p class="mone"><b>মনে রাখো:</b> Kubernetes Docker-এর daemon-কে বাদ দিয়েছে, Docker-এর image-কে না। নিচের containerd আর runc দুই জায়গায় একই।</p>
 </section>
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--l3)"><b>⌨</b><span>ল্যাব</span></div>
+    <div class="tile word" style="--lc:var(--l3)"><b>ল্যাব</b><span>হাতে-কলমে</span></div>
     <div>
       <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>ল্যাব: চেইন আর জীবন নিজের চোখে</h2>
-      <p class="analog">এই অংশ বলে: উপরের কথাগুলো ১০ মিনিটে নিজের machine-এ কীভাবে মিলিয়ে দেখবে।</p>
+      <p class="analog">উপরের কথাগুলো ১০ মিনিটে নিজের machine-এ মিলিয়ে দেখো</p>
     </div>
   </header>
   <p>লাগবে চালু Docker Desktop আর PowerShell। Container-এর নাম <code>demo</code>, port <code>18080</code>, যাতে তোমার চলন্ত app-এর port-এ ধাক্কা না লাগে। শেষ ধাপে সব মুছে যায়।</p>
@@ -869,10 +875,10 @@ docker events --since 10m --until 0s --filter container=demo --format '{{.Action
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:var(--gp)"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:var(--gp)"><b>সারাংশ</b><span>এক নজরে</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>নিজেকে প্রশ্ন</h2>
-      <p class="analog">এই অংশ বলে: পাতাটা মনে আছে কি না। আগে নিজে উত্তর ভাবো, তারপর খোলো।</p>
+      <p class="analog">আগে নিজে উত্তর ভাবো, তারপর খুলে মেলাও</p>
     </div>
   </header>
 

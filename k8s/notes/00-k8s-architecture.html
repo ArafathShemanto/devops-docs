@@ -463,11 +463,11 @@ code{background:#252b38;color:#d5dbe5}
     <div class="tile word" style="--lc:#9aa5b6"><b>গল্প</b><span>উপমা</span></div>
     <div>
       <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: Kube Kitchen-এর হেড অফিস</h2>
-      <p class="analog">সেই রেস্টুরেন্ট চেইন, এবার হেড অফিসের ভেতরে একটা চক্কর</p>
+      <p class="analog">একটা রেস্টুরেন্ট চেইন, আর তার হেড অফিসে একটা চক্কর</p>
     </div>
   </header>
 
-  <p>Kubernetes cluster-টাকে একটা রেস্টুরেন্ট চেইন ভাবো, নাম “Kube Kitchen”। প্রতিটা ব্রাঞ্চ একটা Worker Node, যেখানে আসল রান্না হয়। আর সব ব্রাঞ্চ চালায় একটা হেড অফিস, যার নাম Control Plane। ব্রাঞ্চের রান্নাঘর আমরা পরে দেখব (<a href="01-k8s-node-components.html">01</a>)। আজ সিনিয়র ভাই নিয়ে গেলেন হেড অফিসে।</p>
+  <p>Kubernetes cluster-টাকে একটা রেস্টুরেন্ট চেইন ভাবো, নাম “Kube Kitchen”। প্রতিটা ব্রাঞ্চ একটা Worker Node, যেখানে আসল রান্না হয়। আর সব ব্রাঞ্চ চালায় একটা হেড অফিস, যার নাম Control Plane। ব্রাঞ্চের রান্নাঘর আমরা পরে দেখব (<a href="01-k8s-node-components.html">01</a>)। অফিসের এক সিনিয়র DevOps ভাই আজ তোমাকে নিয়ে গেলেন হেড অফিসে।</p>
   <p>ঢুকেই তিনি বললেন, “এখানে একটাই নিয়ম, মুখস্থ করে নাও: <b>সব কথা রিসেপশন দিয়ে</b>। কাস্টমার, ম্যানেজার, ব্রাঞ্চের Head Chef, কেউ কারও টেবিলে সরাসরি যায় না। সবাই রিসেপশনে আসে, রিসেপশনে খোঁজ নেয়। আর পেছনের আলমারির খাতায়, যেখানে সব অর্ডারের হিসাব, হাত দিতে পারে শুধু রিসেপশন।”</p>
 
   <div class="duo">
@@ -536,7 +536,7 @@ code{background:#252b38;color:#d5dbe5}
   <p>তিন গেট পার হলে API Server object-টা etcd-তে লেখে। <b>etcd-এর সাথে কথা বলে শুধু API Server</b>, আর কেউ না। API Server নিজে কোনো state মনে রাখে না, তাই বড় cluster-এ একাধিক API Server একসাথে চালানো যায়, সামনে একটা load balancer।</p>
 
   <h3>etcd: cluster-এর খাতা</h3>
-  <p>একটা distributed key-value database। cluster-এর প্রতিটা object, প্রতিটা Pod, Service, Secret, ConfigMap, এখানে একটা key হয়ে থাকে। etcd-কে আলাদা করে ৪ নম্বর অংশে খোলা হয়েছে, কারণ ওটাই cluster-এর একমাত্র জিনিস যা হারালে আর ফেরানো যায় না।</p>
+  <p>একটা distributed key-value database। cluster-এর প্রতিটা object, প্রতিটা Pod, Service, Secret, ConfigMap, এখানে একটা key হয়ে থাকে। etcd-কে আলাদা করে ৪ নম্বর অংশে খোলা হয়েছে, কারণ ওটাই cluster-এর একমাত্র জিনিস যা হারালে, backup না থাকলে, আর ফেরানো যায় না।</p>
 
   <h3>kube-scheduler: কোন node-এ যাবে</h3>
   <p>Scheduler API Server-এ watch খুলে বসে থাকে, শুধু সেই Pod-গুলোর জন্য যাদের <code>spec.nodeName</code> ফাঁকা। নতুন একটা পেলে দুই ধাপে node বাছে:</p>
@@ -577,7 +577,7 @@ kubectl get --raw='/readyz?verbose'     # API Server-এর নিজের স�
 
   <div class="note chef">
     <strong>একাধিক copy, কিন্তু কাজ করে একজন</strong>
-    <p>HA cluster-এ ৩টা Control Plane node থাকে। তিনটা API Server একসাথে request নেয়। কিন্তু scheduler আর controller-manager একসাথে কাজ করলে একই Pod দুবার বানাত। তাই এরা <b>leader election</b> করে: <code>kube-system</code>-এর একটা Lease object-এ যার নাম লেখা, শুধু সে কাজ করে, বাকিরা অপেক্ষা করে। minikube-এ Control Plane একটাই, তাই সেখানে এরা <code>--leader-elect=false</code> দিয়ে চলে, Lease বানায় না। নিজের controller লিখলে এই একই কৌশল লাগে (<a href="09-k8s-controller-deploy.html#leader">09</a>)।</p>
+    <p>HA (high availability) cluster-এ সাধারণত ৩টা Control Plane node থাকে। তিনটা API Server একসাথে request নেয়। কিন্তু scheduler আর controller-manager একসাথে কাজ করলে একই Pod দুবার বানাত। তাই এরা <b>leader election</b> করে: <code>kube-system</code>-এর একটা Lease object-এ যার নাম লেখা, শুধু সে কাজ করে, বাকিরা অপেক্ষা করে। minikube-এ Control Plane একটাই, তাই সেখানে এরা <code>--leader-elect=false</code> দিয়ে চলে, Lease বানায় না। নিজের controller লিখলে এই একই কৌশল লাগে (<a href="09-k8s-controller-deploy.html#leader">09</a>)।</p>
   </div>
 </section>
 
@@ -656,12 +656,12 @@ kubectl get --raw='/readyz?verbose'     # API Server-এর নিজের স�
       <text class="al" x="292" y="425" text-anchor="middle">১১ লেখো: status</text>
     </svg>
     </div>
-    <figcaption>ভরাট রেখা মানে কেউ নিজে থেকে কিছু পাঠাল, ফাঁকা দাগের রেখা মানে উত্তর বা watch-এর খবর। খেয়াল করো, etcd-এর খাড়া রেখায় তীর আসে শুধু API Server থেকে। আর scheduler, kubelet, containerd কেউ কারও সাথে সরাসরি কথা বলেনি, kubelet আর containerd ছাড়া, যারা একই node-এ পাশাপাশি থাকে।</figcaption>
+    <figcaption>ভরাট রেখা মানে কেউ নিজে থেকে কিছু পাঠাল, ফাঁকা দাগের রেখা মানে উত্তর বা watch-এর খবর। খেয়াল করো, etcd-এর খাড়া রেখায় তীর আসে শুধু API Server থেকে। আর scheduler আর kubelet কেউ কারও সাথে সরাসরি কথা বলেনি। সরাসরি কথা হয়েছে শুধু kubelet আর containerd-এর মধ্যে, কারণ ওরা একই node-এ পাশাপাশি থাকে।</figcaption>
   </figure>
 
   <div class="note deep">
     <strong>Poll নয়, watch</strong>
-    <p>Scheduler প্রতি সেকেন্ডে জিজ্ঞেস করে না, “নতুন Pod আছে?” সে শুরুতে একবার সব <b>list</b> করে, তারপর একটা <b>watch</b> connection খোলা রাখে। কিছু বদলালেই API Server নিজে খবর ঠেলে পাঠায়: <code>ADDED</code>, <code>MODIFIED</code>, <code>DELETED</code>। kubelet, controller, kube-proxy, সবাই এভাবেই চলে। এজন্যই হাজার node-এর cluster-ও API Server-কে ডুবিয়ে দেয় না, আর বদল কয়েক মিলিসেকেন্ডে সবার কাছে পৌঁছায়।</p>
+    <p>Scheduler প্রতি সেকেন্ডে জিজ্ঞেস করে না, “নতুন Pod আছে?” সে শুরুতে একবার সব <b>list</b> করে, তারপর একটা <b>watch</b> connection খোলা রাখে। কিছু বদলালেই API Server সেই খোলা connection দিয়েই খবর পাঠিয়ে দেয়: <code>ADDED</code>, <code>MODIFIED</code>, <code>DELETED</code>। kubelet, controller, kube-proxy, সবাই এভাবেই চলে। এজন্যই হাজার node-এর cluster-ও API Server-কে ডুবিয়ে দেয় না, আর বদল কয়েক মিলিসেকেন্ডে সবার কাছে পৌঁছায়।</p>
   </div>
 
   <div class="note warn">
@@ -682,7 +682,7 @@ kubectl get --raw='/readyz?verbose'     # API Server-এর নিজের স�
     </div>
   </header>
 
-  <p>Pod হলো Kubernetes-এর সবচেয়ে ছোট চালানোর একক। কিন্তু Pod নিজে কোনো process না। Pod মানে একটা <b>sandbox</b>: কয়েকটা Linux namespace আর একটা cgroup-এর ঘর, যার ভেতরে এক বা একাধিক container থাকে। ঘরটা ধরে রাখে একটা ছোট্ট container, নাম <b>pause</b>।</p>
+  <p>Pod হলো Kubernetes-এর সবচেয়ে ছোট চালানোর একক। কিন্তু Pod নিজে কোনো process না। Pod মানে একটা <b>sandbox</b>: কয়েকটা Linux namespace আর Pod-এর একটা বড় cgroup-এর ঘর (তার ভেতরে প্রতিটা container-এর নিজের ছোট cgroup), যার ভেতরে এক বা একাধিক container থাকে। ঘরটা ধরে রাখে একটা ছোট্ট container, নাম <b>pause</b>।</p>
 
   <h3>pause container: যে কিছুই করে না, অথচ সবকিছু ধরে রাখে</h3>
   <p>kubelet Pod বানানোর সময় সবার আগে pause container চালায়। তার কাজ শুধু ঘুমিয়ে থাকা, আর বেঁচে থেকে Pod-এর <b>network namespace</b> (একটা IP, একটা <code>localhost</code>, এক সেট port), <b>IPC namespace</b> আর <b>UTS namespace</b> (hostname) ধরে রাখা। পরের প্রতিটা container এই namespace-গুলোতে যোগ দেয়। ফলে কোনো container crash করে restart হলেও Pod-এর IP বদলায় না। network-এর দিকটা, যেমন veth আর CNI, Networking-এর note-এ (<a href="04-k8s-networking.html#l1">04</a>)।</p>
@@ -704,7 +704,7 @@ kubectl get --raw='/readyz?verbose'     # API Server-এর নিজের স�
 
   <h3>init container আর sidecar</h3>
   <p><b>init container</b> চলে আসল container-এর আগে, একটার পর একটা। প্রত্যেককে সফলভাবে শেষ হতে হয় (exit 0), তবেই পরেরটা শুরু। কাজ: config বানানো, database তৈরি হয়েছে কি না অপেক্ষা করা, ফাইল নামানো।</p>
-  <p><b>sidecar</b> হলো এমন সহকারী, যে মূল container-এর পুরো জীবন পাশে থাকে: log পাঠানো, proxy, ফাইল sync। এখন এটা লেখার নিয়ম আলাদা: init container-এর তালিকায় রাখো, আর দাও <code>restartPolicy: Always</code>। এটাকে বলে <b>native sidecar</b>, Kubernetes v1.33 থেকে stable। সে আগে চালু হয়, মূল container-এর আগে তৈরি থাকে, আর Pod বন্ধের সময় মূল container থামার পরে থামে।</p>
+  <p><b>sidecar</b> হলো এমন সহকারী, যে মূল container-এর পুরো জীবন পাশে থাকে: log পাঠানো, proxy, ফাইল sync। আগে sidecar-কে সাধারণ <code>containers</code>-এর তালিকাতেই রাখা হতো। এখন নিয়ম আলাদা: init container-এর তালিকায় রাখো, আর দাও <code>restartPolicy: Always</code>। এটাকে বলে <b>native sidecar</b>, Kubernetes v1.33 থেকে stable। সে মূল container-এর আগে চালু হয়ে তৈরি থাকে, আর Pod বন্ধের সময় মূল container থামার পরে থামে।</p>
 
   <figure class="code">
     <figcaption class="code-head"><span><span class="ch-k">arch-demo.yaml</span><span class="ch-d">init, sidecar আর মূল container, একটা ভাগের ফোল্ডার</span></span></figcaption>
@@ -736,7 +736,7 @@ spec:
         - name: html
           mountPath: /usr/share/nginx/html</code></pre>
   </figure>
-  <p>এখানে তিনটা জিনিস এক সাথে দেখা যায়। <code>make-page</code> ফাইল লেখে, <code>web</code> সেটা পরিবেশন করে: একই <code>emptyDir</code>। <code>sidecar</code> <code>localhost:80</code>-এ ডেকে <code>web</code>-এর উত্তর পায়: একই network। আর <code>sidecar</code> চালু থেকেই যায়, অথচ <code>make-page</code> শেষ হয়ে বিদায় নেয়। ল্যাবের ৩ আর ৪ নম্বর ধাপে ঠিক এই Pod চালাবে।</p>
+  <p>এখানে তিনটা জিনিস একসাথে দেখা যায়। <code>make-page</code> ফাইল লেখে, <code>web</code> সেটা পরিবেশন করে: একই <code>emptyDir</code>। <code>sidecar</code> <code>localhost:80</code>-এ ডেকে <code>web</code>-এর উত্তর পায়: একই network। আর <code>sidecar</code> চালু থেকেই যায়, অথচ <code>make-page</code> শেষ হয়ে বিদায় নেয়। ল্যাবের ৩ আর ৪ নম্বর ধাপে ঠিক এই Pod চালাবে।</p>
 
   <figure class="diagram wide">
     <div class="dg-scroll">
@@ -800,7 +800,7 @@ spec:
       <thead><tr><th>Phase</th><th>মানে</th></tr></thead>
       <tbody>
         <tr data-l="1"><th><code>Pending</code></th><td>cluster Pod-টা নিয়েছে, কিন্তু সব container এখনো চালু হয়নি। node বাছার অপেক্ষা, image টানা, init container চলা, সব এর মধ্যে।</td></tr>
-        <tr data-l="3"><th><code>Running</code></th><td>Pod একটা node-এ বসেছে, সব container তৈরি, অন্তত একটা চলছে বা চালু বা restart হচ্ছে।</td></tr>
+        <tr data-l="3"><th><code>Running</code></th><td>Pod একটা node-এ বসেছে, সব container তৈরি, অন্তত একটা চলছে, বা চালু হচ্ছে, বা restart হচ্ছে।</td></tr>
         <tr data-l="3"><th><code>Succeeded</code></th><td>সব container সফলভাবে শেষ, আর restart হবে না। Job-এর Pod-এ দেখবে।</td></tr>
         <tr data-l="c"><th><code>Failed</code></th><td>সব container শেষ, অন্তত একটা ব্যর্থ হয়ে (exit code শূন্য নয়, বা system মেরে ফেলেছে)।</td></tr>
         <tr data-l="k"><th><code>Unknown</code></th><td>Pod-এর অবস্থা জানা যাচ্ছে না, সাধারণত node-এর সাথে যোগাযোগ নেই।</td></tr>
@@ -811,14 +811,14 @@ spec:
   <p><b>৩. Pod-এর condition</b>, পাঁচটা হ্যাঁ/না প্রশ্ন, মোটামুটি এই ক্রমে <code>True</code> হয়:</p>
   <ol class="steps" style="--sc:var(--l6)">
     <li><code>PodScheduled</code>: কোনো node-এ বসানো হয়েছে?</li>
-    <li><code>PodReadyToStartContainers</code>: sandbox আর network তৈরি? (নতুন version-এ থাকে)</li>
+    <li><code>PodReadyToStartContainers</code>: sandbox আর network তৈরি? (পুরনো version-এর cluster-এ এটা দেখবে না)</li>
     <li><code>Initialized</code>: সব init container শেষ (sidecar হলে চালু)?</li>
     <li><code>ContainersReady</code>: সব container ready?</li>
     <li><code>Ready</code>: Pod traffic নিতে তৈরি? এটা <code>True</code> হলে তবেই Service-এর EndpointSlice-এ Pod-এর IP ঢোকে।</li>
   </ol>
   <div class="note chef">
     <strong><code>restartPolicy</code>: container মরলে kubelet কী করবে</strong>
-    <p><code>Always</code> (default, Deployment-এ এটাই চলে): যেভাবেই থামুক, আবার চালাও। <code>OnFailure</code>: শুধু ব্যর্থ হলে আবার চালাও, Job-এ চলে। <code>Never</code>: কখনো না। এটা পুরো Pod-এর নিয়ম, kubelet একই node-এ একই Pod-এর ভেতরে container restart করে। Pod মুছে গেলে বা node মরলে নতুন Pod আনে controller, kubelet না।</p>
+    <p><code>Always</code> (default, Deployment-এ এটাই চলে): যেভাবেই থামুক, আবার চালাও। <code>OnFailure</code>: শুধু ব্যর্থ হলে আবার চালাও, Job-এ চলে। <code>Never</code>: কখনো না। এটা পুরো Pod-এর নিয়ম। (sidecar-এর গায়ে যে <code>restartPolicy: Always</code> দেখেছ, সেটা আলাদা: container-এর নিজের field।) restart করে kubelet, একই node-এ, একই Pod-এর ভেতরে। Pod মুছে গেলে বা node মরলে নতুন Pod আনে controller, kubelet না।</p>
   </div>
 </section>
 
@@ -937,19 +937,19 @@ spec:
 
   <div class="note warn">
     <strong>etcd হারালে cluster হারাল</strong>
-    <p>সব node বেঁচে থাকলেও etcd-এর data গেলে Control Plane জানেই না কোন Deployment ছিল, কোন Secret ছিল। তাই etcd-এর নিয়মিত snapshot নেওয়া আর ফেরানো অভ্যাস করা CKA-র একটা বড় অংশ। রোডম্যাপের Lesson 32-এ পুরো কাজ: <a href="../documentation/level-6/32-maintenance.html">Upgrade + etcd backup</a>।</p>
+    <p>সব node বেঁচে থাকলেও etcd-এর data গেলে Control Plane জানেই না কোন Deployment ছিল, কোন Secret ছিল। তাই etcd-এর নিয়মিত snapshot নেওয়া আর ফেরানো অভ্যাস করা CKA (Certified Kubernetes Administrator) পরীক্ষার একটা বড় অংশ। রোডম্যাপের Lesson 32-এ পুরো কাজ: <a href="../documentation/level-6/32-maintenance.html">Upgrade + etcd backup</a>।</p>
   </div>
 </section>
 
 <section class="sec" id="sim">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>simulator</span></div>
+    <div class="tile word" style="--lc:var(--ink)"><b>৫</b><span>simulator</span></div>
     <div>
       <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে চালাও: একটা Pod-এর জন্ম আর etcd-এর ভোট</h2>
       <p class="analog">বাটন চাপো, দেখো কে কখন জেগে ওঠে</p>
     </div>
   </header>
-  <p>দুইটা ছোট simulator। প্রথমটায় <code>kubectl apply</code> থেকে <code>Running</code> পর্যন্ত প্রতিটা ধাপ: কোন অংশ কাজ করছে, কে কাকে খবর দিচ্ছে, <code>kubectl get pod</code> তখন কী দেখাত। দ্বিতীয়টায় etcd-এর সদস্য বন্ধ করে দেখো, কখন leader বদলায়, আর কখন cluster লেখা বন্ধ করে দেয়। সব চলে browser-এ, কোনো cluster লাগে না।</p>
+  <p>দুটো ছোট simulator। প্রথমটায় <code>kubectl apply</code> থেকে <code>Running</code> পর্যন্ত প্রতিটা ধাপ: কোন অংশ কাজ করছে, কে কাকে খবর দিচ্ছে, <code>kubectl get pod</code> তখন কী দেখাত। দ্বিতীয়টায় etcd-এর সদস্য বন্ধ করে দেখো, কখন leader বদলায়, আর কখন cluster লেখা বন্ধ করে দেয়। সব চলে browser-এ, কোনো cluster লাগে না।</p>
 
   <div class="lab wide" id="simRoot">
     <div class="tabs" role="tablist" aria-label="simulator-এর বিষয়">
@@ -1099,7 +1099,7 @@ spec:
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--l3)"><b>⌨</b><span>ল্যাব</span></div>
+    <div class="tile word" style="--lc:var(--l3)"><b>৬</b><span>ল্যাব</span></div>
     <div>
       <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের cluster-এ: হেড অফিস ঘুরে দেখো, খাতা খোলো</h2>
       <p class="analog">minikube আর PowerShell, প্রতিটা ধাপে কী দেখার কথা সহ</p>
@@ -1174,7 +1174,7 @@ spec:
 '@ | kubectl apply -f -
 kubectl events --for pod/arch-demo</code></pre>
   </figure>
-  <div class="see"><b>কী দেখবে</b>দ্বিতীয় window-তে STATUS বদলাতে থাকবে: প্রথমে <code>Init:0/2</code> (দুটো init container: <code>make-page</code> আর sidecar, কারণ native sidecar-ও <code>initContainers</code>-এ লেখা), ৫ সেকেন্ডের ঘুম আর image টানা শেষে <code>Running</code>, READY <code>2/2</code> (sidecar-ও গোনা হয়)। <code>Pending</code> আর <code>PodInitializing</code> এত দ্রুত পার হয় যে প্রায়ই চোখে পড়ে না। NODE ঘরে <code>minikube</code> বসে যায় প্রায় সাথে সাথেই, IP আসে একটু পরে। <code>kubectl events</code>-এ ক্রমটা পড়ো: প্রথমে <code>Scheduled</code> (<code>Successfully assigned default/arch-demo to minikube</code>, scheduler-এর কাজ), তারপর তিন দফা <code>Pulled</code>, <code>Created</code>, <code>Started</code>, ক্রমে <code>make-page</code>, <code>sidecar</code>, <code>web</code>। image আগে থেকে থাকলে <code>Pulling</code> থাকে না, <code>Pulled</code>-এ লেখা থাকে <code>already present on machine</code>। message-এ container-এর নাম থাকে না, ক্রম দেখেই চিনতে হয়। events তালিকা ফাঁকা বা অর্ধেক হলে কয়েক সেকেন্ড পর আবার চালাও।</div>
+  <div class="see"><b>কী দেখবে</b><ul><li>দ্বিতীয় window-তে STATUS বদলাতে থাকবে: প্রথমে <code>Init:0/2</code> (দুটো init container: <code>make-page</code> আর sidecar, কারণ native sidecar-ও <code>initContainers</code>-এ লেখা)। ৫ সেকেন্ডের ঘুম আর image টানা শেষে <code>Running</code>, READY <code>2/2</code> (sidecar-ও গোনা হয়)। <code>Pending</code> আর <code>PodInitializing</code> এত দ্রুত পার হয় যে প্রায়ই চোখে পড়ে না।</li><li>NODE ঘরে <code>minikube</code> বসে যায় প্রায় সাথে সাথেই, IP আসে একটু পরে।</li><li><code>kubectl events</code>-এ ক্রমটা পড়ো: প্রথমে <code>Scheduled</code> (<code>Successfully assigned default/arch-demo to minikube</code>, scheduler-এর কাজ), তারপর তিন দফা <code>Pulled</code>, <code>Created</code>, <code>Started</code>, ক্রমে <code>make-page</code>, <code>sidecar</code>, <code>web</code>। image আগে থেকে থাকলে <code>Pulling</code> থাকে না, <code>Pulled</code>-এ লেখা থাকে <code>already present on machine</code>। <code>Created</code> আর <code>Started</code>-এর message-এ container-এর নাম থাকে। <code>Pulled</code>-এ থাকে শুধু image-এর নাম, আর <code>make-page</code> আর <code>sidecar</code> দুজনেরই image <code>busybox:1.36</code>, তাই ওই দুটো <code>Pulled</code> ক্রম দেখে চিনতে হয়।</li></ul>events তালিকা ফাঁকা বা অর্ধেক হলে কয়েক সেকেন্ড পর আবার চালাও।</div>
 
   <h3>৪. Pod-এর ভেতরে উঁকি</h3>
   <figure class="code">
@@ -1188,7 +1188,7 @@ kubectl get pod arch-demo -o yaml | Select-String "serviceAccountName|kube-api-a
   <div class="see"><b>কী দেখবে</b>Conditions-এর নিচে সব <code>True</code>: <code>PodReadyToStartContainers</code>, <code>Initialized</code>, <code>Ready</code>, <code>ContainersReady</code>, <code>PodScheduled</code>। sidecar-এর log-এ <code>hello from init</code>: sidecar <code>localhost</code>-এ ডেকে <code>web</code>-এর উত্তর পেল, মানে network এক। <code>web</code>-এর ফাইলে একই লেখা, যেটা <code>make-page</code> লিখে চলে গেছে, মানে volume এক। <code>hostname</code> বলবে <code>arch-demo</code>। শেষ লাইনে কয়েকটা জিনিস, যা তুমি YAML-এ লেখোনি: <code>serviceAccountName: default</code>, <code>kube-api-access-…</code> নামের volume, আর <code>tolerationSeconds: 300</code>। এগুলো বসিয়েছে admission।</div>
 
   <h3>৫. etcd-এর খাতা খুলে দেখো</h3>
-  <p>etcd Pod-এর ভেতরেই <code>etcdctl</code> আছে। ২ নম্বর ধাপের certificate দিয়ে তাকে ডাকবো। লাইনগুলো লম্বা, কপি বাটন ব্যবহার করো।</p>
+  <p>etcd Pod-এর ভেতরেই <code>etcdctl</code> আছে। ২ নম্বর ধাপের certificate দিয়ে তাকে ডাকব। লাইনগুলো লম্বা, কপি বাটন ব্যবহার করো।</p>
   <figure class="code">
     <figcaption class="code-head"><span>PowerShell</span></figcaption>
 <pre><code>kubectl -n kube-system exec etcd-minikube -- etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/var/lib/minikube/certs/etcd/ca.crt --cert=/var/lib/minikube/certs/etcd/server.crt --key=/var/lib/minikube/certs/etcd/server.key member list -w table
@@ -1228,7 +1228,7 @@ kubectl delete secret demo-secret</code></pre>
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:#9aa5b6"><b>৭</b><span>সারাংশ</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে</h2>
       <p class="analog">পরীক্ষার আগের রাতের পাতা</p>
@@ -1353,7 +1353,7 @@ const STEPS = [
   { on: ['sch', 'api', 'etcd'], r: ['sch-api', 'api-etcd'], rev: 1042, ip: '', get: HEAD + '\n' + row('0/2', 'Pending', 'minikube', '<none>'),
     t: 'Scheduler: filter, score, bind', d: 'Filter: কোন node-এ যথেষ্ট CPU আর memory আছে, taint সহ্য করা যায়। Score: বাকিদের নম্বর। এখানে node একটাই, <code>minikube</code>। scheduler Binding লিখল, API Server etcd-তে বসাল <code>spec.nodeName: minikube</code>। condition <code>PodScheduled</code> এখন <code>True</code>।' },
   { on: ['api', 'kubelet'], r: ['api-kl'], rev: 1042, ip: '', get: HEAD + '\n' + row('0/2', 'Pending', 'minikube', '<none>'),
-    t: 'kubelet: “এটা আমার node-এর Pod”', d: 'প্রতিটা node-এর kubelet শুধু নিজের নামে বসানো Pod watch করে। <code>minikube</code>-এর kubelet নতুন Pod পেয়ে কাজ শুরু করল। API Server তাকে আদেশ ঠেলে দেয়নি, kubelet নিজেই watch দিয়ে টেনে নিয়েছে।' },
+    t: 'kubelet: “এটা আমার node-এর Pod”', d: 'প্রতিটা node-এর kubelet শুধু নিজের নামে বসানো Pod watch করে। <code>minikube</code>-এর kubelet নতুন Pod পেয়ে কাজ শুরু করল। API Server নিজে kubelet-কে ফোন করেনি। kubelet আগেই watch-এর লাইন খুলে রেখেছিল, খবর এল সেই লাইন দিয়েই।' },
   { on: ['kubelet', 'cri', 'cni', 'p-pause'], r: ['kl-cri', 'cri-pod', 'cri-cni', 'cni-pod'], rev: 1042, ip: IP, get: HEAD + '\n' + row('0/2', 'Pending', 'minikube', '<none>'),
     t: 'Sandbox: pause container আর IP', d: 'kubelet CRI দিয়ে containerd-কে বলল <code>RunPodSandbox</code>। containerd pause container চালাল, যে Pod-এর network namespace ধরে রাখবে। containerd CNI plugin ডাকল, সে Pod-কে IP দিল (<code>' + IP + '</code>)। condition <code>PodReadyToStartContainers</code> হবে <code>True</code>। kubectl এখনো IP দেখায় না, কারণ kubelet status পাঠায়নি।' },
   { on: ['kubelet', 'cri', 'p-pause', 'p-init', 'p-side'], r: ['kl-cri', 'cri-pod', 'kl-api'], rev: 1043, ip: IP, get: HEAD + '\n' + row('0/2', 'PodInitializing', 'minikube', IP),

@@ -382,7 +382,7 @@ code{background:#252b38;color:#d5dbe5}
 <div class="nbody">
 <section class="hero" id="top">
   <div>
-    <p class="nsub">image, ServiceAccount আর RBAC, make deploy, leader election, probe আর metrics, শেষে upgrade আর ঠিক ক্রমে uninstall</p>
+    <p class="nsub">ServiceAccount আর RBAC, image, make deploy, leader election, probe আর metrics, শেষে upgrade আর ঠিক ক্রমে uninstall</p>
     <p class="nmeta">পড়তে প্রায় ৪৫ মিনিট, ১০টা অংশ</p>
     <p class="lead"><a href="07-k8s-controller-runtime.html">07</a> আর <a href="08-k8s-controller-patterns.html">08</a>-এ বানানো Website operator এখন <code>make run</code>-এ দিব্যি চলে। কিন্তু চলে তোমার নিজের মেশিনে, তোমার নিজের admin চাবি দিয়ে। terminal বন্ধ করলেই controller বন্ধ। এই পাতায় সেটাকে cluster-এর ভেতরে একটা Deployment বানিয়ে বসানো হবে: নিজের ServiceAccount, ঠিক যতটুকু দরকার ততটুকু RBAC, দুই replica কিন্তু কাজ করে একজন, আর kubelet নিয়ম করে তার নাড়ি দেখে।</p>
     <div class="cta">
@@ -393,7 +393,7 @@ code{background:#252b38;color:#d5dbe5}
   <figure>
     <svg class="plan" viewBox="0 0 600 524" role="img" aria-labelledby="hpt hpd">
       <title id="hpt">বাড়ির রান্নাঘর থেকে ব্রাঞ্চের চাকরি: controller-এর নিয়োগ</title>
-      <desc id="hpd">উপরে বাঁয়ে বাড়ির রান্নাঘর (make run): রাঁধুনির হাতে মালিকের master key, মানে admin kubeconfig। উপরে ডানে স্টাফ আইডি কার্ড (ServiceAccount), তাতে লেখা কোন কোন ঘরে ঢোকা যাবে: websites, deployments, services, configmaps। মাঝে ব্রাঞ্চের রান্নাঘর (website-operator-system namespace): একজন রাঁধুনি চুলায় (leader), আরেকজন চেয়ারে অপেক্ষায় (standby), পাশে ডিউটি খাতা (Lease): holder, প্রতি ২ সেকেন্ডে সই, মেয়াদ ১৫ সেকেন্ড। নিচে বাঁয়ে সুপারভাইজার (kubelet) নাড়ি দেখে: healthz আর readyz। নিচে ডানে ইউনিফর্মের ব্যাগ (container image): website-operator:v0.1, distroless, nonroot।</desc>
+      <desc id="hpd">উপরে বাঁয়ে বাড়ির রান্নাঘর (make run): নতুন ম্যানেজারের হাতে কর্তার master key, মানে admin kubeconfig। উপরে ডানে স্টাফ আইডি কার্ড (ServiceAccount), তাতে লেখা কোন কোন ঘরে ঢোকা যাবে: websites, deployments, services, configmaps। মাঝে ব্রাঞ্চের রান্নাঘর (website-operator-system namespace): একজন ম্যানেজার ডিউটিতে (leader), আরেকজন চেয়ারে অপেক্ষায় (standby), পাশে ডিউটির চাবি (Lease)-এর ট্যাগ: holder, প্রতি ২ সেকেন্ডে সই, মেয়াদ ১৫ সেকেন্ড। নিচে বাঁয়ে Head Chef (kubelet) নাড়ি দেখে: healthz আর readyz। নিচে ডানে ইউনিফর্মের ব্যাগ (container image): website-operator:v0.1, distroless, nonroot।</desc>
       <defs>
         <marker id="hp-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="m2"/></marker>
       </defs>
@@ -404,7 +404,7 @@ code{background:#252b38;color:#d5dbe5}
       <text class="rk" x="36" y="62">make run</text>
       <g class="person" transform="translate(66 132)"><circle cy="-15" r="8"/><rect x="-11" y="-5" width="22" height="26" rx="9"/></g>
       <g class="key" transform="translate(104 116)"><circle cx="0" cy="0" r="9"/><path d="M9 0 H44 M32 0 V9 M40 0 V8"/></g>
-      <text class="rm" x="104" y="146">মালিকের master key</text>
+      <text class="rm" x="104" y="146">কর্তার master key</text>
       <text class="mono" x="104" y="164" style="font-size:12.5px">~/.kube/config</text>
 
       
@@ -428,19 +428,19 @@ code{background:#252b38;color:#d5dbe5}
       <rect class="stove" x="40" y="300" width="84" height="40" rx="6"/>
       <path class="flame" d="M70 300 q6 -14 12 0 z M88 300 q6 -14 12 0 z"/>
       <g class="person on" transform="translate(150 320)"><circle cy="-15" r="8"/><rect x="-11" y="-5" width="22" height="26" rx="9"/></g>
-      <text class="rm" x="82" y="356" text-anchor="middle">চুলায়: leader</text>
+      <text class="rm" x="82" y="356" text-anchor="middle">ডিউটিতে: leader</text>
       <rect class="chair" x="226" y="292" width="46" height="50" rx="6"/>
       <g class="person wait" transform="translate(249 320)"><circle cy="-15" r="8"/><rect x="-11" y="-5" width="22" height="26" rx="9"/></g>
       <text class="rm" x="249" y="356" text-anchor="middle">অপেক্ষায়: standby</text>
       <rect class="board" x="336" y="264" width="228" height="90" rx="6"/>
-      <text class="rm" x="350" y="286">ডিউটি খাতা (Lease)</text>
+      <text class="rm" x="350" y="286">ডিউটির চাবি (Lease)</text>
       <text class="mono" x="350" y="308">holder: pod-a</text>
       <text class="mono" x="350" y="326">সই: প্রতি ২s</text>
       <text class="mono" x="350" y="344">মেয়াদ: ১৫s</text>
 
       
       <g class="zone sup"><rect class="z" x="20" y="380" width="270" height="132" rx="8"/></g>
-      <text class="rn" x="36" y="406">সুপারভাইজার</text>
+      <text class="rn" x="36" y="406">Head Chef</text>
       <text class="rk" x="36" y="430">kubelet-এর probe</text>
       <g class="person" transform="translate(62 486)"><circle cy="-15" r="8"/><rect x="-11" y="-5" width="22" height="26" rx="9"/></g>
       <polyline class="pulse" points="96,470 128,470 138,448 150,492 162,458 172,470 270,470"/>
@@ -470,28 +470,28 @@ code{background:#252b38;color:#d5dbe5}
     <div class="tile word" style="--lc:#9aa5b6"><b>গল্প</b><span>উপমা</span></div>
     <div>
       <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: বাড়ির অনুশীলন থেকে ব্রাঞ্চের চাকরি</h2>
-      <p class="analog">Kube Kitchen-এ নতুন রাঁধুনির নিয়োগ</p>
+      <p class="analog">Kube Kitchen-এ নতুন ম্যানেজারের নিয়োগ</p>
     </div>
   </header>
 
-  <p>Kube Kitchen-এর নতুন রাঁধুনি (তোমার Website controller) এতদিন অনুশীলন করেছে মালিকের বাড়ির রান্নাঘরে। মালিক তাকে নিজের master key দিয়ে রেখেছিলেন, তাই কোনো দরজায় আটকাতে হয়নি। ভাঁড়ার, অফিসঘর, হিসাবের আলমারি, সব খোলা। রান্না ভালোই হয়েছে। কিন্তু মালিক বাড়ি থেকে বেরোলেই রান্না বন্ধ (<code>make run</code>-এর terminal বন্ধ মানে controller বন্ধ)।</p>
-  <p>সিনিয়র ভাই বললেন, “এবার ওকে ব্রাঞ্চে চাকরি দাও। কিন্তু তিনটা শর্ত। এক, master key ফেরত, হাতে থাকবে একটা আইডি কার্ড, তাতে যে ঘরগুলো লেখা শুধু সেগুলোয় ঢুকবে। দুই, একজন অসুস্থ হলে রান্না যেন না থামে, তাই দুজন থাকবে, কিন্তু চুলায় একসাথে একজন, নইলে দুজনে মিলে একই তরকারিতে দুবার লবণ দেবে। তিন, সুপারভাইজার একটু পরপর নাড়ি দেখবেন, সাড়া না পেলে নতুন লোক বসাবেন।”</p>
+  <p>Kube Kitchen-এর নতুন ম্যানেজার (তোমার Website controller, <a href="05-k8s-operator.html">05</a>-এর সেই অভিজ্ঞ kitchen manager-এর মতো একজন) এতদিন অনুশীলন করেছে কর্তার বাড়ির রান্নাঘরে। কর্তা তাকে নিজের master key দিয়ে রেখেছিলেন, তাই কোনো দরজায় আটকাতে হয়নি। ভাঁড়ার, অফিসঘর, ক্যাশবাক্স, সব খোলা। কাজ ভালোই চলেছে। কিন্তু কর্তা বাড়ি থেকে বেরোলেই কাজ বন্ধ (<code>make run</code>-এর terminal বন্ধ মানে controller বন্ধ)।</p>
+  <p>সিনিয়র ভাই বললেন, “এবার ওকে ব্রাঞ্চে চাকরি দাও। কিন্তু তিনটা শর্ত। এক, master key ফেরত, হাতে থাকবে একটা আইডি কার্ড, তাতে যে ঘরগুলো লেখা শুধু সেগুলোয় ঢুকবে। দুই, একজন অসুস্থ হলে কাজ যেন না থামে, তাই দুজন থাকবে, কিন্তু ডিউটিতে একসাথে একজন, নইলে দুজনে মিলে একই অর্ডারের জন্য দুবার স্টল সাজাতে যাবে। তিন, ব্রাঞ্চের Head Chef (kubelet) একটু পরপর নাড়ি দেখবেন, সাড়া না পেলে নতুন লোক বসাবেন।”</p>
 
   <div class="trio">
     <div style="--dc:var(--l5)">
       <h4>আইডি কার্ড = ServiceAccount + RBAC</h4>
-      <p>কার্ডে লেখা: Website পড়তে আর লিখতে পারবে, Deployment আর Service বানাতে পারবে, directory খাতায় (ConfigMap) নাম লিখতে পারবে। এর বাইরের কোনো ঘরে গেলে দারোয়ান থামাবে: <code>403 forbidden</code>।</p>
-      <small>কার্ডের লেখা আসে code-এর মাথায় লেখা <code>+kubebuilder:rbac</code> marker থেকে। ভুলে একটা লাইন বাদ পড়লে বাড়িতে টের পাবে না, ব্রাঞ্চে পাবে।</small>
+      <p>কার্ডে লেখা: Website পড়তে আর লিখতে পারবে, Deployment আর Service বানাতে পারবে, directory-র ConfigMap-এ নাম লিখতে পারবে। এর বাইরের কোনো ঘরে যেতে চাইলে রিসেপশন (API Server) আটকাবে: <code>403 forbidden</code>।</p>
+      <small>কার্ডের লেখা আসে Reconcile-এর ঠিক উপরে লেখা <code>+kubebuilder:rbac</code> marker থেকে। ভুলে একটা লাইন বাদ পড়লে বাড়িতে টের পাবে না, ব্রাঞ্চে পাবে।</small>
     </div>
     <div style="--dc:var(--l1)">
-      <h4>ডিউটি খাতা = Lease (leader election)</h4>
-      <p>চুলায় যে আছে, খাতায় তার নাম, আর সে প্রতি ২ সেকেন্ডে সই করে। অপেক্ষার জন খাতাটা দেখে যায়। ১৫ সেকেন্ড কোনো নতুন সই না পড়লে ধরে নেয় চুলার লোক নেই, তখন নিজের নাম লিখে চুলা ধরে।</p>
-      <small>চুলার লোক নিজেও জানে: ১০ সেকেন্ড সই করতে না পারলে সে নিজেই হাতা নামিয়ে রাখে। তাই একসাথে দুজন কখনো রাঁধে না।</small>
+      <h4>ডিউটির চাবি = Lease (leader election)</h4>
+      <p>চাবি যার হাতে, ডিউটি তার। চাবির ট্যাগে তার নাম, আর সে প্রতি ২ সেকেন্ডে ট্যাগে সই করে। অপেক্ষার জন ট্যাগটা দেখে যায়। ১৫ সেকেন্ড কোনো নতুন সই না পড়লে ধরে নেয় ডিউটির লোক নেই, তখন নিজের নাম লিখে চাবি নিয়ে নেয়।</p>
+      <small>ডিউটির লোক নিজেও জানে: ১০ সেকেন্ড সই করতে না পারলে সে নিজেই কাজ থামিয়ে দেয়। তাই সাধারণত একসাথে দুজন কাজ করে না। (একদম নিখুঁত তালা না, কেন তা <a href="#leader">leader অংশে</a>।)</small>
     </div>
     <div style="--dc:var(--l3)">
       <h4>নাড়ি দেখা = liveness আর readiness probe</h4>
-      <p>সুপারভাইজার (kubelet) একটু পরপর জিজ্ঞেস করেন, “বেঁচে আছো?” (<code>/healthz</code>) আর “কাজ নিতে তৈরি?” (<code>/readyz</code>)। বারবার সাড়া না পেলে container নতুন করে চালান।</p>
-      <small>পাশে একটা বিক্রির খাতাও থাকে (metrics): কতবার রাঁধা হলো, কতবার পুড়ল, কতগুলো অর্ডার জমে আছে।</small>
+      <p>Head Chef (kubelet) একটু পরপর জিজ্ঞেস করেন, “বেঁচে আছো?” (<code>/healthz</code>) আর “কাজ নিতে তৈরি?” (<code>/readyz</code>)। বারবার সাড়া না পেলে container নতুন করে চালান।</p>
+      <small>পাশে বিক্রির একটা হিসাবও থাকে (metrics): কতবার অর্ডার মেলানো হলো, কতবার গোলমাল হলো, কতগুলো অর্ডার জমে আছে।</small>
     </div>
   </div>
 
@@ -501,14 +501,14 @@ code{background:#252b38;color:#d5dbe5}
       <thead><tr><th>রেস্টুরেন্টে</th><th>Kubernetes-এ</th><th>এক লাইনে কাজ</th></tr></thead>
       <tbody>
         <tr data-l="1"><td>বাড়ির রান্নাঘরে অনুশীলন</td><td><code>make run</code></td><td>controller তোমার মেশিনে চলে, তোমার kubeconfig দিয়ে</td></tr>
-        <tr data-l="1"><td>মালিকের master key</td><td>admin kubeconfig (minikube-এ cluster-admin)</td><td>সব খোলা, তাই RBAC-এর ভুল চোখে পড়ে না</td></tr>
-        <tr data-l="c"><td>ইউনিফর্ম পরা রাঁধুনি</td><td>container image</td><td>controller-এর binary, node-এ পৌঁছাতে হয়</td></tr>
+        <tr data-l="1"><td>কর্তার master key</td><td>admin kubeconfig (minikube-এ cluster-admin)</td><td>সব খোলা, তাই RBAC-এর ভুল চোখে পড়ে না</td></tr>
+        <tr data-l="c"><td>ইউনিফর্ম পরা ম্যানেজার</td><td>container image</td><td>controller-এর binary, node-এ পৌঁছাতে হয়</td></tr>
         <tr data-l="2"><td>নিয়োগপত্র</td><td><code>make deploy</code> (kustomize)</td><td>CRD, RBAC আর manager-এর Deployment একসাথে apply</td></tr>
         <tr data-l="5"><td>আইডি কার্ড</td><td>ServiceAccount</td><td>cluster-এর ভেতরে controller-এর পরিচয়</td></tr>
         <tr data-l="5"><td>কার্ডে লেখা অনুমতি</td><td>ClusterRole, Role আর তাদের Binding</td><td>কোন resource-এ কোন verb চলবে</td></tr>
-        <tr data-l="1"><td>ডিউটি খাতা</td><td>Lease (<code>coordination.k8s.io</code>)</td><td>কয়েকটা replica-র মধ্যে কাজ করবে একজন</td></tr>
+        <tr data-l="1"><td>ডিউটির চাবি</td><td>Lease (<code>coordination.k8s.io</code>)</td><td>কয়েকটা replica-র মধ্যে কাজ করবে একজন</td></tr>
         <tr data-l="3"><td>নাড়ি দেখা</td><td>liveness আর readiness probe</td><td>সাড়া না দিলে restart, তৈরি না হলে ট্রাফিক বন্ধ</td></tr>
-        <tr data-l="3"><td>বিক্রির খাতা</td><td>metrics (<code>:8443/metrics</code>)</td><td>reconcile কতবার, কত error, queue কত লম্বা</td></tr>
+        <tr data-l="3"><td>বিক্রির হিসাব</td><td>metrics (<code>:8443/metrics</code>)</td><td>reconcile কতবার, কত error, queue কত লম্বা</td></tr>
         <tr data-l="6"><td>চাকরি ছাড়ার নিয়ম</td><td>uninstall-এর ক্রম</td><td>আগে CR মোছো, তারপর controller</td></tr>
       </tbody>
     </table>
@@ -674,12 +674,12 @@ kubectl auth can-i --list -n default --as=$SA                    # এই namesp
   <header class="floor-head">
     <div class="tile" style="--lc:var(--cri)"><b>২</b><span>image</span></div>
     <div>
-      <h2><a class="h-anchor" href="#image" aria-hidden="true" tabindex="-1">#</a>Container image: রাঁধুনির ইউনিফর্ম</h2>
+      <h2><a class="h-anchor" href="#image" aria-hidden="true" tabindex="-1">#</a>Container image: ম্যানেজারের ইউনিফর্ম</h2>
       <p class="analog">দুই ধাপের Dockerfile, তারপর image-কে node পর্যন্ত পৌঁছানো</p>
     </div>
   </header>
 
-  <p><code>kubebuilder init</code> project-এর গোড়ায় একটা Dockerfile রেখে দেয়। তাতে দুইটা ধাপ: প্রথম ধাপে Go দিয়ে binary বানানো, দ্বিতীয় ধাপে শুধু সেই binary একটা প্রায় ফাঁকা image-এ রাখা। নিচেরটা ছোট করে লেখা, আকারটা আসলের মতো:</p>
+  <p><code>kubebuilder init</code> project-এর গোড়ায় একটা Dockerfile রেখে দেয়। তাতে দুটো ধাপ: প্রথম ধাপে Go দিয়ে binary বানানো, দ্বিতীয় ধাপে শুধু সেই binary একটা প্রায় ফাঁকা image-এ রাখা। নিচেরটা ছোট করে লেখা, আকারটা আসলের মতো:</p>
   <figure class="code" data-lang="docker">
     <figcaption class="code-head"><span><span class="ch-k">Dockerfile</span><span class="ch-d">ছোট করে</span></span></figcaption>
 <pre><code># ধাপ ১: builder. Go-র version scaffold বসায়, go.mod-এর সাথে মিলিয়ে
@@ -706,7 +706,7 @@ ENTRYPOINT ["/manager"]</code></pre>
   <ul>
     <li><b>আগে <code>go.mod</code>, পরে <code>COPY . .</code>:</b> শুধু code বদলালে dependency download-এর layer cache থেকে আসে, build দ্রুত হয়। <code>COPY . .</code> project folder-এর সবকিছু builder-এ নেয়, তাই বড় বা গোপন ফাইল (যেমন kubeconfig, <code>.env</code>) project-এ রাখলে <code>.dockerignore</code>-এ বাদ দাও। শেষ image-এ অবশ্য শুধু binary যায়।</li>
     <li><b><code>CGO_ENABLED=0</code>:</b> পুরোপুরি static binary, কোনো C library লাগে না। তাই একদম ফাঁকা base image-এও চলে।</li>
-    <li><b><code>distroless/static:nonroot</code>:</b> ভেতরে shell নেই, <code>apt</code> নেই। হ্যাক হলেও attacker-এর হাতে প্রায় কিছু থাকে না। উল্টো দিক: <code>kubectl exec … -- sh</code> কাজ করবে না, debug করতে হবে log আর <code>kubectl debug</code> দিয়ে।</li>
+    <li><b><code>distroless/static:nonroot</code>:</b> ভেতরে shell নেই, <code>apt</code> নেই। হ্যাক হলেও attacker হাতে কোনো tool পায় না (shell, <code>curl</code>, package manager কিছুই নেই)। তবে ServiceAccount-এর token থাকে, তাই RBAC ছোট রাখা জরুরি। উল্টো দিক: <code>kubectl exec … -- sh</code> কাজ করবে না, debug করতে হবে log আর <code>kubectl debug</code> দিয়ে।</li>
     <li><b><code>USER 65532:65532</code>:</b> root নয়। manager-এর YAML-এ <code>runAsNonRoot: true</code> আছে, root user-এর image হলে Pod চালুই হতো না।</li>
   </ul>
 
@@ -743,7 +743,7 @@ docker images website-operator</code></pre>
     </div>
   </header>
 
-  <p>সব YAML থাকে <code>config/</code> folder-এ, kustomize-এর ভাগ ভাগ করে (kustomize-এর মূল কথা Lesson 28-এ):</p>
+  <p>সব YAML থাকে <code>config/</code> folder-এ, kustomize-এর ভাগ ভাগ করে (kustomize-এর মূল কথা <a href="../documentation/level-5/28-kustomize.html">Lesson 28: Kustomize</a>-এ):</p>
   <figure class="code">
     <figcaption class="code-head"><span><span class="ch-k">config/</span><span class="ch-d">project-এর গোড়া থেকে</span></span></figcaption>
 <pre><code>config/
@@ -755,7 +755,7 @@ docker images website-operator</code></pre>
 ├── network-policy/  # চাইলে, default-এ বন্ধ
 └── prometheus/      # ServiceMonitor, default-এ বন্ধ</code></pre>
   </figure>
-  <p>webhook বানালে (<a href="08-k8s-controller-patterns.html#webhook">08</a>) আরও দুইটা folder আসে: <code>webhook/</code> আর <code>certmanager/</code>। সবগুলো জোড়া লাগে <code>config/default/kustomization.yaml</code>-এ:</p>
+  <p>webhook বানালে (<a href="08-k8s-controller-patterns.html#webhook">08</a>) আরও দুটো folder আসে: <code>webhook/</code> আর <code>certmanager/</code>। সবগুলো জোড়া লাগে <code>config/default/kustomization.yaml</code>-এ:</p>
   <figure class="code">
     <figcaption class="code-head"><span><span class="ch-k">config/default/kustomization.yaml</span><span class="ch-d">ছোট করে</span></span></figcaption>
 <pre><code>namespace: website-operator-system     # সব namespaced object এই namespace-এ
@@ -896,7 +896,7 @@ spec:
       terminationGracePeriodSeconds: 10</code></pre>
   </figure>
   <ul>
-    <li><b>securityContext</b> আগে থেকেই Pod Security-র <code>restricted</code> মানের মতো: root নয়, privilege বাড়ানো বন্ধ, সব Linux capability বাদ, seccomp চালু, আর root filesystem শুধু পড়া যায়। তাই <code>restricted</code> লেবেলের namespace-এও চলে (Lesson 27)। controller কোনো ফাইলে লিখতে চাইলে একটা <code>emptyDir</code> volume mount করতে হবে।</li>
+    <li><b>securityContext</b> আগে থেকেই Pod Security-র <code>restricted</code> মানের মতো: root নয়, privilege বাড়ানো বন্ধ, সব Linux capability বাদ, seccomp চালু, আর root filesystem শুধু পড়া যায়। তাই <code>restricted</code> লেবেলের namespace-এও চলে (<a href="../documentation/level-5/27-pod-security.html">Lesson 27: Pod security</a>)। controller কোনো ফাইলে লিখতে চাইলে একটা <code>emptyDir</code> volume mount করতে হবে।</li>
     <li><b>resources:</b> memory limit মাত্র ১২৮Mi। manager-এর memory মূলত যায় cache-এ। cluster-এ হাজার হাজার ConfigMap থাকলে আর তুমি সব watch করলে, cache-ও তত বড়। তখন limit না বাড়ালে Pod <code>OOMKilled</code> হবে।</li>
     <li><b>terminationGracePeriodSeconds: 10:</b> SIGTERM-এর পর manager-কে ১০ সেকেন্ড দেওয়া হয় চলমান reconcile শেষ করে থামতে।</li>
     <li><b>metrics-এর flag</b> এখানে নেই। <code>config/default</code>-এর <code>manager_metrics_patch.yaml</code> manager-কে <code>--metrics-bind-address=:8443</code> দেয়। <code>main.go</code>-তে এই flag-এর default <code>0</code>, মানে metrics বন্ধ, আর <code>--metrics-secure</code>-এর default <code>true</code>, মানে চালু হলে HTTPS আর token যাচাই।</li>
@@ -910,19 +910,19 @@ spec:
 kubectl get clusterrole,clusterrolebinding | grep website-operator
 kubectl -n website-operator-system logs deploy/website-operator-controller-manager</code></pre>
   </figure>
-  <p>log-এর শুরুতে দেখবে manager কোন address-এ probe আর metrics খুলল, তারপর <code>Attempting to acquire leader lease...</code>, তারপর <code>Successfully acquired lease</code>, তারপর controller-এর <code>Starting EventSource</code> আর <code>Starting workers</code>। leader হওয়ার আগে কোনো controller শুরু হয় না।</p>
+  <p>log-এর শুরুতে দেখবে manager কোন address-এ probe আর metrics খুলল, তারপর <code>attempting to acquire leader lease</code>, তারপর <code>successfully acquired lease</code>, তারপর controller-এর <code>Starting EventSource</code> আর <code>Starting workers</code>। leader হওয়ার আগে কোনো controller শুরু হয় না।</p>
 </section>
 
 <section class="sec" id="leader">
   <header class="floor-head">
     <div class="tile dark" style="--lc:var(--l1)"><b>৪</b><span>leader</span></div>
     <div>
-      <h2><a class="h-anchor" href="#leader" aria-hidden="true" tabindex="-1">#</a>Leader election: দুইজন আছে, রাঁধে একজন</h2>
-      <p class="analog">ডিউটি খাতায় যার নাম, চুলা তার</p>
+      <h2><a class="h-anchor" href="#leader" aria-hidden="true" tabindex="-1">#</a>Leader election: দুজন আছে, কাজ করে একজন</h2>
+      <p class="analog">চাবি যার হাতে, ডিউটি তার</p>
     </div>
   </header>
 
-  <p>controller-এর Pod একটা হলে, তার node মরলে নতুন Pod অন্য node-এ উঠে চালু হওয়া পর্যন্ত কেউ reconcile করে না। তাই production-এ replicas ২ রাখা হয়। কিন্তু দুইজনই একসাথে reconcile করলে বিপদ: দুজনেই দেখবে Deployment নেই, দুজনেই বানাতে যাবে। একজনের update আরেকজনের update-কে মুছে দেবে, log ভরে যাবে <code>the object has been modified</code>-এ। Website-এর status একবার এক রকম, একবার আরেক রকম।</p>
+  <p>controller-এর Pod একটা হলে, তার node মরলে নতুন Pod অন্য node-এ উঠে চালু হওয়া পর্যন্ত কেউ reconcile করে না। তাই production-এ replicas ২ রাখা হয়। কিন্তু দুজনেই একসাথে reconcile করলে বিপদ: দুজনেই দেখবে Deployment নেই, দুজনেই বানাতে যাবে। একজন update করলে অন্যজনের হাতের copy পুরনো হয়ে যায়, তাই তার update আটকে যায় conflict-এ, আর log ভরে যায় <code>the object has been modified</code> দিয়ে। Website-এর status একবার এক রকম, একবার আরেক রকম।</p>
   <p>সমাধান: replica যতই থাকুক, কাজ করবে একজন, তার নাম <b>leader</b>। বাকিরা <b>standby</b>: চালু আছে, probe-এর উত্তর দেয়, কিন্তু কোনো controller চালায় না। কে leader, সেটা লেখা থাকে একটা <b>Lease</b> object-এ, controller-এর নিজের namespace-এ:</p>
   <figure class="code">
     <figcaption class="code-head"><span><span class="ch-k">kubectl -n website-operator-system get lease -o yaml</span><span class="ch-d">ছোট করে</span></span></figcaption>
@@ -951,7 +951,7 @@ spec:
       </tbody>
     </table>
   </div>
-  <p>খেয়াল করো, RenewDeadline (১০) LeaseDuration (১৫)-এর চেয়ে ছোট। পুরনো leader নিজের কাজ থামায় নতুন leader আসার আগে। মাঝে কয়েক সেকেন্ড কেউ leader থাকে না, সেটা ইচ্ছা করেই: দুজন একসাথে রাঁধার চেয়ে কয়েক সেকেন্ড চুলা বন্ধ থাকা ভালো।</p>
+  <p>খেয়াল করো, RenewDeadline (১০) LeaseDuration (১৫)-এর চেয়ে ছোট। পুরনো leader নিজের কাজ থামায় নতুন leader আসার আগে। মাঝে কয়েক সেকেন্ড কেউ leader থাকে না, সেটা ইচ্ছা করেই: দুজন একসাথে কাজ করার চেয়ে কয়েক সেকেন্ড কাজ বন্ধ থাকা ভালো।</p>
 
   <figure class="diagram wide">
     <div class="dg-scroll">
@@ -1032,7 +1032,7 @@ spec:
   </div>
   <div class="note deep">
     <strong>Leader election তবু তালা নয়</strong>
-    <p>node-এর ঘড়ি গোলমাল করলে বা process অনেকক্ষণ আটকে থাকলে খুব অল্প সময়ের জন্য দুইজন নিজেকে leader ভাবতে পারে। তাই reconcile সবসময় idempotent রাখো (<a href="05-k8s-operator.html">05</a>-এর কথা): একই কাজ দুবার হলেও ফল যেন একই থাকে। <code>resourceVersion</code>-এর conflict ঠিক এই জায়গায় তোমাকে বাঁচায়।</p>
+    <p>node-এর ঘড়ি গোলমাল করলে বা process অনেকক্ষণ আটকে থাকলে খুব অল্প সময়ের জন্য দুজন নিজেকে leader ভাবতে পারে। তাই reconcile সবসময় idempotent রাখো (<a href="05-k8s-operator.html">05</a>-এর কথা): একই কাজ দুবার হলেও ফল যেন একই থাকে। <code>resourceVersion</code>-এর conflict ঠিক এই জায়গায় তোমাকে বাঁচায়।</p>
   </div>
 </section>
 
@@ -1040,12 +1040,12 @@ spec:
   <header class="floor-head">
     <div class="tile" style="--lc:var(--l3)"><b>৫</b><span>probe</span></div>
     <div>
-      <h2><a class="h-anchor" href="#probes" aria-hidden="true" tabindex="-1">#</a>Probe আর metrics: নাড়ি দেখা আর বিক্রির খাতা</h2>
+      <h2><a class="h-anchor" href="#probes" aria-hidden="true" tabindex="-1">#</a>Probe আর metrics: নাড়ি দেখা আর বিক্রির হিসাব</h2>
       <p class="analog">:8081-এ সুস্থতা, :8443-এ হিসাব</p>
     </div>
   </header>
 
-  <p>manager দুইটা আলাদা port খোলে:</p>
+  <p>manager দুটো আলাদা port খোলে:</p>
   <div class="tblwrap">
     <table class="tbl map">
       <thead><tr><th>port আর path</th><th>কে ডাকে</th><th>কী জানায়</th></tr></thead>
@@ -1083,7 +1083,7 @@ readinessProbe:
   initialDelaySeconds: 5
   periodSeconds: 10</code></pre>
   </figure>
-  <p>probe-এর তিন রকম শাস্তির কথা <a href="01-k8s-node-components.html#kubelet">01-এর kubelet অংশে</a>। এখানে দুটো জিনিস মাথায় রাখো:</p>
+  <p>তিন রকম probe (liveness, readiness, startup), আর fail হলে কী হয়, তা আছে <a href="01-k8s-node-components.html#kubelet">01-এর kubelet অংশে</a>। এখানে দুটো জিনিস মাথায় রাখো:</p>
   <ul>
     <li><code>healthz.Ping</code> সবসময় “ঠিক আছি” বলে। মানে probe শুধু ধরবে process আটকে গেছে বা HTTP server মরে গেছে। cache sync না হওয়া বা RBAC-এর error এই probe ধরবে না, সেগুলো দেখতে হবে log-এ।</li>
     <li>standby Pod-ও Ready দেখায়। সে leader না হলেও probe-এর উত্তর দেয়। তাই <code>READY 1/1</code> মানে “এই Pod কাজ করছে” নয়, কাজ করছে যার নাম Lease-এ।</li>
@@ -1113,7 +1113,7 @@ curl -sk -H "Authorization: Bearer $TOKEN" https://localhost:8443/metrics | grep
 kill %1
 kubectl delete clusterrolebinding website-operator-metrics-binding</code></pre>
   </figure>
-  <p><code>-k</code> লাগে কারণ default-এ manager নিজেই একটা self-signed certificate বানিয়ে নেয়। cluster-এ Prometheus Operator থাকলে <code>config/default</code>-এ <code>../prometheus</code> খুলে দিলে একটা ServiceMonitor তৈরি হয়, Prometheus নিজেই নিয়ম করে পড়ে নেবে (Lesson 35)।</p>
+  <p><code>-k</code> লাগে কারণ default-এ manager নিজেই একটা self-signed certificate বানিয়ে নেয়। cluster-এ Prometheus Operator থাকলে <code>config/default</code>-এ <code>../prometheus</code> খুলে দিলে একটা ServiceMonitor তৈরি হয়, Prometheus নিজেই নিয়ম করে পড়ে নেবে (<a href="../documentation/level-7/35-monitoring.html">Lesson 35: Monitoring</a>)।</p>
 </section>
 
 <section class="sec" id="release">
@@ -1149,7 +1149,7 @@ kubectl -n website-operator-system rollout status deploy/website-operator-contro
     <li>নতুন optional field যোগ করা নিরাপদ।</li>
     <li>field মোছা বা নাম বদলানো <code>v1</code>-এর ভেতরে কখনো না। যারা আগের field দিয়ে YAML লিখেছে, তাদের সব ভাঙবে।</li>
     <li>বড় বদল লাগলে নতুন version (<code>v2</code>) বানাও। etcd-তে কোন version-এ জমা হবে, তা ঠিক করে <code>+kubebuilder:storageversion</code> marker। দুই version-এর মধ্যে রূপান্তর করে conversion webhook (<a href="08-k8s-controller-patterns.html#webhook">08</a>)।</li>
-    <li>validation কড়া করলে (যেমন <code>Maximum</code> ১০ থেকে ৫) পুরনো object থাকতে পারে, কিন্তু সেগুলো আর update করা যাবে না যতক্ষণ না মান ঠিক করা হয়।</li>
+    <li>validation কড়া করলে (যেমন <code>Maximum</code> ১০ থেকে ৫) পুরনো object মুছে যায় না। Kubernetes 1.30 থেকে <b>validation ratcheting</b> নিজে থেকেই চালু: ভুল মানটা না ছুঁয়ে বাকি field update করা যায়, কিন্তু ওই field বদলাতে গেলে নতুন নিয়ম মানতে হবে। আরও পুরনো cluster-এ মান ঠিক না করা পর্যন্ত পুরো object-এর update আটকে থাকে।</li>
   </ul>
 
   <h3>Uninstall: ক্রমটাই আসল</h3>
@@ -1173,13 +1173,13 @@ make undeploy</code></pre>
 
 <section class="sec" id="sim">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>simulator</span></div>
+    <div class="tile word" style="--lc:var(--ink)"><b>sim</b><span>simulator</span></div>
     <div>
       <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে চালাও: Lease আর আইডি কার্ড</h2>
       <p class="analog">বাটন চাপো, দেখো কে leader হয়, কোন call আটকায়</p>
     </div>
   </header>
-  <p>দুইটা ছোট simulator। প্রথমটায় তিন replica পর্যন্ত manager আর তাদের Lease: leader Pod মুছে দাও, তার নেটওয়ার্ক কেটে দাও, ReleaseOnCancel চালু-বন্ধ করে পার্থক্য দেখো। দ্বিতীয়টায় ClusterRole-এর নিয়মগুলো একটা একটা করে বন্ধ করো, তারপর manager চালাও, দেখো কোথায় forbidden আসে আর <code>make run</code> কেন সেটা ধরতে পারে না। সব চলে browser-এ। সময়ের হিসাব controller-runtime-এর default মেনে, শুধু ঘড়িটা একটু দ্রুত।</p>
+  <p>দুটো ছোট simulator। প্রথমটায় তিন replica পর্যন্ত manager আর তাদের Lease: leader Pod মুছে দাও, তার নেটওয়ার্ক কেটে দাও, ReleaseOnCancel চালু-বন্ধ করে পার্থক্য দেখো। দ্বিতীয়টায় ClusterRole-এর নিয়মগুলো একটা একটা করে বন্ধ করো, তারপর manager চালাও, দেখো কোথায় forbidden আসে আর <code>make run</code> কেন সেটা ধরতে পারে না। সব চলে browser-এ। সময়ের হিসাব controller-runtime-এর default মেনে, শুধু ঘড়িটা একটু দ্রুত।</p>
 
   <div class="lab wide" id="simRoot">
     <div class="tabs" role="tablist" aria-label="simulator-এর বিষয়">
@@ -1255,18 +1255,18 @@ make undeploy</code></pre>
     </div>
     <noscript><p class="stage-note">Simulator চালাতে browser-এ JavaScript চালু থাকতে হবে।</p></noscript>
   </div>
-  <p class="stage-note" style="color:var(--ink-2)">প্রথম simulator-এ ঘড়ির এক সেকেন্ড আসলে এক সেকেন্ডের চেয়ে একটু কম। দ্বিতীয়টায় আসল marker-এর websites-এর verb-গুলো দুই ভাগে দেখানো (পড়া আর লেখা), যাতে কোন call কোন verb চায় আলাদা করে বোঝা যায়।</p>
+  <p class="stage-note" style="color:var(--ink-2)">দ্বিতীয় simulator-এ আসল marker-এর websites-এর verb-গুলো দুই ভাগে দেখানো (পড়া আর লেখা), যাতে কোন call কোন verb চায় আলাদা করে বোঝা যায়।</p>
 </section>
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--l3)"><b>⌨</b><span>ল্যাব</span></div>
+    <div class="tile word" style="--lc:var(--l3)"><b>ল্যাব</b><span>হাতে-কলমে</span></div>
     <div>
       <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের cluster-এ: বসাও, ভাঙো, দায়িত্ব বদলাও</h2>
       <p class="analog">WSL2-এর terminal আর minikube profile <code>op</code></p>
     </div>
   </header>
-  <p>এই ল্যাব <a href="07-k8s-controller-runtime.html">07</a> আর <a href="08-k8s-controller-patterns.html">08</a>-এর পরের ধাপ। সেখানে WSL2-এর Ubuntu-তে বানানো <code>website-operator</code> project আর <code>op</code> নামের minikube cluster-ই এখানে চলবে। kubebuilder আর <code>make</code> Windows-এ সরাসরি চলে না, তাই সব command WSL-এর terminal-এ। 08-এর code (finalizer, directory ConfigMap সহ) শেষ করে নাও, নইলে কয়েকটা ধাপের ফল মিলবে না।</p>
+  <p>এই ল্যাব <a href="07-k8s-controller-runtime.html">07</a> আর <a href="08-k8s-controller-patterns.html">08</a>-এর পরের ধাপ। সেখানে WSL2-এর Ubuntu-তে বানানো <code>website-operator</code> project আর <code>op</code> নামের minikube cluster-ই এখানে চলবে। kubebuilder আর <code>make</code> Windows-এ সরাসরি চলে না, তাই Windows-এ সব command WSL-এর terminal-এ। Linux বা Mac-এ সাধারণ terminal-ই যথেষ্ট। 08-এর code (finalizer, directory ConfigMap সহ) শেষ করে নাও, নইলে কয়েকটা ধাপের ফল মিলবে না।</p>
   <p>সুবিধা চাইলে দ্বিতীয় একটা terminal খোলো, সেখানে <code>kubectl -n website-operator-system get pod -w</code> চালু রেখো।</p>
 
   <div class="note tip">
@@ -1275,7 +1275,7 @@ make undeploy</code></pre>
   </div>
 
   <h3>০. প্রস্তুতি</h3>
-  <p><code>make run</code> কোনো terminal-এ চালু থাকলে আগে সেখানে Ctrl+C দাও। নইলে deploy-এর পর দুইজন একসাথে reconcile করবে।</p>
+  <p><code>make run</code> কোনো terminal-এ চালু থাকলে আগে সেখানে Ctrl+C দাও। নইলে deploy-এর পর দুজন একসাথে reconcile করবে।</p>
   <figure class="code">
     <figcaption class="code-head"><span>WSL terminal</span></figcaption>
 <pre><code>cd ~/website-operator
@@ -1299,7 +1299,7 @@ docker images website-operator</code></pre>
 <pre><code>minikube -p op image load website-operator:v0.1
 minikube -p op image ls | grep website-operator</code></pre>
   </figure>
-  <div class="see"><b>কী দেখবে</b><code>docker.io/library/website-operator:v0.1</code>। নাম না দিলে Docker ধরে নেয় image Docker Hub-এর <code>library</code>-তে, তাই পুরো নাম এমন দেখায়। কিন্তু image আসলে node-এর ভেতরেই আছে, কোথাও টানতে হবে না।</div>
+  <div class="see"><b>কী দেখবে</b><code>docker.io/library/website-operator:v0.1</code>। image-এর নামে registry না লিখলে ধরে নেওয়া হয় সেটা Docker Hub-এর <code>library</code>-তে, তাই পুরো নাম এমন দেখায়। কিন্তু image আসলে node-এর ভেতরেই আছে, কোথাও টানতে হবে না।</div>
 
   <h3>৩. deploy করো</h3>
   <figure class="code">
@@ -1335,7 +1335,7 @@ EOF
 kubectl get website,deploy,svc -n default
 kubectl get configmap website-directory -n default -o yaml</code></pre>
   </figure>
-  <div class="see"><b>কী দেখবে</b>প্রথম terminal-এর log-এ <code>blog</code>-এর reconcile: Deployment <code>created</code>। Website-এর তালিকায় <code>blog</code>, একটু পরে READY ২, AVAILABLE <code>True</code>। directory-র <code>data</code>-তে <code>default.blog</code>। এবার কাজটা করল cluster-এর Pod, তোমার terminal নয়। 07-এর পুরনো Website-গুলোও log-এ একবার করে reconcile হয়েছে: নতুন manager শুরুতেই সব list করে।</div>
+  <div class="see"><b>কী দেখবে</b>প্রথম terminal-এর log-এ <code>blog</code>-এর reconcile: Deployment <code>created</code>। Website-এর তালিকায় <code>blog</code>, একটু পরে READY 2, AVAILABLE <code>True</code>। directory-র <code>data</code>-তে <code>default.blog</code>। এবার কাজটা করল cluster-এর Pod, তোমার terminal নয়। 07-এর পুরনো Website-গুলোও log-এ একবার করে reconcile হয়েছে: নতুন manager শুরুতেই সব list করে।</div>
 
   <h3>৫. RBAC ভাঙো: configmaps-এর marker মুছে দাও</h3>
   <figure class="code">
@@ -1347,12 +1347,12 @@ make deploy IMG=website-operator:v0.1
 kubectl auth can-i list configmaps -A --as=system:serviceaccount:website-operator-system:website-operator-controller-manager
 kubectl -n website-operator-system delete pod -l control-plane=controller-manager</code></pre>
   </figure>
-  <p>log-এর terminal-এ আগের Pod-এর log বন্ধ হয়ে যাবে। নতুন Pod-এর log আবার খোলো:</p>
+  <p>image বা Pod template বদলায়নি, তাই <code>make deploy</code> পুরনো Pod-কে নতুন করে চালায় না। RBAC-এর ভুল ধরা পড়ে শুরুতে cache ভরার সময়, তাই শেষ লাইনে Pod-টা হাতে মুছে নতুন করে চালানো হলো। log-এর terminal-এ আগের Pod-এর log বন্ধ হয়ে যাবে। নতুন Pod-এর log আবার খোলো:</p>
   <figure class="code">
     <figcaption class="code-head"><span>WSL terminal ১</span></figcaption>
 <pre><code>kubectl -n website-operator-system logs deploy/website-operator-controller-manager -f</code></pre>
   </figure>
-  <div class="see bad"><b>কী দেখবে</b><code>grep -c</code> দেখায় <code>0</code>: ClusterRole থেকে configmaps উধাও। <code>can-i</code> বলে <code>no</code>। নতুন Pod-এর log-এ বারবার <code>failed to list *v1.ConfigMap: configmaps is forbidden: User "system:serviceaccount:website-operator-system:website-operator-controller-manager" cannot list resource "configmaps" in API group "" at the cluster scope</code>। প্রথম ২ মিনিট Pod দিব্যি <code>1/1 Running</code> দেখায়, কারণ <code>/healthz</code> আর <code>/readyz</code> শুধু ping, cache-এর খবর রাখে না। তারপর cache sync-এর timeout: log-এর শেষ লাইন <code>Failed to run manager</code>, সাথে <code>failed to wait for website caches to sync … timed out waiting for cache to be synced</code> (error-এ যে kind-এর নাম আসে সেটা ConfigMap না-ও হতে পারে, সব source একসাথে থামে)। manager থামে, RESTARTS ১ হয়, এভাবে চলতে চলতে CrashLoopBackOff। <code>make run</code>-এ এই ভুল কখনো ধরা পড়ত না।</div>
+  <div class="see bad"><b>কী দেখবে</b><ol><li><code>grep -c</code> দেখায় <code>0</code>: ClusterRole থেকে configmaps উধাও। <code>can-i</code> বলে <code>no</code>।</li><li>নতুন Pod-এর log-এ বারবার <code>failed to list *v1.ConfigMap: configmaps is forbidden: User "system:serviceaccount:website-operator-system:website-operator-controller-manager" cannot list resource "configmaps" in API group "" at the cluster scope</code>।</li><li>প্রথম ২ মিনিট Pod দিব্যি <code>1/1 Running</code> দেখায়, কারণ <code>/healthz</code> আর <code>/readyz</code> শুধু ping, cache-এর খবর রাখে না।</li><li>তারপর cache sync-এর timeout: log-এর শেষ লাইন <code>Failed to run manager</code>, সাথে <code>failed to wait for website caches to sync … timed out waiting for cache to be synced</code> (error-এ যে kind-এর নাম আসে সেটা ConfigMap না-ও হতে পারে, সব source একসাথে থামে)। manager থামে, RESTARTS 1 হয়, এভাবে চলতে চলতে CrashLoopBackOff।</li></ol><code>make run</code>-এ এই ভুল কখনো ধরা পড়ত না।</div>
   <p>ঠিক করো: marker-এর লাইনটা services-এর লাইনের ঠিক পরে ফিরিয়ে দাও, আবার manifest আর deploy, তারপর Pod নতুন করে চালাও:</p>
   <figure class="code">
     <figcaption class="code-head"><span>WSL terminal ২</span></figcaption>
@@ -1363,7 +1363,7 @@ make deploy IMG=website-operator:v0.1
 kubectl -n website-operator-system delete pod -l control-plane=controller-manager
 kubectl auth can-i list configmaps -A --as=system:serviceaccount:website-operator-system:website-operator-controller-manager</code></pre>
   </figure>
-  <div class="see"><b>কী দেখবে</b>marker-এর ছয়টা লাইন, configmaps আবার services-এর নিচে। <code>can-i</code> বলে <code>yes</code>। নতুন Pod <code>Running</code>, RESTARTS <code>0</code>, log-এ <code>Successfully acquired lease</code> আর তারপর <code>Starting workers</code>।</div>
+  <div class="see"><b>কী দেখবে</b>marker-এর ছয়টা লাইন, configmaps আবার services-এর নিচে। <code>can-i</code> বলে <code>yes</code>। নতুন Pod <code>Running</code>, RESTARTS <code>0</code>, log-এ <code>successfully acquired lease</code> আর তারপর <code>Starting workers</code>।</div>
 
   <h3>৬. দুই replica, leader বদল</h3>
   <figure class="code">
@@ -1373,7 +1373,7 @@ kubectl -n website-operator-system rollout status deploy/website-operator-contro
 kubectl -n website-operator-system get pod -l control-plane=controller-manager
 kubectl -n website-operator-system get lease -o custom-columns=NAME:.metadata.name,HOLDER:.spec.holderIdentity,TRANSITIONS:.spec.leaseTransitions</code></pre>
   </figure>
-  <div class="see"><b>কী দেখবে</b>দুইটা Pod, দুটোই <code>1/1 Running</code>, দুটোই Ready। Lease-এর HOLDER-এ কিন্তু একটাই Pod-এর নাম, তারপর <code>_</code> আর একটা uuid। নতুন Pod-এর log দেখলে শুধু <code>Attempting to acquire leader lease...</code>, তার বেশি কিছু না: সে standby।</div>
+  <div class="see"><b>কী দেখবে</b>দুটো Pod, দুটোই <code>1/1 Running</code>, দুটোই Ready। Lease-এর HOLDER-এ কিন্তু একটাই Pod-এর নাম, তারপর <code>_</code> আর একটা uuid। নতুন Pod-এর log দেখলে শুধু <code>attempting to acquire leader lease</code>, তার বেশি কিছু না: সে standby।</div>
   <p>এবার leader-কে মুছে দাও, আর Lease-এর দিকে চোখ রাখো:</p>
   <figure class="code">
     <figcaption class="code-head"><span>WSL terminal ২</span></figcaption>
@@ -1404,14 +1404,14 @@ grep -n 'image:' dist/install.yaml</code></pre>
 kubectl get website -A
 kubectl get configmap website-directory -n default -o yaml
 make undeploy
-minikube delete -p op</code></pre>
+minikube delete -p op            # ইচ্ছা হলে: পুরো op cluster মুছে দেয়</code></pre>
   </figure>
-  <div class="see"><b>কী দেখবে</b>Website-গুলো মুছতে এক-দুই সেকেন্ড লাগে, কারণ controller আগে finalizer-এর কাজ সারে। তারপর <code>No resources found</code>, আর directory-র <code>data</code> ফাঁকা (বা নেই)। <code>make undeploy</code> সব <code>deleted</code> লিখে ঝটপট শেষ হয়। শেষ লাইনটা ইচ্ছা হলে, পুরো <code>op</code> cluster মুছে দেয়।</div>
+  <div class="see"><b>কী দেখবে</b>Website-গুলো মুছতে এক-দুই সেকেন্ড লাগে, কারণ controller আগে finalizer-এর কাজ সারে। তারপর <code>No resources found</code>, আর directory-র <code>data</code> ফাঁকা (বা নেই)। <code>make undeploy</code> সব <code>deleted</code> লিখে ঝটপট শেষ হয়। শেষ লাইনটা (<code>minikube delete -p op</code>) পুরো <code>op</code> cluster মুছে দেয়। cluster আরও লাগলে ওই লাইন চালিয়ো না।</div>
 </section>
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:#9aa5b6"><b>সারাংশ</b><span>এক নজরে</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে</h2>
       <p class="analog">পরীক্ষার আগের রাতের পাতা</p>
@@ -1588,7 +1588,7 @@ function simLE(root){
     S.pods.push(a, b);
     acquire(a, true);
     log.clear();
-    log.add('শুরু', `দুইটা manager Pod চলছে। Lease-এ নাম <code>${short(a.name)}</code>-এর, তাই সে leader: শুধু সে controller চালায়, প্রতি ${bn(RP)} সেকেন্ডে Lease নবায়ন করে। অন্যজন standby, প্রতি ${bn(RP)} সেকেন্ডে Lease দেখে যায়। এবার উপরের বাটন দিয়ে গোলমাল করো।`, 'ok');
+    log.add('শুরু', `দুটো manager Pod চলছে। Lease-এ নাম <code>${short(a.name)}</code>-এর, তাই সে leader: শুধু সে controller চালায়, প্রতি ${bn(RP)} সেকেন্ডে Lease নবায়ন করে। অন্যজন standby, প্রতি ${bn(RP)} সেকেন্ডে Lease দেখে যায়। এবার উপরের বাটন দিয়ে গোলমাল করো।`, 'ok');
     relBtn.setAttribute('aria-pressed', 'false');
     render(); start();
   }
@@ -1624,7 +1624,7 @@ function simLE(root){
       S.waitSaid = false;
       const pend = S.pending ? ` জমে থাকা বদলটাও এতে মিলে গেল।` : '';
       S.pending = 0;
-      log.add(`t=${bn(t)}s: নতুন leader`, `${why} <code>${short(took.name)}</code> নিজের নাম লিখল: <code>Successfully acquired lease</code>। এখন সে controller চালু করে, cache ভরে, আর শুরুতেই সব Website একবার reconcile করে।${pend}`, 'ok');
+      log.add(`t=${bn(t)}s: নতুন leader`, `${why} <code>${short(took.name)}</code> নিজের নাম লিখল: <code>successfully acquired lease</code>। এখন সে controller চালু করে, cache ভরে, আর শুরুতেই সব Website একবার reconcile করে।${pend}`, 'ok');
     }
     // ৪. Deployment controller: Pod কম পড়লে বানায়
     const alive = S.pods.filter(p => p.st !== 'term').length;

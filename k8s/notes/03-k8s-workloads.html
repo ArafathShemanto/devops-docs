@@ -429,7 +429,7 @@ code{background:#252b38;color:#d5dbe5}
       <g class="wk" style="--wc:var(--l6)"><rect class="c" x="164" y="424" width="128" height="88" rx="8"/><rect class="bar" x="164" y="424" width="128" height="6" rx="3"/></g>
       <text class="rk" x="178" y="456">DaemonSet</text>
       <text class="rm" x="178" y="478">প্রতি ব্রাঞ্চে</text>
-      <text class="rm" x="178" y="498">একজন দারোয়ান</text>
+      <text class="rm" x="178" y="498">একজন মিস্ত্রি</text>
       <g class="wk" style="--wc:var(--cri)"><rect class="c" x="308" y="424" width="128" height="88" rx="8"/><rect class="bar" x="308" y="424" width="128" height="6" rx="3"/></g>
       <text class="rk" x="322" y="456">Job</text>
       <text class="rm" x="322" y="478">একবারের</text>
@@ -456,13 +456,13 @@ code{background:#252b38;color:#d5dbe5}
     </div>
   </header>
 
-  <p>Node components-এর note-এ আমরা দেখেছি, ব্রাঞ্চের ভেতরে Head Chef (kubelet) কীভাবে অর্ডার টিকিট (PodSpec) হাতে পেয়ে রাঁধুনিদের দিয়ে রান্না করান। কিন্তু একটা প্রশ্ন বাকি ছিল। কতজন রাঁধুনি থাকবে? কেউ অসুস্থ হলে নতুন লোক কে আনবে? মেনু বদলালে পুরনো রাঁধুনিদের কে সরাবে? Head Chef এসব ঠিক করেন না। যে টিকিট আসে, তিনি শুধু সেটাই রাঁধেন।</p>
-  <p>সিনিয়র ভাই বললেন, “হেড অফিসে একটা আলাদা দল আছে, ম্যানেজমেন্ট দল (kube-controller-manager)। এদের কেউ রান্না করে না। এরা সারাদিন শুধু দুটো জিনিস মেলায়: নিয়মের বোর্ডে কী লেখা আছে, আর আসলে কী চলছে। অমিল পেলেই নতুন টিকিট লেখে, বা কাউকে ছুটি দেয়। এই মেলানোর কাজটাকেই বলে controller pattern।”</p>
+  <p>Node components-এর note-এ আমরা দেখেছি, ব্রাঞ্চের ভেতরে Head Chef (kubelet) কীভাবে অর্ডার টিকিট (PodSpec) হাতে পেয়ে রান্না করান। এই note-এ একজন রাঁধুনি মানে একটা Pod। কিন্তু একটা প্রশ্ন বাকি ছিল। কতজন রাঁধুনি থাকবে? কেউ চলে গেলে নতুন লোক কে আনবে? মেনু বদলালে পুরনো রাঁধুনিদের কে সরাবে? Head Chef এসব ঠিক করেন না। যে টিকিট আসে, তিনি শুধু সেটাই রাঁধেন।</p>
+  <p>সিনিয়র ভাই বললেন, “হেড অফিসের সেই ম্যানেজমেন্ট দলটা মনে আছে (kube-controller-manager, <a href="00-k8s-architecture.html#control-plane">00</a>)? এবার ওদের কাজ খুঁটিয়ে দেখি। এদের কেউ রান্না করে না। এরা সারাদিন শুধু দুটো জিনিস মেলায়: নিয়মের বোর্ডে কী লেখা আছে, আর আসলে কী চলছে। অমিল পেলেই নতুন টিকিট লেখে, বা কাউকে ছুটি দেয়। এই মেলানোর কাজটাকেই বলে controller pattern।”</p>
 
   <div class="trio">
     <div style="--dc:var(--l2)">
       <h4>ম্যানেজার = Deployment</h4>
-      <p>মালিক বোর্ডে লেখেন, “সবসময় ৩ জন রাঁধুনি, মেনু v2।” ম্যানেজার নিজে লোক গোনেন না। একজন শিফট সুপারভাইজার বসান আর তাকে বলে দেন কয়জন লাগবে। মেনু বদলালে নতুন একজন সুপারভাইজার বসান, তারপর দুই শিফটের মধ্যে ধীরে ধীরে লোক সরান।</p>
+      <p>রেস্টুরেন্টের কর্তা বোর্ডে লেখেন, “সবসময় ৩ জন রাঁধুনি, মেনু v2।” ম্যানেজার নিজে লোক গোনেন না। একজন শিফট সুপারভাইজার বসান আর তাকে বলে দেন কয়জন লাগবে। মেনু বদলালে নতুন একজন সুপারভাইজার বসান, তারপর দুই শিফটের মধ্যে ধীরে ধীরে লোক সরান।</p>
       <small>পুরনো সুপারভাইজারকে তিনি ছাঁটাই করেন না, ০ জন লোক দিয়ে খাতায় রেখে দেন। পুরনো মেনুতে ফিরতে চাইলে (rollback) তাকেই আবার কাজে লাগান।</small>
     </div>
     <div style="--dc:var(--l1)">
@@ -472,7 +472,7 @@ code{background:#252b38;color:#d5dbe5}
     </div>
     <div style="--dc:#5c6878">
       <h4>রাঁধুনি = Pod</h4>
-      <p>যেকোনো সময় চলে যেতে পারে: অসুস্থ হলো (crash), ব্রাঞ্চ বন্ধ হলো (node down), বা কেউ ছুটি দিল (delete)। চলে যাওয়া রাঁধুনিকে কেউ ফিরিয়ে আনে না। তার জায়গায় নতুন একজন আসে, নতুন নাম নিয়ে।</p>
+      <p>যেকোনো সময় চলে যেতে পারে: ব্রাঞ্চ বন্ধ হলো (node down), জায়গার অভাবে সরানো হলো (eviction), বা কেউ ছুটি দিল (delete)। ছোটখাটো অসুখে (container crash) অবশ্য সে চলে যায় না: Head Chef তাকেই আবার দাঁড় করান (restart), নাম বদলায় না। কিন্তু চলে যাওয়া রাঁধুনিকে কেউ ফিরিয়ে আনে না। তার জায়গায় নতুন একজন আসে, নতুন নাম নিয়ে।</p>
       <small>Pod নিজে নিজেকে বাঁচায় না। Pod-কে বাঁচিয়ে রাখা controller-এর কাজ।</small>
     </div>
   </div>
@@ -490,7 +490,7 @@ code{background:#252b38;color:#d5dbe5}
         <tr><td>রাঁধুনি</td><td>Pod</td><td>আসল কাজ করে, যেকোনো সময় বদলে যেতে পারে</td></tr>
         <tr><td>ইউনিফর্মের ব্যাজ</td><td>label আর selector</td><td>কে কার লোক, তা চেনার উপায়</td></tr>
         <tr data-l="5"><td>নামফলক-ওয়ালা রাঁধুনি, নিজের লকার</td><td>StatefulSet, প্রতি Pod-এর PVC</td><td>নাম আর ডেটা কখনো বদলায় না</td></tr>
-        <tr data-l="6"><td>প্রতিটা ব্রাঞ্চে একজন দারোয়ান</td><td>DaemonSet</td><td>প্রতিটা node-এ ঠিক একটা Pod</td></tr>
+        <tr data-l="6"><td>প্রতিটা ব্রাঞ্চে একজন করে মিস্ত্রি</td><td>DaemonSet</td><td>প্রতিটা node-এ ঠিক একটা Pod</td></tr>
         <tr data-l="c"><td>বিয়েবাড়ির একবারের ক্যাটারিং</td><td>Job</td><td>কাজ শেষ হলেই ছুটি</td></tr>
         <tr data-l="c"><td>প্রতিরাতের ধোয়ামোছা</td><td>CronJob</td><td>সময় হলে একটা করে Job বানায়</td></tr>
       </tbody>
@@ -575,7 +575,7 @@ status:
       <text class="al" x="702" y="148" text-anchor="end">লেখে: status</text>
     </svg>
     </div>
-    <figcaption>কেউ কাউকে সরাসরি ডাকে না। প্রত্যেকে API Server-এ watch রাখে, নিজের কাজটা করে, ফল লিখে রাখে। তাই একজন কিছুক্ষণ বন্ধ থাকলেও বাকিরা আটকে যায় না, আর ফিরে এসে সে যেখানে ছিল সেখান থেকে ধরে।</figcaption>
+    <figcaption>কেউ কাউকে সরাসরি ডাকে না। প্রত্যেকে API Server-এ watch রাখে, নিজের কাজটা করে, ফল লিখে রাখে। তাই একজন কিছুক্ষণ বন্ধ থাকলে শুধু তার অংশের কাজ থেমে থাকে, বাকিরা নিজের কাজ চালিয়ে যায়। আর ফিরে এসে সে আগের কথা মনে করে না, এখনকার অবস্থা দেখে আবার কাজ ধরে।</figcaption>
   </figure>
 
   <div class="note deep">
@@ -695,7 +695,7 @@ spec:
   <p>কেন? যাতে একই Deployment-এর দুটো ReplicaSet (পুরনো আর নতুন) একে অন্যের Pod নিজের বলে না ধরে। দুই দলের Pod-এর গায়েই <code>app=web</code> আছে, কিন্তু hash আলাদা।</p>
   <div class="note warn">
     <strong>হাত দেবে না</strong>
-    <p><code>pod-template-hash</code> label হাতে বদলাবে না। Kubernetes docs-ও আলাদা করে সাবধান করে দেয়।</p>
+    <p><code>pod-template-hash</code> label হাতে বদলাবে না। বদলালে ReplicaSet ওই Pod-কে আর নিজের বলে চিনবে না, তার জায়গায় নতুন Pod বানাবে।</p>
   </div>
 
   <h3>ownerReferences: মালিকের নাম লেখা থাকে গায়ে</h3>
@@ -742,7 +742,7 @@ spec:
   </div>
   <div class="note tip">
     <strong>নিজে ReplicaSet বানাবে না</strong>
-    <p>ReplicaSet প্রায় কখনো সরাসরি বানানো হয় না। Deployment বানাও, ReplicaSet সে নিজে সামলাবে। Kubernetes docs-ও এটাই বলে। ReplicaSet-কে আলাদা করে চেনা দরকার শুধু বোঝার জন্য, আর debug করার জন্য।</p>
+    <p>ReplicaSet প্রায় কখনো সরাসরি বানানো হয় না। Deployment বানাও, ReplicaSet সে নিজে সামলাবে। ReplicaSet-কে আলাদা করে চেনা দরকার শুধু বোঝার জন্য, আর debug করার জন্য।</p>
   </div>
   <p><a class="labjump" href="#sim" data-open="0">Simulator-এ ReplicaSet-কে জ্বালাও</a></p>
 </section>
@@ -756,7 +756,7 @@ spec:
     </div>
   </header>
 
-  <p>Deployment-এর <code>template</code>-এ কিছু বদলালে (image, env, label) একটা নতুন rollout শুরু হয়। Deployment controller নতুন template দিয়ে একটা নতুন ReplicaSet বানায়। তারপর নতুনটাকে একটু একটু বাড়ায়, পুরনোটাকে একটু একটু কমায়। শুধু <code>replicas</code> বদলালে (scale) নতুন rollout হয় না, revision-ও বাড়ে না।</p>
+  <p>Deployment-এর <code>template</code>-এ কিছু বদলালে (image, env, label) একটা নতুন rollout শুরু হয়। Deployment controller নতুন template দিয়ে একটা নতুন ReplicaSet বানায়। তারপর নতুনটাকে একটু একটু বাড়ায়, পুরনোটাকে একটু একটু কমায়। শুধু <code>replicas</code> বদলালে (scale) নতুন rollout হয় না, Deployment-এর revision-ও বাড়ে না (এটা etcd-এর revision না, Deployment-এর নিজের ইতিহাসের নম্বর)।</p>
 
   <h3>দুই লাগাম: maxSurge আর maxUnavailable</h3>
   <div class="tblwrap">
@@ -790,7 +790,7 @@ spec:
   </figure>
 
   <h3>readiness না থাকলে rolling update অন্ধ</h3>
-  <p>Deployment “নতুন Pod তৈরি হলো” দেখে পুরনোটা সরায় না, “নতুন Pod available হলো” দেখে সরায়। available মানে Ready, আর <code>minReadySeconds</code> ধরে Ready থাকা। readiness probe না থাকলে container চালু হওয়া মাত্রই Pod Ready, ভেতরের app তখনো প্রস্তুত না হলেও। তখন rolling update-ও ভুল ভরসায় পুরনো Pod সরিয়ে দেয়, আর কয়েক সেকেন্ড error যায়। <a href="06-k8s-incidents.html#inc-2">Incident 2</a> ঠিক এই ঘটনা।</p>
+  <p>Deployment “নতুন Pod তৈরি হলো” দেখে পুরনোটা সরায় না, “নতুন Pod available হলো” দেখে সরায়। available মানে Ready, আর <code>minReadySeconds</code> ধরে Ready থাকা। readiness probe না থাকলে container চালু হওয়া মাত্রই Pod Ready, ভেতরের app তখনো প্রস্তুত না হলেও। তখন rolling update-ও ভুল ভরসায় পুরনো Pod সরিয়ে দেয়, আর কয়েক সেকেন্ড error যায়। Incidents-এর note-এর (06) <a href="06-k8s-incidents.html#inc-2">Incident 2</a> ঠিক এই ঘটনা।</p>
 
   <h3>আটকে যাওয়া rollout</h3>
   <p>নতুন image-এর নাম ভুল হলে নতুন Pod <code>ImagePullBackOff</code>-এ আটকে থাকে, কখনো Ready হয় না। maxUnavailable-এর নিয়মে পুরনো Pod-গুলো থেকে যায়, তাই সাইট চলতেই থাকে। কিন্তু Deployment নিজে rollback করে না। <code>progressDeadlineSeconds</code> পার হলে শুধু status-এ লিখে দেয় <code>Progressing=False</code>, reason <code>ProgressDeadlineExceeded</code>। ফেরানোর কাজ তোমার, বা তোমার CI-এর।</p>
@@ -809,7 +809,7 @@ kubectl rollout restart deployment/web                     # একই template,
 
   <div class="note deep">
     <strong>undo আসলে কী করে</strong>
-    <p>undo আগের revision-এর ReplicaSet-এর template আবার Deployment-এ বসায়। template তখন সেই পুরনো ReplicaSet-এর সাথে হুবহু মেলে, তাই Deployment নতুন ReplicaSet বানায় না, পুরনোটাকেই আবার বাড়ায়। revision নম্বর অবশ্য নতুন হয়: ২ নম্বরে ফিরলে সেটা হয়ে যায় ৪। আর <code>revisionHistoryLimit: 0</code> দিলে পুরনো ReplicaSet সব মুছে যায়, তখন ফেরার পথও বন্ধ।</p>
+    <p>undo আগের revision-এর ReplicaSet-এর template আবার Deployment-এ বসায়। template তখন সেই পুরনো ReplicaSet-এর সাথে হুবহু মেলে, তাই Deployment নতুন ReplicaSet বানায় না, পুরনোটাকেই আবার বাড়ায়। revision নম্বর অবশ্য নতুন হয়: ধরো এখন revision ৩ চলছে, ২-এ ফিরলে সেটা নতুন নম্বর পায়, ৪। আর <code>revisionHistoryLimit: 0</code> দিলে পুরনো ReplicaSet সব মুছে যায়, তখন ফেরার পথও বন্ধ।</p>
   </div>
   <p><a class="labjump" href="#sim" data-open="1">Simulator-এ rollout চালাও</a></p>
 </section>
@@ -918,7 +918,7 @@ spec:
     <div class="tile" style="--lc:var(--l6)"><b>৫</b><span>DaemonSet</span></div>
     <div>
       <h2><a class="h-anchor" href="#daemonset" aria-hidden="true" tabindex="-1">#</a>DaemonSet: প্রতিটা node-এ ঠিক একজন</h2>
-      <p class="analog">প্রতিটা ব্রাঞ্চে একজন দারোয়ান, নতুন ব্রাঞ্চ খুললেই নিয়োগ</p>
+      <p class="analog">প্রতিটা ব্রাঞ্চে একজন করে মিস্ত্রি, নতুন ব্রাঞ্চ খুললেই নিয়োগ</p>
     </div>
   </header>
 
@@ -930,7 +930,7 @@ spec:
   </ol>
 
   <h3>Scheduler-এর বাধা পার হয় কীভাবে</h3>
-  <p>DaemonSet controller প্রতিটা Pod-এ node affinity বসিয়ে দেয়, যাতে Pod-টা শুধু তার নির্দিষ্ট node-এই যায়। বসানোর কাজটা করে সাধারণ kube-scheduler। সাথে controller নিজে থেকে কিছু toleration যোগ করে দেয়, যেমন <code>node.kubernetes.io/not-ready</code>, <code>unreachable</code> আর <code>unschedulable</code>। তাই cordon বা drain করা node-এও DaemonSet-এর Pod থেকে যায়, আর <code>kubectl drain</code>-এ <code>--ignore-daemonsets</code> দিতে হয়। তবে control-plane node-এর taint সে নিজে থেকে মানে না। সেখানেও চালাতে চাইলে toleration নিজে লিখতে হয়, নিচের YAML-এর মতো।</p>
+  <p>DaemonSet controller প্রতিটা Pod-এ node affinity বসিয়ে দেয়, যাতে Pod-টা শুধু তার নির্দিষ্ট node-এই যায়। বসানোর কাজটা করে সাধারণ kube-scheduler। সাথে controller নিজে থেকে কিছু toleration যোগ করে দেয়, যেমন <code>node.kubernetes.io/not-ready</code>, <code>unreachable</code> আর <code>unschedulable</code>। তাই cordon বা drain করা node-এও DaemonSet-এর Pod থেকে যায়, আর <code>kubectl drain</code>-এ <code>--ignore-daemonsets</code> দিতে হয়। তবে control-plane node-এর taint-এর toleration সে নিজে থেকে যোগ করে না, তাই সেখানে DaemonSet-এর Pod যায় না। সেখানেও চালাতে চাইলে toleration নিজে লিখতে হয়, নিচের YAML-এর মতো।</p>
 
   <figure class="code">
     <figcaption class="code-head"><span><span class="ch-k">ds-node-logger.yaml</span><span class="ch-d">প্রতিটা node-এ একটা logger</span></span></figcaption>
@@ -1002,7 +1002,7 @@ spec:
     <div style="--dc:var(--cri)">
       <h4><code>restartPolicy: OnFailure</code></h4>
       <p>একই Pod-এর ভেতরে container আবার চালু হয়। backoffLimit শেষ হলে Pod মুছে যায়, সাথে log-ও।</p>
-      <p class="miss">debug করার সময় তাই <code>Never</code> ভালো। Kubernetes docs-ও তাই বলে।</p>
+      <p class="miss">debug করার সময় তাই <code>Never</code> ভালো।</p>
     </div>
   </div>
 
@@ -1086,13 +1086,13 @@ spec:
 
 <section class="sec" id="sim">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>simulator</span></div>
+    <div class="tile word" style="--lc:var(--ink)"><b>৭</b><span>simulator</span></div>
     <div>
       <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে চালাও: controller-এর মাথার ভেতরে</h2>
       <p class="analog">বাটন চাপো, আর দেখো controller কী ভাবে, কী করে</p>
     </div>
   </header>
-  <p>দুইটা ছোট simulator। প্রথমটায় ReplicaSet controller-এর লুপ: তুমি গোলমাল করো, সে মেলায়। দ্বিতীয়টায় Deployment-এর rolling update: maxSurge আর maxUnavailable নিজে বদলে দেখো, ভুল image দিয়ে rollout আটকাও, তারপর undo। সব চলে browser-এ, কোনো cluster লাগে না। হিসাবগুলো Kubernetes-এর আসল controller-এর নিয়ম মেনে করা, শুধু সময়টা ছোট করে আনা।</p>
+  <p>দুটো ছোট simulator। প্রথমটায় ReplicaSet controller-এর লুপ: তুমি গোলমাল করো, সে মেলায়। দ্বিতীয়টায় Deployment-এর rolling update: maxSurge আর maxUnavailable নিজে বদলে দেখো, ভুল image দিয়ে rollout আটকাও, তারপর undo। সব চলে browser-এ, কোনো cluster লাগে না। হিসাবগুলো Kubernetes-এর আসল controller-এর নিয়ম মেনে করা, শুধু সময়টা ছোট করে আনা।</p>
 
   <div class="lab wide" id="simRoot">
     <div class="tabs" role="tablist" aria-label="simulator-এর বিষয়">
@@ -1179,14 +1179,14 @@ spec:
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--l3)"><b>⌨</b><span>ল্যাব</span></div>
+    <div class="tile word" style="--lc:var(--l3)"><b>৮</b><span>ল্যাব</span></div>
     <div>
       <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের cluster-এ: বানাও, ভাঙো, ফেরাও</h2>
       <p class="analog">minikube আর PowerShell, প্রতিটা ধাপে কী দেখার কথা সহ</p>
     </div>
   </header>
-  <p>Incidents-এর note-এর (<a href="06-k8s-incidents.html#setup">06</a>) প্রস্তুতি অংশে বানানো <code>lab</code> cluster-ই এখানে চলবে। বানানো না থাকলে নিচের প্রথম ধাপেই হয়ে যাবে। সব কাজ হবে আলাদা namespace <code>wl</code>-এ, যাতে শেষে এক লাইনে সব মুছে ফেলা যায়।</p>
-  <p>সুবিধা চাইলে আরেকটা PowerShell window খোলো, আর সেখানে <code>kubectl get pod -w</code> চালু রেখো। প্রতিটা ধাপে Pod-গুলো কীভাবে আসে-যায়, সরাসরি চোখে পড়বে।</p>
+  <p>এই ল্যাবের জন্য <code>lab</code> নামে আলাদা একটা minikube cluster বানাব (Calico CNI সহ)। পরে Incidents-এর note-এও (<a href="06-k8s-incidents.html#setup">06</a>) এটাই লাগবে, তাই আগে থেকে থাকলে শুধু চালু করলেই হবে। সব কাজ হবে আলাদা namespace <code>wl</code>-এ, যাতে শেষে এক লাইনে সব মুছে ফেলা যায়।</p>
+  <p>সুবিধা চাইলে ০ নম্বর ধাপের পরে আরেকটা PowerShell window খোলো, আর সেখানে <code>kubectl get pod -n wl -w</code> চালু রেখো। প্রতিটা ধাপে Pod-গুলো কীভাবে আসে-যায়, সরাসরি চোখে পড়বে।</p>
 
   <h3>০. প্রস্তুতি</h3>
   <figure class="code">
@@ -1226,7 +1226,7 @@ kubectl label pod $pod app=debug --overwrite
 kubectl get pod -L app
 kubectl delete pod -l app=debug</code></pre>
   </figure>
-  <div class="see"><b>কী দেখবে</b>মোট ৪টা Pod। যার label বদলালে, সে <code>app=debug</code> নিয়ে দিব্যি চলছে, কিন্তু ReplicaSet তাকে আর গোনে না, তাই আরেকটা নতুন বানিয়েছে। বাস্তবে এটা একটা কাজের কৌশল: গোলমেলে Pod-কে ট্রাফিক থেকে সরাও, কিন্তু মেরো না, খুঁটিয়ে দেখো। শেষ লাইনে সেটা মুছে ফেলা।</div>
+  <div class="see"><b>কী দেখবে</b>মোট ৪টা Pod। যার label বদলালে, সে <code>app=debug</code> নিয়ে দিব্যি চলছে, কিন্তু ReplicaSet তাকে আর গোনে না, তাই আরেকটা নতুন বানিয়েছে। বাস্তবে এটা একটা কাজের কৌশল: গোলমেলে Pod-কে ট্রাফিক থেকে সরাও, কিন্তু মেরো না, খুঁটিয়ে দেখো। শেষ লাইন সেটা মুছে দেয়।</div>
 
   <h3>৪. Scale আর rolling update</h3>
   <figure class="code">
@@ -1294,7 +1294,7 @@ kubectl get pod -l tier=frontend -o 'custom-columns=POD:.metadata.name,OWNER:.me
   <div class="see"><b>কী দেখবে</b>ReplicaSet নেই, কিন্তু ৩টা Pod-ই চলছে, OWNER <code>&lt;none&gt;</code>। উপরের <code>@'</code> থেকে <code>kubectl apply</code> পর্যন্ত আবার চালাও: নতুন ReplicaSet এদেরই নিজের করে নেবে, একটাও নতুন Pod বানাবে না। শেষে <code>kubectl delete rs frontend</code>: এবার Pod-গুলোও যাবে।</div>
 
   <h3>৮. StatefulSet: একই নাম, একই disk</h3>
-  <p>উপরের <a href="#statefulset">StatefulSet অংশের</a> <code>sts-db.yaml</code>-টা <code>@'</code> আর <code>'@ | kubectl apply -f -</code>-এর মাঝে বসিয়ে চালাও। minikube-এর default StorageClass (<code>standard</code>) নিজেই disk বানিয়ে দেবে।</p>
+  <p>উপরের <a href="#statefulset">StatefulSet অংশের</a> <code>sts-db.yaml</code>-এর পুরো লেখা কপি করো (কপি বাটন আছে)। তারপর ৭ নম্বর ধাপের মতো চালাও: প্রথম লাইনে <code>@'</code>, তারপর YAML, শেষ লাইনে <code>'@ | kubectl apply -f -</code>। minikube-এর default StorageClass (<code>standard</code>) নিজেই disk বানিয়ে দেবে।</p>
   <figure class="code">
     <figcaption class="code-head"><span>PowerShell</span></figcaption>
 <pre><code>kubectl get pod -l app=db -w                            # db-0, তারপর db-1, তারপর db-2। Ctrl+C দিয়ে থামাও
@@ -1367,8 +1367,8 @@ kubectl describe job always-fails | Select-String "BackoffLimitExceeded"</code><
     <figcaption class="code-head"><span><span class="ch-k">PowerShell</span><span class="ch-d">প্রতি মিনিটের CronJob</span></span></figcaption>
 <pre><code>kubectl create cronjob tick --image=busybox:1.36 --schedule="*/1 * * * *" -- sh -c "date; echo tick"
 kubectl get cronjob tick
-kubectl get jobs -w                                     # ৪-৫ মিনিট দেখো, তারপর Ctrl+C
 kubectl create job tick-now --from=cronjob/tick         # সময়ের অপেক্ষা না করে এখনই একবার
+kubectl get jobs -w                                     # ৪-৫ মিনিট দেখো, তারপর Ctrl+C
 kubectl delete cronjob tick</code></pre>
   </figure>
   <div class="see"><b>কী দেখবে</b>প্রতি মিনিটে <code>tick-</code> আর একটা সংখ্যা নামের নতুন Job। সফল Job ৩টার বেশি জমে না, পুরনোগুলো CronJob নিজেই মোছে। CronJob মুছলে তার Job-গুলোও যায়, কারণ তাদের মালিক সে।</div>
@@ -1384,7 +1384,7 @@ minikube stop -p lab                                    # দিনের শে
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:#9aa5b6"><b>৯</b><span>সারাংশ</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে</h2>
       <p class="analog">পরীক্ষার আগের রাতের পাতা</p>
@@ -1431,7 +1431,7 @@ kubectl explain deployment.spec.strategy.rollingUpdate</code></pre>
   </div>
 
 <footer>
-    <p>এই পাতা “Worker Node-এর রান্নাঘর” (01) আর “Kubernetes Operator সহজপাঠ” (05)-এর মাঝের সেতু। সেখানে kubelet কীভাবে Pod চালায় আর নিজের controller কীভাবে লেখা যায়, তার বিস্তারিত।</p>
+    <p>এর আগে “Worker Node-এর রান্নাঘর” (01)-এ দেখেছ kubelet কীভাবে Pod চালায়। আর “Kubernetes Operator সহজপাঠ” (05)-এ দেখবে নিজের controller কীভাবে লেখা যায়।</p>
     <p>Default মান আর field-এর নাম kubernetes.io-র Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob, Controllers আর Garbage Collection docs থেকে মেলানো, ডিসেম্বর ২০২৬।</p>
   </footer>
 </section>

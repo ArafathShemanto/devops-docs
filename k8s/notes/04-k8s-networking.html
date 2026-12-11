@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kubernetes Networking, সহজ ভাষায়, একদম ভেতর পর্যন্ত | Kubernetes নোট</title>
-<meta name="description" content="Kubernetes cluster-কে একটা বড় অফিস বিল্ডিং হিসেবে ভাবো। রুমে রুমে কাজ চলছে, ইন্টারকমে কথা হচ্ছে, নিচে রিসেপশন অতিথিদের পথ দেখাচ্ছে, আর সার্ভার রুমের সামনে দাঁড়িয়ে আছে গার্ড। এই চারটা ব্যবস্থাই Kubernetes networking-এর চারটা লেয়ার। একটা একটা করে ধরব, তারপর নিজের হাতে packet পাঠিয়ে দেখব কোথায় কী হয়।">
+<meta name="description" content="Kubernetes cluster-কে একটা বড় অফিস বিল্ডিং হিসেবে ভাবো। রুমে রুমে ইন্টারকমে কথা হচ্ছে, প্রতিটা ডিপার্টমেন্টের একটা স্থির হেল্পলাইন নম্বর আছে, নিচে রিসেপশন অতিথিদের পথ দেখাচ্ছে, আর সার্ভার রুমের সামনে দাঁড়িয়ে আছে গার্ড। এই চারটা ব্যবস্থাই Kubernetes networking-এর চারটা লেয়ার। একটা একটা করে ধরব, তারপর নিজের হাতে packet পাঠিয়ে দেখব কোথায় কী হয়।">
 <meta name="theme-color" content="#161b26">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -380,10 +380,10 @@ code{background:#252b38;color:#d5dbe5}
   <div>
     <p class="nsub">সহজ ভাষায়, একদম ভেতর পর্যন্ত</p>
     <p class="nmeta">পড়তে প্রায় ২৫ মিনিট, ৭টা অংশ</p>
-    <p class="lead">Kubernetes cluster-কে একটা বড় অফিস বিল্ডিং হিসেবে ভাবো। রুমে রুমে কাজ চলছে, ইন্টারকমে কথা হচ্ছে, নিচে রিসেপশন অতিথিদের পথ দেখাচ্ছে, আর সার্ভার রুমের সামনে দাঁড়িয়ে আছে গার্ড। এই চারটা ব্যবস্থাই Kubernetes networking-এর চারটা লেয়ার। একটা একটা করে ধরব, তারপর নিজের হাতে packet পাঠিয়ে দেখব কোথায় কী হয়।</p>
+    <p class="lead">Kubernetes cluster-কে একটা বড় অফিস বিল্ডিং হিসেবে ভাবো। রুমে রুমে ইন্টারকমে কথা হচ্ছে, প্রতিটা ডিপার্টমেন্টের একটা স্থির হেল্পলাইন নম্বর আছে, নিচে রিসেপশন অতিথিদের পথ দেখাচ্ছে, আর সার্ভার রুমের সামনে দাঁড়িয়ে আছে গার্ড। এই চারটা ব্যবস্থাই Kubernetes networking-এর চারটা লেয়ার। একটা একটা করে ধরব, তারপর নিজের হাতে packet পাঠিয়ে দেখব কোথায় কী হয়।</p>
     <div class="cta">
       <a class="p" href="#analogy">উপমা দিয়ে শুরু করো</a>
-      <a class="s" href="#lab">সরাসরি লাইভ ল্যাবে যাও</a>
+      <a class="s" href="#lab">সরাসরি simulator-এ যাও</a>
     </div>
   </div>
   <figure>
@@ -513,7 +513,7 @@ code{background:#252b38;color:#d5dbe5}
   </div>
 
   <h3>চারটা লেয়ার কেন? প্রতিটা একটা করে সমস্যার সমাধান</h3>
-  <p>লেয়ারগুলো একটার ওপর আরেকটা দাঁড়িয়ে আছে। আগেরটা ঠিকমতো না চললে পরেরটা কাজই করবে না:</p>
+  <p>প্রথম তিনটা লেয়ার একটার ওপর আরেকটা দাঁড়িয়ে: Pod-এ Pod-এ কথা না চললে Service চলবে না, আর Service না চললে Ingress-ও না। চার নম্বরটা, NetworkPolicy, পাশে দাঁড়িয়ে সব লেয়ারের traffic পাহারা দেয়:</p>
   <ol class="steps">
     <li style="--sc:var(--l1);--sci:var(--ink)"><b>সমস্যা:</b> রুমগুলো একে অপরকে কলই করতে পারছে না, বিশেষ করে অন্য ফ্লোরে।<br><b>সমাধান:</b> দেয়ালে ইন্টারকম তার বসাও। এটাই <a href="#l1">CNI</a>।</li>
     <li style="--sc:var(--l2)"><b>সমস্যা:</b> কর্মী বদলায়, রুম বদলায়, নম্বরও বদলে যায়। কাকে কোন নম্বরে ডাকব?<br><b>সমাধান:</b> স্থির হেল্পলাইন আর একটা ডিরেক্টরি। এটাই <a href="#l2">Service ও CoreDNS</a>।</li>
@@ -542,7 +542,7 @@ code{background:#252b38;color:#d5dbe5}
   <h3>একটা Pod, একটা IP: pause container-এর রহস্য</h3>
   <p>Linux-এ নেটওয়ার্কের সবকিছু (IP, port, routing table) থাকে একটা <b>network namespace</b>-এর ভেতরে। ভাবো এটা একটা আলাদা রুম, যার নিজস্ব ইন্টারকম লাইন। Pod তৈরির সময় যা হয়:</p>
   <ol class="steps">
-    <li style="--sc:var(--l1);--sci:var(--ink)">kubelet সবার আগে একটা ছোট্ট <b>pause container</b> চালায়। এটা কোনো কাজ করে না, চুপচাপ ঘুমিয়ে থাকে। এর একটাই দায়িত্ব: Pod-এর network namespace-টা ধরে রাখা।</li>
+    <li style="--sc:var(--l1);--sci:var(--ink)">kubelet container runtime-কে (যেমন containerd) Pod বানাতে বলে। runtime সবার আগে একটা ছোট্ট <b>pause container</b> চালায়। এটা কোনো কাজ করে না, চুপচাপ ঘুমিয়ে থাকে। এর একটাই দায়িত্ব: Pod-এর network namespace-টা ধরে রাখা।</li>
     <li style="--sc:var(--l1);--sci:var(--ink)">CNI plugin এসে এই namespace-এ <code>eth0</code> নামে একটা interface বসায় আর একটা IP দেয় (যেমন <code>10.244.1.5</code>)।</li>
     <li style="--sc:var(--l1);--sci:var(--ink)">এরপর তোমার আসল container-গুলো (app, sidecar) এই একই namespace-এ যোগ দেয়।</li>
   </ol>
@@ -581,10 +581,16 @@ code{background:#252b38;color:#d5dbe5}
     <li>দুটো container একই port-এ শুনতে পারবে না। একই রুমে দুজনের একই এক্সটেনশন নম্বর হয় না।</li>
     <li>app container crash করে restart হলেও Pod-এর IP বদলায় না, কারণ namespace-টা ধরে রেখেছে pause container।</li>
   </ul>
-  <div class="note tip"><strong>সিনিয়রের টিপ</strong><code>kubectl get pods</code> দিয়ে pause container দেখা যায় না। Node-এ ঢুকে <code>crictl pods</code> চালালে প্রতিটা Pod-এর এই “sandbox” দেখতে পাবে।</div>
+  <div class="note tip"><strong>সিনিয়রের টিপ</strong><code>kubectl get pods</code> দিয়ে pause container দেখা যায় না। Node-এ ঢুকে <code>sudo crictl pods</code> চালালে প্রতিটা Pod-এর এই “sandbox” দেখতে পাবে। minikube-এ এক লাইনেই হয়: <code>minikube ssh -- sudo crictl pods</code>।</div>
 
   <h3>একই Node-এ দুই Pod কীভাবে কথা বলে</h3>
-  <p>প্রতিটা Pod-এর <code>eth0</code> আসলে একটা <b>veth pair</b>-এর এক মাথা। ভাবো এটা একটা ভার্চুয়াল তার, যার এক মাথা Pod-এর রুমে, অন্য মাথা Node-এর মূল নেটওয়ার্কে। Flannel-এর মতো bridge-ভিত্তিক CNI-তে Node-এর দিকের মাথাগুলো সব লাগানো থাকে একটা bridge-এ (যেমন <code>cni0</code>), যেটা একটা ভার্চুয়াল switch-এর মতো কাজ করে। তাই একই Node-এ পথটা ছোট: Pod A থেকে veth, তারপর <code>cni0</code>, তারপর আরেকটা veth হয়ে Pod B। (Calico bridge ছাড়াই প্রতিটা Pod-এর জন্য সরাসরি route বসায়, কিন্তু ধারণাটা একই।)</p>
+  <p>প্রতিটা Pod-এর <code>eth0</code> আসলে একটা <b>veth pair</b>-এর এক মাথা। ভাবো এটা একটা ভার্চুয়াল তার, যার এক মাথা Pod-এর রুমে, অন্য মাথা Node-এর মূল নেটওয়ার্কে। Flannel-এর মতো bridge-ভিত্তিক CNI-তে Node-এর দিকের মাথাগুলো সব লাগানো থাকে একটা bridge-এ (যেমন <code>cni0</code>), যেটা ভার্চুয়াল switch-এর মতো কাজ করে। তাই একই Node-এ packet-এর পথ ছোট:</p>
+  <ol class="steps">
+    <li style="--sc:var(--l1);--sci:var(--ink)">Pod A-এর <code>eth0</code> থেকে veth-এর অন্য মাথায়, মানে Node-এর দিকে।</li>
+    <li style="--sc:var(--l1);--sci:var(--ink)">সেখান থেকে bridge <code>cni0</code>-এ।</li>
+    <li style="--sc:var(--l1);--sci:var(--ink)">আরেকটা veth হয়ে Pod B-এর <code>eth0</code>-এ।</li>
+  </ol>
+  <p>Calico bridge ছাড়াই প্রতিটা Pod-এর জন্য সরাসরি route বসায়, কিন্তু ধারণাটা একই।</p>
 
   <h3>আলাদা Node-এর Pod: এখানেই CNI-এর আসল খেলা</h3>
   <p>প্রতিটা Node পায় Pod IP-এর একটা নিজস্ব রেঞ্জ, যার নাম <b>Pod CIDR</b>। যেমন Node-1 পেল <code>10.244.1.0/24</code>, Node-2 পেল <code>10.244.2.0/24</code>। এখন <code>10.244.1.5</code> থেকে <code>10.244.2.7</code>-এ packet পাঠাতে হলে Node-1-কে জানতে হবে “10.244.2.x তো থাকে Node-2 (192.168.1.12)-তে।” এই খবর রাখা আর packet পৌঁছে দেওয়া, দুটোই CNI-এর কাজ।</p>
@@ -662,7 +668,7 @@ code{background:#252b38;color:#d5dbe5}
       <thead><tr><th scope="col"></th><th scope="col">Flannel</th><th scope="col">Calico</th><th scope="col">Cilium</th></tr></thead>
       <tbody>
         <tr><th scope="row">পদ্ধতি</th><td>VXLAN overlay</td><td>BGP routing (বা IPIP/VXLAN)</td><td>eBPF, kernel-এর ভেতরে প্রোগ্রাম</td></tr>
-        <tr><th scope="row">NetworkPolicy মানে?</th><td>ডিফল্ট সেটআপে না</td><td>হ্যাঁ</td><td>হ্যাঁ, নিজস্ব নিয়মে L7 পর্যন্ত</td></tr>
+        <tr><th scope="row">NetworkPolicy কাজ করে?</th><td>শুধু Flannel-এ না</td><td>হ্যাঁ</td><td>হ্যাঁ, নিজস্ব নিয়মে L7 পর্যন্ত</td></tr>
         <tr><th scope="row">কখন বেছে নেবে</th><td>শেখা আর ছোট cluster</td><td>production, policy দরকার</td><td>বড় cluster, গভীর observability</td></tr>
       </tbody>
     </table>
@@ -677,7 +683,7 @@ kind: Pod
 metadata:
   name: web-with-sidecar
   labels:
-    app: web                  # এই label দিয়েই পরে Service এই Pod-কে খুঁজে পাবে
+    app: web                  # Service এমন label দেখেই Pod খুঁজে নেয় (লেয়ার ২-এ দেখবে)
 spec:
   containers:
   - name: app
@@ -698,8 +704,8 @@ kubectl get pods -o wide
 # sidecar কি localhost দিয়ে app-কে পাচ্ছে? (প্রতি ৫ সেকেন্ডে "app OK" দেখাবে)
 kubectl logs web-with-sidecar -c sidecar
 
-# Node-এ ঢুকে Pod-এর sandbox (pause container) দেখো
-crictl pods
+# Node-এর ভেতরে Pod-এর sandbox (pause container) দেখো
+minikube ssh -- sudo crictl pods
 </code></pre>
   </figure>
 </section>
@@ -713,7 +719,7 @@ crictl pods
     </div>
   </header>
 
-  <p>Pod চিরস্থায়ী না। Deployment-এ নতুন version দিলে, Pod crash করলে বা scale করলে পুরনো Pod মরে যায় আর নতুন Pod আসে, নতুন IP নিয়ে। frontend যদি backend-এর Pod IP code-এ লিখে রাখে, কাল সকালেই সব ভেঙে পড়বে।</p>
+  <p>Pod চিরস্থায়ী না। Deployment-এ নতুন version দিলে, Node নষ্ট হলে বা Pod evict হলে পুরনো Pod মুছে যায় আর নতুন Pod আসে, নতুন IP নিয়ে। scale বাড়ালে-কমালেও Pod আসে-যায়। frontend যদি backend-এর Pod IP code-এ লিখে রাখে, কাল সকালেই সব ভেঙে পড়বে।</p>
   <p>সমাধান <b>Service</b>: একটা স্থির ঠিকানা (একটা স্থায়ী IP আর একটা DNS নাম)। এর পেছনে কোন কোন Pod আছে, তা সে label দেখে নিজেই খুঁজে নেয়।</p>
 
   <h3>Service ভেতরে কীভাবে কাজ করে</h3>
@@ -742,7 +748,7 @@ crictl pods
       <tbody>
         <tr><th scope="row">কারা ঢুকতে পারে</th><td>শুধু cluster-এর ভেতরের Pod</td><td>বাইরে থেকে, যেকোনো Node-এর IP:NodePort দিয়ে</td><td>বাইরে থেকে, cloud-এর দেওয়া একটা external IP দিয়ে</td></tr>
         <tr><th scope="row">ঠিকানা দেখতে কেমন</th><td><code>10.96.45.12:80</code></td><td><code>192.168.1.11:30080</code></td><td><code>203.0.113.10:80</code></td></tr>
-        <tr><th scope="row">port</th><td>যেকোনো (যেমন 80)</td><td>30000–32767 এর মধ্যে</td><td>সাধারণ port (80, 443)</td></tr>
+        <tr><th scope="row">port</th><td>যেকোনো (যেমন 80)</td><td>30000–32767-এর মধ্যে</td><td>সাধারণ port (80, 443)</td></tr>
         <tr><th scope="row">কখন ব্যবহার</th><td>microservice-দের নিজেদের মধ্যে কথা</td><td>টেস্টিং, on-prem, নিজের LB সামনে বসাতে</td><td>cloud-এ একটা service সরাসরি বাইরে খুলতে</td></tr>
         <tr><th scope="row">দুর্বলতা</th><td>বাইরে থেকে পাওয়া যায় না</td><td>অদ্ভুত port, Node-এর IP বদলাতে পারে</td><td>প্রতিটা Service-এর জন্য আলাদা LB, আলাদা বিল</td></tr>
       </tbody>
@@ -768,7 +774,7 @@ spec:
   </figure>
   <p>বাকি দুটো type পেতে শুধু <code>spec</code>-এর কয়েকটা লাইন বদলাতে হয়:</p>
   <figure class="code">
-    <figcaption class="code-head"><span>nodeport-ও-loadbalancer.yaml</span><button class="copy" type="button">কপি করো</button></figcaption>
+    <figcaption class="code-head"><span>nodeport-loadbalancer.yaml</span><button class="copy" type="button">কপি করো</button></figcaption>
 <pre><code data-lang="yaml"># NodePort: spec-এর এই অংশটা বদলাও
 spec:
   type: NodePort
@@ -777,7 +783,7 @@ spec:
   ports:
   - port: 80
     targetPort: 8080
-    nodePort: 30080          # প্রতিটা Node-এর 30080 port খুলে যাবে (30000–32767 এর মধ্যে হতে হবে)
+    nodePort: 30080          # প্রতিটা Node-এর 30080 port খুলে যাবে (30000–32767-এর মধ্যে হতে হবে)
 ---
 # LoadBalancer: cloud provider নিজে থেকে একটা external IP সহ LB বানিয়ে দেবে
 spec:
@@ -861,7 +867,7 @@ kubectl run dns-test --rm -it --image=busybox:1.36 --restart=Never -- nslookup b
       <rect x="612" y="106" width="120" height="92" rx="8" class="ing"/>
       <text x="672" y="134" text-anchor="middle" class="t">Ingress</text>
       <text x="672" y="154" text-anchor="middle" class="t">Controller</text>
-      <text x="672" y="180" text-anchor="middle" class="m">🔒 TLS এখানে</text>
+      <text x="672" y="180" text-anchor="middle" class="m">TLS এখানে খোলে</text>
       <line x1="732" y1="140" x2="756" y2="86" class="arrow" marker-end="url(#ah2)"/>
       <line x1="732" y1="152" x2="756" y2="152" class="arrow" marker-end="url(#ah2)"/>
       <line x1="732" y1="164" x2="756" y2="218" class="arrow" marker-end="url(#ah2)"/>
@@ -893,7 +899,8 @@ kubectl run dns-test --rm -it --image=busybox:1.36 --restart=Never -- nslookup b
   <p><code>pathType: Prefix</code> মানে path ওই অংশ দিয়ে শুরু হলেই মিলবে, তাই <code>/api/orders</code>-ও <code>/api</code>-এর নিয়মে যাবে। <code>Exact</code> মানে হুবহু মিলতে হবে।</p>
 
   <h3>HTTPS আর TLS termination</h3>
-  <p>ব্রাউজার থেকে আসা HTTPS-এর তালা খোলা হয় Ingress Controller-এ। একে বলে <b>TLS termination</b>। সার্টিফিকেট আর private key থাকে একটা Kubernetes Secret-এ (<code>type: kubernetes.io/tls</code>)। তালা খোলার পর controller URL পড়তে পারে, নিয়ম মেলাতে পারে, তারপর ভেতরের Service-এ সাধারণ HTTP-তে পাঠায়। সুবিধা: সার্টিফিকেট থাকে একটাই জায়গায়, প্রতিটা app-কে TLS নিয়ে মাথা ঘামাতে হয় না। cert-manager বসালে Let’s Encrypt থেকে সার্টিফিকেট নেওয়া আর renew করা, দুটোই অটোমেটিক।</p>
+  <p>ব্রাউজার থেকে আসা HTTPS-এর তালা খোলা হয় Ingress Controller-এ। একে বলে <b>TLS termination</b>। সার্টিফিকেট আর private key থাকে একটা Kubernetes Secret-এ (<code>type: kubernetes.io/tls</code>)। তালা খোলার পর controller URL পড়তে পারে, নিয়ম মেলাতে পারে, তারপর ভেতরের Service-এ সাধারণ HTTP-তে পাঠায়।</p>
+  <p>সুবিধা দুটো: সার্টিফিকেট থাকে একটাই জায়গায়, আর app-গুলোকে TLS নিয়ে মাথা ঘামাতে হয় না। cert-manager বসালে Let’s Encrypt থেকে সার্টিফিকেট নেওয়া আর renew করা, দুটোই অটোমেটিক।</p>
   <p>পুরো যাত্রাটা এরকম:</p>
   <ol class="steps">
     <li style="--sc:var(--l3)">ব্রাউজার DNS থেকে জানে <code>example.com</code> মানে <code>203.0.113.10</code>, যেটা LoadBalancer-এর IP।</li>
@@ -994,7 +1001,7 @@ kubectl describe ingress main-ingress
     <li>নিয়ম stateful: allowed request-এর উত্তর আলাদা করে allow করতে হয় না।</li>
     <li>block হওয়া packet সাধারণত চুপচাপ ফেলে দেওয়া হয়। client কোনো error পায় না, শুধু timeout পায়।</li>
   </ul>
-  <div class="note warn"><strong>সাবধান</strong>NetworkPolicy প্রয়োগ করে CNI plugin, Kubernetes নিজে না। ডিফল্ট Flannel-এর মতো CNI এটা সমর্থন করে না: YAML apply হবে, কোনো error আসবে না, কিন্তু কিছুই block হবে না! Calico, Cilium বা Canal (Flannel + Calico) ব্যবহার করো।</div>
+  <div class="note warn"><strong>সাবধান</strong>NetworkPolicy প্রয়োগ করে CNI plugin, Kubernetes নিজে না। শুধু Flannel-এর মতো সাধারণ CNI এটা সমর্থন করে না: YAML apply হবে, কোনো error আসবে না, কিন্তু কিছুই block হবে না! Calico, Cilium বা Canal (Flannel + Calico) ব্যবহার করো।</div>
 
   <h3>database-কে তালাবন্ধ করা</h3>
   <p>আগে database-এ ঢোকার সব রাস্তা বন্ধ, তারপর শুধু backend-এর জন্য একটা দরজা খোলা:</p>
@@ -1076,10 +1083,10 @@ spec:
     <table class="tbl">
       <thead><tr><th scope="col">কে থেকে কোথায়</th><th scope="col">NetworkPolicy ছাড়া</th><th scope="col">db-policy দেওয়ার পর</th></tr></thead>
       <tbody>
-        <tr><td>frontend থেকে backend</td><td>✅ যায়</td><td>✅ যায় (backend-এ কোনো policy নেই)</td></tr>
-        <tr><td>backend থেকে database :5432</td><td>✅ যায়</td><td>✅ যায়</td></tr>
-        <tr><td>frontend থেকে database :5432</td><td>✅ যায়, বিপজ্জনক!</td><td>⛔ block</td></tr>
-        <tr><td>backend থেকে database :22 (অন্য port)</td><td>✅ যায়</td><td>⛔ block</td></tr>
+        <tr><td>frontend থেকে backend</td><td>যায়</td><td>যায় (backend-এ কোনো policy নেই)</td></tr>
+        <tr><td>backend থেকে database :5432</td><td>যায়</td><td>যায়</td></tr>
+        <tr><td>frontend থেকে database :5432</td><td>যায়, বিপজ্জনক!</td><td>আটকায়</td></tr>
+        <tr><td>backend থেকে database :22 (অন্য port)</td><td>যায়</td><td>আটকায়</td></tr>
       </tbody>
     </table>
   </div>
@@ -1088,7 +1095,8 @@ spec:
 <pre><code data-lang="sh">kubectl get networkpolicy
 kubectl describe networkpolicy db-allow-backend
 
-# frontend থেকে database-এ যাওয়া যায় কি না (timeout হলে বুঝবে block হয়েছে)
+# frontend থেকে database-এ যাওয়া যায় কি না
+# (database নামে একটা Service আর frontend image-এ nc থাকতে হবে; timeout হলে বুঝবে block হয়েছে)
 kubectl exec deploy/frontend -- nc -zv -w 3 database 5432
 </code></pre>
   </figure>
@@ -1096,16 +1104,16 @@ kubectl exec deploy/frontend -- nc -zv -w 3 database 5432
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>ল্যাব</span></div>
+    <div class="tile word" style="--lc:var(--ink)"><b>sim</b><span>simulator</span></div>
     <div>
-      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>লাইভ ল্যাব: packet-এর পেছনে পেছনে হাঁটো</h2>
+      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>Simulator: packet-এর পেছনে পেছনে হাঁটো</h2>
       <p class="analog">বোতাম চাপো, আর দেখো প্রতিটা লেয়ার packet-এর সাথে কী করে</p>
     </div>
   </header>
   <p>“ধাপে ধাপে দেখাও” চালু করলে প্রতিটা ধাপে animation থেমে থাকবে। নিচের লেখাটা নিজের গতিতে পড়ে “পরের ধাপ” চাপো। বাক্সের বাঁ দিকের রঙের দাগ বলে দেয় জিনিসটা কোন লেয়ারের।</p>
 
   <div class="lab wide" id="labRoot">
-    <div class="tabs" role="tablist" aria-label="ল্যাবের বিষয়">
+    <div class="tabs" role="tablist" aria-label="simulator-এর বিষয়">
       <button class="tab" role="tab" id="tab-t1" aria-controls="panel-t1" aria-selected="true" style="--tc:var(--b2)"><span class="tn">১</span>ভেতরের Traffic ও CoreDNS</button>
       <button class="tab" role="tab" id="tab-t2" aria-controls="panel-t2" aria-selected="false" tabindex="-1" style="--tc:var(--b3)"><span class="tn">২</span>বাইরের Traffic ও Ingress</button>
       <button class="tab" role="tab" id="tab-t3" aria-controls="panel-t3" aria-selected="false" tabindex="-1" style="--tc:var(--b4)"><span class="tn">৩</span>NetworkPolicy Firewall</button>
@@ -1208,13 +1216,13 @@ spec:
         </figure>
       </div>
     </div>
-    <noscript><p style="margin-top:12px">ল্যাব চালাতে browser-এ JavaScript চালু থাকতে হবে।</p></noscript>
+    <noscript><p style="margin-top:12px">Simulator চালাতে browser-এ JavaScript চালু থাকতে হবে।</p></noscript>
   </div>
 </section>
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile word" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile word" style="--lc:#9aa5b6"><b>সারাংশ</b><span>এক নজরে</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে চারটা লেয়ার</h2>
       <p class="analog">কিছু ভাঙলে কোথায় তাকাবে, তার ছোট্ট ম্যাপ</p>
@@ -1227,7 +1235,7 @@ spec:
         <tr data-l="1"><td>১. CNI</td><td>Pod-গুলো কি একে অপরকে IP দিয়ে পৌঁছাতে পারে?</td><td>Pod IP, pause container, veth, overlay বা BGP</td><td><code>kubectl get pods -o wide</code>, CNI Pod-এর log</td></tr>
         <tr data-l="2"><td>২. Service ও DNS</td><td>নাম দিয়ে ডাকলে কি ঠিক Pod-এ যায়?</td><td>ClusterIP, EndpointSlice, kube-proxy, CoreDNS</td><td><code>kubectl get endpointslices</code>, <code>nslookup</code></td></tr>
         <tr data-l="3"><td>৩. Ingress</td><td>বাইরে থেকে কি ঠিক Service-এ আসে?</td><td>Ingress, Ingress Controller, TLS Secret</td><td><code>kubectl describe ingress</code>, controller-এর log</td></tr>
-        <tr data-l="4"><td>৪. NetworkPolicy</td><td>যার আসার কথা না, সে কি আটকাচ্ছে?</td><td>podSelector, Ingress ও Egress নিয়ম</td><td><code>kubectl get networkpolicy</code>, <code>nc</code> দিয়ে পরীক্ষা</td></tr>
+        <tr data-l="4"><td>৪. NetworkPolicy</td><td>যার আসার কথা না, তাকে কি আটকানো হচ্ছে?</td><td>podSelector, Ingress ও Egress নিয়ম</td><td><code>kubectl get networkpolicy</code>, <code>nc</code> দিয়ে পরীক্ষা</td></tr>
       </tbody>
     </table>
   </div>
@@ -1235,7 +1243,7 @@ spec:
 <footer>এই পাতার সব IP, নাম আর port উদাহরণ মাত্র। তোমার cluster-এ এগুলো আলাদা হবে।</footer>
 </section>
 </div>
-<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Workload আর Controller Pattern" href="03-k8s-workloads.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৩ Workload আর Controller Pattern</span></a><a rel="next" aria-label="পরের নোট: Operator সহজপাঠ" href="05-k8s-operator.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৫ Operator সহজপাঠ</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#analogy" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">অফিসের উপমা</a></li><li><a href="#l1" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Pod ও CNI</a></li><li><a href="#l2" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Service ও CoreDNS</a></li><li><a href="#l3" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Ingress</a></li><li><a href="#l4" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">NetworkPolicy</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">লাইভ ল্যাব</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক নজরে</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Workload আর Controller Pattern" href="03-k8s-workloads.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৩ Workload আর Controller Pattern</span></a><a rel="next" aria-label="পরের নোট: Operator সহজপাঠ" href="05-k8s-operator.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৫ Operator সহজপাঠ</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#analogy" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">অফিসের উপমা</a></li><li><a href="#l1" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Pod ও CNI</a></li><li><a href="#l2" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Service ও CoreDNS</a></li><li><a href="#l3" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Ingress</a></li><li><a href="#l4" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">NetworkPolicy</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Simulator</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক নজরে</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
 <script>
 (() => {
 'use strict';
@@ -1550,7 +1558,7 @@ function makeInternal() {
         await mv(q, [[136, 273], [136, 120]]);
         q.remove();
         fe.classList.add('ok');
-        say('✅ শেষ! frontend উত্তর পেল, কিন্তু সে জানেই না কোন Pod উত্তর দিয়েছে। সে শুধু Service-কে চেনে। আবার চালিয়ে দেখো, প্রতিবার অন্য backend বাছাই হতে পারে (load balancing)।', 'ok');
+        say('শেষ! frontend উত্তর পেল, কিন্তু সে জানেই না কোন Pod উত্তর দিয়েছে। সে শুধু Service-কে চেনে। আবার চালিয়ে দেখো, প্রতিবার অন্য backend বাছাই হতে পারে (load balancing)।', 'ok');
       },
       async kill(t) {
         const gate = ms => lab.gate(t, ms);
@@ -1558,7 +1566,7 @@ function makeInternal() {
         const node = pods[k], old = ips[k], name = NAMES[k];
         only(null);
         node.classList.add('bad');
-        say(name + ' Pod (<code>' + old + '</code>) হঠাৎ মারা গেল। হয়তো crash, হয়তো নতুন version-এর rolling update।', 'bad');
+        say(name + ' Pod (<code>' + old + '</code>) হঠাৎ মারা গেল। হয়তো তার Node বন্ধ হয়ে গেছে, হয়তো নতুন version-এর rolling update।', 'bad');
         await gate();
         node.classList.add('dim');
         const c = chip(k); if (c) c.classList.add('gone');
@@ -1615,7 +1623,7 @@ function makeExternal() {
   ];
   const dnsI = B(MG.ing[1], {x: 14, y: 40, w: 172, h: 88, title: 'DNS', lines: ['example.com', '→ 203.0.113.10'], kind: 'ext'});
   const lbI = B(MG.ing[1], {x: 212, y: 200, w: 148, h: 100, title: 'LoadBalancer', lines: ['203.0.113.10', 'একটাই IP'], kind: 'svc'});
-  const ic = B(MG.ing[1], {x: 404, y: 170, w: 200, h: 160, title: 'Ingress Controller', lines: ['🔒 TLS এখানে খোলে', '/api  →  api-svc', '/app  →  web-svc'], kind: 'ing'});
+  const ic = B(MG.ing[1], {x: 404, y: 170, w: 200, h: 160, title: 'Ingress Controller', lines: ['TLS এখানে খোলে', '/api  →  api-svc', '/app  →  web-svc'], kind: 'ing'});
   const dnsL = B(MG.lb[1], {x: 14, y: 40, w: 172, h: 88, title: 'DNS', lines: ['api.example.com → .11', 'app.example.com → .12'], kind: 'ext'});
   const lbA = B(MG.lb[1], {x: 212, y: 90, w: 148, h: 90, title: 'LoadBalancer #১', lines: ['203.0.113.11'], kind: 'svc'});
   const lbW = B(MG.lb[1], {x: 212, y: 330, w: 148, h: 90, title: 'LoadBalancer #২', lines: ['203.0.113.12'], kind: 'svc'});
@@ -1655,7 +1663,7 @@ function makeExternal() {
       await mv(d, [[100, 84], [100, 250]]); d.remove(); only(browser);
       say('DNS উত্তর দিল <code>203.0.113.10</code>, একমাত্র LoadBalancer-এর IP। <code>/api</code> হোক বা <code>/app</code>, সবার জন্য একই IP।');
       await gate();
-      const p = packet(P, '🔒 HTTPS', COL.tls, [100, 250]);
+      const p = packet(P, 'HTTPS', COL.tls, [100, 250]);
       only(null);
       await mv(p, [[100, 250], [286, 250]]); only(lbI);
       say('Cloud LoadBalancer L4-এ কাজ করে। সে packet খুলে দেখে না, encrypted অবস্থাতেই Ingress Controller-এর কাছে পাঠিয়ে দেয় (ভেতরে সাধারণত controller-এর NodePort হয়ে)।');
@@ -1676,12 +1684,12 @@ function makeExternal() {
       p.label('200 OK'); p.color(COL.ok); only(null);
       say('উত্তর একই পথে ফিরছে। বের হওয়ার আগে Ingress Controller আবার TLS দিয়ে encrypt করবে।');
       await mv(p, rev(toPod).concat([[622, sy], [622, 250], [504, 250]]));
-      only(ic); p.label('🔒 HTTPS'); p.color(COL.tls);
+      only(ic); p.label('HTTPS'); p.color(COL.tls);
       await tr.sleep(500, t);
       only(null);
       await mv(p, [[504, 250], [286, 250], [100, 250]]); p.remove();
       browser.classList.add('ok');
-      say('✅ শেষ! একটা IP, একটা সার্টিফিকেট, আর path দেখে দুটো আলাদা app। এবার <code>/' + (api ? 'app' : 'api') + '</code> বোতামটা চেপে দেখো, একই দরজা দিয়ে ঢুকে কীভাবে অন্য Service-এ যায়।', 'ok');
+      say('শেষ! একটা IP, একটা সার্টিফিকেট, আর path দেখে দুটো আলাদা app। এবার <code>/' + (api ? 'app' : 'api') + '</code> বোতামটা চেপে দেখো, একই দরজা দিয়ে ঢুকে কীভাবে অন্য Service-এ যায়।', 'ok');
     } else if (mode === 'lb') {
       const lbX = api ? lbA : lbW, ly = sy, ipx = api ? '203.0.113.11' : '203.0.113.12', num = api ? '১' : '২';
       say('এই মোডে Ingress নেই, প্রতিটা Service নিজেই <code>type: LoadBalancer</code>। LoadBalancer URL-এর path বোঝে না, তাই <code>/api</code> আর <code>/app</code>-এর জন্য আলাদা domain লাগে। ব্যবহারকারী লিখল <code>' + url + '</code>।', 'warn');
@@ -1691,7 +1699,7 @@ function makeExternal() {
       await mv(d, [[100, 84], [100, 250]]); d.remove(); only(browser);
       say('DNS বলল <code>' + target + '.example.com</code> মানে <code>' + ipx + '</code>। প্রতিটা Service-এর জন্য আলাদা IP।');
       await gate();
-      const p = packet(P, '🔒 HTTPS', COL.tls, [100, 250]);
+      const p = packet(P, 'HTTPS', COL.tls, [100, 250]);
       only(null);
       await mv(p, [[100, 250], [196, 250], [196, ly], [286, ly]]); only(lbX);
       say('LoadBalancer #' + num + ' (আলাদা IP, আলাদা মাসিক বিল) packet-টা সোজা ' + svcName + '-এ পাঠাল।');
@@ -1700,10 +1708,10 @@ function makeExternal() {
       await mv(p, toPod); only(pod); pod.classList.add('warn');
       say(podName + ' request পেল, কিন্তু এখনো encrypted! মাঝে কোনো Ingress Controller নেই, তাই app-কে নিজেই সার্টিফিকেট রেখে TLS খুলতে হবে। প্রতিটা app-এ আলাদা সার্টিফিকেট সামলাতে হবে।', 'warn');
       await gate();
-      p.label('🔒 200 OK'); p.color(COL.ok); only(null);
+      p.label('200 OK'); p.color(COL.ok); only(null);
       await mv(p, rev(toPod).concat([[286, ly], [196, ly], [196, 250], [100, 250]]));
       p.remove(); browser.classList.add('ok');
-      say('⚠️ কাজ করে, কিন্তু হিসাব করো: ২টা Service মানে ২টা LoadBalancer, ২টা IP, ২টা বিল, ২ জায়গায় সার্টিফিকেট। ১০টা Service হলে সবকিছু ১০ গুণ! ঠিক এই কারণেই Ingress এসেছে।', 'warn');
+      say('কাজ করে, কিন্তু হিসাব করো: ২টা Service মানে ২টা LoadBalancer, ২টা IP, ২টা বিল, ২ জায়গায় সার্টিফিকেট। ১০টা Service হলে সবকিছু ১০ গুণ! ঠিক এই কারণেই Ingress এসেছে।', 'warn');
     } else {
       const port = api ? '30081' : '30082';
       say('এই মোডে কোনো LoadBalancer বা domain নেই। ব্যবহারকারীকে সরাসরি একটা Node-এর IP আর port টাইপ করতে হলো: <code>' + url + '</code>', 'warn');
@@ -1721,7 +1729,7 @@ function makeExternal() {
       p.label('200 OK'); p.color(COL.ok); only(null);
       await mv(p, rev(toPod).concat([[622, sy], [622, 250], [504, 250], [100, 250]]));
       p.remove(); browser.classList.add('ok');
-      say('⚠️ চলে, কিন্তু: ৫ অঙ্কের অদ্ভুত port, HTTPS নেই, আর Node-1 বন্ধ হলে বা IP বদলালে ব্যবহারকারীর লিংক ভেঙে যাবে। টেস্টিং বা ল্যাবের জন্য ঠিক আছে, production-এর মুখ হিসেবে না।', 'warn');
+      say('চলে, কিন্তু: ৫ অঙ্কের অদ্ভুত port, HTTPS নেই, আর Node-1 বন্ধ হলে বা IP বদলালে ব্যবহারকারীর লিংক ভেঙে যাবে। টেস্টিং বা ল্যাবের জন্য ঠিক আছে, production-এর মুখ হিসেবে না।', 'warn');
     }
   }
 
@@ -1792,8 +1800,8 @@ function makePolicy() {
       tadd('i', 'গন্তব্য backend Pod (<code>app=backend</code>)-কে কোনো NetworkPolicy select করেনি। আমাদের নিয়ম শুধু database-এর জন্য।');
       tadd('r', 'ফলাফল: ALLOW');
       say(policyOn
-        ? '✅ পৌঁছে গেল। NetworkPolicy শুধু সেই Pod-কে রক্ষা করে যাকে সে select করেছে (database)। backend-এর ওপর কোনো নিয়ম নেই, তাই সেখানে সব খোলা।'
-        : '✅ পৌঁছে গেল। কোনো NetworkPolicy নেই, তাই সব খোলা।', 'ok');
+        ? 'পৌঁছে গেল। NetworkPolicy শুধু সেই Pod-কে রক্ষা করে যাকে সে select করেছে (database)। backend-এর ওপর কোনো নিয়ম নেই, তাই সেখানে সব খোলা।'
+        : 'পৌঁছে গেল। কোনো NetworkPolicy নেই, তাই সব খোলা।', 'ok');
       await gate();
       p.label('200 OK'); p.color(COL.ok); only(null);
       await mv(p, [[140, 348], [140, 98]]); p.remove(); fe.classList.add('ok');
@@ -1817,8 +1825,8 @@ function makePolicy() {
       await mv(p, toDb);
       db.classList.add(isFe ? 'warn' : 'ok');
       say(isFe
-        ? '⚠️ ঢুকে গেল! কোনো NetworkPolicy না থাকায় frontend সরাসরি database-এ পৌঁছে গেল। frontend হ্যাক হলে database-ও এখন আক্রমণকারীর হাতের নাগালে।'
-        : '✅ পৌঁছে গেল। backend-এর জন্য এটাই স্বাভাবিক।', isFe ? 'warn' : 'ok');
+        ? 'ঢুকে গেল! কোনো NetworkPolicy না থাকায় frontend সরাসরি database-এ পৌঁছে গেল। frontend হ্যাক হলে database-ও এখন আক্রমণকারীর হাতের নাগালে।'
+        : 'পৌঁছে গেল। backend-এর জন্য এটাই স্বাভাবিক।', isFe ? 'warn' : 'ok');
       await gate();
       p.label('ডেটা'); p.color(isFe ? COL.warn : COL.ok);
       await mv(p, back); p.remove();
@@ -1832,8 +1840,8 @@ function makePolicy() {
     if (isFe) {
       tadd('n', 'উৎস Pod-এর label <code>app=frontend</code> নিয়মের <code>from</code> লিস্টে নেই (আছে শুধু <code>app=backend</code>)।');
       shield.classList.add('deny'); xm.classList.add('show');
-      p.label('⛔ DENIED'); p.color(COL.bad);
-      say('⛔ Blocked! frontend-এর label নিয়মের <code>from</code> লিস্টে নেই, তাই packet-টা চুপচাপ ফেলে দেওয়া হলো (DROP)।', 'bad');
+      p.label('DENIED'); p.color(COL.bad);
+      say('Blocked! frontend-এর label নিয়মের <code>from</code> লিস্টে নেই, তাই packet-টা চুপচাপ ফেলে দেওয়া হলো (DROP)।', 'bad');
       await tr.move(p, [[690, ey], [676, ey], [692, ey], [680, ey], [688, ey]], t, 240);
       p.style.opacity = '0';
       await gate();
@@ -1844,7 +1852,7 @@ function makePolicy() {
       tadd('y', 'উৎস Pod-এর label <code>app=backend</code> নিয়মের <code>from</code> লিস্টে আছে।');
       tadd('y', 'port <code>TCP 5432</code> নিয়মের <code>ports</code> লিস্টে আছে।');
       shield.classList.add('allow');
-      say('✅ Allowed! label আর port দুটোই নিয়মের সাথে মিলেছে, তাই দরজা খুলে গেল।', 'ok');
+      say('Allowed! label আর port দুটোই নিয়মের সাথে মিলেছে, তাই দরজা খুলে গেল।', 'ok');
       await mv(p, toDb); db.classList.add('ok');
       await gate();
       tadd('r', 'ফলাফল: ALLOW। উত্তর ফেরার জন্য আলাদা নিয়ম লাগে না, কারণ connection stateful।');
@@ -1956,7 +1964,7 @@ async function heroRun() {
   wipe(layer);
   $$('.building .zone').forEach(z => z.classList.remove('lit'));
   const lit = id => { const z = document.getElementById(id); if (z) z.classList.add('lit'); };
-  const p = packet(layer, '🔒 HTTPS', null, [60, 462]);
+  const p = packet(layer, 'HTTPS', null, [60, 462]);
   await hero.sleep(350, t);
   await hero.move(p, [[60, 462], [170, 462]], t, 150); lit('z-gate');
   await hero.move(p, [[170, 462], [275, 462]], t, 150); lit('z-rec'); p.label('HTTP');

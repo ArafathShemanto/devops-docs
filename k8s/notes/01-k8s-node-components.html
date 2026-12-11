@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Worker Node-এর রান্নাঘর | Kubernetes নোট</title>
-<meta name="description" content="Control Plane ঠিক করে কোথায় কী চলবে। কিন্তু প্রতিটা Worker Node-এ আসল কাজটা করে তিন দল: kubelet Pod চালায় আর দেখভাল করে, kube-proxy ট্রাফিককে ঠিক Pod-এ পৌঁছে দেয়, আর Cluster Addons বাকি জরুরি সুবিধাগুলো জোগায়। আগে একটা রেস্টুরেন্টের গল্প, তারপর ভেতরের কলকবজা আর YAML, শেষে নিজের হাতে চালানোর ল্যাব।">
+<meta name="description" content="Control Plane ঠিক করে কোথায় কী চলবে। কিন্তু প্রতিটা Worker Node-এ আসল কাজটা করে তিন দল: kubelet Pod চালায় আর দেখভাল করে, kube-proxy kernel-এ নিয়ম লিখে রাখে যাতে ট্রাফিক ঠিক Pod-এ পৌঁছায়, আর Cluster Addons বাকি জরুরি সুবিধাগুলো জোগায়। আগে একটা রেস্টুরেন্টের গল্প, তারপর ভেতরের কলকবজা আর YAML, শেষে browser-এ নিজের হাতে চালানোর simulator।">
 <meta name="theme-color" content="#161b26">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -365,16 +365,16 @@ code{background:#252b38;color:#d5dbe5}
   <div>
     <p class="nsub">kubelet, kube-proxy আর Cluster Addons, একদম ভেতর থেকে</p>
     <p class="nmeta">পড়তে প্রায় ২৫ মিনিট, ৭টা অংশ</p>
-    <p class="lead">Control Plane ঠিক করে কোথায় কী চলবে। কিন্তু প্রতিটা Worker Node-এ আসল কাজটা করে তিন দল: kubelet Pod চালায় আর দেখভাল করে, kube-proxy ট্রাফিককে ঠিক Pod-এ পৌঁছে দেয়, আর Cluster Addons বাকি জরুরি সুবিধাগুলো জোগায়। আগে একটা রেস্টুরেন্টের গল্প, তারপর ভেতরের কলকবজা আর YAML, শেষে নিজের হাতে চালানোর ল্যাব।</p>
+    <p class="lead">Control Plane ঠিক করে কোথায় কী চলবে। কিন্তু প্রতিটা Worker Node-এ আসল কাজটা করে তিন দল: kubelet Pod চালায় আর দেখভাল করে, kube-proxy kernel-এ নিয়ম লিখে রাখে যাতে ট্রাফিক ঠিক Pod-এ পৌঁছায়, আর Cluster Addons বাকি জরুরি সুবিধাগুলো জোগায়। আগে একটা রেস্টুরেন্টের গল্প, তারপর ভেতরের কলকবজা আর YAML, শেষে browser-এ নিজের হাতে চালানোর simulator।</p>
     <div class="cta">
       <a class="p" href="#golpo">গল্প দিয়ে শুরু করো</a>
-      <a class="s" href="#lab">সরাসরি লাইভ ল্যাবে যাও</a>
+      <a class="s" href="#lab">সরাসরি simulator-এ যাও</a>
     </div>
   </div>
   <figure>
     <svg class="plan" viewBox="0 0 600 544" role="img" aria-labelledby="plt pld">
       <title id="plt">Kube Kitchen-এর একটা ব্রাঞ্চ, মানে একটা Worker Node</title>
-      <desc id="pld">হেড অফিস (Control Plane) অর্ডার টিকিট (PodSpec) পাঠায়। রান্নাঘরে Head Chef (kubelet) রাঁধুনিদের (containerd) দিয়ে তিনটা স্টেশনে (Pod) রান্না করান আর চেখে দেখেন (probe)। অর্ডার কাউন্টারে Coordinator (kube-proxy) দেয়ালের চার্টে (iptables) লিখে রাখেন কাউন্টার ৫-এর (ClusterIP) অর্ডার কোন স্টেশনে যাবে। নিচে গ্যাজেট (Cluster Addons): ফোনবুক CoreDNS, পাইপলাইন CNI, মিটার Metrics Server, দারোয়ান Ingress Controller।</desc>
+      <desc id="pld">হেড অফিস (Control Plane) অর্ডার টিকিট (PodSpec) পাঠায়। রান্নাঘরে Head Chef (kubelet) যোগানদারকে (containerd) দিয়ে তিনটা স্টেশন (Pod) সাজিয়ে রান্না করান আর চেখে দেখেন (probe)। অর্ডার কাউন্টারে Coordinator (kube-proxy) দেয়ালের চার্টে (iptables) লিখে রাখেন কাউন্টার ৫-এর (ClusterIP) অর্ডার কোন স্টেশনে যাবে। নিচে গ্যাজেট (Cluster Addons): ফোনবুক CoreDNS, পাইপলাইন CNI, মিটার Metrics Server, দারোয়ান Ingress Controller।</desc>
       <defs>
         <marker id="pl-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="m1"/></marker>
         <marker id="pl-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="m2"/></marker>
@@ -409,7 +409,7 @@ code{background:#252b38;color:#d5dbe5}
       <g class="person" transform="translate(247 282)"><circle cy="-13" r="6"/><rect x="-8" y="-5" width="16" height="18" rx="7"/></g>
       <g class="person" transform="translate(323 282)"><circle cy="-13" r="6"/><rect x="-8" y="-5" width="16" height="18" rx="7"/></g>
       <text class="rm" x="247" y="326" text-anchor="middle">স্টেশন = Pod</text>
-      <text class="rm" x="247" y="346" text-anchor="middle">রাঁধুনি = containerd</text>
+      <text class="rm" x="247" y="346" text-anchor="middle">যোগানদার = containerd</text>
 
       
       <g class="zone kp"><rect class="z" x="390" y="164" width="182" height="200" rx="8"/></g>
@@ -456,19 +456,19 @@ code{background:#252b38;color:#d5dbe5}
   <header class="floor-head">
     <div class="tile word" style="--lc:#9aa5b6"><b>গল্প</b><span>উপমা</span></div>
     <div>
-      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: একটা রেস্টুরেন্ট চেইন</h2>
+      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: Kube Kitchen-এর ব্রাঞ্চে</h2>
       <p class="analog">দুপুরের খাবারের পর সিনিয়র DevOps ভাইয়ের টিস্যু-পেপার ক্লাস</p>
     </div>
   </header>
 
-  <p>লাঞ্চের পর সিনিয়র ভাই ক্যান্টিনের টিস্যুতে একটা রেস্টুরেন্ট আঁকতে আঁকতে বললেন, “Kubernetes cluster-টাকে একটা রেস্টুরেন্ট চেইন ভাবো, নাম ‘Kube Kitchen’। হেড অফিস (Control Plane) ঠিক করে কোন ব্রাঞ্চে কী রান্না হবে, আর সব অর্ডারের হিসাব একটা খাতায় (etcd) লিখে রাখে। প্রতিটা ব্রাঞ্চ হলো একটা Worker Node।”</p>
+  <p>লাঞ্চের পর সেই সিনিয়র DevOps ভাই ক্যান্টিনের টিস্যুতে Kube Kitchen-এর একটা ব্রাঞ্চ আঁকতে আঁকতে বললেন, “হেড অফিস তো দেখলে (<a href="00-k8s-architecture.html">00</a>)। ওখানে ঠিক হয় কোন ব্রাঞ্চে কী রান্না হবে, আর সব অর্ডারের হিসাব থাকে খাতায় (etcd)। এবার ব্রাঞ্চের ভেতরে চলো। প্রতিটা ব্রাঞ্চ হলো একটা Worker Node।”</p>
   <p>“মজার ব্যাপার হলো, হেড অফিস নিজে কোনো ব্রাঞ্চে গিয়ে রাঁধে না। প্রতিটা ব্রাঞ্চের ভেতরে তিন দল মিলে কাজটা সারে। এদের চিনে ফেললে Worker Node আর কোনোদিন রহস্য লাগবে না।”</p>
 
   <div class="trio">
     <div style="--dc:var(--l1)">
       <h4>Head Chef = kubelet</h4>
-      <p>হেড অফিস থেকে অর্ডার টিকিট (PodSpec) আসে। Head Chef নিজে চুলায় দাঁড়ান না। রাঁধুনিদের (containerd) বলে দেন কোন স্টেশনে (Pod) কী রাঁধতে হবে। একটু পরপর চেখে দেখেন (probe)। খাবার পুড়ে গেলে নতুন করে রাঁধান (restart)। আর নিয়ম করে হেড অফিসে খবর পাঠান, “সব ঠিক আছে” (status report)।</p>
-      <small>Head Chef ব্রাঞ্চের স্থায়ী কর্মী, কোনো অর্ডারের অংশ নন। kubelet-ও তেমনি নিজে Pod নয়, node-এ চলা একটা systemd service।</small>
+      <p>হেড অফিস থেকে অর্ডার টিকিট (PodSpec) আসে। Head Chef নিজে চুলায় দাঁড়ান না। যোগানদারকে (containerd) বলে দেন কোন স্টেশনে (Pod) কী রান্না বসাতে হবে, সে চুলা জ্বালিয়ে স্টেশন সাজিয়ে দেয়। একটু পরপর চেখে দেখেন (probe)। খাবার পুড়ে গেলে নতুন করে রাঁধান (restart)। আর নিয়ম করে হেড অফিসে খবর পাঠান, “সব ঠিক আছে” (status report)।</p>
+      <small>Head Chef ব্রাঞ্চের স্থায়ী কর্মী, কোনো অর্ডারের অংশ নন।</small>
     </div>
     <div style="--dc:var(--l2)">
       <h4>Traffic Coordinator = kube-proxy</h4>
@@ -487,12 +487,12 @@ code{background:#252b38;color:#d5dbe5}
     <table class="tbl map">
       <thead><tr><th>রেস্টুরেন্টে</th><th>Kubernetes-এ</th><th>এক লাইনে কাজ</th></tr></thead>
       <tbody>
-        <tr><td>হেড অফিস</td><td>Control Plane (API Server)</td><td>কোথায় কী চলবে ঠিক করে, সবার সাথে কথা বলে</td></tr>
+        <tr><td>হেড অফিস</td><td>Control Plane</td><td>সিদ্ধান্ত নেয়, সব হিসাব রাখে (রিসেপশন = API Server, বণ্টন ডেস্ক = scheduler)</td></tr>
         <tr><td>অর্ডারের খাতা</td><td>etcd</td><td>cluster-এর সব তথ্য জমা রাখে</td></tr>
         <tr><td>একটা ব্রাঞ্চ</td><td>Worker Node</td><td>যেখানে আসল কাজ চলে</td></tr>
         <tr data-l="1"><td>অর্ডার টিকিট</td><td>PodSpec</td><td>কোন image, কত CPU/RAM, কোন probe</td></tr>
         <tr data-l="1"><td>Head Chef</td><td>kubelet</td><td>Pod চালায়, দেখভাল করে, রিপোর্ট দেয়</td></tr>
-        <tr data-l="1"><td>রাঁধুনি</td><td>containerd (Container Runtime)</td><td>আসলে container চালু করে</td></tr>
+        <tr data-l="1"><td>যোগানদার</td><td>containerd (Container Runtime)</td><td>আসলে container চালু করে</td></tr>
         <tr data-l="1"><td>রান্নার স্টেশন</td><td>Pod</td><td>এক বা একাধিক container-এর ঘর</td></tr>
         <tr data-l="1"><td>চেখে দেখা</td><td>Liveness / Readiness probe</td><td>app সুস্থ কি না যাচাই</td></tr>
         <tr data-l="2"><td>কাউন্টার ৫</td><td>Service-এর ClusterIP</td><td>কখনো না বদলানো virtual ঠিকানা</td></tr>
@@ -593,7 +593,7 @@ code{background:#252b38;color:#d5dbe5}
 
   <div class="note deep">
     <strong>Control Plane node-এও kubelet চলে</strong>
-    <p>kubeadm cluster-এ API Server, etcd, scheduler আর controller-manager নিজেরাই static Pod। এদের চালায় ওই node-এর kubelet, <code>/etc/kubernetes/manifests</code> ফোল্ডারের YAML পড়ে। তাই Control Plane node-এ API Server বন্ধ থাকলেও kubelet ঠিকই তাকে আবার চালু করে দেয়।</p>
+    <p>kubeadm cluster-এ API Server, etcd, scheduler আর controller-manager নিজেরাই static Pod, চালায় ওই node-এর kubelet। বিস্তারিত <a href="00-k8s-architecture.html#control-plane">00</a>-তে।</p>
   </div>
 </section>
 
@@ -601,7 +601,7 @@ code{background:#252b38;color:#d5dbe5}
   <header class="floor-head">
     <div class="tile dark" style="--lc:var(--l1)"><b>১</b><span>kubelet</span></div>
     <div>
-      <h2><a class="h-anchor" href="#kubelet" aria-hidden="true" tabindex="-1">#</a>kubelet: Node-এর ক্যাপ্টেন</h2>
+      <h2><a class="h-anchor" href="#kubelet" aria-hidden="true" tabindex="-1">#</a>kubelet: ব্রাঞ্চের Head Chef</h2>
       <p class="analog">রেস্টুরেন্টের Head Chef</p>
     </div>
   </header>
@@ -609,13 +609,13 @@ code{background:#252b38;color:#d5dbe5}
   <p>kubelet প্রতিটা node-এ চলা একটা agent। তার জীবনের একটাই প্রতিজ্ঞা: “API Server আমার node-এ যে Pod-গুলো চালাতে বলেছে, সেগুলো যেন সবসময় ঠিকঠাক চলে।” কাজটা সে চার ধাপে করে।</p>
 
   <ol class="steps" style="--sc:var(--l1);--sci:var(--ink)">
-    <li><strong>PodSpec নেয়।</strong> kubelet API Server-কে watch করে, আর শুধু সেই Pod-গুলো তুলে নেয় যাদের <code>spec.nodeName</code> তার নিজের node। API Server তাকে আদেশ ঠেলে পাঠায় না, kubelet নিজেই টেনে নেয়। আরেকটা উৎসও আছে: <code>/etc/kubernetes/manifests</code> ফোল্ডারে রাখা YAML, যাকে বলে static Pod।</li>
+    <li><strong>PodSpec নেয়।</strong> kubelet API Server-কে watch করে, আর শুধু সেই Pod-গুলো তুলে নেয় যাদের <code>spec.nodeName</code> তার নিজের node। API Server নিজে থেকে kubelet-এর কাছে গিয়ে আদেশ দেয় না। লাইনটা খোলে kubelet নিজে (watch), তারপর নতুন Pod এলে খবর সেই লাইন দিয়েই আসে। আরেকটা উৎসও আছে: <code>/etc/kubernetes/manifests</code> ফোল্ডারে রাখা YAML, যাকে বলে static Pod।</li>
     <li><strong>CRI দিয়ে containerd-কে আদেশ দেয়।</strong> kubelet নিজে container বানায় না। সে unix socket-এ gRPC দিয়ে CRI কল করে: <code>RunPodSandbox</code> (pause container আর network), <code>PullImage</code>, <code>CreateContainer</code>, <code>StartContainer</code>। containerd তখন containerd-shim আর runc দিয়ে Linux namespace ও cgroup বানিয়ে আসল process চালু করে।</li>
     <li><strong>Probe দিয়ে স্বাস্থ্য দেখে।</strong> প্রতিটা container-এ নিয়ম করে HTTP, TCP, gRPC বা exec probe চালায়। ফলাফল দেখে ঠিক করে container restart করবে, নাকি শুধু ট্রাফিক বন্ধ রাখবে (নিচের টেবিল)।</li>
-    <li><strong>রিপোর্ট পাঠায়।</strong> PodStatus (phase, Ready, restartCount) আর NodeStatus (Ready, MemoryPressure, DiskPressure, PIDPressure) API Server-এ আপডেট করে। সাথে প্রতি ~১০ সেকেন্ডে <code>kube-node-lease</code> namespace-এ নিজের Lease নবায়ন করে। এই heartbeat অনেকক্ষণ বন্ধ থাকলে Node Controller node-টাকে NotReady ধরে নেয়। আরও ৫ মিনিট (ডিফল্ট) পর সেখানকার Pod সরিয়ে দেওয়া হয়, আর Deployment অন্য node-এ নতুন Pod বানায়।</li>
+    <li><strong>রিপোর্ট পাঠায়।</strong> PodStatus (phase, Ready, restartCount) আর NodeStatus (Ready, MemoryPressure, DiskPressure, PIDPressure) API Server-এ আপডেট করে। সাথে প্রতি ~১০ সেকেন্ডে <code>kube-node-lease</code> namespace-এ নিজের Lease নবায়ন করে। এই heartbeat প্রায় ৫০ সেকেন্ড (default) বন্ধ থাকলে Node Controller node-টাকে NotReady ধরে নেয়। আরও ৫ মিনিট (default) পর সেখানকার Pod সরিয়ে দেওয়া হয়, আর ReplicaSet controller অন্য node-এ নতুন Pod বানায়।</li>
   </ol>
 
-  <h3>তিন রকম probe, তিন রকম শাস্তি</h3>
+  <h3>তিন রকম probe, তিনটা আলাদা প্রশ্ন</h3>
   <div class="tblwrap">
     <table class="tbl">
       <thead><tr><th>Probe</th><th>প্রশ্ন</th><th>fail হলে kubelet কী করে</th></tr></thead>
@@ -641,7 +641,7 @@ $ sudo crictl ps                # আর কোন কোন container চলছ
   </figure>
 
   <h3>PodSpec: Head Chef-এর অর্ডার টিকিট</h3>
-  <p>নিচের Pod-টা kubelet-এর হাতে গেলে সে ঠিক কী কী করবে, comment-এ লেখা আছে। probe-এর সংখ্যাগুলো খেয়াল করো, ল্যাবেও এগুলোই দেখবে।</p>
+  <p>নিচের Pod-টা kubelet-এর হাতে গেলে সে ঠিক কী কী করবে, comment-এ লেখা আছে। probe-এর সংখ্যাগুলো খেয়াল করো, simulator-এও এগুলোই দেখবে।</p>
   <figure class="code">
     <figcaption class="code-head"><span><span class="ch-k">pod-web.yaml</span><span class="ch-d">probe-সহ একটা Pod</span></span></figcaption>
 <pre><code>apiVersion: v1
@@ -659,7 +659,7 @@ spec:
         - containerPort: 8080
       resources:
         requests:
-          cpu: 200m            # Scheduler এটা দেখে node বাছে; HPA-র % হিসাবও এর উপর
+          cpu: 200m            # Scheduler এটা দেখে node বাছে; HPA-র (autoscaler, Addons অংশে) % হিসাবও এর উপর
           memory: 128Mi
         limits:
           memory: 256Mi        # এর বেশি খেলে kernel container মেরে দেয় (OOMKilled)
@@ -685,18 +685,18 @@ containerRuntimeEndpoint: unix:///run/containerd/containerd.sock   # CRI-র ঠ
 staticPodPath: /etc/kubernetes/manifests   # এই ফোল্ডারের YAML kubelet নিজেই চালায় (static Pod)
 cgroupDriver: systemd                       # containerd-এর সেটিংয়ের সাথে মিলতে হবে
 evictionHard:
-  memory.available: "100Mi"                 # RAM এর নিচে নামলে কিছু Pod সরিয়ে node বাঁচাও
+  memory.available: "100Mi"                 # খালি RAM এই মাপের নিচে নামলে কিছু Pod সরিয়ে node বাঁচাও
   nodefs.available: "10%"                   # disk ফুরিয়ে এলেও একই কাজ</code></pre>
   </figure>
 
-  <p><a class="labjump" href="#lab" data-open="0">ল্যাবে kubelet-এর কাজ নিজে চালিয়ে দেখো</a></p>
+  <p><a class="labjump" href="#lab" data-open="0">simulator-এ kubelet-এর কাজ নিজে চালিয়ে দেখো</a></p>
 </section>
 
 <section class="sec" id="kube-proxy">
   <header class="floor-head">
     <div class="tile" style="--lc:var(--l2)"><b>২</b><span>kube-proxy</span></div>
     <div>
-      <h2><a class="h-anchor" href="#kube-proxy" aria-hidden="true" tabindex="-1">#</a>kube-proxy: নেটওয়ার্কের ট্রাফিক পুলিশ</h2>
+      <h2><a class="h-anchor" href="#kube-proxy" aria-hidden="true" tabindex="-1">#</a>kube-proxy: রাস্তার নিয়ম লেখে, ট্রাফিক ছোঁয় না</h2>
       <p class="analog">অর্ডার কাউন্টারের Traffic Coordinator</p>
     </div>
   </header>
@@ -706,13 +706,13 @@ evictionHard:
   <ol class="steps" style="--sc:var(--l2)">
     <li><strong>প্রতিটা node-এ একটা করে চলে।</strong> kube-proxy DaemonSet হিসেবে চলে, তাই প্রতিটা node-এ ঠিক একই নিয়ম বসে। যেকোনো node-এর যেকোনো Pod তাই যেকোনো ClusterIP ব্যবহার করতে পারে।</li>
     <li><strong>Watch করে।</strong> API Server থেকে Service (কোন IP, কোন port) আর EndpointSlice (এই মুহূর্তে কোন কোন Pod Ready) watch করে।</li>
-    <li><strong>নিয়ম লেখে।</strong> কিছু বদলালেই node-এর kernel-এ iptables, IPVS বা nftables rule আপডেট করে। NodePort Service-এর জন্য প্রতিটা node-এ 30000–32767 range-এর একটা port-ও খুলে রাখে।</li>
+    <li><strong>নিয়ম লেখে।</strong> কিছু বদলালেই node-এর kernel-এ iptables, IPVS বা nftables rule আপডেট করে। NodePort Service হলে প্রতিটা node-এর 30000–32767 range-এর একটা port-এর জন্যও নিয়ম লেখে।</li>
     <li><strong>তারপর সরে দাঁড়ায়।</strong> packet এলে kernel নিজেই নিয়ম মিলিয়ে destination বদলে দেয় (DNAT)। kernel-এর conntrack মনে রাখে কী বদলানো হলো, যাতে উত্তরটা ঠিক পথে ফেরে।</li>
   </ol>
 
   <div class="note warn">
     <strong>সবচেয়ে বড় ভুল ধারণা: packet kube-proxy-র ভেতর দিয়ে যায়</strong>
-    <p>নামে “proxy” থাকলেও iptables, IPVS বা nftables mode-এ kube-proxy কোনো packet ছোঁয় না। সে শুধু নিয়ম লেখে। তাই kube-proxy কিছুক্ষণ বন্ধ থাকলেও চালু Service-গুলো চলতেই থাকে, শুধু নতুন পরিবর্তন kernel-এ পৌঁছায় না। এজন্যই ClusterIP সাধারণত ping-এ সাড়া দেয় না: নিয়মগুলো শুধু নির্দিষ্ট port-এর TCP/UDP packet ধরে, ping-এর ICMP নয়।</p>
+    <p>নামে “proxy” থাকলেও iptables, IPVS বা nftables mode-এ kube-proxy কোনো packet ছোঁয় না। সে শুধু নিয়ম লেখে। তাই kube-proxy কিছুক্ষণ বন্ধ থাকলেও চালু Service-গুলো চলতেই থাকে, শুধু নতুন পরিবর্তন kernel-এ পৌঁছায় না। আরেকটা ফল: ClusterIP সাধারণত ping-এ সাড়া দেয় না। কারণ নিয়মগুলো শুধু নির্দিষ্ট port-এর TCP/UDP packet ধরে, ping-এর ICMP না।</p>
   </div>
 
   <h3>নিয়মগুলো দেখতে কেমন?</h3>
@@ -732,7 +732,7 @@ evictionHard:
     <table class="tbl">
       <thead><tr><th>Mode</th><th>কীভাবে খোঁজে</th><th>কখন বেছে নেবে</th></tr></thead>
       <tbody>
-        <tr><th>iptables</th><td>নিয়মের লম্বা তালিকা উপর থেকে নিচে মেলায়</td><td>সবচেয়ে প্রচলিত, অনেক cluster-এ এখনও ডিফল্ট। হাজার হাজার Service হলে ধীর হয়, আপডেটেও সময় লাগে।</td></tr>
+        <tr><th>iptables</th><td>নিয়মের লম্বা তালিকা উপর থেকে নিচে মেলায়</td><td>সবচেয়ে প্রচলিত, অনেক cluster-এ এখনও default। হাজার হাজার Service হলে ধীর হয়, আপডেটেও সময় লাগে।</td></tr>
         <tr><th>IPVS</th><td>kernel-এর নিজস্ব load balancer; hash table-এ এক লাফে খোঁজে, rr বা lc-এর মতো algorithm দিয়ে Pod বাছে</td><td>বড় cluster-এ জনপ্রিয় ছিল, কিন্তু v1.35 থেকে deprecated। নতুন cluster-এ এড়িয়ে চলো।</td></tr>
         <tr><th>nftables</th><td>iptables-এর আধুনিক উত্তরসূরি; set আর map দিয়ে দ্রুত খোঁজে, অল্প অল্প করে আপডেট করে</td><td>v1.33-এ GA, Linux kernel 5.13+ লাগে। IPVS ছাড়লে এটাই অফিসিয়াল পরামর্শ।</td></tr>
       </tbody>
@@ -799,14 +799,14 @@ $ sudo iptables -t nat -L KUBE-SERVICES -n | grep 10.96.45.10     # iptables mod
 $ sudo nft list table ip kube-proxy                              # nftables mode-এ সব নিয়ম</code></pre>
   </figure>
 
-  <p><a class="labjump" href="#lab" data-open="1">ল্যাবে packet-এর পথ নিজে দেখো</a></p>
+  <p><a class="labjump" href="#lab" data-open="1">simulator-এ packet-এর পথ নিজে দেখো</a></p>
 </section>
 
 <section class="sec" id="addons">
   <header class="floor-head">
     <div class="tile" style="--lc:var(--l5)"><b>৩</b><span>Addons</span></div>
     <div>
-      <h2><a class="h-anchor" href="#addons" aria-hidden="true" tabindex="-1">#</a>Cluster Addons: বাড়তি গ্যাজেট, কিন্তু ছাড়া চলে না</h2>
+      <h2><a class="h-anchor" href="#addons" aria-hidden="true" tabindex="-1">#</a>Cluster Addons: বাড়তি গ্যাজেট, কিন্তু এদের ছাড়া চলে না</h2>
       <p class="analog">রান্নাঘরের গ্যাজেট</p>
     </div>
   </header>
@@ -823,7 +823,7 @@ $ sudo nft list table ip kube-proxy                              # nftables mode
     <div style="--dc:var(--l5)">
       <h4>CNI Plugin, পাইপলাইন</h4>
       <p>Pod তৈরির সময় container runtime CNI plugin-কে ডাকে। plugin একটা veth pair বানায়, node-এর podCIDR থেকে IP দেয়, আর অন্য node-এর Pod-দের কাছে পৌঁছানোর route বা tunnel বানায়। Flannel সহজ (VXLAN overlay), Calico দেয় BGP আর NetworkPolicy, Cilium চলে eBPF দিয়ে।</p>
-      <p class="miss"><b>না থাকলে:</b> node NotReady থাকে, নতুন Pod <code>ContainerCreating</code>-এ আটকে থাকে।</p>
+      <p class="miss"><b>না থাকলে:</b> node NotReady থাকে, তাই scheduler সেখানে নতুন Pod পাঠায় না, Pod <code>Pending</code>-এ আটকে থাকে (নতুন cluster-এ CoreDNS-ও তাই Pending)। চালু cluster-এ CNI হঠাৎ ভাঙলে, যে Pod আগেই ওই node-এ বসেছে সেগুলো <code>ContainerCreating</code>-এ আটকায়।</p>
     </div>
     <div style="--dc:var(--l5)">
       <h4>Metrics Server, মিটার</h4>
@@ -853,7 +853,7 @@ data:
         kubernetes cluster.local in-addr.arpa ip6.arpa {   # cluster.local-এর নাম API Server দেখে উত্তর দাও
            pods insecure
            fallthrough in-addr.arpa ip6.arpa
-           ttl 5                       # উত্তর ৫ সেকেন্ড বৈধ (ডিফল্টও তাই)
+           ttl 5                       # উত্তর ৫ সেকেন্ড বৈধ (defaultও তাই)
         }
         prometheus :9153               # CoreDNS-এর নিজের metrics
         forward . /etc/resolv.conf     # বাইরের নাম (যেমন google.com) node-এর DNS-এ পাঠাও
@@ -898,9 +898,9 @@ spec:
           averageUtilization: 50   # গড় CPU request-এর ৫০% ছাড়ালে Pod বাড়াও
   behavior:
     scaleDown:
-      stabilizationWindowSeconds: 300   # কমানোর আগে ৫ মিনিট দেখে নাও (এটাই ডিফল্ট)</code></pre>
+      stabilizationWindowSeconds: 300   # কমানোর আগে ৫ মিনিট দেখে নাও (এটাই default)</code></pre>
   </figure>
-  <p>HPA-র হিসাবটা সহজ: <code>desiredReplicas = ceil(এখনকার replicas × এখনকার CPU ÷ target)</code>। ২টা Pod ৮৫% CPU-তে থাকলে ceil(2 × 85 ÷ 50) = ceil(3.4) = ৪টা Pod। ল্যাবের ৩ নম্বর tab-এ এটাই চোখের সামনে ঘটবে।</p>
+  <p>HPA-র হিসাবটা সহজ: <code>desiredReplicas = ceil(এখনকার replicas × এখনকার CPU ÷ target)</code>। ২টা Pod ৮৫% CPU-তে থাকলে ceil(2 × 85 ÷ 50) = ceil(3.4) = ৪টা Pod। simulator-এর ৩ নম্বর tab-এ এটাই চোখের সামনে ঘটবে।</p>
 
   <h3>Ingress: দারোয়ানের নির্দেশপত্র</h3>
   <figure class="code">
@@ -929,14 +929,14 @@ spec:
     <p>জনপ্রিয় ingress-nginx প্রজেক্ট মার্চ ২০২৬-এ অবসরে গেছে। এখন আর তাতে security fix আসে না। পুরনো tutorial-এ ওটা দেখলে নতুন cluster-এ অন্য controller বা Gateway API বেছে নাও।</p>
   </div>
 
-  <p><a class="labjump" href="#lab" data-open="2">ল্যাবে Addons-এর কাজ দেখো</a></p>
+  <p><a class="labjump" href="#lab" data-open="2">simulator-এ Addons-এর কাজ দেখো</a></p>
 </section>
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>ল্যাব</span></div>
+    <div class="tile word" style="--lc:var(--ink)"><b>৪</b><span>simulator</span></div>
     <div>
-      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>লাইভ ল্যাব: রান্নাঘরে ঢুকে দেখো</h2>
+      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>Simulator: রান্নাঘরে ঢুকে দেখো</h2>
       <p class="analog">বাটন চাপো, আর দেখো কে কাকে কী বলে</p>
     </div>
   </header>
@@ -962,13 +962,13 @@ spec:
       <div data-sim="D" hidden></div>
       <div data-sim="E" hidden></div>
     </div>
-    <noscript><p class="stage-note">ল্যাব চালাতে browser-এ JavaScript চালু থাকতে হবে।</p></noscript>
+    <noscript><p class="stage-note">simulator চালাতে browser-এ JavaScript চালু থাকতে হবে।</p></noscript>
   </div>
 </section>
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:#9aa5b6"><b>৫</b><span>সারাংশ</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে</h2>
       <p class="analog">পরীক্ষার আগের রাতের পাতা</p>
@@ -979,8 +979,8 @@ spec:
     <table class="tbl map recap">
       <thead><tr><th>Component</th><th>কোথায় চলে</th><th>কী watch করে</th><th>কী বদলায়</th><th>না থাকলে</th></tr></thead>
       <tbody>
-        <tr data-l="1"><th>kubelet</th><td>প্রতিটা node-এ, systemd service</td><td>নিজের node-এর Pod (API Server থেকে)</td><td>container (containerd দিয়ে), PodStatus, NodeStatus</td><td>node-এ কোনো Pod চলবে না, node NotReady</td></tr>
-        <tr data-l="2"><th>kube-proxy</th><td>প্রতিটা node-এ, DaemonSet Pod</td><td>Service, EndpointSlice</td><td>iptables / IPVS / nftables rule</td><td>নতুন Service বা Pod-বদল ট্রাফিকে পৌঁছাবে না</td></tr>
+        <tr data-l="1"><th>kubelet</th><td>প্রতিটা node-এ, systemd service</td><td>নিজের node-এর Pod (API Server থেকে)</td><td>container (containerd দিয়ে), PodStatus, NodeStatus</td><td>নতুন Pod চালু হবে না, মরা container আর restart হবে না, node NotReady। আগে থেকে চলা container চলতেই থাকে।</td></tr>
+        <tr data-l="2"><th>kube-proxy</th><td>প্রতিটা node-এ, DaemonSet Pod</td><td>Service, EndpointSlice</td><td>iptables / IPVS / nftables rule</td><td>পুরনো নিয়ম চলতে থাকে, কিন্তু নতুন Service বা Pod-এর বদল kernel-এর নিয়মে পৌঁছায় না</td></tr>
         <tr data-l="5"><th>CoreDNS</th><td>kube-system, Deployment</td><td>Service, EndpointSlice</td><td>DNS উত্তর</td><td>নাম দিয়ে Service খোঁজা যাবে না</td></tr>
         <tr data-l="5"><th>CNI Plugin</th><td>প্রতিটা node-এ (DaemonSet + binary)</td><td>Pod তৈরি আর মোছা</td><td>veth, Pod IP, route</td><td>Pod IP পাবে না, node NotReady</td></tr>
         <tr data-l="5"><th>Metrics Server</th><td>kube-system, Deployment</td><td>প্রতিটা kubelet-এর /metrics/resource</td><td>metrics.k8s.io API</td><td>kubectl top আর HPA অচল</td></tr>
@@ -1004,7 +1004,7 @@ spec:
   </footer>
 </section>
 </div>
-<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Kubernetes-এর নকশা" href="00-k8s-architecture.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০০ Kubernetes-এর নকশা</span></a><a rel="next" aria-label="পরের নোট: RBAC সহজ পথ" href="02-k8s-rbac.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০২ RBAC সহজ পথ</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#golpo" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">রেস্টুরেন্টের গল্প</a></li><li><a href="#naksha" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Node-এর নকশা</a></li><li><a href="#kubelet" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">kubelet</a></li><li><a href="#kube-proxy" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">kube-proxy</a></li><li><a href="#addons" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Cluster Addons</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">লাইভ ল্যাব</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক নজরে</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Kubernetes-এর নকশা" href="00-k8s-architecture.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০০ Kubernetes-এর নকশা</span></a><a rel="next" aria-label="পরের নোট: RBAC সহজ পথ" href="02-k8s-rbac.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০২ RBAC সহজ পথ</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#golpo" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">রেস্টুরেন্টের গল্প</a></li><li><a href="#naksha" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Node-এর নকশা</a></li><li><a href="#kubelet" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">kubelet</a></li><li><a href="#kube-proxy" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">kube-proxy</a></li><li><a href="#addons" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Cluster Addons</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Simulator</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক নজরে</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
 <script>
 (function(){
 'use strict';
@@ -1272,7 +1272,7 @@ const A = {
       d: 'তুমি kubectl apply দিলে। API Server PodSpec-টা যাচাই করে etcd-তে সেভ করল। তারপর Scheduler ঠিক করল Pod যাবে node-1-এ, মানে spec.nodeName: node-1। STATUS এখন Pending।',
       run: async c => { c.on('kubectl'); await c.move('w1', { color:'api', label:'PodSpec' }); c.off('kubectl'); c.on('api'); await c.move('w2', { color:'api', label:'সেভ' }); c.pulse('etcd'); c.text('status', 'Pending'); await c.wait(400); c.off('api'); } },
     { t: 'kubelet PodSpec পেল',
-      d: 'node-1-এর kubelet সবসময় API Server-কে watch করে রাখে: “আমার node-এ নতুন কোনো Pod এলো?” নতুন PodSpec দেখেই সে কাজে নামল। খেয়াল করো, API Server আদেশ ঠেলে পাঠায় না, kubelet নিজেই টেনে নেয়।',
+      d: 'node-1-এর kubelet সবসময় API Server-কে watch করে রাখে: “আমার node-এ নতুন কোনো Pod এলো?” নতুন PodSpec দেখেই সে কাজে নামল। খেয়াল করো, API Server নিজে kubelet-কে ডাকেনি। লাইনটা kubelet-ই খুলে রেখেছিল, খবর এল সেই লাইন দিয়ে।',
       run: async c => { c.on('api'); await c.move('w0', { color:'kl', label:'PodSpec' }); c.off('api'); c.on('kubelet'); } },
     { t: 'CRI দিয়ে Pod sandbox তৈরি',
       d: 'kubelet নিজে container বানায় না। সে CRI (gRPC) দিয়ে containerd-কে বলল: RunPodSandbox। containerd একটা ছোট্ট pause container চালাল, যে Pod-এর network namespace ধরে রাখে। ঠিক এই সময়েই CNI plugin Pod-কে IP দিল।',
@@ -1616,7 +1616,7 @@ const D = {
         c.text('br1-sub', 'route নেই'); c.text('br2-sub', 'route নেই'); c.text('e1-l', ''); c.text('e2-l', '');
         c.text('h1', 'ভেতরের (আসল): —'); c.text('h2', 'বাইরের খাম: —');
         await c.wait(800);
-        c.say('network নেই, Pod-ও নেই', 'CNI plugin না থাকলে kubelet জানায় NetworkReady=false, আর node থাকে NotReady। নতুন Pod-এর sandbox বানানো যায় না, তাই সেগুলো ContainerCreating-এ আটকে থাকে। kubelet-এর log-এ দেখবে: “network plugin is not ready: cni config uninitialized”। আগের অবস্থায় ফিরতে “আবার শুরু” চাপো।', 'bad');
+        c.say('network নেই, Pod-ও নেই', 'CNI plugin না থাকলে kubelet জানায় NetworkReady=false, আর node থাকে NotReady। যে Pod আগেই এই node-এ বসেছে, তার sandbox বানানো যায় না, তাই সে ContainerCreating-এ আটকে থাকে। একদম নতুন Pod হলে scheduler NotReady node-এ পাঠায়ই না, সে Pending থাকে। kubelet-এর log-এ দেখবে: “network plugin is not ready: cni config uninitialized”। আগের অবস্থায় ফিরতে “আবার শুরু” চাপো।', 'bad');
       } }
   ]
 };
@@ -1684,7 +1684,7 @@ const E = {
         c.text('h4', 'ceil(2×85/50) = 4'); await c.wait(1800);
         await c.move('w4', { color:'ad', label:'replicas: 4', reverse:true }); c.text('h3', 'replicas: 4');
         await c.move('w5', { color:'api', label:'নতুন Pod' }); c.show('p2'); c.show('p3'); c.off('api');
-        c.say('নতুন Pod এলো', 'HPA Deployment-এর replicas ২ থেকে ৪ করল। Deployment controller নতুন ২টা Pod বানাল, Scheduler node বাছল, আর kubelet সেগুলো চালাল (বাস্তবে নতুন Pod অন্য node-এও যেতে পারে)। Service এখন ৪টা Pod-এর মধ্যে ট্রাফিক ভাগ করছে।');
+        c.say('নতুন Pod এলো', 'HPA Deployment-এর replicas ২ থেকে ৪ করল। ReplicaSet controller নতুন ২টা Pod বানাল, Scheduler node বাছল, আর kubelet সেগুলো চালাল (বাস্তবে নতুন Pod অন্য node-এও যেতে পারে)। Service এখন ৪টা Pod-এর মধ্যে ট্রাফিক ভাগ করছে।');
         await c.tween(1500, t => { eCpu(c, 0, lerp(170, 85, t), lerp(141, 104, t)); eCpu(c, 1, lerp(170, 85, t), lerp(137, 101, t)); eCpu(c, 2, lerp(0, 85, t), lerp(0, 98, t)); eCpu(c, 3, lerp(0, 85, t), lerp(0, 99, t)); });
         c.mark('b0', ''); c.mark('b1', '');
         c.on('kl'); await c.move('w0', { color:'kl', label:'cAdvisor' }); await c.move('w1', { color:'ad', label:'CPU 85m' }); c.off('kl');

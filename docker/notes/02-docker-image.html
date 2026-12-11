@@ -331,7 +331,7 @@ code{background:#252b38;color:#d5dbe5}
     <li><code>FROM</code>, <code>RUN</code>, <code>COPY</code>, <code>ADD</code> (আর কখনো <code>WORKDIR</code>) layer বানায়। <code>ENV</code>, <code>CMD</code>, <code>EXPOSE</code>, <code>USER</code> শুধু config-এ লেখে, <code>docker history</code>-তে এরা 0B।</li>
     <li>Build cache উপর থেকে নিচে মেলায়। একটা ধাপ বদলালে তার নিচের সব ধাপ আবার চলে। তাই আগে <code>requirements.txt</code> আর <code>pip install</code>, পরে <code>COPY . .</code>।</li>
     <li>Multi-stage: বড় stage-এ build, ছোট stage-এ শুধু ফলটা। Go-র hello: 509MB থেকে 20.2MB।</li>
-    <li>Tag একটা নড়ানো যায় এমন লেবেল, digest content-এর ছাপ, বদলায় না। Production-এ version tag বা digest, <code>latest</code> না।</li>
+    <li>Tag একটা সরানো যায় এমন লেবেল, digest content-এর ছাপ, বদলায় না। Production-এ version tag বা digest, <code>latest</code> না।</li>
     <li>Container চালালে image-এর ওপর একটা পাতলা writable layer বসে (overlay)। সব লেখা সেখানে যায়, container মুছলে সেটাও যায়।</li>
   </ul>
   <p class="stop">এটুকুতে কাজ চললে এখানেই থামো। নিচে ব্যাখ্যা আর চালানো প্রমাণ।</p>
@@ -346,7 +346,7 @@ code{background:#252b38;color:#d5dbe5}
     </div>
   </header>
 
-  <p class="ask">এই অংশ বলে: image জিনিসটা আসলে কী দিয়ে তৈরি।</p>
+  <p class="ask">image জিনিসটা আসলে কী দিয়ে তৈরি?</p>
   <p>প্রতিটা layer file-এর একটা প্যাকেট (tar): আগের layer-এর তুলনায় কী যোগ হলো, বদলাল বা মুছল। Layer read-only, একবার তৈরি হলে আর বদলায় না। সব ওপর-নিচে বসালে যে folder tree দাঁড়ায়, সেটাই container-এর <code>/</code>।</p>
   <p>সাথে থাকে <b>config</b>, একটা ছোট JSON: কোন command চলবে (<code>Cmd</code>, <code>Entrypoint</code>), কোন env (<code>Env</code>), কোন user (<code>User</code>), কোন port (<code>ExposedPorts</code>), কোন folder থেকে (<code>WorkingDir</code>)।</p>
 
@@ -393,7 +393,7 @@ docker images nginx:1.29-alpine        # DISK USAGE 93.5MB, CONTENT SIZE 26.9MB<
   <p><b>CONTENT SIZE</b> = registry থেকে নামানো compressed layer। <b>DISK USAGE</b> = তার সাথে খুলে রাখা (unpacked) layer-ও। আর layer চেনা হয় content-এর sha256 দিয়ে, তাই দুটো image-এর নিচে একই base layer থাকলে disk-এ সেটা একবারই থাকে।</p>
 
   <p class="keep"><b>মনে রাখো</b>Image = read-only layer-এর স্তূপ + config। <code>docker history</code>-তে 0B সারি মানে config, layer না।</p>
-  <p class="more">→ <a href="../documentation/level-3/15-layers.html">Lesson 15: Image layer + storage</a></p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-3/15-layers.html">Lesson 15: Image layer + storage</a></p>
 </section>
 
 <section class="sec" id="dockerfile">
@@ -405,7 +405,7 @@ docker images nginx:1.29-alpine        # DISK USAGE 93.5MB, CONTENT SIZE 26.9MB<
     </div>
   </header>
 
-  <p class="ask">এই অংশ বলে: Dockerfile-এর প্রতিটা লাইন image-এ ঠিক কী রেখে যায়।</p>
+  <p class="ask">Dockerfile-এর প্রতিটা লাইন image-এ ঠিক কী রেখে যায়?</p>
 
   <div class="duo">
     <div style="--dc:var(--l2)">
@@ -426,7 +426,7 @@ docker images nginx:1.29-alpine        # DISK USAGE 93.5MB, CONTENT SIZE 26.9MB<
   </div>
 
   <h3>counter:v1, লাইন ধরে ধরে</h3>
-  <p>Lesson 2-এর Dockerfile (v1), আর তার <code>docker history</code>। নিচের টেবিলে Dockerfile-এর লাইনগুলো ক্রমমতো, পাশে history-র সারি।</p>
+  <p><a href="../documentation/level-1/02-dockerfile.html">Lesson 2</a>-এর Dockerfile (v1), আর তার <code>docker history</code>। নিচের টেবিলে Dockerfile-এর লাইনগুলো ক্রমমতো, পাশে history-র সারি।</p>
   <figure class="code" data-hl="out">
     <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">শুধু CREATED BY আর SIZE কলাম রাখা</span></span></figcaption>
 <pre><code>docker history counter:v1
@@ -458,7 +458,7 @@ RUN /bin/sh -c set -eux;   savedAptMark="$(a…   40.5MB
       </tbody>
     </table>
   </div>
-  <p>History উল্টো: শেষ লাইন (<code>CMD</code>) সবার ওপরে। ২৪ byte-এর file-ও 12.3kB, কারণ size গোনা হয় 4kB block ধরে (<code>COPY . .</code>-এর size তোমার folder অনুযায়ী আলাদা হবে)। Base-এর সারিতে IMAGE কলামে <code>&lt;missing&gt;</code> স্বাভাবিক: ওই ধাপ অন্য মেশিনে build হয়েছিল।</p>
+  <p>History উল্টো: শেষ লাইন (<code>CMD</code>) সবার ওপরে। ২৪ byte-এর file-ও 12.3kB, কারণ size গোনা হয় 4kB block ধরে, আর file-এর সাথে তার folder-ও block নেয় (<code>COPY . .</code>-এর size তোমার folder অনুযায়ী আলাদা হবে)। Base-এর সারিতে IMAGE কলামে <code>&lt;missing&gt;</code> স্বাভাবিক: ওই ধাপ অন্য মেশিনে build হয়েছিল।</p>
 
   <h3>CMD বনাম ENTRYPOINT</h3>
   <p>দুটোই বলে container চালু হলে কী চলবে, তফাত ধরা পড়ে <code>docker run IMAGE x</code>-এ। লেখার ধরন দুটো: <b>exec form</b> <code>["python", "app.py"]</code> (program সরাসরি চলে) আর <b>shell form</b> <code>python app.py</code> (config-এ জমা হয় <code>["/bin/sh","-c","python app.py"]</code>)।</p>
@@ -513,8 +513,8 @@ ls: /run/secrets: No such file or directory</code></pre>
   </figure>
   <p>Image-এ file নেই, history-তে শুধু command, value না।</p>
 
-  <p class="keep"><b>মনে রাখো</b>File বদলায় এমন লাইন = layer, বাকিরা config। <code>x</code> দিলে CMD বদলে যায়, ENTRYPOINT-এ জোড়ে। ARG build-এ, ENV run-এও, secret কোনোটাতেই না।</p>
-  <p class="more">→ <a href="../documentation/level-1/02-dockerfile.html">Lesson 2: Dockerfile + build</a>, <a href="../documentation/level-1/05-env.html">Lesson 5: Env + config</a></p>
+  <p class="keep"><b>মনে রাখো</b>File বদলায় এমন লাইন = layer, বাকিরা config। <code>x</code> দিলে CMD বদলে যায়, ENTRYPOINT-এ জোড়ে। ARG build-এ, ENV run-এও, secret শুধু ওই একটা <code>RUN</code>-এর সময়, image-এ কোথাও না।</p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-1/02-dockerfile.html">Lesson 2: Dockerfile + build</a>, <a href="../documentation/level-1/05-env.html">Lesson 5: Env + config</a></p>
 </section>
 
 <section class="sec" id="cache">
@@ -526,7 +526,7 @@ ls: /run/secrets: No such file or directory</code></pre>
     </div>
   </header>
 
-  <p class="ask">এই অংশ বলে: দ্বিতীয় build কেন কয়েক সেকেন্ডে শেষ হয়, আর কখন পুরোটা আবার চলে।</p>
+  <p class="ask">দ্বিতীয় build কেন কয়েক সেকেন্ডে শেষ হয়, আর কখন পুরোটা আবার চলে?</p>
   <ol class="steps" style="--sc:var(--l3)">
     <li>উপর থেকে নিচে: আগের ধাপ একই আর এই লাইনও একই হলে পুরনো layer-টাই নেয়, লেখে <code>CACHED</code>।</li>
     <li><code>COPY</code>/<code>ADD</code>-এ file-এর <b>content</b> মেলায়। শুধু <code>touch</code> করলে cache থাকে, এক অক্ষর বদলালে যায়।</li>
@@ -580,7 +580,7 @@ ls: /run/secrets: No such file or directory</code></pre>
   </div>
 
   <p class="keep"><b>মনে রাখো</b>যা কম বদলায় তা ওপরে, যা বেশি বদলায় তা নিচে। প্রথম miss-এর পর সবকিছু আবার চলে।</p>
-  <p class="more">→ <a href="../documentation/level-1/02-dockerfile.html">Lesson 2: Dockerfile + build</a></p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-1/02-dockerfile.html">Lesson 2: Dockerfile + build</a></p>
 </section>
 
 <section class="sec" id="multistage">
@@ -592,7 +592,7 @@ ls: /run/secrets: No such file or directory</code></pre>
     </div>
   </header>
 
-  <p class="ask">এই অংশ বলে: compiler আর build tool ছাড়া ছোট image কীভাবে বানাই।</p>
+  <p class="ask">compiler আর build tool ছাড়া ছোট image কীভাবে বানাবে?</p>
   <figure class="code" data-hl="df">
     <figcaption class="code-head"><span>hello/Dockerfile</span></figcaption>
 <pre><code>FROM golang:1.27-alpine AS build
@@ -650,7 +650,7 @@ hello:slim   a743a9bc3cac       20.2MB         5.78MB</code></pre>
   <p><code>--target build</code> মানে ওই stage পর্যন্ত বানিয়ে থামো, তুলনা আর debug-এর জন্য।</p>
   <div class="note deep">
     <strong>পরের লাইনে <code>RUN rm</code> করে image ছোট হয় না</strong>
-    <p>যাচাই করা: এক <code>RUN</code>-এ 20MB file, পরের <code>RUN rm</code>-এ মোছা। দুটো layer-ই থাকে (21MB আর 4.1kB), image 13MB থেকে 33.9MB। উপায়: multi-stage, বা একই <code>RUN</code>-এ বানানো আর মোছা।</p>
+    <p>যাচাই করা: এক <code>RUN</code>-এ 20MB file, পরের <code>RUN rm</code>-এ মোছা। দুটো layer-ই থাকে (21MB আর 4.1kB)। base image ছিল 13MB, শেষ image হলো 33.9MB, মোছার পরও। উপায়: multi-stage, বা একই <code>RUN</code>-এ বানানো আর মোছা।</p>
   </div>
 
   <h3>distroless: ভেতরে shell নেই</h3>
@@ -675,7 +675,7 @@ docker inspect hello --format '{{.Config.User}}'
   </div>
 
   <p class="keep"><b>মনে রাখো</b>শেষ stage-টাই image। যা <code>COPY --from</code> দিয়ে আনোনি, তা নেই।</p>
-  <p class="more">→ <a href="../documentation/level-2/09-small-image.html">Lesson 9: ছোট + নিরাপদ image</a></p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-2/09-small-image.html">Lesson 9: ছোট + নিরাপদ image</a></p>
 </section>
 
 <section class="sec" id="registry">
@@ -687,7 +687,7 @@ docker inspect hello --format '{{.Config.User}}'
     </div>
   </header>
 
-  <p class="ask">এই অংশ বলে: <code>ghcr.io/user/app:1.0.0@sha256:…</code>-এর প্রতিটা টুকরোর মানে, আর deploy-এ কোন নাম নিরাপদ।</p>
+  <p class="ask"><code>ghcr.io/user/app:1.0.0@sha256:…</code> নামের প্রতিটা টুকরো কী বলে, আর deploy-এ কোন নামটা নিরাপদ?</p>
 
   <figure class="diagram wide">
     <div class="dg-scroll">
@@ -745,7 +745,7 @@ docker: Error response from daemon: failed to resolve reference "docker.io/libra
 docker push localhost:15000/counter:1.0.0        # code বদলে, একই tag আবার
 1.0.0: digest: sha256:6221c4d7…</code></pre>
   </figure>
-  <p>উল্টোটাও হয়, দুই নাম এক জিনিস: এখন <code>nginx:1.29-alpine</code> আর <code>nginx:1.29.8-alpine</code> দুটোরই digest <code>sha256:5616878291a2…</code>।</p>
+  <p>উল্টোটাও হয়, দুই নাম এক জিনিস: ৪ ডিসেম্বর ২০২৬-এ <code>nginx:1.29-alpine</code> আর <code>nginx:1.29.8-alpine</code> দুটোরই digest <code>sha256:5616878291a2…</code>।</p>
 
   <h3>ভেতরে: index → manifest → config + layer</h3>
   <p>Tag সাধারণত দেখায় একটা <b>image index</b>-কে: প্রতি platform-এর একটা manifest-এর তালিকা। মেশিন নিজের platform (এখানে <code>linux/amd64</code>) বেছে নেয়। Manifest-এ থাকে config আর প্রতিটা layer-এর digest।</p>
@@ -774,8 +774,8 @@ Manifests:
     <li>নিজের release tag কখনো overwrite কোরো না।</li>
   </ul>
 
-  <p class="keep"><b>মনে রাখো</b>Tag নড়ানো যায় এমন লেবেল, digest content-এর ছাপ। Deploy-এ <code>latest</code> না।</p>
-  <p class="more">→ <a href="../documentation/level-2/08-registry.html">Lesson 8: Registry + tag</a>, <a href="../documentation/level-4/16-ci.html">Lesson 16: CI-তে image build</a></p>
+  <p class="keep"><b>মনে রাখো</b>Tag সরানো যায় এমন লেবেল, digest content-এর ছাপ। Deploy-এ <code>latest</code> না।</p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-2/08-registry.html">Lesson 8: Registry + tag</a>, <a href="../documentation/level-4/16-ci.html">Lesson 16: CI-তে image build</a></p>
 </section>
 
 <section class="sec" id="overlay">
@@ -787,7 +787,7 @@ Manifests:
     </div>
   </header>
 
-  <p class="ask">এই অংশ বলে: image read-only হলে container ভেতরে লেখে কোথায়, আর মুছলে কী হয়।</p>
+  <p class="ask">image read-only হলে container ভেতরে লেখে কোথায়, আর মুছলে কী হয়?</p>
   <p>Container চালু হলে Docker image-এর ওপর একটা খালি, লেখা যায় এমন layer বসায়। Linux-এর <b>overlay</b> সব মিলিয়ে একটা folder tree দেখায়: <b>lowerdir</b> (নিচের read-only layer), <b>upperdir</b> (container-এর writable layer, সব লেখা এখানে), <b>merged</b> (দুটো মিলিয়ে, container-এর <code>/</code>)।</p>
   <figure class="code" data-hl="out">
     <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">nginx container-এর ভেতরে, ছোট করে</span></span></figcaption>
@@ -875,26 +875,25 @@ docker ps -s --filter name=web --format '{{.Size}}'
 
   <h3>containerd image store বনাম পুরনো overlay2</h3>
   <figure class="code" data-hl="out">
-    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">Docker Desktop 29.4.1</span></span></figcaption>
+    <figcaption class="code-head"><span><span class="ch-k">যাচাই করা output</span><span class="ch-d">Docker Desktop 4.71 (Engine 29.4.1)</span></span></figcaption>
 <pre><code>docker info --format '{{.Driver}} {{json .DriverStatus}}'
 overlayfs [["driver-type","io.containerd.snapshotter.v1"]]</code></pre>
   </figure>
-  <p>পুরনো Docker-এ driver ছিল <code>overlay2</code>, layer থাকত <code>/var/lib/docker/overlay2</code>-এ <span class="unv">যাচাই করা হয়নি</span>। এখন containerd image store: layer হলো containerd-এর “snapshot” (<code>snapshots/851/fs</code>, Docker Desktop-এর VM-এর ভেতরে), <code>docker inspect</code>-এ <code>GraphDriver</code> <code>null</code>। নিয়ম একই: lower, upper, merged।</p>
+  <p>পুরনো Docker-এ, আর আজও অনেক Linux server-এ, driver <code>overlay2</code>, layer থাকত <code>/var/lib/docker/overlay2</code>-এ <span class="unv">যাচাই করা হয়নি</span>। এখন containerd image store: layer হলো containerd-এর “snapshot” (<code>snapshots/851/fs</code>, Docker Desktop-এর VM-এর ভেতরে), <code>docker inspect</code>-এ <code>GraphDriver</code> <code>null</code>। নিয়ম একই: lower, upper, merged।</p>
 
   <p class="keep"><b>মনে রাখো</b>Container-এর সব লেখা upperdir-এ। Container মুছলে upperdir-ও যায়। ডেটা রাখতে চাইলে volume (<a href="../documentation/level-1/04-volume.html">Lesson 4</a>)।</p>
-  <p class="more">→ <a href="../documentation/level-3/15-layers.html">Lesson 15: Image layer + storage</a></p>
+  <p class="more">হাতে-কলমে: <a href="../documentation/level-3/15-layers.html">Lesson 15: Image layer + storage</a></p>
 </section>
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile word dark" style="--lc:var(--l1)"><b>⌨</b><span>ল্যাব</span></div>
+    <div class="tile word dark" style="--lc:var(--l1)"><b>ল্যাব</b><span>হাতে-কলমে</span></div>
     <div>
       <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের মেশিনে দেখো</h2>
       <p class="analog">PowerShell-এ, ধাপে ধাপে</p>
     </div>
   </header>
-  <p class="ask">এই অংশে ওপরের সবকিছু নিজের চোখে, অল্প কয়েকটা command-এ।</p>
-  <p>ধাপ ২ <code>counter</code> folder-এ (আগে একবার <code>counter:v1</code> build করা থাকতে হবে), ধাপ ৩ <code>hello</code> folder-এ, বাকিগুলো যেকোনো জায়গায়।</p>
+  <p>ধাপ ২ <code>counter</code> folder-এ (<code>counter:v1</code> বানানো হয় <a href="../documentation/level-1/02-dockerfile.html">Lesson 2</a>-এ), ধাপ ৩ <code>hello</code> folder-এ (বানানো হয় <a href="../documentation/level-2/09-small-image.html">Lesson 9</a>-এ), বাকিগুলো যেকোনো জায়গায়।</p>
 
   <h3>১. Layer গোনো</h3>
   <figure class="code">
@@ -942,7 +941,7 @@ docker rm -f ovl</code></pre>
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:#9aa5b6"><b>সারাংশ</b><span>এক নজরে</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>নিজেকে প্রশ্ন</h2>
       <p class="analog">প্রশ্নে চাপো, উত্তর খুলবে</p>
@@ -958,8 +957,8 @@ docker rm -f ovl</code></pre>
   </div>
 
 <footer>
-    <p>Docker recap-এর note ২. <a href="../roadmap.html">roadmap-এ ফেরো</a></p>
-    <p>সব output ৪ ডিসেম্বর ২০২৬-এ Docker Desktop 29.4.1-এ (containerd image store, WSL2) চালিয়ে দেখা। যা চালানো যায়নি, তার পাশে হলুদ “যাচাই করা হয়নি”।</p>
+    <p>এটা Docker note সিরিজের ২ নম্বর। পুরো পথ দেখতে <a href="../roadmap.html">roadmap-এ ফেরো</a>।</p>
+    <p>সব output ৪ ডিসেম্বর ২০২৬-এ Docker Desktop 4.71-এ (Engine 29.4.1, containerd image store, WSL2) চালিয়ে দেখা। যা চালানো যায়নি, তার পাশে হলুদ “যাচাই করা হয়নি”।</p>
   </footer>
 </section>
 </div>

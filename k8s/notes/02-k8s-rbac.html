@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RBAC সহজ পথ | Kubernetes নোট</title>
-<meta name="description" content="Kubernetes এর RBAC (Role-Based Access Control) আসলে এই তিনটা প্রশ্নের উত্তর। চা নিয়ে বসো। আগে একটা office building এর গল্প বলব, তারপর আসল YAML দেখব, আর শেষে তুমি নিজের হাতে request পাঠিয়ে দেখবে API Server কীভাবে Allowed বা 403 Forbidden বলে।">
+<meta name="description" content="Kubernetes-এর RBAC (Role-Based Access Control) আসলে তিনটা প্রশ্নের উত্তর: কে? কী করতে পারবে? কোথায়? চা নিয়ে বসো। আগে একটা office building-এর গল্প বলব, তারপর আসল YAML দেখব, আর শেষে তুমি নিজের হাতে request পাঠিয়ে দেখবে API Server কীভাবে Allowed বা 403 Forbidden বলে।">
 <meta name="theme-color" content="#161b26">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -396,38 +396,38 @@ footer .wrap{padding:0}
 <div class="nbody">
 <section class="hero"><div class="wrap flow">
   <p class="nmeta">পড়তে প্রায় ১৫ মিনিট, ৭টা অংশ</p>
-  <p class="lead">Kubernetes এর RBAC (Role-Based Access Control) আসলে এই তিনটা প্রশ্নের উত্তর। চা নিয়ে বসো। আগে একটা office building এর গল্প বলব, তারপর আসল YAML দেখব, আর শেষে তুমি নিজের হাতে request পাঠিয়ে দেখবে API Server কীভাবে Allowed বা 403 Forbidden বলে।</p>
+  <p class="lead">Kubernetes-এর RBAC (Role-Based Access Control) আসলে তিনটা প্রশ্নের উত্তর: কে? কী করতে পারবে? কোথায়? চা নিয়ে বসো। আগে একটা office building-এর গল্প বলব, তারপর আসল YAML দেখব, আর শেষে তুমি নিজের হাতে request পাঠিয়ে দেখবে API Server কীভাবে Allowed বা 403 Forbidden বলে।</p>
   <div class="formula" aria-label="Subject + Role + Binding = Permission">
     <span class="fx who"><b>Subject</b><i>কে?</i></span><span class="op">+</span>
     <span class="fx what"><b>Role</b><i>কী করতে পারবে?</i></span><span class="op">+</span>
-    <span class="fx glue"><b>Binding</b><i>কাকে দেওয়া হলো?</i></span><span class="op">=</span>
+    <span class="fx glue"><b>Binding</b><i>কাকে, কোথায়?</i></span><span class="op">=</span>
     <span class="fx res"><b>Permission</b><i>অনুমতি</i></span>
   </div>
   <div class="btnrow">
     <a class="btn pri" href="#golpo">গল্প দিয়ে শুরু করো</a>
-    <a class="btn" href="#sim">সরাসরি animation এ যাও</a>
+    <a class="btn" href="#sim">সরাসরি simulator-এ যাও</a>
   </div>
 </div></section>
 
 <section id="golpo"><div class="wrap flow">
   <div class="sec-head">
     <p class="eyebrow">গল্প</p>
-    <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>একটা office building এর গল্প</h2>
+    <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>একটা office building-এর গল্প</h2>
   </div>
-  <p>ধরো তুমি নতুন চাকরি পেয়েছ। Office টা একটা বড় building। গেটে একজন security guard বসে আছে, আর সে কাউকে এমনি এমনি ঢুকতে দেয় না। তুমি গেলে সে দুইটা কাজ করে:</p>
+  <p>ধরো তুমি নতুন চাকরি পেয়েছ। Office-টা একটা বড় building। গেটে একজন security guard বসে আছে, আর সে কাউকে এমনি এমনি ঢুকতে দেয় না। তুমি গেলে সে দুটো কাজ করে:</p>
   <ol class="plain">
-    <li><b>ID card দেখে।</b> তুমি আসলেই এই office এর লোক তো? এটা <b>Authentication</b>।</li>
-    <li><b>Access list মিলায়।</b> তোমার নামে ৩ তলার file room এ ঢোকার অনুমতি লেখা আছে? এটা <b>Authorization</b>, আর Kubernetes এ এই কাজটা করে <b>RBAC</b>।</li>
+    <li><b>ID card দেখে।</b> তুমি আসলেই এই office-এর লোক তো? এটা <b>Authentication</b>।</li>
+    <li><b>Access list মিলায়।</b> তোমার নামে ৩ তলার file room-এ ঢোকার অনুমতি লেখা আছে? এটা <b>Authorization</b>, আর Kubernetes-এ এই কাজটা করে <b>RBAC</b>।</li>
   </ol>
-  <p>Access list টা guard নিজে বানায় না। HR আগে থেকেই দুইটা কাগজ তৈরি করে রাখে: একটা <b>job description</b> (এই পদে কী কী করা যাবে), আর একটা <b>appointment letter</b> (এই job description টা কাকে দেওয়া হলো)। Guard শুধু কাগজ মিলিয়ে দেখে।</p>
+  <p>Access list-টা guard নিজে বানায় না। HR আগে থেকেই দুটো কাগজ তৈরি করে রাখে: একটা <b>job description</b> (এই পদে কী কী করা যাবে), আর একটা <b>appointment letter</b> (এই job description-টা কাকে দেওয়া হলো)। Guard শুধু কাগজ মিলিয়ে দেখে।</p>
 
   <dl class="map">
-    <div><dt>Office এ</dt><dd>Kubernetes এ</dd></div>
+    <div><dt>Office-এ</dt><dd>Kubernetes-এ</dd></div>
     <div><dt>Office building</dt><dd><b>Cluster</b><span>পুরো system</span></dd></div>
     <div><dt>Floor (৩ তলা, ৫ তলা)</dt><dd><b>Namespace</b><span>আলাদা আলাদা এলাকা, যেমন dev আর prod</span></dd></div>
     <div><dt>Room, আলমারি, file</dt><dd><b>Resource</b><span>Pod, Secret, Deployment</span></dd></div>
     <div><dt>দেখা, বদলানো, ফেলে দেওয়া</dt><dd><b>Verb</b><span>get, list, update, delete</span></dd></div>
-    <div><dt>Security guard</dt><dd><b>API Server</b><span>সব request এর একমাত্র গেট</span></dd></div>
+    <div><dt>Security guard</dt><dd><b>API Server</b><span>সব request-এর একমাত্র গেট</span></dd></div>
     <div><dt>ID card</dt><dd><b>Certificate / Token</b><span>তুমি কে, তার প্রমাণ</span></dd></div>
     <div><dt>কর্মচারী, department, robot</dt><dd><b>User, Group, ServiceAccount</b><span>এদের একসাথে বলে Subject</span></dd></div>
     <div><dt>Job description</dt><dd><b>Role / ClusterRole</b><span>কী কী করা যাবে</span></dd></div>
@@ -435,27 +435,27 @@ footer .wrap{padding:0}
   </dl>
 
   <h3>কেন দরকার?</h3>
-  <p>RBAC না থাকলে building এ সবার হাতে master key। তার মানে:</p>
+  <p>RBAC না থাকলে building-এ সবার হাতে master key। তার মানে:</p>
   <ul class="plain">
     <li>নতুন intern ভুল করে <code>kubectl delete deployment --all -n prod</code> চালালে production শেষ।</li>
-    <li>একটা Pod hack হলে attacker সেই Pod এর token দিয়ে সব Secret (database password, API key) পড়ে ফেলতে পারে।</li>
+    <li>একটা Pod hack হলে attacker সেই Pod-এর token দিয়ে সব Secret (database password, API key) পড়ে ফেলতে পারে।</li>
     <li>কে কী করতে পারে, তার কোনো হিসাব থাকে না।</li>
   </ul>
-  <p>RBAC এর মূল নীতি <b>least privilege</b>: যার যতটুকু দরকার, ঠিক ততটুকু। বেশি না।</p>
+  <p>RBAC-এর মূল নীতি <b>least privilege</b>: যার যতটুকু দরকার, ঠিক ততটুকু। বেশি না।</p>
 
-  <h3>ভিতরে কীভাবে কাজ করে?</h3>
-  <p>তুমি <code>kubectl</code> এ যা-ই লেখো, সেটা একটা HTTPS request হয়ে API Server এর কাছে যায়। প্রতিটা request, প্রতিবার, এই গেটগুলো পার হয়:</p>
+  <h3>ভেতরে কীভাবে কাজ করে?</h3>
+  <p>তুমি <code>kubectl</code>-এ যা-ই লেখো, সেটা একটা HTTPS request হয়ে API Server-এর কাছে যায়। প্রতিটা request, প্রতিবার, এই গেটগুলো পার হয়:</p>
   <ol class="pipe">
     <li><b>Authentication</b><span>তুমি কে?</span><em>ভুল হলে 401</em></li>
     <li><b>Authorization (RBAC)</b><span>তোমার অনুমতি আছে?</span><em>না থাকলে 403</em></li>
-    <li><b>Admission</b><span>Request টা নিয়ম মেনে লেখা? শুধু create, update, delete এ লাগে।</span></li>
-    <li><b>etcd</b><span>Cluster এর খাতা। এখানে লেখা হয়, এখান থেকে পড়া হয়।</span></li>
+    <li><b>Admission</b><span>Request-টা নিয়ম মেনে লেখা? শুধু লেখার request-এ লাগে (create, update, patch, delete)। পড়ার request (get, list, watch) সোজা পার হয়ে যায়।</span></li>
+    <li><b>etcd</b><span>Cluster-এর খাতা। এখানে লেখা হয়, এখান থেকে পড়া হয়।</span></li>
   </ol>
   <div class="note">
     <b>মনে রাখো</b>
     <ul class="plain">
-      <li>RBAC এ শুধু <b>allow</b> লেখা যায়। Deny বলে কোনো rule নেই। কিছু লেখা না থাকলে উত্তর "না"।</li>
-      <li>Permission <b>যোগ হয়</b>। দুইটা Role পেলে দুইটারই সব permission পাবে। একটা Role দিয়ে আরেকটার permission কাটা যায় না।</li>
+      <li>RBAC-এ শুধু <b>allow</b> লেখা যায়। Deny বলে কোনো rule নেই। কিছু লেখা না থাকলে উত্তর "না"।</li>
+      <li>Permission <b>যোগ হয়</b>। দুটো Role পেলে দুটোরই সব permission পাবে। একটা Role দিয়ে আরেকটার permission কাটা যায় না।</li>
       <li>401 আর 403 আলাদা। 401 মানে guard তোমাকে চেনেই না। 403 মানে চেনে, কিন্তু অনুমতি নেই।</li>
     </ul>
   </div>
@@ -463,15 +463,15 @@ footer .wrap{padding:0}
 
 <section id="subject"><div class="wrap flow">
   <div class="sec-head">
-    <p class="eyebrow">Step 1</p>
-    <h2><a class="h-anchor" href="#subject" aria-hidden="true" tabindex="-1">#</a>Subject: permission টা কে পাবে?</h2>
+    <p class="eyebrow">ধাপ ১</p>
+    <h2><a class="h-anchor" href="#subject" aria-hidden="true" tabindex="-1">#</a>Subject: permission-টা কে পাবে?</h2>
   </div>
   <p>Subject মানে "কে"। Kubernetes তিন রকম Subject চেনে।</p>
 </div>
 <div class="wrap wide" style="margin-top:1rem"><div class="cards3">
   <div class="card">
     <span class="k">User, একজন মানুষ</span>
-    <p>তুমি, আমি, alice। মজার ব্যাপার, Kubernetes এ User নামে কোনো object নেই। <code>kubectl get users</code> কাজ করে না। User আসে বাইরে থেকে: certificate এর CN field, company SSO (OIDC), বা cloud IAM। API Server শুধু নামটা বিশ্বাস করে।</p>
+    <p>তুমি, আমি, alice। মজার ব্যাপার, Kubernetes-এ User নামে কোনো object নেই। <code>kubectl get users</code> কাজ করে না। User আসে বাইরে থেকে: certificate-এর CN field, company SSO (OIDC), বা cloud IAM। API Server আগে certificate বা token যাচাই করে, তারপর সেখান থেকে পাওয়া নামটা মেনে নেয়। নামের পেছনে কোনো object নেই।</p>
     <div class="codebox"><pre class="code" data-lang="yaml">
 - kind: User
   name: alice
@@ -480,7 +480,7 @@ footer .wrap{padding:0}
   </div>
   <div class="card">
     <span class="k">Group, মানুষের দল</span>
-    <p>এক এক জনকে আলাদা করে permission দিলে পাগল হয়ে যাবে। তাই <code>developers</code> বা <code>sre</code> নামে Group কে permission দাও। Group ও বাইরে থেকে আসে (certificate এর O field, SSO এর groups)। কিছু Group built-in, যেমন <code>system:authenticated</code>, মানে login করা সবাই।</p>
+    <p>এক এক জনকে আলাদা করে permission দিলে পাগল হয়ে যাবে। তাই <code>developers</code> বা <code>sre</code> নামে Group-কে permission দাও। Group-ও বাইরে থেকে আসে (certificate-এর O field, SSO-এর groups)। কিছু Group built-in, যেমন <code>system:authenticated</code>, মানে login করা সবাই।</p>
     <div class="codebox"><pre class="code" data-lang="yaml">
 - kind: Group
   name: developers
@@ -488,8 +488,8 @@ footer .wrap{padding:0}
 </pre></div>
   </div>
   <div class="card">
-    <span class="k">ServiceAccount, machine এর ID card</span>
-    <p>Pod, CI/CD pipeline, operator, এরা তো মানুষ না। এদের জন্য ServiceAccount। এটা আসল Kubernetes object, আর একটা namespace এর ভিতরে থাকে। Pod চালু হলে তার ভিতরে একটা token বসে যায়, সেই token দিয়ে Pod API Server কে request পাঠায়। পুরো নাম: <code>system:serviceaccount:dev:app-bot</code></p>
+    <span class="k">ServiceAccount, machine-এর ID card</span>
+    <p>Pod, CI/CD pipeline, operator, এরা তো মানুষ না। এদের জন্য ServiceAccount। এটা আসল Kubernetes object, আর একটা namespace-এর ভেতরে থাকে। Pod চালু হলে তার ভেতরে একটা token বসে যায়, সেই token দিয়ে Pod API Server-কে request পাঠায়। <code>dev</code> namespace-এর <code>app-bot</code> ServiceAccount-কে API Server চেনে এই নামে: <code>system:serviceaccount:dev:app-bot</code></p>
     <div class="codebox"><pre class="code" data-lang="yaml">
 - kind: ServiceAccount
   name: app-bot
@@ -500,20 +500,20 @@ footer .wrap{padding:0}
 <div class="wrap flow" style="margin-top:1rem">
   <div class="note">
     <b>মনে রাখো</b>
-    <p>মানুষ = User বা Group। Machine = ServiceAccount। Pod এ কোনো ServiceAccount না বললে সে namespace এর <code>default</code> ServiceAccount পায়, যার বলার মতো কোনো permission নেই (আর না থাকাই ভালো)।</p>
+    <p>মানুষ = User বা Group। Machine = ServiceAccount। Pod-এ কোনো ServiceAccount না বললে সে namespace-এর <code>default</code> ServiceAccount পায়, যার বলার মতো কোনো permission নেই (আর না থাকাই ভালো)।</p>
   </div>
   <details class="more">
     <summary>একটু গভীরে: <code>system:masters</code> Group</summary>
-    <p>এই Group এর লোক RBAC check ছাড়াই সব কিছু করতে পারে। কারো certificate এ এটা দিও না। দিলে পরে আর ফেরত নেওয়ার সহজ উপায় থাকে না, কারণ certificate বাতিল করা কঠিন।</p>
+    <p>এই Group-এর লোক RBAC check ছাড়াই সব কিছু করতে পারে। কারো certificate-এ এটা দিও না। দিলে আর ফেরত নেওয়া যায় না: Kubernetes-এ certificate বাতিল (revoke) করার কোনো ব্যবস্থা নেই, মেয়াদ শেষ না হওয়া পর্যন্ত সেটা চলবেই।</p>
   </details>
 </div></section>
 
 <section id="role"><div class="wrap flow">
   <div class="sec-head">
-    <p class="eyebrow">Step 2</p>
+    <p class="eyebrow">ধাপ ২</p>
     <h2><a class="h-anchor" href="#role" aria-hidden="true" tabindex="-1">#</a>Role আর ClusterRole: কী কী করা যাবে?</h2>
   </div>
-  <p>Role হলো job description। এখানে কারো নাম থাকে না, শুধু কাজের list থাকে। প্রতিটা লাইনকে বলে <b>rule</b>, আর একটা rule এ তিনটা জিনিস:</p>
+  <p>Role হলো job description। এখানে কারো নাম থাকে না, শুধু কাজের list থাকে। <code>rules</code>-এর নিচে <code>-</code> দিয়ে শুরু হওয়া প্রতিটা ভুক্তিকে বলে <b>rule</b>, আর একটা rule-এ তিনটা জিনিস:</p>
   <div class="codebox"><pre class="code" data-lang="yaml">
 rules:
 - apiGroups: [""]                  # কোন API group
@@ -521,12 +521,12 @@ rules:
   verbs: ["get", "list", "watch"]  # কী করতে পারবে
 </pre></div>
   <ul class="plain">
-    <li><code>apiGroups</code>: Resource টা কোন API group এর। <code>""</code> (খালি string) মানে core group: pods, services, configmaps, secrets। Deployment থাকে <code>apps</code> group এ।</li>
+    <li><code>apiGroups</code>: Resource-টা কোন API group-এর। <code>""</code> (খালি string) মানে core group: pods, services, configmaps, secrets। Deployment থাকে <code>apps</code> group-এ।</li>
     <li><code>resources</code>: কোন জিনিস। সব সময় plural আর ছোট হাতের: <code>pods</code>, <code>deployments</code>।</li>
-    <li><code>verbs</code>: সেই জিনিসের উপর কী করা যাবে। নিচের table টা দেখো।</li>
+    <li><code>verbs</code>: সেই জিনিসের উপর কী করা যাবে। নিচের table-টা দেখো।</li>
   </ul>
   <div class="tscroll"><table>
-    <thead><tr><th>Verb</th><th>মানে</th><th>kubectl এ</th><th>HTTP</th></tr></thead>
+    <thead><tr><th>Verb</th><th>মানে</th><th>kubectl-এ</th><th>HTTP</th></tr></thead>
     <tbody>
       <tr><td><code>get</code></td><td>একটা নির্দিষ্ট জিনিস দেখা</td><td><code>kubectl get pod web-1</code></td><td>GET (নাম সহ)</td></tr>
       <tr><td><code>list</code></td><td>সবগুলো একসাথে দেখা</td><td><code>kubectl get pods</code></td><td>GET</td></tr>
@@ -537,53 +537,53 @@ rules:
       <tr><td><code>delete</code></td><td>মুছে ফেলা</td><td><code>kubectl delete pod web-1</code></td><td>DELETE</td></tr>
     </tbody>
   </table></div>
-  <p>কোন resource কোন group এ, আর সেটা namespace এর ভিতরে কিনা, এক command এ দেখা যায়: <code>kubectl api-resources</code></p>
-  <p class="warn"><b><code>list</code> কে হালকা ভেবো না।</b> <code>list secrets</code> থাকলে সব Secret এর ভিতরের value ও পড়ে ফেলা যায়, শুধু নাম না।</p>
+  <p>কোন resource কোন group-এ, আর সেটা namespace-এর ভেতরে কি না, এক command-এ দেখা যায়: <code>kubectl api-resources</code></p>
+  <p class="warn"><b><code>list</code>-কে হালকা ভেবো না।</b> <code>list secrets</code> থাকলে সব Secret-এর ভেতরের value-ও পড়ে ফেলা যায়, শুধু নাম না।</p>
 
   <h3>Role নাকি ClusterRole?</h3>
   <div class="two">
     <div class="card">
       <span class="k">Role, এক namespace</span>
-      <p>একটা namespace এর ভিতরে কাজ করে। <code>metadata.namespace</code> দিতে হয়। Office এর ভাষায়: শুধু ৩ তলার job description।</p>
+      <p>একটা namespace-এর ভেতরে কাজ করে। <code>metadata.namespace</code> দিতে হয়। Office-এর ভাষায়: শুধু ৩ তলার job description।</p>
     </div>
     <div class="card">
       <span class="k">ClusterRole, পুরো cluster</span>
-      <p>কোনো namespace এর না। তিনটা কারণে লাগে:</p>
+      <p>কোনো namespace-এর না। তিনটা কারণে লাগে:</p>
       <ul class="plain">
-        <li>Cluster-scoped resource এর জন্য, যেমন <code>nodes</code>, <code>namespaces</code>, <code>persistentvolumes</code>। এগুলো কোনো namespace এ থাকে না।</li>
-        <li>সব namespace এ একই permission দিতে।</li>
-        <li>একবার লিখে অনেক namespace এ reuse করতে, template এর মতো।</li>
+        <li>Cluster-scoped resource-এর জন্য, যেমন <code>nodes</code>, <code>namespaces</code>, <code>persistentvolumes</code>। এগুলো কোনো namespace-এ থাকে না।</li>
+        <li>সব namespace-এ একই permission দিতে।</li>
+        <li>একবার লিখে অনেক namespace-এ reuse করতে, template-এর মতো।</li>
       </ul>
     </div>
   </div>
-  <p>Kubernetes কিছু ClusterRole আগে থেকেই দিয়ে রাখে: <code>view</code>, <code>edit</code>, <code>admin</code>, <code>cluster-admin</code>। নতুন কিছু লেখার আগে দেখো এগুলো দিয়ে কাজ হয় কিনা।</p>
+  <p>Kubernetes কিছু ClusterRole আগে থেকেই দিয়ে রাখে: <code>view</code>, <code>edit</code>, <code>admin</code>, <code>cluster-admin</code>। নতুন কিছু লেখার আগে দেখো এগুলো দিয়ে কাজ হয় কি না।</p>
   <details class="more">
     <summary>একটু গভীরে: subresource আর resourceNames</summary>
-    <p><code>pods/log</code> (log পড়া) আর <code>pods/exec</code> (Pod এর ভিতরে ঢোকা) আলাদা resource। <code>pods</code> এ permission থাকলেই log পড়া যায় না, <code>pods/log</code> আলাদা করে দিতে হয়। আর <code>resourceNames: ["app-config"]</code> দিলে শুধু ওই একটা object এ permission পড়ে।</p>
+    <p><code>pods/log</code> (log পড়া) আর <code>pods/exec</code> (Pod-এর ভেতরে ঢোকা) আলাদা resource। <code>pods</code>-এ permission থাকলেই log পড়া যায় না, <code>pods/log</code> আলাদা করে দিতে হয়। আর <code>resourceNames: ["app-config"]</code> দিলে শুধু ওই একটা object-এ permission পড়ে।</p>
   </details>
 </div></section>
 
 <section id="binding"><div class="wrap flow">
   <div class="sec-head">
-    <p class="eyebrow">Step 3</p>
+    <p class="eyebrow">ধাপ ৩</p>
     <h2><a class="h-anchor" href="#binding" aria-hidden="true" tabindex="-1">#</a>RoleBinding আর ClusterRoleBinding: কাকে দেওয়া হলো?</h2>
   </div>
-  <p>Role নিজে কিছু করে না। কাগজটা drawer এ পড়ে থাকলে কারো কোনো permission হয় না। <b>Binding</b> হলো সেই কাগজটা কারো হাতে তুলে দেওয়া। Binding এ দুইটা অংশ:</p>
+  <p>Role নিজে কিছু করে না। কাগজটা drawer-এ পড়ে থাকলে কারো কোনো permission হয় না। <b>Binding</b> হলো সেই কাগজটা কারো হাতে তুলে দেওয়া। Binding-এ দুটো অংশ:</p>
   <ul class="plain">
     <li><code>subjects</code>: কাকে দিচ্ছি। User, Group বা ServiceAccount। একসাথে অনেকজনও হয়।</li>
     <li><code>roleRef</code>: কোন Role বা ClusterRole দিচ্ছি। একটাই।</li>
   </ul>
-  <p>আর Binding কোন ধরনের, তার উপর নির্ভর করে permission টা <b>কোথায়</b> কাজ করবে। নিচে চারটা জোড়া, আর প্রতিটায় permission কোথায় পৌঁছায়।</p>
+  <p>আর Binding কোন ধরনের, তার উপর নির্ভর করে permission-টা <b>কোথায়</b> কাজ করবে। নিচে চারটা জোড়া, আর প্রতিটায় permission কোথায় পৌঁছায়।</p>
   <div class="combos">
     <div class="combo">
       <div class="pair"><span class="pill what">Role</span><span class="op">+</span><span class="pill glue">RoleBinding (dev)</span></div>
       <div class="scope"><span class="on">dev</span><span>prod</span><span>nodes</span></div>
-      <p>শুধু ওই এক namespace এ। সবচেয়ে বেশি এটাই ব্যবহার হয়।</p>
+      <p>শুধু ওই এক namespace-এ। সবচেয়ে বেশি এটাই ব্যবহার হয়।</p>
     </div>
     <div class="combo">
       <div class="pair"><span class="pill what">ClusterRole</span><span class="op">+</span><span class="pill glue">RoleBinding (dev)</span></div>
       <div class="scope"><span class="on">dev</span><span>prod</span><span>nodes</span></div>
-      <p>ClusterRole টা এখানে template। কাজ করবে শুধু RoleBinding এর namespace এ। Cluster-scoped resource (nodes) এভাবে পাওয়া যায় না।</p>
+      <p>ClusterRole-টা এখানে template। কাজ করবে শুধু RoleBinding-এর namespace-এ। Cluster-scoped resource (nodes) এভাবে পাওয়া যায় না।</p>
     </div>
     <div class="combo">
       <div class="pair"><span class="pill what">ClusterRole</span><span class="op">+</span><span class="pill glue">ClusterRoleBinding</span></div>
@@ -598,7 +598,7 @@ rules:
   </div>
   <div class="simple">
     <b>সহজ করে বললে</b>
-    <p>Role ঠিক করে <b>কী</b>। Binding এর subjects ঠিক করে <b>কে</b>। আর Binding এর ধরন ঠিক করে <b>কোথায়</b>।</p>
+    <p>Role ঠিক করে <b>কী</b>। Binding-এর subjects ঠিক করে <b>কে</b>। আর Binding-এর ধরন ঠিক করে <b>কোথায়</b>।</p>
   </div>
   <ul class="plain">
     <li><code>roleRef</code> একবার লিখলে আর বদলানো যায় না। বদলাতে হলে Binding delete করে নতুন বানাতে হয়।</li>
@@ -608,19 +608,19 @@ rules:
 
 <section id="yaml"><div class="wrap flow">
   <div class="sec-head">
-    <p class="eyebrow">Step 4</p>
-    <h2><a class="h-anchor" href="#yaml" aria-hidden="true" tabindex="-1">#</a>YAML এ লেখা</h2>
+    <p class="eyebrow">ধাপ ৪</p>
+    <h2><a class="h-anchor" href="#yaml" aria-hidden="true" tabindex="-1">#</a>YAML-এ লেখা</h2>
   </div>
-  <p>এবার আসল জিনিস। alice কে <code>dev</code> namespace এ Pod দেখার অনুমতি দেব। দুইটা object লাগবে: একটা Role, একটা RoleBinding।</p>
+  <p>এবার আসল জিনিস। alice-কে <code>dev</code> namespace-এ Pod দেখার অনুমতি দেব। দুটো object লাগবে: একটা Role, একটা RoleBinding।</p>
   <div class="codebox">
-    <div class="codebar"><span>rbac.yaml</span><button class="copy" type="button">Copy</button></div>
+    <div class="codebar"><span>rbac.yaml</span><button class="copy" type="button">কপি করো</button></div>
 <pre class="code" data-lang="yaml">
 # ১) Job description: কী কী করা যাবে
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: pod-reader
-  namespace: dev            # শুধু dev namespace এ
+  namespace: dev            # শুধু dev namespace-এ
 rules:
 - apiGroups: [""]           # core group, pods এখানে
   resources: ["pods"]
@@ -643,7 +643,7 @@ roleRef:                    # কোন Role
 </pre></div>
   <p>চালাও আর পরীক্ষা করো:</p>
   <div class="codebox">
-    <div class="codebar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+    <div class="codebar"><span>terminal</span><button class="copy" type="button">কপি করো</button></div>
 <pre class="code" data-lang="sh">
 kubectl apply -f rbac.yaml
 
@@ -653,17 +653,30 @@ kubectl auth can-i list pods -n prod --as alice     # no, অন্য namespace
 </pre></div>
 
   <details class="more">
-    <summary>Pod এর জন্য একই জিনিস (ServiceAccount)</summary>
+    <summary>Pod-এর জন্য একই জিনিস (ServiceAccount)</summary>
     <div class="flow">
-      <p>তিনটা ধাপ: ServiceAccount বানাও, RoleBinding এর subject এ সেটা দাও, আর Pod এর spec এ তার নাম লেখো।</p>
+      <p>চারটা জিনিস লাগবে: একটা ServiceAccount, তার জন্য একটা Role (<code>app-reader</code>: Pod দেখা আর ConfigMap পড়া), একটা RoleBinding যার subject-এ সেই ServiceAccount, আর Pod-এর spec-এ ServiceAccount-এর নাম।</p>
       <div class="codebox">
-        <div class="codebar"><span>app-bot.yaml</span><button class="copy" type="button">Copy</button></div>
+        <div class="codebar"><span>app-bot.yaml</span><button class="copy" type="button">কপি করো</button></div>
 <pre class="code" data-lang="yaml">
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: app-bot
   namespace: dev
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: app-reader
+  namespace: dev
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -676,7 +689,7 @@ subjects:
   namespace: dev
 roleRef:
   kind: Role
-  name: app-reader            # pod-reader এর মতোই আরেকটা Role
+  name: app-reader            # উপরে বানানো Role
   apiGroup: rbac.authorization.k8s.io
 ---
 apiVersion: v1
@@ -695,11 +708,11 @@ spec:
   </details>
 
   <details class="more">
-    <summary>পুরো cluster এর জন্য (ClusterRole + ClusterRoleBinding)</summary>
+    <summary>পুরো cluster-এর জন্য (ClusterRole + ClusterRoleBinding)</summary>
     <div class="flow">
-      <p><code>sre</code> Group এর সবাই সব namespace এর Pod আর Deployment দেখতে পারবে, সাথে Node ও।</p>
+      <p><code>sre</code> Group-এর সবাই সব namespace-এর Pod আর Deployment দেখতে পারবে, সাথে Node-ও।</p>
       <div class="codebox">
-        <div class="codebar"><span>sre-view.yaml</span><button class="copy" type="button">Copy</button></div>
+        <div class="codebar"><span>sre-view.yaml</span><button class="copy" type="button">কপি করো</button></div>
 <pre class="code" data-lang="yaml">
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -728,14 +741,14 @@ roleRef:
 </pre></div>
     </div>
   </details>
-  <p>নিচের animation এ ঠিক এই object গুলোই বসানো আছে।</p>
+  <p>নিচের simulator-এ এই object-গুলোই বসানো আছে। সাথে আরও একটা জোড়া: <code>prod</code> namespace-এ <code>sre</code> Group-এর জন্য <code>editor</code> নামের ClusterRole আর <code>sre-deploy</code> RoleBinding। আর আছে <code>sre</code> Group-এর একজন User, <code>bob</code>।</p>
 </div></section>
 
 <section id="sim" class="band"><div class="wrap wide">
   <div class="sec-head">
     <p class="eyebrow">হাতে-কলমে</p>
-    <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে request পাঠাও, guard কে কাজ করতে দেখো</h2>
-    <p class="lead">নিচে একটা ছোট cluster আছে: তিনজন Subject, চারটা Binding, চারটা Role। একটা scenario বেছে নাও, তারপর <b>সামনে</b> চেপে চেপে দেখো request টা কোথায় যায় আর API Server কী কী মিলায়।</p>
+    <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে request পাঠাও, guard-কে কাজ করতে দেখো</h2>
+    <p class="lead">নিচে একটা ছোট cluster আছে: তিনজন Subject, চারটা Binding, চারটা Role। একটা scenario বেছে নাও, তারপর <b>সামনে</b> বাটন একটা একটা করে চাপো, আর দেখো request-টা কোথায় যায় আর API Server কী কী মিলায়।</p>
   </div>
   <div class="sim-pick">
     <p class="lbl">Scenario বেছে নাও</p>
@@ -754,19 +767,19 @@ roleRef:
   <div class="sim-grid">
     <figure class="sim-fig">
       <div id="stage"></div>
-      <figcaption>উপরের লাইনটা request এর রাস্তা: Subject থেকে API Server এর তিন গেট পার হয়ে etcd। নিচের দুইটা column হলো RBAC এর খাতা: Binding (কাকে) আর Role (কী)। তীর মানে roleRef।</figcaption>
+      <figcaption>উপরের লাইনটা request-এর রাস্তা: Subject থেকে API Server-এর তিন গেট পার হয়ে etcd। নিচের দুটো column হলো RBAC-এর কাগজপত্র: Binding (appointment letter, কাকে) আর Role (job description, কী)। তীর মানে roleRef।</figcaption>
     </figure>
     <div class="sim-panel" id="panel" aria-live="polite"></div>
     <div class="sim-term"><div class="term-bar" id="term-ttl">terminal</div><div id="term-body"></div></div>
     <div class="sim-ctl">
       <div class="dots" id="dots">
-        <button type="button" class="dot" data-n="1" aria-label="Step 1">1</button>
-        <button type="button" class="dot" data-n="2" aria-label="Step 2">2</button>
-        <button type="button" class="dot" data-n="3" aria-label="Step 3">3</button>
-        <button type="button" class="dot" data-n="4" aria-label="Step 4">4</button>
-        <button type="button" class="dot" data-n="5" aria-label="Step 5">5</button>
-        <button type="button" class="dot" data-n="6" aria-label="Step 6">6</button>
-        <button type="button" class="dot" data-n="7" aria-label="Step 7">7</button>
+        <button type="button" class="dot" data-n="1" aria-label="ধাপ ১">1</button>
+        <button type="button" class="dot" data-n="2" aria-label="ধাপ ২">2</button>
+        <button type="button" class="dot" data-n="3" aria-label="ধাপ ৩">3</button>
+        <button type="button" class="dot" data-n="4" aria-label="ধাপ ৪">4</button>
+        <button type="button" class="dot" data-n="5" aria-label="ধাপ ৫">5</button>
+        <button type="button" class="dot" data-n="6" aria-label="ধাপ ৬">6</button>
+        <button type="button" class="dot" data-n="7" aria-label="ধাপ ৭">7</button>
         <span id="step-lbl"></span>
       </div>
       <div class="btns">
@@ -785,28 +798,28 @@ roleRef:
     <h2><a class="h-anchor" href="#debug" aria-hidden="true" tabindex="-1">#</a>আটকে গেলে: 403 debug করার command</h2>
   </div>
   <div class="codebox">
-    <div class="codebar"><span>terminal</span><button class="copy" type="button">Copy</button></div>
+    <div class="codebar"><span>terminal</span><button class="copy" type="button">কপি করো</button></div>
 <pre class="code" data-lang="sh">
 kubectl auth whoami                       # API Server আমাকে কী নামে চেনে?
 kubectl auth can-i delete pods -n dev     # আমি কি এটা করতে পারি?
-kubectl auth can-i --list -n dev          # dev এ আমার সব permission
-kubectl describe role pod-reader -n dev   # Role এ আসলে কী লেখা
+kubectl auth can-i --list -n dev          # dev-এ আমার সব permission
+kubectl describe role pod-reader -n dev   # Role-এ আসলে কী লেখা
 kubectl get rolebindings,clusterrolebindings -A -o wide | grep alice   # alice কোথায় bind করা
 </pre></div>
-  <p>403 এর error message টা মন দিয়ে পড়ো। ওখানেই লেখা থাকে কে, কোন verb, কোন resource, কোন API group, কোন namespace। এই পাঁচটার একটা তোমার Role বা Binding এর সাথে মিলছে না।</p>
+  <p>403-এর error message-টা মন দিয়ে পড়ো। ওখানেই লেখা থাকে কে, কোন verb, কোন resource, কোন API group, কোন namespace। এই পাঁচটার অন্তত একটা তোমার Role বা Binding-এর সাথে মিলছে না।</p>
 
-  <h3>Production এ যে ভুলগুলো সবাই করে</h3>
+  <h3>Production-এ যে ভুলগুলো সবাই করে</h3>
   <ul class="mist">
-    <li><b>সবাইকে <code>cluster-admin</code> দিয়ে দেওয়া</b><span>কাজ চলছে বলে রেখে দিও না। Namespace এর ভিতরে <code>edit</code> বা নিজের লেখা Role দাও।</span></li>
-    <li><b><code>verbs: ["*"]</code> আর <code>resources: ["*"]</code> লেখা</b><span>আজ যা আছে শুধু তা না, কাল যে নতুন resource আসবে তারও permission দিয়ে দিলে।</span></li>
-    <li><b><code>default</code> ServiceAccount এ permission দেওয়া</b><span>ওই namespace এর সব Pod সেই permission পেয়ে যায়। প্রতিটা app এর আলাদা ServiceAccount বানাও।</span></li>
-    <li><b>Secret এর <code>get</code>, <code>list</code>, <code>watch</code> হালকাভাবে দেওয়া</b><span>Secret পড়তে পারা মানে password পড়তে পারা।</span></li>
-    <li><b><code>create pods</code> কে নিরাপদ ভাবা</b><span>যে Pod বানাতে পারে, সে ওই namespace এর যেকোনো Secret বা ServiceAccount নিজের Pod এ mount করে নিতে পারে।</span></li>
+    <li><b>সবাইকে <code>cluster-admin</code> দিয়ে দেওয়া</b><span>কাজ চলছে বলে রেখে দিও না। Namespace-এর ভেতরে <code>edit</code> বা নিজের লেখা Role দাও।</span></li>
+    <li><b><code>verbs: ["*"]</code> আর <code>resources: ["*"]</code> লেখা</b><span>এতে আজকের সব resource তো বটেই, কাল যে নতুন resource আসবে, তারও permission দিয়ে দিচ্ছ।</span></li>
+    <li><b><code>default</code> ServiceAccount-এ permission দেওয়া</b><span>ওই namespace-এর সব Pod সেই permission পেয়ে যায়। প্রতিটা app-এর আলাদা ServiceAccount বানাও।</span></li>
+    <li><b>Secret-এর <code>get</code>, <code>list</code>, <code>watch</code> হালকাভাবে দেওয়া</b><span>Secret পড়তে পারা মানে password পড়তে পারা।</span></li>
+    <li><b><code>create pods</code>-কে নিরাপদ ভাবা</b><span>যে Pod বানাতে পারে, সে ওই namespace-এর যেকোনো Secret বা ServiceAccount নিজের Pod-এ mount করে নিতে পারে।</span></li>
   </ul>
 
   <h3>এক নজরে</h3>
   <div class="cheat">
-    <div><b>Subject</b> = কে। <b>Role</b> = কী। <b>Binding</b> = দুইটাকে জোড়া লাগানো।</div>
+    <div><b>Subject</b> = কে। <b>Role</b> = কী। <b>Binding</b> = দুটোকে জোড়া লাগানো।</div>
     <div>Role আর RoleBinding = এক namespace। ClusterRole আর ClusterRoleBinding = পুরো cluster।</div>
     <div>শুধু allow লেখা যায়। কিছু লেখা না থাকলে deny। Permission যোগ হয়।</div>
     <div>401 = guard চেনে না। 403 = চেনে, অনুমতি নেই।</div>
@@ -815,9 +828,9 @@ kubectl get rolebindings,clusterrolebindings -A -o wide | grep alice   # alice �
   </div>
 </div></section>
 
-<footer><div class="wrap">উদাহরণের নামগুলো (alice, bob, app-bot) বানানো। Terminal এর output নমুনা, তোমার cluster এ নাম আর সংখ্যা আলাদা হবে।</div></footer>
+<footer><div class="wrap">উদাহরণের নামগুলো (alice, bob, app-bot) বানানো। Terminal-এর output নমুনা, তোমার cluster-এ নাম আর সংখ্যা আলাদা হবে।</div></footer>
 </div>
-<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Worker Node-এর রান্নাঘর" href="01-k8s-node-components.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০১ Worker Node-এর রান্নাঘর</span></a><a rel="next" aria-label="পরের নোট: Workload আর Controller Pattern" href="03-k8s-workloads.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৩ Workload আর Controller Pattern</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#golpo" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">গল্প</a></li><li><a href="#subject" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Subject</a></li><li><a href="#role" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Role</a></li><li><a href="#binding" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Binding</a></li><li><a href="#yaml" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">YAML</a></li><li><a href="#sim" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Animation</a></li><li><a href="#debug" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Debug</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Worker Node-এর রান্নাঘর" href="01-k8s-node-components.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০১ Worker Node-এর রান্নাঘর</span></a><a rel="next" aria-label="পরের নোট: Workload আর Controller Pattern" href="03-k8s-workloads.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৩ Workload আর Controller Pattern</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#golpo" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">গল্প</a></li><li><a href="#subject" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Subject</a></li><li><a href="#role" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Role</a></li><li><a href="#binding" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Binding</a></li><li><a href="#yaml" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">YAML</a></li><li><a href="#sim" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Simulator</a></li><li><a href="#debug" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Debug</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
 <script>
 (function(){
 'use strict';
@@ -848,12 +861,12 @@ $$('pre.code').forEach(function(pre){
   var btn=pre.parentNode.querySelector('.copy');
   if(!btn)return;
   btn.addEventListener('click',function(){
-    function back(){setTimeout(function(){btn.textContent='Copy';},1500);}
-    function done(){btn.textContent='Copied';back();}
+    function back(){setTimeout(function(){btn.textContent='কপি করো';},1500);}
+    function done(){btn.textContent='কপি হয়েছে';back();}
     function fallback(){
       var r=document.createRange();r.selectNodeContents(pre);
       var s=window.getSelection();s.removeAllRanges();s.addRange(r);
-      btn.textContent='Selected';back();
+      btn.textContent='select হয়েছে, Ctrl+C চাপো';back();
     }
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(raw).then(done,fallback);}else{fallback();}
   });
@@ -885,14 +898,14 @@ var BINDS=[
   {kind:'ClusterRoleBinding',name:'sre-view',subj:{kind:'Group',name:'sre'},ref:'cluster-viewer'}
 ];
 var PRESETS=[
-  {who:'alice',verb:'list',res:'pods',ns:'dev',t:'alice: dev এ Pod list দেখাও'},
-  {who:'alice',verb:'delete',res:'pods',ns:'dev',t:'alice: dev এ Pod delete করো'},
-  {who:'alice',verb:'list',res:'pods',ns:'prod',t:'alice: prod এ Pod list দেখাও'},
-  {who:'bot',verb:'list',res:'pods',ns:'dev',t:'Pod (app-bot): dev এ Pod list'},
+  {who:'alice',verb:'list',res:'pods',ns:'dev',t:'alice: dev-এ Pod list দেখাও'},
+  {who:'alice',verb:'delete',res:'pods',ns:'dev',t:'alice: dev-এ Pod delete করো'},
+  {who:'alice',verb:'list',res:'pods',ns:'prod',t:'alice: prod-এ Pod list দেখাও'},
+  {who:'bot',verb:'list',res:'pods',ns:'dev',t:'Pod (app-bot): dev-এ Pod list'},
   {who:'bot',verb:'get',res:'secrets',ns:'dev',t:'Pod (app-bot): Secret পড়ো'},
-  {who:'bob',verb:'delete',res:'pods',ns:'prod',t:'bob: prod এ Pod delete'},
-  {who:'bob',verb:'delete',res:'pods',ns:'dev',t:'bob: dev এ Pod delete'},
-  {who:'bob',verb:'list',res:'nodes',ns:'dev',t:'bob: সব Node এর list'}
+  {who:'bob',verb:'delete',res:'pods',ns:'prod',t:'bob: prod-এ Pod delete'},
+  {who:'bob',verb:'delete',res:'pods',ns:'dev',t:'bob: dev-এ Pod delete'},
+  {who:'bob',verb:'list',res:'nodes',ns:'dev',t:'bob: সব Node-এর list'}
 ];
 var TABLE={
   pods:['NAME              READY   STATUS    RESTARTS   AGE','web-7d9f8-x2k4q   1/1     Running   0          3d','api-5c6b7-9hj2m   1/1     Running   1          3d'],
@@ -992,10 +1005,10 @@ function termOut(ev){
   }
   return L;
 }
-var VPH={get:['একটা ',' দেখতে'],list:['সব ',' এর list দেখতে'],watch:['',' এর live পরিবর্তন দেখতে'],create:['নতুন একটা ',' বানাতে'],'delete':['একটা ',' delete করতে']};
+var VPH={get:['একটা ',' দেখতে'],list:['সব ','-এর list দেখতে'],watch:['','-এর live পরিবর্তন দেখতে'],create:['নতুন একটা ',' বানাতে'],'delete':['একটা ',' delete করতে']};
 function sayHTML(ev){
   var q=ev.q,R=ev.R,obj=(q.verb==='list'||q.verb==='watch')?q.res:R.kind;
-  return '<b>'+esc(ev.s.label)+'</b> ('+(ev.s.sa?'Pod, ServiceAccount':'User')+') চায় '+(R.ns?'<b>'+q.ns+'</b> namespace এ ':'পুরো cluster এর ')+VPH[q.verb][0]+'<b>'+obj+'</b>'+VPH[q.verb][1]+'।';
+  return '<b>'+esc(ev.s.label)+'</b> ('+(ev.s.sa?'Pod, ServiceAccount':'User')+') চায় '+(R.ns?'<b>'+q.ns+'</b> namespace-এ ':'পুরো cluster-এর ')+VPH[q.verb][0]+'<b>'+obj+'</b>'+VPH[q.verb][1]+'।';
 }
 function sayEN(ev){
   return (ev.s.sa?'ServiceAccount '+ev.s.sa.name:'User '+ev.s.user)+' → '+ev.q.verb+' '+ev.q.res+(ev.R.ns?', namespace '+ev.q.ns:', cluster scope');
@@ -1004,16 +1017,16 @@ function fix(ev){
   var q=ev.q,s=ev.s,matched=ev.rows.filter(function(r){return r.subjOk;}),out;
   if(!matched.length){
     var other=ev.rows.filter(function(r){return !r.considered&&r.why==='ns'&&subjMatch(r.b,s);})[0];
-    if(ev.clusterReq)out=code(q.res)+' কোনো namespace এ থাকে না। এর জন্য ClusterRole আর ClusterRoleBinding লাগবে।';
-    else if(other)out=esc(s.label)+' এর permission আছে, কিন্তু '+code(other.b.ns)+' namespace এ। '+code(q.ns)+' এ কাজ করতে চাইলে ওখানে আলাদা RoleBinding লাগবে।';
-    else out='কোনো Binding এ '+esc(s.label)+' এর নাম বা Group নেই। আগে একটা Role আর RoleBinding বানাতে হবে।';
+    if(ev.clusterReq)out=code(q.res)+' কোনো namespace-এ থাকে না। এর জন্য ClusterRole আর ClusterRoleBinding লাগবে।';
+    else if(other)out=esc(s.label)+'-এর permission আছে, কিন্তু '+code(other.b.ns)+' namespace-এ। '+code(q.ns)+'-এ কাজ করতে চাইলে ওখানে আলাদা RoleBinding লাগবে।';
+    else out='কোনো Binding-এ '+esc(s.label)+'-এর নাম বা Group নেই। আগে একটা Role আর RoleBinding বানাতে হবে।';
   }else{
     var near=null;
     matched.forEach(function(r){(r.rules||[]).forEach(function(x){if(x.g&&x.r&&!x.v)near=r;});});
-    if(near)out='Binding ঠিক আছে। '+code(near.role.name)+' এ '+code(q.res)+' আছে, কিন্তু '+code(q.verb)+' verb টা নেই। '+code('verbs')+' এ যোগ করলেই হবে।';
-    else out='Binding ঠিক আছে, কিন্তু Role এ '+code(q.res)+' resource টাই নেই। নতুন rule যোগ করো, বা আলাদা Role বানাও।';
+    if(near)out='Binding ঠিক আছে। '+code(near.role.name)+'-এ '+code(q.res)+' আছে, কিন্তু '+code(q.verb)+' verb-টা নেই। '+code('verbs')+'-এ যোগ করলেই হবে।';
+    else out='Binding ঠিক আছে, কিন্তু Role-এ '+code(q.res)+' resource-টাই নেই। নতুন rule যোগ করো, বা আলাদা Role বানাও।';
   }
-  if(q.res==='secrets')out+=' তবে Secret এর permission দেওয়ার আগে দুইবার ভাবো।';
+  if(q.res==='secrets')out+=' তবে Secret-এর permission দেওয়ার আগে দুইবার ভাবো।';
   return out;
 }
 
@@ -1068,8 +1081,8 @@ function build(){
       tx(g.x+px-2,L.gy+26,'t-gate',GT[k][0])+tx(g.x+px-2,L.gy+46,'t-gsub',GT[k][1])+ic(g.x+g.w-15,L.gy+L.gh-15)+'</g>');
   });
   var e=L.etcd,ecx=e.x+e.w/2;
-  o.push('<g class="etcd" id="etcd">'+cyl(e)+tx(ecx,e.y+e.h/2+8,'t-name','etcd','middle')+tx(ecx,e.y+e.h/2+26,'t-sub','cluster এর খাতা','middle')+'</g>');
-  var sb=L.subj,kt=s.sa?'Pod: ServiceAccount':'USER';
+  o.push('<g class="etcd" id="etcd">'+cyl(e)+tx(ecx,e.y+e.h/2+8,'t-name','etcd','middle')+tx(ecx,e.y+e.h/2+26,'t-sub','cluster-এর খাতা','middle')+'</g>');
+  var sb=L.subj,kt=s.sa?'Pod: ServiceAccount':'User';
   o.push('<g class="subj" id="subj"><rect class="box" x="'+sb.x+'" y="'+sb.y+'" width="'+sb.w+'" height="'+sb.h+'" rx="12"/>'+
     (nar?subjIcon(sb.x+30,sb.y+46,!!s.sa)+tx(sb.x+58,sb.y+30,'t-kind c-who',kt)+tx(sb.x+58,sb.y+53,'t-name',s.label)+'<text id="subj-id" class="t-sub" x="'+(sb.x+58)+'" y="'+(sb.y+73)+'"></text>'
         :subjIcon(sb.x+80,sb.y+40,!!s.sa)+tx(sb.x+80,sb.y+78,'t-kind c-who',kt,'middle')+tx(sb.x+80,sb.y+100,'t-name',s.label,'middle')+'<text id="subj-id" class="t-sub" text-anchor="middle" x="'+(sb.x+80)+'" y="'+(sb.y+118)+'"></text>')+'</g>');
@@ -1077,9 +1090,9 @@ function build(){
   o.push('<g class="stamp" id="stamp"><rect x="'+st.x+'" y="'+st.y+'" width="'+st.w+'" height="'+st.h+'" rx="'+(st.h/2)+'"/><text id="stamp-t" x="'+(st.x+st.w/2)+'" y="'+(st.y+st.h/2+4.5)+'" text-anchor="middle"></text></g>');
   var c=L.conn;
   o.push('<line class="wire dash" x1="'+c[0]+'" y1="'+c[1]+'" x2="'+c[0]+'" y2="'+c[2]+'"/><line class="wire" x1="'+L.brk[0]+'" y1="'+c[2]+'" x2="'+L.brk[1]+'" y2="'+c[2]+'"/>');
-  o.push(tx(L.khata.x,L.khata.y,'t-lbl','RBAC এর খাতা'));
-  o.push(tx(L.bx,L.hdrY,'t-cap c-glue',nar?'BINDING, কাকে?':'BINDING, কাকে দেওয়া হলো?'));
-  o.push(tx(L.rx,L.hdrY,'t-cap c-what',nar?'ROLE, কী?':'ROLE, কী করতে পারবে?'));
+  o.push(tx(L.khata.x,L.khata.y,'t-lbl','RBAC-এর কাগজপত্র'));
+  o.push(tx(L.bx,L.hdrY,'t-cap c-glue',nar?'Binding, কাকে?':'Binding, কাকে দেওয়া হলো?'));
+  o.push(tx(L.rx,L.hdrY,'t-cap c-what',nar?'Role, কী?':'Role, কী করতে পারবে?'));
   EV.rows.forEach(function(row,i){
     var y=rowY(i),b=row.b,ro=row.role,cy=y+L.ch/2,rl='';
     function scope(o2){return o2.ns?(nar?', ':', namespace: ')+o2.ns:(nar?'':', পুরো cluster');}
@@ -1101,7 +1114,7 @@ function build(){
 }
 
 var step=0,runId=0,playing=false,playTok=0,guess=null,scnAt=[0,0];
-var STEPN=['শুরু','Request পাঠানো','Authentication','Request ভেঙে দেখা','Binding খোঁজা','Role এর rule মিলানো','সিদ্ধান্ত','উত্তর'];
+var STEPN=['শুরু','Request পাঠানো','Authentication','Request ভেঙে দেখা','Binding খোঁজা','Role-এর rule মেলানো','সিদ্ধান্ত','উত্তর'];
 var GS=['is-now','is-ok','is-no','is-skip'],CS=['is-scan','is-match','is-miss','is-skip','is-off','is-win'];
 function el(id){return document.getElementById(id);}
 function setState(node,names,active){if(!node)return;names.forEach(function(n){node.classList.remove(n);});active.forEach(function(n){node.classList.add(n);});}
@@ -1234,52 +1247,52 @@ function renderPanel(n,anim){
       '<p class="hint">তারপর <b>সামনে</b> চাপো। প্রতিটা চাপে request এক ধাপ এগোবে।</p>';
   }else if(n===1){
     T='Request পাঠানো';E='The client sends a request';
-    B=(s.sa?'<p>Pod এর ভিতরের app সরাসরি API Server কে একটা HTTPS request পাঠায়:</p>'
-           :'<p>'+nm+' terminal এ '+code(kubectlCmd(ev))+' লিখল। kubectl সেটাকে একটা HTTPS request বানায়:</p>')+
+    B=(s.sa?'<p>Pod-এর ভেতরের app সরাসরি API Server-কে একটা HTTPS request পাঠায়:</p>'
+           :'<p>'+nm+' terminal-এ '+code(kubectlCmd(ev))+' লিখল। kubectl সেটাকে একটা HTTPS request বানায়:</p>')+
       '<p class="httpl"><b>'+h.m+'</b> '+esc(h.path)+'</p>'+
-      '<p>Request এর সাথে ID card ও যায়: '+(s.sa?'Pod এর ভিতরে বসানো <b>ServiceAccount token</b>।':'kubeconfig এর <b>client certificate</b>।')+'</p>';
+      '<p>Request-এর সাথে ID card-ও যায়: '+(s.sa?'Pod-এর ভেতরে বসানো <b>ServiceAccount token</b>।':'kubeconfig-এর <b>client certificate</b>।')+'</p>';
   }else if(n===2){
     T='Authentication: তুমি কে?';E='Who are you?';
     B='<p>Guard আগে ID card দেখে। '+(s.sa?'Token':'Certificate')+' থেকে সে নাম আর Group বের করে:</p>'+
       '<dl class="kv"><dt>user</dt><dd>'+code(s.user)+'</dd><dt>groups</dt><dd>'+s.groups.map(function(g){return code(g);}).join(' ')+'</dd></dl>'+
       '<p class="hint">ID card ভুল হলে এখানেই <b>401 Unauthorized</b>, RBAC পর্যন্ত যাওয়াই হয় না। এখানে ID ঠিক আছে।</p>';
   }else if(n===3){
-    T='Request টা ভেঙে দেখা';E='From HTTP to RBAC attributes';
-    B='<p>RBAC HTTP বোঝে না। API Server request টাকে চারটা টুকরো করে নেয়:</p>'+
+    T='Request-টা ভেঙে দেখা';E='From HTTP to RBAC attributes';
+    B='<p>RBAC HTTP বোঝে না। API Server request-টাকে চারটা টুকরো করে নেয়:</p>'+
       '<dl class="kv"><dt>verb</dt><dd>'+code(q.verb)+' <small>'+VWHY[q.verb]+'</small></dd>'+
       '<dt>resource</dt><dd>'+code(q.res)+'</dd>'+
       '<dt>apiGroup</dt><dd>'+code('"'+R.group+'"')+(R.group?'':' <small>খালি মানে core group</small>')+'</dd>'+
       '<dt>namespace</dt><dd>'+(R.ns?code(q.ns):'<small>নেই, '+esc(q.res)+' cluster-scoped</small>')+'</dd></dl>'+
-      '<p>এখন প্রশ্ন একটাই: <b>'+nm+'</b> কি '+(R.ns?'<b>'+q.ns+'</b> এ ':'')+'<b>'+q.res+'</b> <b>'+q.verb+'</b> করতে পারে?</p>';
+      '<p>এখন প্রশ্ন একটাই: <b>'+nm+'</b> কি '+(R.ns?'<b>'+q.ns+'</b>-এ ':'')+'<b>'+q.res+'</b> <b>'+q.verb+'</b> করতে পারে?</p>';
   }else if(n===4){
     T='Binding খোঁজা: কাকে কী দেওয়া আছে?';E='Which bindings name this subject?';
     var cnt=ev.rows.filter(function(r){return r.subjOk;}).length;
     B='<p>'+(ev.clusterReq
-        ?code(q.res)+' কোনো namespace এ থাকে না, তাই শুধু <b>ClusterRoleBinding</b> দেখা হয়। RoleBinding এখানে কাজ করে না।'
-        :'API Server দুইটা জায়গায় খোঁজে: '+code(q.ns)+' namespace এর <b>RoleBinding</b>, আর সব <b>ClusterRoleBinding</b>। অন্য namespace এর RoleBinding সে খুলেও দেখে না।')+'</p><ul class="chk">'+
+        ?code(q.res)+' কোনো namespace-এ থাকে না, তাই শুধু <b>ClusterRoleBinding</b> দেখা হয়। RoleBinding এখানে কাজ করে না।'
+        :'API Server দুটো জায়গায় খোঁজে: '+code(q.ns)+' namespace-এর <b>RoleBinding</b>, আর সব <b>ClusterRoleBinding</b>। অন্য namespace-এর RoleBinding সে খুলেও দেখে না।')+'</p><ul class="chk">'+
       ev.rows.map(function(row,i){
         var b=row.b,sj=b.subj.kind+' '+b.subj.name,st=!row.considered?'sk':row.subjOk?'ok':'no',why;
-        if(!row.considered)why=row.why==='cluster'?'RoleBinding দিয়ে cluster-scoped resource পাওয়া যায় না। দেখা হয় না।':code(b.ns)+' namespace এর Binding, request '+code(q.ns)+' এর। খুলেও দেখা হয় না।';
-        else if(!row.subjOk)why='এটা '+code(sj)+' এর জন্য, '+nm+' এর না।';
-        else if(b.subj.kind==='Group')why=nm+' '+code(b.subj.name)+' Group এর লোক। মিলে গেছে।';
-        else if(b.subj.kind==='User')why='subject এ '+code(sj)+' লেখা। মিলে গেছে।';
-        else why='subject এ '+code(sj)+', এই Pod এরই ServiceAccount। মিলে গেছে।';
+        if(!row.considered)why=row.why==='cluster'?'RoleBinding দিয়ে cluster-scoped resource পাওয়া যায় না। দেখা হয় না।':code(b.ns)+' namespace-এর Binding, request '+code(q.ns)+'-এর। খুলেও দেখা হয় না।';
+        else if(!row.subjOk)why='এটা '+code(sj)+'-এর জন্য, '+nm+'-এর না।';
+        else if(b.subj.kind==='Group')why=nm+' '+code(b.subj.name)+' Group-এর লোক। মিলে গেছে।';
+        else if(b.subj.kind==='User')why='subject-এ '+code(sj)+' লেখা। মিলে গেছে।';
+        else why='subject-এ '+code(sj)+', এই Pod-এরই ServiceAccount। মিলে গেছে।';
         return '<li class="'+st+w+'" data-k="b'+i+'"><span class="i"></span><div><b class="mono">'+esc(b.name)+'</b> <span class="tag">'+b.kind+(b.ns?', '+b.ns:'')+'</span><br>'+why+'</div></li>';
       }).join('')+'</ul>'+
-      '<p class="hint'+w+'" data-k="bsum">'+(cnt?cnt+' টা Binding এ '+nm+' কে পাওয়া গেল। এবার তার Role খোলার পালা।':'কোনো Binding এ '+nm+' কে পাওয়া গেল না।')+'</p>';
+      '<p class="hint'+w+'" data-k="bsum">'+(cnt?cnt+'টা Binding-এ '+nm+'-কে পাওয়া গেল। এবার তার Role খোলার পালা।':'কোনো Binding-এ '+nm+'-কে পাওয়া গেল না।')+'</p>';
   }else if(n===5){
-    T='Role এর rule মিলানো';E='Do the role\'s rules cover it?';
+    T='Role-এর rule মেলানো';E='Do the role\'s rules cover it?';
     if(!ev.rows.some(function(r){return r.checked;})){
-      B='<p>কোনো Binding মেলেনি, তাই কোনো Role খোলাই হলো না। মিলানোর মতো কোনো rule নেই।</p>';
+      B='<p>কোনো Binding মেলেনি, তাই কোনো Role খোলাই হলো না। মেলানোর মতো কোনো rule নেই।</p>';
     }else{
-      B='<p>একটা rule এ তিনটা জিনিস একসাথে মিলতে হবে: apiGroup, resource, verb।</p>';
+      B='<p>একটা rule-এ তিনটা জিনিস একসাথে মিলতে হবে: apiGroup, resource, verb।</p>';
       ev.rows.forEach(function(row,i){
         if(!row.checked)return;
         var ro=row.role;
         B+='<div class="rolechk"><p class="rhead"><b class="mono">'+esc(row.b.name)+'</b> <span class="arr">roleRef</span> <b class="mono">'+esc(ro.name)+'</b> <span class="tag">'+ro.kind+(ro.ns?', '+ro.ns:'')+'</span></p><ul class="rules">'+
           row.rules.map(function(x,j){return '<li class="'+(x.ok?'ok':'no')+w+'" data-k="r'+i+'x'+j+'"><code>'+esc(x.rule.short)+'</code><span class="tri">'+tri('apiGroup',x.g)+tri('resource',x.r)+tri('verb',x.v)+'</span></li>';}).join('')+
           '</ul><p class="verd '+(row.allow?'ok':'no')+w+'" data-k="v'+i+'">'+(row.allow?'একটা rule পুরো মিলে গেছে। Allow।':'কোনো rule পুরো মেলেনি।')+'</p>'+
-          ((row.b.kind==='RoleBinding'&&ro.kind==='ClusterRole')?'<p class="hint">লক্ষ করো: '+code(ro.name)+' একটা ClusterRole, কিন্তু Binding টা '+code(row.b.ns)+' এর RoleBinding। তাই permission টা শুধু '+code(row.b.ns)+' এ কাজ করে।</p>':'')+'</div>';
+          ((row.b.kind==='RoleBinding'&&ro.kind==='ClusterRole')?'<p class="hint">লক্ষ করো: '+code(ro.name)+' একটা ClusterRole, কিন্তু Binding-টা '+code(row.b.ns)+'-এর RoleBinding। তাই permission-টা শুধু '+code(row.b.ns)+'-এ কাজ করে।</p>':'')+'</div>';
       });
       var skipped=ev.rows.filter(function(r){return r.subjOk&&!r.checked;});
       if(skipped.length)B+='<p class="hint'+w+'" data-k="skp">'+skipped.map(function(r){return code(r.role.name);}).join(', ')+' আর খোলাই হয়নি। একটা allow পেলেই RBAC থেমে যায়।</p>';
@@ -1288,34 +1301,35 @@ function renderPanel(n,anim){
     if(ok){
       T='সিদ্ধান্ত: Allowed';E='A rule allows it';
       B='<p>একটা rule মিলে গেছে, ব্যস। RBAC প্রথম allow পেলেই থেমে যায়, বাকিগুলো আর দেখে না।</p>'+
-        (wr?'<p>এটা write request ('+code(q.verb)+'), তাই এবার <b>Admission</b> গেট: request টা cluster এর নিয়ম মেনে লেখা কিনা দেখা হয়। তারপর <b>etcd</b> তে save।</p>'
+        (wr?'<p>এটা write request ('+code(q.verb)+'), তাই এবার <b>Admission</b> গেট: request-টা cluster-এর নিয়ম মেনে লেখা কি না দেখা হয়। তারপর <b>etcd</b>-তে save।</p>'
            :'<p>এটা read request ('+code(q.verb)+'), তাই <b>Admission</b> গেট লাগে না। API Server সরাসরি <b>etcd</b> থেকে data আনে।</p>');
     }else{
       T='সিদ্ধান্ত: Denied';E='No rule allows it';
-      B='<p>কোনো rule allow বলেনি। RBAC এ "deny" লিখতে হয় না। Allow না থাকা মানেই deny।</p><p>Request টা এখানেই থেমে যায়। Admission বা etcd পর্যন্ত পৌঁছায় না।</p>';
+      B='<p>কোনো rule allow বলেনি। RBAC-এ "deny" লিখতে হয় না। Allow না থাকা মানেই deny।</p><p>Request-টা এখানেই থেমে যায়। Admission বা etcd পর্যন্ত পৌঁছায় না।</p>';
     }
   }else{
     T='উত্তর: '+statusText(ev);E='The response comes back';
     if(ok){
       var by=ev.rows[ev.by];
-      B='<p>'+nm+' তার উত্তর পেয়ে গেল।</p><p class="hint">Permission টা এসেছে এই পথে: '+code(by.b.name)+' ('+by.b.kind+') → '+code(by.role.name)+' ('+by.role.kind+')।</p>';
+      B='<p>'+nm+' তার উত্তর পেয়ে গেল।</p><p class="hint">Permission-টা এসেছে এই পথে: '+code(by.b.name)+' ('+by.b.kind+') → '+code(by.role.name)+' ('+by.role.kind+')।</p>';
     }else{
-      B='<p>'+nm+' এর কাছে এই error ফিরে যায়:</p><p class="errl">'+esc(fbd(ev))+'</p>'+
+      B='<p>'+nm+'-এর কাছে এই error ফিরে যায়:</p><p class="errl">'+esc(fbd(ev))+'</p>'+
         '<p><b>কীভাবে ঠিক করবে:</b> '+fix(ev)+'</p><p class="hint">401 না, 403। মানে guard তোমাকে চেনে, শুধু অনুমতি নেই।</p>';
     }
     if(guess){
       var hit=(guess==='ok')===ok;
-      B+='<p class="gres '+(hit?'ok':'no')+'">'+(hit?'তোমার আন্দাজ ঠিক ছিল।':'তোমার আন্দাজ মেলেনি। Step 4 আর 5 আরেকবার দেখো, উত্তর ওখানেই।')+'</p>';
+      B+='<p class="gres '+(hit?'ok':'no')+'">'+(hit?'তোমার আন্দাজ ঠিক ছিল।':'তোমার আন্দাজ মেলেনি। ধাপ ৪ আর ৫ আরেকবার দেখো, উত্তর ওখানেই।')+'</p>';
     }
     B='<div class="'+(anim?'wait':'')+'" data-k="res">'+B+'</div>';
   }
-  $('#panel').innerHTML='<p class="p-step">'+(n?'Step '+n+' / 7':'শুরু')+' <span>· '+E+'</span></p><h3>'+T+'</h3><div class="p-body">'+B+'</div>';
+  $('#panel').innerHTML='<p class="p-step">'+(n?'ধাপ '+bnNum(n)+' / ৭':'শুরু')+'</p><h3>'+T+'</h3><div class="p-body">'+B+'</div>';
 }
+function bnNum(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d];});}
 function renderTerm(n,pending){
   var ev=EV,s=ev.s,h='<div class="tl"><span class="pr">'+esc(s.prompt)+'</span> '+esc(s.sa?curlCmd(ev):kubectlCmd(ev))+(n===0?'<span class="tcur"></span>':'')+'</div>';
   if(n>=1&&(n<7||pending))h+='<div class="tl dim"># উত্তরের অপেক্ষায়…</div>';
   if(n===7&&!pending)termOut(ev).forEach(function(l){h+='<div class="tl '+l.c+'">'+esc(l.t)+'</div>';});
-  $('#term-ttl').textContent=s.sa?'app-bot Pod এর ভিতর থেকে':s.label+' এর terminal';
+  $('#term-ttl').textContent=s.sa?'app-bot Pod-এর ভেতর থেকে':s.label+'-এর terminal';
   $('#term-body').innerHTML=h;
 }
 function renderCtl(){
@@ -1324,7 +1338,7 @@ function renderCtl(){
     d.classList.toggle('cur',n===step);d.classList.toggle('done',n<step);
     if(n===step)d.setAttribute('aria-current','step');else d.removeAttribute('aria-current');
   });
-  $('#step-lbl').textContent=step===0?'শুরু':'Step '+step+' / 7. '+STEPN[step];
+  $('#step-lbl').textContent=step===0?'শুরু':'ধাপ '+bnNum(step)+' / ৭: '+STEPN[step];
   $('#bt-prev').disabled=step===0;$('#bt-next').disabled=step===7;
   var bp=$('#bt-play');bp.textContent=playing?'থামাও':'Auto play';bp.setAttribute('aria-pressed',playing?'true':'false');
 }

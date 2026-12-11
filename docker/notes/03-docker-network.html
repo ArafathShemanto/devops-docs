@@ -300,7 +300,7 @@ code{background:#252b38;color:#d5dbe5}
     <li style="--c:var(--l5)"><code>-p 8080:80</code> মানে iptables-এ একটা DNAT rule: host-এর 8080-এ যা আসে, container-এর 80-তে যায়। আগে host, পরে container।</li>
     <li style="--c:var(--l3)">নিজের বানানো network-এ Docker-এর DNS (<code>127.0.0.11</code>) container-এর নাম চেনে। default bridge-এ নাম চলে না, শুধু IP।</li>
     <li style="--c:var(--l6)">Compose নিজেই <code>&lt;project&gt;_default</code> network বানায়, তাই <code>REDIS_HOST=redis</code> এমনিই কাজ করে।</li>
-    <li style="--c:var(--gr)">Kubernetes-এ namespace container-এর না, Pod-এর। Pod থেকে Pod-এ NAT নেই। Service = স্থায়ী IP + নাম।</li>
+    <li style="--c:var(--gr)">Kubernetes-এ network namespace container-এর না, Pod-এর। Pod থেকে Pod-এ NAT নেই। Service = স্থায়ী IP + নাম।</li>
   </ul>
   <p class="stop">ক্লান্ত লাগলে এখানেই থামো। নিচের বাকিটা এই ছয় লাইনের ছবি আর প্রমাণ।</p>
 </section>
@@ -310,11 +310,11 @@ code{background:#252b38;color:#d5dbe5}
     <div class="tile" style="--lc:var(--l2)"><b>১</b><span>driver</span></div>
     <div>
       <h2><a class="h-anchor" href="#modes" aria-hidden="true" tabindex="-1">#</a>Network driver: container কোন network-এ বসবে</h2>
-      <p class="analog">পাঠ <a href="../documentation/level-1/03-network.html">৩. Port + Network</a></p>
+      <p class="analog">হাতে-কলমে: <a href="../documentation/level-1/03-network.html">Lesson 3: Port + Network</a></p>
     </div>
   </header>
 
-  <p class="ask"><code>docker run --network ...</code> দিয়ে তুমি ঠিক করো container-এর network কেমন হবে; এই অংশ বলে কোনটা কী দেয়, আর কখন নেবে।</p>
+  <p class="ask"><code>docker run --network ...</code> দিয়ে তুমি ঠিক করো container-এর network কেমন হবে। নিচে কোনটা কী দেয়, আর কখন নেবে।</p>
 
   <div class="tblwrap">
     <table class="tbl map">
@@ -348,7 +348,8 @@ docker run --rm --network host alpine:3.24 ip -o link    # VM-এর eth0, docke
   <div class="note deep">
     <strong><code>container:&lt;name&gt;</code> = এক ঘরে দুজন</strong>
     <p>নতুন container নিজের ঘর পায় না, অন্যের ঘরে ঢুকে পড়ে। তাই দুজনের IP এক, আর <code>localhost</code> দিয়ে একে অপরকে পায়। distroless image-এ shell না থাকলে এভাবে পাশে busybox বসিয়ে debug করা যায়:</p>
-    <p><code>docker run --rm --network container:hello busybox:1.37 wget -qO- localhost:8080</code></p>
+    <p><code>docker run --rm --network container:hello busybox:1.37 wget -qO- localhost:8080</code> (<code>hello</code> এখানে <a href="02-docker-image.html#multistage">02-এর</a> distroless <code>hello:slim</code> image থেকে চালানো একটা container)</p>
+    <p>Kubernetes-এর Pod ঠিক এভাবেই চলে: সবার আগে একটা ছোট container ঘরটা ধরে রাখে, বাকিরা সেই ঘরে ঢোকে। ওই প্রথম container-টার নাম pause container (<a href="../../k8s/notes/04-k8s-networking.html#l1">k8s note 04</a>)।</p>
   </div>
 
   <p class="keep"><b>মনে রাখো:</b>আসল কাজে নিজের বানানো bridge network নাও; default bridge শুধু ঝটপট পরীক্ষার জন্য।</p>
@@ -359,11 +360,11 @@ docker run --rm --network host alpine:3.24 ip -o link    # VM-এর eth0, docke
     <div class="tile" style="--lc:var(--l6)"><b>২</b><span>bridge</span></div>
     <div>
       <h2><a class="h-anchor" href="#bridge" aria-hidden="true" tabindex="-1">#</a>ভেতরের তার: namespace, veth আর bridge</h2>
-      <p class="analog">পাঠ <a href="../documentation/level-3/14-network-inside.html">১৪. Network-এর ভেতর</a></p>
+      <p class="analog">হাতে-কলমে: <a href="../documentation/level-3/14-network-inside.html">Lesson 14: Network-এর ভেতর</a></p>
     </div>
   </header>
 
-  <p class="ask">একটা container-এর packet আসলে কোন তার দিয়ে বের হয়, আর কোথায় গিয়ে বাকিদের সাথে মেশে, এই অংশ সেটা দেখায়।</p>
+  <p class="ask">একটা container-এর packet আসলে কোন তার দিয়ে বের হয়, আর কোথায় গিয়ে বাকিদের সাথে মেশে?</p>
   <p>Container চালু হলে Docker তার জন্য একটা নতুন <b>network namespace</b> বানায়। namespace মানে একটা আলাদা ঘর: নিজের interface, নিজের IP, নিজের routing table। ঘরের ভেতরে থাকে <code>eth0</code>।</p>
   <p>এই <code>eth0</code> হলো একটা <b>veth pair</b>-এর এক মাথা। veth pair মানে দুই মাথাওয়ালা একটা ভার্চুয়াল তার: এক মাথায় যা ঢোকে, অন্য মাথা দিয়ে বের হয়। অন্য মাথাটা থাকে host-এ (Docker Desktop-এ সেটা Linux VM), নাম <code>vethXXXX</code>, আর লাগানো থাকে একটা <b>bridge</b>-এ। bridge একটা ভার্চুয়াল switch, একই bridge-এর সব container একে অপরকে দেখে।</p>
 
@@ -450,11 +451,11 @@ docker run --rm --net=host alpine:3.24 sh -c "ip link show | grep -A1 '^316:'"
     <div class="tile" style="--lc:var(--l5)"><b>৩</b><span>publish</span></div>
     <div>
       <h2><a class="h-anchor" href="#publish" aria-hidden="true" tabindex="-1">#</a><code>-p 8080:80</code>: বাইরের packet ভেতরে ঢোকে কীভাবে</h2>
-      <p class="analog">পাঠ <a href="../documentation/level-1/03-network.html">৩. Port + Network</a> আর <a href="../documentation/level-3/14-network-inside.html">১৪. Network-এর ভেতর</a></p>
+      <p class="analog">হাতে-কলমে: <a href="../documentation/level-1/03-network.html">Lesson 3: Port + Network</a> আর <a href="../documentation/level-3/14-network-inside.html">Lesson 14: Network-এর ভেতর</a></p>
     </div>
   </header>
 
-  <p class="ask">bridge-এর container-কে বাইরে থেকে কেউ দেখে না; এই অংশ বলে port publish করলে packet কোন পথে ভেতরে যায়।</p>
+  <p class="ask">bridge-এর container-কে বাইরে থেকে কেউ দেখে না। port publish করলে তবেই packet ভেতরে ঢোকে। পথটা এরকম:</p>
 
   <div class="portmap" aria-label="-p 8080:80 মানে আগে host-এর port 8080, পরে container-এর port 80">
     <span>-p</span>
@@ -530,7 +531,7 @@ docker run --rm --net=host alpine:3.24 sh -c "ip link show | grep -A1 '^316:'"
   </figure>
 
   <h3><code>EXPOSE</code> কিছুই খোলে না</h3>
-  <p>Dockerfile-এর <code>EXPOSE 80</code> শুধু একটা লেবেল, একটা নোট: “এই app 80-তে শোনে।” nginx image-এ <code>EXPOSE</code> আছে, তবু <code>-p</code> ছাড়া চালালে <code>docker ps</code>-এ শুধু <code>80/tcp</code> দেখায়, কোনো তীর (<code>-&gt;</code>) নেই। মানে host-এ কোনো port খোলা হয়নি। খুলতে হলে <code>-p</code> লাগবেই।</p>
+  <p>Dockerfile-এর <code>EXPOSE 80</code> শুধু একটা লেবেল, একটা নোট: “এই app 80-তে শোনে।” nginx image-এ <code>EXPOSE</code> আছে, তবু <code>-p</code> ছাড়া চালালে <code>docker ps</code>-এ শুধু <code>80/tcp</code> দেখায়, কোনো তীর (<code>-&gt;</code>) নেই। মানে host-এ কোনো port খোলা হয়নি। খুলতে হলে <code>-p</code> লাগবে। (<code>-P</code> দিলে <code>EXPOSE</code> করা সব port host-এর এলোমেলো port-এ খুলে যায়; <code>EXPOSE</code>-এর কাজ এটুকুই।)</p>
 
   <h3>দ্বিতীয় সংখ্যা ভুল হলে: Empty reply</h3>
   <p>nginx শোনে 80-তে, কিন্তু কেউ লিখল <code>-p 18082:8080</code>। host-এর দিকটা খোলা, তাই connection হয়, কিন্তু container-এর 8080-এ কেউ শুনছে না:</p>
@@ -562,11 +563,11 @@ docker port lo
     <div class="tile" style="--lc:var(--l3)"><b>৪</b><span>DNS</span></div>
     <div>
       <h2><a class="h-anchor" href="#dns" aria-hidden="true" tabindex="-1">#</a>নাম দিয়ে খোঁজা: Docker-এর নিজের DNS</h2>
-      <p class="analog">পাঠ <a href="../documentation/level-1/03-network.html">৩. Port + Network</a> আর <a href="../documentation/level-3/14-network-inside.html">১৪. Network-এর ভেতর</a></p>
+      <p class="analog">হাতে-কলমে: <a href="../documentation/level-1/03-network.html">Lesson 3: Port + Network</a> আর <a href="../documentation/level-3/14-network-inside.html">Lesson 14: Network-এর ভেতর</a></p>
     </div>
   </header>
 
-  <p class="ask">container-এর IP নতুন করে চালালে বদলে যেতে পারে; এই অংশ বলে Docker কীভাবে নাম থেকে IP বলে দেয়, আর কোথায় দেয় না।</p>
+  <p class="ask">container-এর IP নতুন করে চালালে বদলে যেতে পারে। তাই ডাকতে হয় নাম ধরে, আর নাম থেকে IP বলে দেয় Docker নিজেই, তবে সব network-এ না।</p>
   <p>নিজের বানানো network-এর প্রতিটা container-এর <code>/etc/resolv.conf</code>-এ DNS server হিসেবে লেখা থাকে <code>127.0.0.11</code>। এটা Docker-এর নিজের DNS (embedded DNS), উত্তর দেয় Docker engine নিজে:</p>
   <figure class="code">
     <figcaption class="code-head"><span>নিজের network-এর container-এ /etc/resolv.conf (কয়েকটা লাইন)</span></figcaption>
@@ -621,14 +622,14 @@ options ndots:0
       <thead><tr><th></th><th>নিজের বানানো / Compose network</th><th>default bridge</th></tr></thead>
       <tbody>
         <tr data-l="3"><th>DNS server</th><td><code>127.0.0.11</code> (Docker)</td><td>host-এর resolver সরাসরি</td></tr>
-        <tr data-l="3"><th>container-এর নাম দিয়ে ডাকা</th><td>চলে: <code>wget -qO- http://web</code></td><td><code>wget: bad address 'web2'</code></td></tr>
+        <tr data-l="3"><th>container-এর নাম দিয়ে ডাকা</th><td>চলে: <code>wget -qO- http://web</code></td><td>চলে না: <code>web2</code> নামের container চালু থাকলেও <code>wget: bad address 'web2'</code></td></tr>
         <tr data-l="k"><th>IP দিয়ে ডাকা</th><td>চলে</td><td>চলে</td></tr>
         <tr data-l="3"><th>বাইরের নাম (<code>pypi.org</code>)</th><td>চলে, host-এ পাঠিয়ে</td><td>চলে</td></tr>
       </tbody>
     </table>
   </div>
 
-  <p><b>Alias:</b> একটা container-কে আরেকটা নামেও ডাকতে চাইলে <code>--network-alias</code>। যেমন <code>docker run -d --network labnet --network-alias cache redis:8-alpine</code> চালালে পাশের container-এ <code>ping cache</code> সেই redis-এর IP পায়।</p>
+  <p><b>Alias:</b> একটা container-কে আরেকটা নামেও ডাকতে চাইলে <code>--network-alias</code>। যেমন <code>docker run -d --network labnet --network-alias cache redis:8-alpine</code> চালালে (<code>labnet</code> বানাবে ল্যাবের ১ নম্বর ধাপে) পাশের container-এ <code>ping cache</code> সেই redis-এর IP পায়।</p>
 
   <p class="keep"><b>মনে রাখো:</b>নাম দিয়ে ডাকতে চাইলে নিজের network বানাও। default bridge-এ শুধু IP।</p>
 </section>
@@ -638,11 +639,11 @@ options ndots:0
     <div class="tile" style="--lc:var(--l3)"><b>৫</b><span>Compose</span></div>
     <div>
       <h2><a class="h-anchor" href="#compose-net" aria-hidden="true" tabindex="-1">#</a>Compose-এর network: কিছু না লিখলেও একটা পাও</h2>
-      <p class="analog">পাঠ <a href="../documentation/level-2/07-compose.html">৭. Docker Compose</a></p>
+      <p class="analog">হাতে-কলমে: <a href="../documentation/level-2/07-compose.html">Lesson 7: Docker Compose</a></p>
     </div>
   </header>
 
-  <p class="ask">Compose file-এ network-এর কথা একবারও না লিখলেও service-রা একে অপরকে নাম ধরে পায় কেন, এই অংশ তার উত্তর।</p>
+  <p class="ask">Compose file-এ network-এর কথা একবারও না লিখলেও service-রা একে অপরকে নাম ধরে পায়। কেন?</p>
   <p><code>docker compose up</code> চালালে Compose নিজেই একটা bridge network বানায়, নাম <code>&lt;project&gt;_default</code>। counter project-এ সেটা <code>counter_default</code>, আর container-রা <code>counter-web-1</code>, <code>counter-redis-1</code>। প্রতিটা service এই network-এ যোগ দেয়, আর <b>service-এর নামই DNS নাম</b>। তাই web-কে শুধু বলে দিলেই হয় redis কোথায়:</p>
   <figure class="code">
     <figcaption class="code-head"><span>counter/compose.yaml থেকে, network-এর অংশটুকু</span></figcaption>
@@ -727,16 +728,16 @@ networks:
     <div class="tile" style="--lc:var(--l2)"><b>৬</b><span>k8s</span></div>
     <div>
       <h2><a class="h-anchor" href="#k8s" aria-hidden="true" tabindex="-1">#</a>Docker থেকে Kubernetes: একই তার, বড় নিয়ম</h2>
-      <p class="analog">পাঠ <a href="../documentation/level-4/17-to-k8s.html">১৭. Docker থেকে Kubernetes</a></p>
+      <p class="analog">হাতে-কলমে: <a href="../documentation/level-4/17-to-k8s.html">Lesson 17: Docker থেকে Kubernetes</a></p>
     </div>
   </header>
 
-  <p class="ask">Docker-এর network বুঝলে Kubernetes-এর network-এর অর্ধেক বোঝা হয়ে যায়; এই অংশ মিল আর অমিল পাশাপাশি রাখে।</p>
+  <p class="ask">Docker-এর network বুঝলে Kubernetes-এর network-এর অর্ধেক বোঝা হয়ে যায়। নিচে মিল আর অমিল পাশাপাশি।</p>
 
   <figure class="diagram">
     <div class="dg-scroll">
     <svg class="fig" viewBox="0 0 880 300" role="img" aria-labelledby="kst ksd">
-      <title id="kst">Docker আর Kubernetes: namespace কার</title>
+      <title id="kst">Docker আর Kubernetes: network namespace কার</title>
       <desc id="ksd">বাঁয়ে Docker: দুটো container, প্রত্যেকের নিজের network namespace আর আলাদা IP, দুজনেই docker0-এ veth দিয়ে লাগানো; বাইরে থেকে ঢুকতে -p মানে DNAT। ডানে Kubernetes: একটা Pod, তার একটাই network namespace আর একটা IP 10.244.1.5; ভেতরে app আর sidecar container localhost দিয়ে কথা বলে। নিচে Service: স্থায়ী IP আর নাম, kube-proxy-র DNAT rule দিয়ে Pod-এ পৌঁছায়। Pod-এর IP দেয় CNI, Pod থেকে Pod-এ NAT নেই।</desc>
       <defs><marker id="ks-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>
 
@@ -784,7 +785,7 @@ networks:
       <thead><tr><th>বিষয়</th><th>Docker</th><th>Kubernetes</th></tr></thead>
       <tbody>
         <tr><th>netns কার</th><td>প্রতিটা container-এর নিজের</td><td>প্রতিটা Pod-এর একটা; ভেতরের সব container শেয়ার করে (ঠিক <code>--network container:</code>)</td></tr>
-        <tr><th>IP কে দেয়</th><td>Docker, bridge-এর subnet থেকে (<code>172.17.x.x</code>)</td><td>CNI plugin (Calico, Flannel...), প্রতিটা Pod-এর routable IP</td></tr>
+        <tr><th>IP কে দেয়</th><td>Docker, bridge-এর subnet থেকে (<code>172.17.x.x</code>)</td><td>CNI plugin (Calico, Flannel...), প্রতিটা Pod-এর নিজের IP, cluster-এর ভেতরে সবাই সরাসরি পায়</td></tr>
         <tr><th>একে অপরের সাথে</th><td>একই host-এর bridge-এ; বাইরে যেতে NAT</td><td>যেকোনো Pod যেকোনো Pod-কে সরাসরি IP-তে, node আলাদা হলেও; মাঝে NAT নেই</td></tr>
         <tr><th>স্থায়ী নাম</th><td>container / service-এর নাম, <code>127.0.0.11</code></td><td>Service: স্থায়ী virtual IP + DNS নাম (CoreDNS)</td></tr>
         <tr><th>বাইরে থেকে ঢোকা</th><td><code>-p</code> → dockerd-এর DNAT rule</td><td>NodePort / LoadBalancer / Ingress; Service IP-র জন্য kube-proxy DNAT rule লেখে, অনেকটা <code>-p</code>-এর মতো <span class="unv">যাচাই করা হয়নি</span></td></tr>
@@ -798,14 +799,14 @@ networks:
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile" style="--lc:var(--gr)"><b>⌨</b><span>ল্যাব</span></div>
+    <div class="tile" style="--lc:var(--gr)"><b>ল্যাব</b><span>হাতে-কলমে</span></div>
     <div>
       <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজে চালাও: ১০ মিনিটের ল্যাব</h2>
       <p class="analog">PowerShell, প্রতিটা ধাপে কী দেখার কথা সহ</p>
     </div>
   </header>
 
-  <p class="ask">উপরের সব কথা নিজের মেশিনে প্রমাণ করো; নাম তিনটাই (<code>labnet</code>, <code>web</code>, <code>pub</code>), শেষে এক লাইনে মুছে ফেলা যায়।</p>
+  <p class="ask">উপরের সব কথা নিজের মেশিনে প্রমাণ করো। এই ল্যাবে নাম মাত্র তিনটা (<code>labnet</code>, <code>web</code>, <code>pub</code>), তাই শেষে এক লাইনেই সব মোছা যায়।</p>
   <p>8080 অনেক সময় অন্য কিছু ধরে রাখে, তাই ল্যাবে port 18081।</p>
 
   <h3>১. Network বানাও, নাম ধরে ডাকো</h3>
@@ -864,7 +865,7 @@ docker run --rm --privileged --net=host alpine:3.24 sh -c "apk add -q iptables &
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:var(--gr)"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:var(--gr)"><b>সারাংশ</b><span>এক নজরে</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>নিজেকে প্রশ্ন</h2>
       <p class="analog">আগে মনে মনে উত্তর দাও, তারপর খুলে মেলাও</p>
@@ -886,7 +887,7 @@ docker run --rm --privileged --net=host alpine:3.24 sh -c "apk add -q iptables &
     </details>
     <details>
       <summary><code>curl: (52) Empty reply from server</code> দেখলে আগে কী দেখবে?</summary>
-      <p><code>-p</code>-এর দ্বিতীয় সংখ্যা। app container-এর ভেতরে আসলে কোন port-এ শোনে, সেটার সাথে মিলছে কিনা।</p>
+      <p><code>-p</code>-এর দ্বিতীয় সংখ্যা। app container-এর ভেতরে আসলে কোন port-এ শোনে, সেটার সাথে মিলছে কি না।</p>
     </details>
     <details>
       <summary>default bridge-এ <code>wget http://web</code> কেন <code>bad address</code>?</summary>
@@ -903,8 +904,8 @@ docker run --rm --privileged --net=host alpine:3.24 sh -c "apk add -q iptables &
   </div>
 
 <footer>
-    <p>সব command আর output Docker Desktop 29.4.1-এ (WSL2, Compose v5.1.3) ৪ ডিসেম্বর ২০২৬-এ চালিয়ে মেলানো। <span class="unv">যাচাই করা হয়নি</span> ব্যাজ মানে ওই কথাটা এখানে চালিয়ে দেখা হয়নি।</p>
-    <p>পুরো পথ: <a href="../roadmap.html">Docker roadmap</a>, পাঠ <a href="../documentation/level-1/03-network.html">৩. Port + Network</a>, পাঠ <a href="../documentation/level-3/14-network-inside.html">১৪. Network-এর ভেতর</a></p>
+    <p>সব command আর output Docker Desktop 4.71 (Engine 29.4.1, WSL2, Compose v5.1.3)-এ ৪ ডিসেম্বর ২০২৬-এ চালিয়ে মেলানো। <span class="unv">যাচাই করা হয়নি</span> ব্যাজ মানে ওই কথাটা এখানে চালিয়ে দেখা হয়নি।</p>
+    <p>পুরো পথ: <a href="../roadmap.html">Docker roadmap</a>, <a href="../documentation/level-1/03-network.html">Lesson 3: Port + Network</a>, <a href="../documentation/level-3/14-network-inside.html">Lesson 14: Network-এর ভেতর</a></p>
   </footer>
 </section>
 </div>

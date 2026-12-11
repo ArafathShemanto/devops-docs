@@ -405,7 +405,7 @@ footer .wrap{padding:0}
       <p class="nmeta">পড়তে প্রায় ২০ মিনিট, ৭টা অংশ</p>
       <p class="lead">Deployment আর Helm দিয়ে একটা database চালু করা যায়। কিন্তু চালু রাখা আলাদা ব্যাপার: প্রতি রাতে backup, primary পড়ে গেলে failover, data না হারিয়ে version upgrade। এতদিন এগুলো করত একজন অভিজ্ঞ মানুষ। Operator হলো সেই মানুষের অভিজ্ঞতাকে code বানিয়ে cluster-এর ভেতরে বসিয়ে দেওয়া।</p>
       <nav class="jump" aria-label="এই পাতায়">
-        <a class="j-p" href="#sim">সরাসরি simulation</a>
+        <a class="j-p" href="#sim">সরাসরি simulator-এ যাও</a>
         <a href="#story">গল্প দিয়ে শুরু</a>
         <a href="#yaml">YAML দেখো</a>
       </nav>
@@ -438,8 +438,8 @@ footer .wrap{padding:0}
     <h2><a class="h-anchor" href="#story" aria-hidden="true" tabindex="-1">#</a>একটা রেস্টুরেন্টের রান্নাঘর</h2>
     <p>ধরো তুমি একটা রেস্টুরেন্ট খুলছ। উদ্বোধনের দিন একজন contractor এসে নকশা দেখে চুলা, ফ্রিজ, টেবিল সব জায়গামতো বসিয়ে দিল, বিল নিল, চলে গেল। এই contractor হলো <b>Helm</b>। নিখুঁত setup করে, কিন্তু কাজ শেষে আর রান্নাঘরের দিকে ফিরেও তাকায় না।</p>
     <p>রান্নাঘরের দেয়ালে একটা নিয়মও টাঙানো আছে: সবসময় ৩ জন রাঁধুনি থাকবে। কেউ চলে গেলে আরেকজনকে এনে দাঁড় করানো হয়। এটা <b>Deployment</b>। চা বানানোর মতো কাজে যেকোনো রাঁধুনি চলে, তাই web server-এর মতো stateless app-এর জন্য এটুকুই যথেষ্ট।</p>
-    <p>ঝামেলা head chef-কে নিয়ে। তার কাছে রেসিপির আসল খাতা। সে হঠাৎ অসুস্থ হলে যে কাউকে দাঁড় করালে চলে না। জানতে হয় কোন sous chef সব রেসিপি জানে, খাতার সর্বশেষ কপি কোথায়, নতুন লোককে কীভাবে শিখিয়ে নিতে হয়। Database ঠিক এরকম stateful জিনিস। কে primary, কার কাছে সর্বশেষ data, replication কোথায় দাঁড়িয়ে আছে, এসব না জেনে Pod restart করলে লাভ হয় না।</p>
-    <p>এবার ভাবো একজন অভিজ্ঞ kitchen manager-এর কথা, যে ২৪ ঘণ্টা রান্নাঘরেই থাকে। প্রতি রাতে খাতার কপি করে আলমারিতে তোলে (backup)। head chef অসুস্থ হলে সাথে সাথে sous chef-কে দায়িত্ব দেয় (failover)। রেস্টুরেন্ট বন্ধ না করেই নতুন menu চালু করে (upgrade)। ভিড় বাড়লে নতুন station খোলে (scaling)। কাউকে ডাকতে হয় না। এই manager-ই <b>Operator</b>।</p>
+    <p>ঝামেলা ওস্তাদ বাবুর্চিকে নিয়ে। তার কাছে রেসিপির আসল কপি। সে হঠাৎ অসুস্থ হলে যে কাউকে দাঁড় করালে চলে না। জানতে হয় কোন সহকারী বাবুর্চি সব রেসিপি জানে, রেসিপির সর্বশেষ কপি কোথায়, নতুন লোককে কীভাবে শিখিয়ে নিতে হয়। Database ঠিক এরকম stateful জিনিস। কে primary, কার কাছে সর্বশেষ data, replication কোথায় দাঁড়িয়ে আছে, এসব না জেনে Pod restart করলে লাভ হয় না।</p>
+    <p>এবার ভাবো একজন অভিজ্ঞ kitchen manager-এর কথা, যে ২৪ ঘণ্টা রান্নাঘরেই থাকে। প্রতি রাতে রেসিপির কপি করে আলমারিতে তোলে (backup)। ওস্তাদ বাবুর্চি অসুস্থ হলে সাথে সাথে সহকারী বাবুর্চিকে দায়িত্ব দেয় (failover)। রেস্টুরেন্ট বন্ধ না করেই নতুন menu চালু করে (upgrade)। ভিড় বাড়লে নতুন station খোলে (scaling)। কাউকে ডাকতে হয় না। এই manager-ই <b>Operator</b>।</p>
     <div class="days">
       <div class="day"><span class="tag">Day-1</span><h3>প্রথমবার বসানো</h3><p>install আর প্রাথমিক config। একবারের কাজ, Helm এখানে দারুণ।</p></div>
       <div class="day d2"><span class="tag">Day-2</span><h3>বসানোর পরের প্রতিটা দিন</h3><p>backup, restore, failover, upgrade, scaling, monitoring। এই কাজ কখনো শেষ হয় না। Operator-এর আসল জায়গা এখানেই।</p></div>
@@ -493,7 +493,7 @@ footer .wrap{padding:0}
       <div class="b-body">
         <h3>CRD (CustomResourceDefinition): Kubernetes-কে নতুন শব্দ শেখানো</h3>
         <p>Kubernetes জন্ম থেকেই কিছু kind চেনে: Pod, Service, Deployment, StatefulSet, Secret। তুমি যদি <code>kind: MyDatabase</code> লিখে apply করো, API Server বলবে, এটা আবার কী?</p>
-        <p>CRD দিয়ে API Server-এ একটা নতুন resource type register করা হয়: তার নাম কী, কোন API group-এ থাকবে, কোন কোন field নেওয়া যাবে, প্রতিটা field-এর নিয়ম কী। রান্নাঘরের ভাষায়, menu card-এ নতুন একটা item ছাপানো, সাথে কোন কোন উপকরণ দিয়ে অর্ডার করা যাবে তার তালিকা।</p>
+        <p>CRD দিয়ে API Server-এ একটা নতুন resource type register করা হয়: তার নাম কী, কোন API group-এ থাকবে, কোন কোন field নেওয়া যাবে, প্রতিটা field-এর নিয়ম কী। রান্নাঘরের ভাষায়, নতুন এক রকম অর্ডার ফর্মের ছাঁচ ছাপানো: ফর্মে কোন কোন ঘর থাকবে, আর প্রতিটা ঘরে কী লেখা যাবে।</p>
         <div class="code">
           <div class="code-h"><span class="fn">terminal</span><span>CRD apply করার আগে ও পরে</span></div>
 <pre><span class="t-p">$ </span>kubectl get mydatabases
@@ -505,21 +505,21 @@ customresourcedefinition.apiextensions.k8s.io/mydatabases.db.example.com created
 <span class="t-p">$ </span>kubectl get mydatabases
 No resources found in default namespace.</pre>
         </div>
-        <p class="note"><b>খেয়াল করো:</b> CRD নিজে কিছুই চালায় না। অভিধানে শুধু একটা নতুন শব্দ যোগ হলো, আর API Server-এ নতুন একটা endpoint খুলল। একটা Pod-ও তৈরি হয়নি।</p>
+        <p class="note"><b>খেয়াল করো:</b> CRD নিজে কিছুই চালায় না। শুধু নতুন ফর্মের ছাঁচ তৈরি হলো, আর API Server-এ নতুন একটা endpoint খুলল। একটা Pod-ও তৈরি হয়নি।</p>
       </div>
     </article>
 
     <article class="block">
       <div class="num" aria-hidden="true">২</div>
       <div class="b-body">
-        <h3>CR (Custom Resource): অর্ডার স্লিপ জমা দেওয়া</h3>
+        <h3>CR (Custom Resource): অর্ডার ফর্ম পূরণ করে জমা দেওয়া</h3>
         <div class="two">
           <div>
             <p>CRD যদি ফর্মের ছাঁচ হয়, CR হলো সেই ফর্ম পূরণ করে জমা দেওয়া। তুমি লিখলে: আমাকে ৩টা replica আর প্রতি রাতে auto-backup সহ একটা Postgres cluster দাও। API Server schema মিলিয়ে দেখে (replicas কি সংখ্যা? অন্তত ১?), তারপর etcd-তে রেখে দেয়।</p>
             <p>এটাই <b>Desired State</b>। CR শুধু বলে তুমি কী চাও। কীভাবে করতে হবে, কোন Pod আগে উঠবে, password কোথায় থাকবে, এসব CR-এ নেই। ওগুলো জানে Controller।</p>
           </div>
-          <div class="slip" role="note" aria-label="অর্ডার স্লিপের উদাহরণ">
-            <div class="slip-h"><span>অর্ডার স্লিপ</span><span class="mono">kind: MyDatabase</span></div>
+          <div class="slip" role="note" aria-label="অর্ডার ফর্মের উদাহরণ">
+            <div class="slip-h"><span>অর্ডার ফর্ম</span><span class="mono">kind: MyDatabase</span></div>
             <div class="slip-m"><span>নাম: <b class="mono">orders-db</b></span><span>টেবিল: <b class="mono">shop</b></span></div>
             <ul>
               <li>Postgres <b>16.4</b></li>
@@ -527,7 +527,7 @@ No resources found in default namespace.</pre>
               <li>প্রতিটায় <b>20Gi</b> disk</li>
               <li>রোজ রাত <b>২টায়</b> backup</li>
             </ul>
-            <p class="slip-f">কীভাবে রান্না হবে, স্লিপে তা লেখা থাকে না।</p>
+            <p class="slip-f">কীভাবে রান্না হবে, ফর্মে তা লেখা থাকে না।</p>
           </div>
         </div>
       </div>
@@ -585,10 +585,10 @@ No resources found in default namespace.</pre>
 
   <div class="wrap">
     <div class="aside">
-      <strong>AC-র thermostat ঠিক এভাবেই কাজ করে</strong>
-      <p>তুমি সেট করলে ২৪°C, এটা Desired State। ঘরে এখন ২৮°C, এটা Current State। thermostat পার্থক্য দেখে compressor চালায়, ২৪°C-তে পৌঁছালে থামায়। কেউ জানালা খুলে দিলে আবার চালায়। তোমাকে বারবার remote টিপতে হয় না।</p>
+      <strong>সেই AC-র thermostat</strong>
+      <p><a href="03-k8s-workloads.html#loop">03</a>-এর thermostat মনে আছে? ২৪°C চাওয়া (Desired State), ঘরে ২৮°C (Current State), তাই compressor চালু। Operator-এর loop হুবহু ওই রকম।</p>
     </div>
-    <p>তাহলে মানুষের অভিজ্ঞতা কোথায় ঢুকল? Act ধাপে। Kubernetes-এর নিজের Deployment controller-ও এই একই loop চালায়, কিন্তু সে জানে শুধু Pod গুনতে। Postgres Operator-এর Act-এ লেখা থাকে কোন replica-কে primary বানাতে হয়, কোন ক্রমে upgrade করতে হয়, backup থেকে কীভাবে restore করতে হয়। এই জ্ঞানটুকুই একটা সাধারণ controller-কে Operator বানায়।</p>
+    <p>তাহলে মানুষের অভিজ্ঞতা কোথায় ঢুকল? Act ধাপে। Kubernetes-এর নিজের ReplicaSet controller-ও এই একই loop চালায়, কিন্তু সে জানে শুধু Pod গুনতে। Postgres Operator-এর Act-এ লেখা থাকে কোন replica-কে primary বানাতে হয়, কোন ক্রমে upgrade করতে হয়, backup থেকে কীভাবে restore করতে হয়। এই জ্ঞানটুকুই একটা সাধারণ controller-কে Operator বানায়।</p>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ No resources found in default namespace.</pre>
       <div class="card"><span class="tg">level-triggered</span><h3>এখনকার অবস্থাই আসল</h3><p>Controller সিদ্ধান্ত নেয় এই মুহূর্তের পুরো অবস্থা দেখে, কোন event এসেছিল তা দেখে নয়। মাঝখানে কয়েকটা event হারিয়ে গেলেও ক্ষতি নেই, পরের reconcile-এ সব মিলিয়ে নেবে। Operator Pod নিজে restart হলেও তাই কিছু গোলমাল হয় না।</p></div>
       <div class="card"><span class="tg">idempotent</span><h3>দশবার চালালেও একই ফল</h3><p>একই reconcile বারবার চললেও ফলাফল বদলায় না। Secret আগে থেকে থাকলে আবার বানায় না, শুধু মিলিয়ে দেখে। এজন্যই নিশ্চিন্তে যতবার খুশি loop চালানো যায়।</p></div>
       <div class="card"><span class="tg">spec, status</span><h3>এক object, দুই মালিক</h3><p>spec লেখে user, মানে কী চাই। status লেখে Operator, মানে এখন কী আছে। status subresource চালু থাকলে দুটোর update আলাদা পথে যায়, একজনের লেখা আরেকজন ভুল করে মুছে দেয় না। <code>kubectl get mydb</code>-র PHASE কলাম আসে status থেকেই।</p></div>
-      <div class="card"><span class="tg">ownerReferences, finalizers</span><h3>পরিষ্কার করে বিদায়</h3><p>Operator যা বানায় তার গায়ে ownerReference লাগায়। তাই CR মুছলে StatefulSet, Service, Secret নিজে থেকেই মুছে যায় (garbage collection)। Finalizer থাকলে মোছার আগে Operator শেষ কাজটা সেরে নেয়, যেমন একটা শেষ backup।</p></div>
+      <div class="card"><span class="tg">ownerReferences, finalizers</span><h3>পরিষ্কার করে বিদায়</h3><p>Operator যা বানায় তার গায়ে ownerReference লাগায়। তাই CR মুছলে StatefulSet, Service, Secret নিজে থেকেই মুছে যায় (garbage collection)। Finalizer হলো CR-এর গায়ে একটা ছোট তালা। তালা থাকলে API Server CR-টা সঙ্গে সঙ্গে মোছে না, অপেক্ষা করে। এই ফাঁকে Operator শেষ কাজটা সেরে নেয় (যেমন একটা শেষ backup), তারপর তালা খুলে দেয়।</p></div>
     </div>
   </div>
   <div class="mid">
@@ -644,7 +644,7 @@ No resources found in default namespace.</pre>
     return ctrl.Result{RequeueAfter: time.Minute}, r.Status().Update(ctx, &amp;db)
 }</pre>
     </div>
-    <p class="note">Reconcile-কে কখনো বলা হয় না কী ঘটেছে। শুধু বলা হয় কোন object দেখতে হবে (<code>req.NamespacedName</code>, মানে namespace/name)। তাই প্রতিবার সে পুরো অবস্থা নতুন করে পড়ে আর মিলিয়ে দেখে। আগের কার্ডের level-triggered কথাটার মানে এটাই।</p>
+    <p class="note">Reconcile-কে কখনো বলা হয় না কী ঘটেছে। শুধু বলা হয় কোন object দেখতে হবে (<code>req.NamespacedName</code>, মানে namespace/name)। তাই প্রতিবার সে পুরো অবস্থা নতুন করে পড়ে আর মিলিয়ে দেখে। উপরের level-triggered কার্ডের কথাটার মানে এটাই।</p>
   </div>
 </section>
 
@@ -652,7 +652,7 @@ No resources found in default namespace.</pre>
   <div class="mid">
     <p class="kicker">YAML</p>
     <h2><a class="h-anchor" href="#yaml" aria-hidden="true" tabindex="-1">#</a>ছোট্ট একটা CRD আর CR</h2>
-    <p>নিচের দুটো file সত্যিকারের cluster-এ apply করা যায়। প্রথমটা নতুন kind শেখায়, দ্বিতীয়টা সেই kind দিয়ে একটা database চায়। হলুদ লেখাগুলো comment, প্রতিটা গুরুত্বপূর্ণ লাইনের পাশে।</p>
+    <p>নিচের দুটো file সত্যিকারের cluster-এ apply করা যায় (CR-এর আগে <code>kubectl create namespace shop</code> দিও)। প্রথমটা নতুন kind শেখায়, দ্বিতীয়টা সেই kind দিয়ে একটা database চায়। তবে Operator চালু না থাকলে CR শুধু etcd-তে বসে থাকবে, কিছুই তৈরি হবে না। নিচের “Operator যা বানিয়ে দিল” terminal দেখায় Operator থাকলে কী হতো। <code>#</code> দিয়ে শুরু হওয়া হালকা রঙের লেখাগুলো comment, প্রতিটা গুরুত্বপূর্ণ লাইনের পাশে।</p>
     <div class="code">
       <div class="code-h"><span class="fn"><span class="ch-k">mydatabase-crd.yaml</span><span class="ch-d">CRD</span></span><button class="copy" type="button" data-for="y-crd">কপি করো</button></div>
 <pre id="y-crd" data-hl="yaml">apiVersion: apiextensions.k8s.io/v1 # CRD নিজেও Kubernetes-এর একটা built-in resource
@@ -759,7 +759,7 @@ cronjob.batch/orders-db-backup   0 2 * * *   False     0        &lt;none&gt;    
         <tbody>
           <tr><td>Level 1<span class="bars" aria-hidden="true"><i class="f"></i><i></i><i></i><i></i><i></i></span></td><td>Basic Install</td><td>CR দিলে app install আর config করে দেয়</td><td>CR apply করলেই StatefulSet, Service, Secret তৈরি</td></tr>
           <tr><td>Level 2<span class="bars" aria-hidden="true"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></td><td>Seamless Upgrades</td><td>নিজেকে আর app-কে নিরাপদে upgrade করে</td><td>16.4 থেকে 16.6: আগে replica, পরে primary</td></tr>
-          <tr><td>Level 3<span class="bars" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></td><td>Full Lifecycle</td><td>backup, restore, failover, scaling সামলায়</td><td>রাত ২টার backup, primary পড়লে replica promote</td></tr>
+          <tr><td>Level 3<span class="bars" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></td><td>Full Lifecycle</td><td>backup, restore, failover সামলায়</td><td>রাত ২টার backup, primary পড়লে replica promote</td></tr>
           <tr><td>Level 4<span class="bars" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td>Deep Insights</td><td>metrics, alert আর log দিয়ে ভেতরের অবস্থা জানায়</td><td>replication lag আর disk ব্যবহার Prometheus-এ পাঠায়</td></tr>
           <tr><td>Level 5<span class="bars" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td>Auto Pilot</td><td>নিজে থেকে scale, tune আর অস্বাভাবিকতা ঠিক করে</td><td>load বাড়লে replica বাড়ায়, ধীর query দেখে config বদলায়</td></tr>
         </tbody>
@@ -774,7 +774,7 @@ cronjob.batch/orders-db-backup   0 2 * * *   False     0        &lt;none&gt;    
     <div class="wrap" style="margin-inline:0">
       <p class="kicker">Simulation</p>
       <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে চালিয়ে দেখো</h2>
-      <p>তিনটা tab, তিনটা গল্প। বোতাম চাপো আর দেখো Operator কী করে। ডানদিকের Event log-এ প্রতিটা ধাপ সময়সহ লেখা থাকবে। সময় আর downtime-এর সংখ্যাগুলো বোঝানোর জন্য উদাহরণ।</p>
+      <p>তিনটা tab, তিনটা গল্প। বাটন চাপো আর দেখো Operator কী করে। ডানদিকের Event log-এ প্রতিটা ধাপ সময়সহ লেখা থাকবে। সময় আর downtime-এর সংখ্যাগুলো বোঝানোর জন্য উদাহরণ।</p>
     </div>
 
     <div class="sim">
@@ -989,7 +989,7 @@ cronjob.batch/orders-db-backup   0 2 * * *   False     0        &lt;none&gt;    
       <ul>
         <li>web server বা API-র মতো stateless app-এ Deployment, HPA আর Helm-ই যথেষ্ট।</li>
         <li>নিজে Operator লেখা মানে আরেকটা software বছরের পর বছর maintain করা। আগে OperatorHub দেখো: Postgres-এর জন্য CloudNativePG, Kafka-র জন্য Strimzi, monitoring-এর জন্য Prometheus Operator, TLS certificate-এর জন্য cert-manager।</li>
-        <li>নিজে লিখতেই চাইলে Kubebuilder বা Operator SDK দিয়ে শুরু করো। দুটোই controller-runtime-এর ওপর তৈরি। হাতে-কলমে: <a href="07-k8s-controller-runtime.html">07</a>, <a href="08-k8s-controller-patterns.html">08</a>, <a href="09-k8s-controller-deploy.html">09</a>।</li>
+        <li>নিজে লিখতেই চাইলে Kubebuilder বা Operator SDK দিয়ে শুরু করো। দুটোই controller-runtime-এর ওপর তৈরি। হাতে-কলমে: <a href="07-k8s-controller-runtime.html">07 Controller-এর কলকবজা</a>, <a href="08-k8s-controller-patterns.html">08 Controller-এর উন্নত কৌশল</a>, আর <a href="09-k8s-controller-deploy.html">09 Controller-কে cluster-এ বসানো</a>।</li>
       </ul>
     </div>
     <div class="when">
@@ -1000,7 +1000,7 @@ cronjob.batch/orders-db-backup   0 2 * * *   False     0        &lt;none&gt;    
 </section>
 
 <footer>
-  <div class="wrap"><p>Kubernetes Operator সহজপাঠ, simulation-এর সময়, downtime আর IP ঠিকানাগুলো বোঝানোর জন্য বানানো উদাহরণ।</p></div>
+  <div class="wrap"><p>এই পাতার simulator-এর সময়, downtime আর IP ঠিকানাগুলো বোঝানোর জন্য বানানো উদাহরণ।</p></div>
 </footer>
 </div>
 <nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Kubernetes Networking" href="04-k8s-networking.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৪ Kubernetes Networking</span></a><a rel="next" aria-label="পরের নোট: রাতের ডিউটি: নয়টা incident" href="06-k8s-incidents.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০৬ রাতের ডিউটি: নয়টা incident</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#story" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">গল্প</a></li><li><a href="#blocks" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">মূল তিনটা অংশ</a></li><li><a href="#deep" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">একটু গভীরে</a></li><li><a href="#yaml" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">YAML</a></li><li><a href="#levels" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Operator Capability Levels</a></li><li><a href="#sim" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Simulation</a></li><li><a href="#summary" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">সারাংশ</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
@@ -1416,17 +1416,17 @@ class Tab2 extends Sim {
 
   async sc_backup(){
     this.log('ঘড়ি', 'রাত 02:00 বাজল', 'info');
-    this.say('রাত ২টা। CR-এ লেখা schedule "0 2 * * *" মিলে গেছে।', 'info');
+    this.say('রাত ২টা। Operator-এর বানানো CronJob (orders-db-backup) schedule "0 2 * * *" মেনে একটা backup Job চালু করল।', 'info');
     await this.wait(800);
-    await this.step('observe', 'সময় হয়েছে: spec.backup.schedule মিলেছে', 'Observe: Operator শুধু Pod দেখে না, ঘড়িও দেখে।', 'info');
+    await this.step('observe', 'backup Job চালু হয়েছে: orders-db-backup', 'Observe: Operator তার বানানো CronJob আর Job-ও watch করে।', 'info');
     await this.step('diff', 'status.lastBackup = 11-' + this.day + ' → আজকের backup বাকি', 'Diff: আজকের backup এখনো হয়নি।', 'warn');
-    await this.step('act', 'primary থেকে base backup নিয়ে Backup Store-এ পাঠানো হচ্ছে', 'Act: database বন্ধ না করেই, চালু অবস্থায় backup নেওয়া হচ্ছে।', 'info');
+    await this.step('act', 'primary থেকে base backup নিয়ে Backup Store-এ পাঠানো হচ্ছে', 'Act: Job database বন্ধ না করেই, চালু অবস্থায় backup নিচ্ছে। শেষে Operator ফলটা status-এ লিখবে।', 'info');
     await this.fly(this.fx, 'backup', [this.cx[this.primary], 290], [450, 342], 1000);
     this.day++; this.render();
     this.log('Operator', 'status.lastBackup = 2026-11-' + this.day + 'T02:00:00Z', 'ok');
     this.log('Operator', 'retention: ৭ দিনের পুরনো backup মুছে ফেলা হলো', 'ok');
     await this.moveTo('observe');
-    this.say('Backup নেওয়া, status-এ লেখা, পুরনো backup মোছা: সব Operator নিজে করল। পরের crash-এ এই backup থেকেই restore হবে।', 'ok');
+    this.say('Backup চালানো, status-এ লেখা, পুরনো backup মোছা: কাউকে কিছু বলতে হলো না, সব Operator-এর সাজানো নিয়মে হলো। পরের crash-এ এই backup থেকেই restore হবে।', 'ok');
   }
 }
 

@@ -345,9 +345,9 @@ code{background:#252b38;color:#d5dbe5}
     </div>
   </header>
 
-  <p class="ask">এই অংশের প্রশ্ন: container আসলে কী, আর সে কেন ভাবে মেশিনটা তার একার?</p>
+  <p class="ask">container আসলে কী, আর সে কেন ভাবে মেশিনটা তার একার?</p>
   <p>Container চালালে Docker নতুন kernel বা VM চালু করে না। সে host-এর kernel-কে বলে, “এই process-টা চালাও, তবে কয়েকটা আলাদা ঘরে রেখে।” এই ঘরগুলোর নাম <b>namespace</b>। ঘরের ভেতর থেকে process যা দেখে, সেটাই তার পুরো দুনিয়া।</p>
-  <p>Windows বা Mac-এ Docker Desktop একটা ছোট Linux VM চালায়। এই পাতায় “host” মানে সেই VM, তোমার Windows না।</p>
+  <p>Windows বা Mac-এ Docker Desktop একটা ছোট Linux VM চালায়। এই পাতায় “host” মানে সেই VM, তোমার Windows বা Mac না।</p>
 
   <h3>একই process, দুই নম্বর</h3>
   <p>একটা nginx container চালিয়ে দুই দিক থেকে দেখো। <code>docker top</code> দেখায় host-এর চোখে, <code>docker exec ... ps</code> দেখায় container-এর চোখে:</p>
@@ -429,7 +429,7 @@ PID   USER     TIME  COMMAND
   </div>
 
   <p class="keep" style="--kc:var(--l2)"><b>মনে রাখো:</b> namespace শুধু চোখের সামনে দেয়াল তোলে। kernel সবার একটাই।</p>
-  <p class="les">হাতে-কলমে: <a href="../documentation/level-3/13-namespaces.html">Lesson 13. Container = Linux process</a></p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-3/13-namespaces.html">Lesson 13: Container = Linux process</a></p>
 </section>
 
 <section class="sec" id="cgroups">
@@ -441,7 +441,7 @@ PID   USER     TIME  COMMAND
     </div>
   </header>
 
-  <p class="ask">এই অংশের প্রশ্ন: একটা container মেশিনের সব RAM বা CPU খেয়ে ফেলা থেকে কে আটকায়?</p>
+  <p class="ask">একটা container মেশিনের সব RAM বা CPU খেয়ে ফেলা থেকে কে আটকায়?</p>
   <p>Namespace শুধু চোখ ঢাকে। চোখ ঢাকা container-ও সব RAM খেয়ে বাকিদের ডুবিয়ে দিতে পারে। এটা আটকায় <b>cgroup</b> (control group): kernel-এর একটা হিসাবের খাতা। কয়েকটা process-কে এক দলে রেখে বলা হয়, “তোমরা সবাই মিলে এর বেশি না।” প্রতিটা container নিজের একটা cgroup পায়।</p>
   <p>এখানে cgroup v2। প্রতিটা সীমা একটা ছোট ফাইলে লেখা থাকে, container-এর ভেতর থেকে <code>/sys/fs/cgroup/</code>-এ পড়া যায়। <code>docker run</code>-এর flag আসলে এই ফাইলগুলোতেই লেখে:</p>
   <div class="tblwrap">
@@ -493,7 +493,7 @@ PID   USER     TIME  COMMAND
       <text class="m" x="490" y="242">পরের ০.১ সেকেন্ডে আবার চলে (throttle)</text>
     </svg>
     </div>
-    <figcaption>Memory ধার করা যায় না, তাই সীমা পেরোলে kernel process মেরে জায়গা খালি করে। CPU সময় পরের মুহূর্তে আবার পাওয়া যায়, তাই সেখানে শুধু অপেক্ষা।</figcaption>
+    <figcaption>Memory-র বেলায় অপেক্ষা করানোর উপায় নেই, তাই সীমা পেরোলে kernel process মেরে জায়গা খালি করে। CPU সময় পরের মুহূর্তে আবার পাওয়া যায়, তাই সেখানে শুধু অপেক্ষা।</figcaption>
   </figure>
 
   <p>তিনটাই চালিয়ে দেখা:</p>
@@ -505,7 +505,7 @@ PID   USER     TIME  COMMAND
   <p>চলন্ত container কতটা খাচ্ছে, দেখার সবচেয়ে সহজ উপায় <code>docker stats</code>। memory-র কলামে আসে <code>32.57MiB / 128MiB</code>: এখন কত, সীমা কত। Compose-এ একই সীমা <code>deploy.resources.limits</code> দিয়ে দেওয়া যায় (<code>memory: 128m</code>, <code>cpus: "0.5"</code>); <code>docker inspect</code>-এ তখন <code>Memory 134217728</code>, <code>NanoCpus 500000000</code>।</p>
 
   <p class="keep" style="--kc:var(--cri)"><b>মনে রাখো:</b> namespace বলে কী দেখবে, cgroup বলে কতটা পাবে। memory পেরোলে মৃত্যু (137), CPU পেরোলে শুধু ধীর।</p>
-  <p class="les">হাতে-কলমে: <a href="../documentation/level-2/10-limits.html">Lesson 10. Healthcheck + limit + restart</a>, <a href="../documentation/level-3/13-namespaces.html">Lesson 13</a></p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-2/10-limits.html">Lesson 10: Healthcheck + limit + restart</a>, <a href="../documentation/level-3/13-namespaces.html">Lesson 13: Container = Linux process</a></p>
 </section>
 
 <section class="sec" id="security">
@@ -517,10 +517,10 @@ PID   USER     TIME  COMMAND
     </div>
   </header>
 
-  <p class="ask">এই অংশের প্রশ্ন: container-এর ভেতরের root কতটা ক্ষমতাবান, আর কোন flag দেয়াল ভেঙে দেয়?</p>
+  <p class="ask">container-এর ভেতরের root কতটা ক্ষমতাবান, আর কোন flag দেয়াল ভেঙে দেয়?</p>
 
   <h3>Default user: root</h3>
-  <p>Dockerfile-এ কিছু না বললে container চলে root হয়ে। আর user namespace host-এর, তাই kernel-এর চোখে এটা সত্যিকারের UID 0। এখন namespace আর capability তাকে আটকে রাখছে। কিন্তু একটা ভুল mount বা <code>--privileged</code> দিলেই সে VM-এর আসল root। তাই সবচেয়ে সহজ অভ্যাস: root হয়েই চালিও না।</p>
+  <p>Dockerfile বা base image-এ <code>USER</code> না থাকলে container চলে root হয়ে। আর user namespace host-এর, তাই kernel-এর চোখে এটা সত্যিকারের UID 0। আপাতত namespace আর capability তাকে আটকে রাখে। কিন্তু একটা ভুল mount বা <code>--privileged</code> দিলেই সে VM-এর আসল root। তাই সবচেয়ে সহজ অভ্যাস: root হয়েই চালিও না।</p>
   <figure class="code">
     <figcaption class="code-head"><span><span class="ch-k">terminal</span><span class="ch-d">কে চালাচ্ছে</span></span></figcaption>
 <pre><code>docker run --rm counter:v1 whoami                     # root
@@ -552,7 +552,7 @@ docker run --rm --cap-drop ALL --cap-add CHOWN alpine:3.24 sh -c "touch /f; chow
       <tbody>
         <tr data-l="bad"><td><code>--privileged</code></td><td>প্রায় সব। সব capability পায়</td><td><code>CapEff: 000001ffffffffff</code> (৪১টাই)। <code>--pid=host</code>-এর সাথে মিলে অন্য container-এর ঘরে ঢোকা যায় (<code>nsenter</code>)</td></tr>
         <tr data-l="bad"><td><code>--pid=host</code></td><td>pid ঘর</td><td>VM-এর সব process দেখা যায়: <code>ps</code>-এ ৪৪ লাইন, না দিলে ৪</td></tr>
-        <tr data-l="bad"><td><code>--net=host</code></td><td>net ঘর</td><td>VM-এর network-ই তার। Lesson 14-এ এভাবেই Docker-এর নিজের iptables নিয়ম পড়া গেছে</td></tr>
+        <tr data-l="bad"><td><code>--net=host</code></td><td>net ঘর</td><td>VM-এর network-ই তার। <a href="03-docker-network.html#publish">03-এর publish অংশে</a> এভাবেই Docker-এর নিজের iptables নিয়ম পড়া হয়েছে</td></tr>
       </tbody>
     </table>
   </div>
@@ -569,13 +569,13 @@ docker run --rm --cap-drop ALL --cap-add CHOWN alpine:3.24 sh -c "touch /f; chow
         <tr data-l="bad"><td>৩. দেয়াল-খোলা flag না</td><td><code>--privileged</code>, <code>--pid=host</code>, <code>--net=host</code> শুধু debug-এ, জেনেবুঝে</td></tr>
         <tr data-l="bad"><td>৪. filesystem শুধু পড়ার</td><td><code>--read-only</code>; লেখার জায়গা লাগলে <code>--tmpfs /tmp</code> বা volume</td></tr>
         <tr data-l="cg"><td>৫. সীমা দাও</td><td><code>--memory</code>, <code>--cpus</code>, <code>--pids-limit</code>: একটা container যেন সবাইকে না ডোবায়</td></tr>
-        <tr data-l="bad"><td>৬. secret image-এ না</td><td>build-এ <code>ARG</code>/<code>ENV</code>-এ token না। চালানোর সময় env বা ফাইল হিসেবে দাও</td></tr>
+        <tr data-l="bad"><td>৬. secret image-এ না</td><td>build-এ <code>ARG</code>/<code>ENV</code>-এ token না; build-এ লাগলে <code>RUN --mount=type=secret</code> (<a href="02-docker-image.html#dockerfile">02</a>)। চালানোর সময় ফাইল হিসেবে দাও; env-ও চলে, তবে <code>docker inspect</code>-এ সেটা দেখা যায়</td></tr>
       </tbody>
     </table>
   </div>
 
   <p class="keep" style="--kc:var(--l4)"><b>মনে রাখো:</b> container-এর root আর VM-এর root একই UID 0। দেয়ালগুলোই তাকে আটকে রাখে, তাই দেয়াল খুলো না, আর root হয়ে চালিও না।</p>
-  <p class="les">হাতে-কলমে: <a href="../documentation/level-2/09-small-image.html">Lesson 9. ছোট + নিরাপদ image</a></p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-2/09-small-image.html">Lesson 9: ছোট + নিরাপদ image</a></p>
 </section>
 
 <section class="sec" id="volumes">
@@ -587,8 +587,8 @@ docker run --rm --cap-drop ALL --cap-add CHOWN alpine:3.24 sh -c "touch /f; chow
     </div>
   </header>
 
-  <p class="ask">এই অংশের প্রশ্ন: container মুছে দিলে তার data কোথায় যায়, আর কীভাবে বাঁচাবে?</p>
-  <p>প্রতিটা container image-এর ওপর একটা পাতলা লেখার স্তর পায়, নাম <b>writable layer</b>। ভেতরে যা লেখো, সেখানে যায়। <code>stop</code> আর <code>start</code>-এ টিকে থাকে, কিন্তু <code>docker rm</code> দিলে স্তরটাসহ মুছে যায়। হোটেলের ঘরের মতো: checkout করলে ঘর পরিষ্কার। যা রাখতে চাও, সেটা ঘরের বাইরে রাখতে হবে। বাইরে রাখার তিনটা জায়গা:</p>
+  <p class="ask">container মুছে দিলে তার data কোথায় যায়, আর কীভাবে বাঁচাবে?</p>
+  <p>প্রতিটা container image-এর ওপর একটা পাতলা লেখার স্তর পায়, নাম <b>writable layer</b>। ভেতরে যা লেখো, সেখানে যায়। <code>stop</code> আর <code>start</code>-এ টিকে থাকে, কিন্তু <code>docker rm</code> দিলে স্তরটাসহ মুছে যায়। হোটেলের ঘরের মতো: checkout করলে ঘর পরিষ্কার। যা রাখতে চাও, সেটা ঘরের বাইরে রাখো। জায়গা দুটো: রিসেপশনের লকার (named volume, Docker সামলায়) আর নিজের ব্যাগ (bind mount, তোমার host-এর folder)। তৃতীয়টা, tmpfs, উল্টো কাজের: যা একদমই রাখতে চাও না, সেটা RAM-এ রাখে, <code>stop</code> করলেই যায়।</p>
 
   <figure class="diagram wide">
     <div class="dg-scroll">
@@ -640,14 +640,19 @@ docker run --rm --cap-drop ALL --cap-add CHOWN alpine:3.24 sh -c "touch /f; chow
       <thead><tr><th></th><th style="--hc:var(--l3)">named volume</th><th style="--hc:var(--l6)">bind mount</th><th style="--hc:var(--l5)">tmpfs</th></tr></thead>
       <tbody>
         <tr><th>Flag</th><td><code>-v mydata:/data</code></td><td><code>-v ${PWD}/site:/usr/share/nginx/html:ro</code></td><td><code>--tmpfs /cache</code></td></tr>
-        <tr><th>কোথায় থাকে</th><td>Docker-এর folder: <code>/var/lib/docker/volumes/mydata/_data</code>। Docker Desktop-এ সেটা VM-এর ভেতরে, Windows Explorer-এ খুঁজে পাবে না</td><td>host-এর যে folder তুমি দাও</td><td>RAM-এ</td></tr>
+        <tr><th>কোথায় থাকে</th><td>Docker-এর folder: <code>/var/lib/docker/volumes/mydata/_data</code>। Docker Desktop-এ সেটা VM-এর ভেতরে, সাধারণ কোনো Windows folder-এ পাবে না</td><td>host-এর যে folder তুমি দাও</td><td>RAM-এ</td></tr>
         <tr><th>কে সামলায়</th><td>Docker: <code>docker volume ls</code>, <code>docker volume rm</code></td><td>তুমি নিজে</td><td>kernel</td></tr>
         <tr><th><code>docker rm</code>-এর পর</th><td>থাকে</td><td>থাকে, ফাইলগুলো তো host-এর</td><td>নেই। <code>stop</code>-এই শেষ</td></tr>
         <tr><th>কখন নেবে</th><td>database, যে data রাখতেই হবে</td><td>development-এ code বা config, host থেকে সরাসরি বদলাতে</td><td>ক্ষণিকের cache, যা disk-এ যাওয়া উচিত না</td></tr>
       </tbody>
     </table>
   </div>
-  <p>bind mount-এর তিনটা জিনিস চালিয়ে দেখা: host-এ <code>index.html</code> বদলালে <code>curl</code>-এ সাথে সাথে নতুন লেখা আসে। <code>:ro</code> দিলে ভেতর থেকে লিখতে গেলে <code>Read-only file system</code>। আর host-এর path ভুল হলে Docker কোনো error দেয় না, চুপচাপ একটা খালি folder বানিয়ে নেয়। nginx তখন উত্তর দেয় <code>403 Forbidden</code>। 403 দেখলে আগে path মেলাও।</p>
+  <p>bind mount চালিয়ে দেখা তিনটা জিনিস:</p>
+  <ul>
+    <li>host-এ <code>index.html</code> বদলালে <code>curl</code>-এ সাথে সাথে নতুন লেখা আসে।</li>
+    <li><code>:ro</code> দিলে ভেতর থেকে লিখতে গেলে <code>Read-only file system</code>।</li>
+    <li>host-এর path ভুল হলে Docker কোনো error দেয় না, চুপচাপ একটা খালি folder বানিয়ে নেয়। nginx তখন উত্তর দেয় <code>403 Forbidden</code>। 403 দেখলে আগে path মেলাও।</li>
+  </ul>
   <p>নাম ছাড়া <code>-v /data</code> দিলে Docker নিজেই একটা volume বানায়, নাম লম্বা একটা hex। এটাকে বলে <b>anonymous volume</b>। সাধারণ <code>docker rm</code>-এ এটা থেকে যায়, <code>docker rm -v</code> বা <code>docker run --rm</code> হলে container-এর সাথেই যায়।</p>
 
   <h3>Redis-এর গল্প: volume থাকলেও data হারায় কেন</h3>
@@ -671,7 +676,7 @@ docker run --rm --cap-drop ALL --cap-add CHOWN alpine:3.24 sh -c "touch /f; chow
   </div>
 
   <p class="keep" style="--kc:var(--l3)"><b>মনে রাখো:</b> container ক্ষণিকের, volume থাকে। database থামাও <code>stop</code> দিয়ে, <code>rm -f</code> দিয়ে না।</p>
-  <p class="les">হাতে-কলমে: <a href="../documentation/level-1/04-volume.html">Lesson 4. Volume + bind mount</a>, <a href="../documentation/level-2/12-project-2.html">Lesson 12. Project 2: web + Redis</a></p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-1/04-volume.html">Lesson 4: Volume + bind mount</a>, <a href="../documentation/level-2/12-project-2.html">Lesson 12: Project 2: web + Redis</a></p>
 </section>
 
 <section class="sec" id="k8s">
@@ -683,7 +688,7 @@ docker run --rm --cap-drop ALL --cap-add CHOWN alpine:3.24 sh -c "touch /f; chow
     </div>
   </header>
 
-  <p class="ask">এই অংশের প্রশ্ন: এই পাতার চারটা ধারণা Kubernetes-এ কোথায় পাবো?</p>
+  <p class="ask">এই পাতার চারটা ধারণা Kubernetes-এ কোথায় পাবে?</p>
   <p>Kubernetes-ও শেষে container চালায় একই kernel-এর namespace আর cgroup দিয়ে। নতুন শুধু নাম আর লেখার জায়গা: flag-এর বদলে Pod-এর YAML।</p>
   <div class="tblwrap">
     <table class="tbl map">
@@ -723,23 +728,22 @@ volumes:
     medium: Memory                   # --tmpfs /cache</code></pre>
   </figure>
   <p>এখানে <code>runAsUser: 1000</code> কেন? image-এর user যদি নাম হয় (<code>app</code>), সংখ্যা না, তাহলে Kubernetes মেলাতে পারে না সে root কি না, তাই Pod চালু করে না। সংখ্যাটা বলে দিলে মেলে। <span class="unv">যাচাই করা হয়নি</span></p>
-  <p>Kubernetes-এর দিকটা আগেই চালিয়ে দেখেছ: Pod-এর ভেতরে কে কী ভাগ করে, <a href="../../k8s/notes/00-k8s-architecture.html#pod">k8s Note 00</a>-এ; OOMKilled-এর আসল ঘটনা <a href="../../k8s/notes/06-k8s-incidents.html#inc-3">k8s Note 06</a>-এ।</p>
+  <p>Kubernetes-এর দিকটা আরও খুঁটিয়ে দেখতে চাইলে: Pod-এর ভেতরে কে কী ভাগ করে, <a href="../../k8s/notes/00-k8s-architecture.html#pod">k8s Note 00</a>-এ; OOMKilled-এর আসল ঘটনা <a href="../../k8s/notes/06-k8s-incidents.html#inc-3">k8s Note 06</a>-এ।</p>
 
   <p class="keep" style="--kc:var(--gr)"><b>মনে রাখো:</b> Pod মানে কয়েকটা container, যারা কয়েকটা namespace ভাগ করে। বাকি সব Docker-এর flag-ই, শুধু YAML-এ লেখা।</p>
-  <p class="les">হাতে-কলমে: <a href="../documentation/level-4/17-to-k8s.html">Lesson 17. Docker থেকে Kubernetes</a></p>
+  <p class="les">হাতে-কলমে: <a href="../documentation/level-4/17-to-k8s.html">Lesson 17: Docker থেকে Kubernetes</a></p>
 </section>
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile" style="--lc:var(--ink)"><b>⌨</b><span>ল্যাব</span></div>
+    <div class="tile" style="--lc:var(--ink)"><b>ল্যাব</b><span>হাতে-কলমে</span></div>
     <div>
       <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে: ১৫ মিনিটের ল্যাব</h2>
       <p class="analog">Docker Desktop আর PowerShell, প্রতিটা ধাপে কী দেখার কথা সহ</p>
     </div>
   </header>
 
-  <p class="ask">এই অংশের প্রশ্ন: উপরের কথাগুলো নিজের মেশিনে কীভাবে দেখবে?</p>
-  <p>সব কিছুর নাম <code>dk-</code> দিয়ে শুরু, port 18010 আর 18011, যাতে তোমার অন্য container-এর সাথে না মেলে। <code>counter:v1</code> আর <code>counter:v3</code> Lesson 2 আর Lesson 9-এ বানানো; না থাকলে ৫ নম্বর ধাপের প্রথম দুই লাইন বাদ দাও। শেষে এক জায়গায় পরিষ্কার।</p>
+  <p>সব কিছুর নাম <code>dk-</code> দিয়ে শুরু, port 18010 আর 18011, যাতে তোমার অন্য container-এর সাথে না মেলে। <code>counter:v1</code> আর <code>counter:v3</code> বানানো হয় <a href="../documentation/level-1/02-dockerfile.html">Lesson 2</a> আর <a href="../documentation/level-2/09-small-image.html">Lesson 9</a>-এ; না থাকলে ৫ নম্বর ধাপের প্রথম দুই লাইন বাদ দাও। শেষে এক জায়গায় পরিষ্কার।</p>
   <div class="note deep">
     <strong>Git Bash-এ চালালে</strong>
     <p>Git Bash <code>/sys/...</code> বা <code>/proc/...</code>-এর মতো path-কে Windows path বানিয়ে ফেলে (<code>C:/Program Files/Git/sys/...</code>), আর command ভাঙে। আগে <code>export MSYS_NO_PATHCONV=1</code> দাও, অথবা PowerShell-এ চালাও।</p>
@@ -826,14 +830,13 @@ Remove-Item -Recurse dk-site</code></pre>
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:var(--gr)"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:var(--gr)"><b>সারাংশ</b><span>এক নজরে</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>নিজেকে প্রশ্ন</h2>
       <p class="analog">উত্তর খোলার আগে মনে মনে বলো</p>
     </div>
   </header>
 
-  <p class="ask">এই অংশের প্রশ্ন: পুরো পাতাটা মাথায় বসেছে কি না?</p>
   <div class="qa">
     <details style="--qc:var(--gr)"><summary>Container কি একটা ছোট VM?</summary><p>না। host-এর kernel-এ চলা একটা সাধারণ Linux process। namespace তাকে আলাদা দেখায়, cgroup তাকে মেপে দেয়।</p></details>
     <details style="--qc:var(--l2)"><summary><code>docker top</code>-এ PID 42717, ভেতরে PID 1। কোনটা ঠিক?</summary><p>দুটোই। একই process, দুই ঘর থেকে দুই নম্বর। ভেতরের নম্বরটা pid namespace-এর।</p></details>
@@ -846,7 +849,7 @@ Remove-Item -Recurse dk-site</code></pre>
 
 <footer>
     <p>আগের note: <a href="03-docker-network.html">03. Network</a>, ফিরে যাও: <a href="../roadmap.html">Docker roadmap</a></p>
-    <p>এই পাতার command আর output ৪ ডিসেম্বর ২০২৬-এ Docker Desktop 29.4.1-এ (WSL2 kernel 6.18, cgroup v2, containerd image store) চালিয়ে দেখা, “যাচাই করা হয়নি” লেখা অংশ বাদে। PID, ID আর memory-র সংখ্যা তোমার মেশিনে আলাদা হবে।</p>
+    <p>এই পাতার command আর output ৪ ডিসেম্বর ২০২৬-এ Docker Desktop 4.71-এ (Engine 29.4.1, WSL2 kernel 6.18, cgroup v2, containerd image store) চালিয়ে দেখা, “যাচাই করা হয়নি” লেখা অংশ বাদে। PID, ID আর memory-র সংখ্যা তোমার মেশিনে আলাদা হবে।</p>
   </footer>
 </section>
 </div>

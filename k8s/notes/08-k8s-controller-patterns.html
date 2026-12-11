@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Controller-এর উন্নত কৌশল | Kubernetes নোট</title>
-<meta name="description" content="07-এর Website controller কাজ করে, কিন্তু খেলনার মতো। Deployment মুছে দিলে টের পায় না, Website মুছলে পেছনে ময়লা রেখে যায়, নিজের লেখা status দেখে নিজেই আবার জেগে ওঠে, আর বাইরে থেকে কেউ জানে না সে এখন কী অবস্থায়। এই পাতায় সাতটা কৌশল, সবগুলো একই Website operator-এ একটা একটা করে যোগ হবে। শেষে simulator আর নিজের cluster-এর ল্যাব।">
+<meta name="description" content="07-এর Website controller কাজ করে, কিন্তু খেলনার মতো। Deployment মুছে দিলে টের পায় না, Website মুছলে শেষ কাজ (যেমন বাইরের কোনো তালিকা থেকে নাম কাটা) সারার সুযোগ পায় না, নিজের লেখা status দেখে নিজেই আবার জেগে ওঠে, আর বাইরে থেকে কেউ জানে না সে এখন কী অবস্থায়। এই পাতায় সাতটা কৌশল, সবগুলো একই Website operator-এ একটা একটা করে যোগ হবে। শেষে simulator আর নিজের cluster-এর ল্যাব।">
 <meta name="theme-color" content="#161b26">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -361,7 +361,7 @@ code{background:#252b38;color:#d5dbe5}
   <div>
     <p class="nsub">Owns, Finalizer, Status Condition, Predicate, Watches, Conflict আর Webhook: খেলনা controller থেকে production-এ চালানোর মতো controller</p>
     <p class="nmeta">পড়তে প্রায় ৫০ মিনিট, ১১টা অংশ</p>
-    <p class="lead">07-এর Website controller কাজ করে, কিন্তু খেলনার মতো। Deployment মুছে দিলে টের পায় না, Website মুছলে পেছনে ময়লা রেখে যায়, নিজের লেখা status দেখে নিজেই আবার জেগে ওঠে, আর বাইরে থেকে কেউ জানে না সে এখন কী অবস্থায়। এই পাতায় সাতটা কৌশল, সবগুলো একই Website operator-এ একটা একটা করে যোগ হবে। শেষে simulator আর নিজের cluster-এর ল্যাব।</p>
+    <p class="lead">07-এর Website controller কাজ করে, কিন্তু খেলনার মতো। Deployment মুছে দিলে টের পায় না, Website মুছলে শেষ কাজ (যেমন বাইরের কোনো তালিকা থেকে নাম কাটা) সারার সুযোগ পায় না, নিজের লেখা status দেখে নিজেই আবার জেগে ওঠে, আর বাইরে থেকে কেউ জানে না সে এখন কী অবস্থায়। এই পাতায় সাতটা কৌশল, সবগুলো একই Website operator-এ একটা একটা করে যোগ হবে। শেষে simulator আর নিজের cluster-এর ল্যাব।</p>
     <div class="cta">
       <a class="p" href="#golpo">গল্প দিয়ে শুরু করো</a>
       <a class="s" href="#lab">সরাসরি ল্যাবে যাও</a>
@@ -370,7 +370,7 @@ code{background:#252b38;color:#d5dbe5}
   <figure>
     <svg class="hfig" viewBox="0 0 600 540" role="img" aria-labelledby="hpt hpd">
       <title id="hpt">উন্নত controller: খবর কোথা থেকে আসে, কোথায় ছাঁকা হয়, শেষে কী লেখা হয়</title>
-      <desc id="hpd">উপরে খবরের চারটা উৎস: Website (For দিয়ে), Deployment আর Service (Owns দিয়ে), আর website-directory ConfigMap (Watches দিয়ে)। সব খবর predicate নামের ছাঁকনি পার হয়ে workqueue-তে ওঠে, সেখানে একই নাম একবারই থাকে। queue থেকে Reconcile একটা করে নাম তোলে। Reconcile-এর তিনটা ফল: finalizer দিয়ে মোছার আগে খাতা পরিষ্কার, status-এ condition লেখা, আর conflict বা error হলে backoff দিয়ে আবার queue-তে ফেরা।</desc>
+      <desc id="hpd">উপরে খবরের চারটা উৎস: Website (For দিয়ে), Deployment আর Service (Owns দিয়ে), আর website-directory ConfigMap (Watches দিয়ে)। সব খবর predicate নামের ছাঁকনি পার হয়ে workqueue-তে ওঠে, সেখানে একই নাম একবারই থাকে। queue থেকে Reconcile একটা করে নাম তোলে। Reconcile-এর তিনটা ফল: finalizer দিয়ে মোছার আগে ঠিকানার তালিকা পরিষ্কার, status-এ condition লেখা, আর conflict বা error হলে backoff দিয়ে আবার queue-তে ফেরা।</desc>
       <defs>
         <marker id="h-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
         <marker id="h-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="mkr"/></marker>
@@ -427,7 +427,7 @@ code{background:#252b38;color:#d5dbe5}
       
       <rect class="b fz" x="14" y="440" width="180" height="86" rx="10"/>
       <text class="k" x="28" y="466">Finalizer</text>
-      <text class="lbl" x="28" y="490">মোছার আগে খাতা থেকে</text>
+      <text class="lbl" x="28" y="490">মোছার আগে তালিকা থেকে</text>
       <text class="lbl" x="28" y="510">নাম কাটা</text>
       <rect class="b st" x="210" y="440" width="180" height="86" rx="10"/>
       <text class="k" x="224" y="466">Status condition</text>
@@ -454,13 +454,13 @@ code{background:#252b38;color:#d5dbe5}
   <header class="floor-head">
     <div class="tile word" style="--lc:#9aa5b6"><b>গল্প</b><span>উপমা</span></div>
     <div>
-      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: নতুন ম্যানেজারের প্রথম সপ্তাহ</h2>
-      <p class="analog">সেই Kube Kitchen, এবার শাখা খোলার ম্যানেজার</p>
+      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: নতুন দায়িত্বে ম্যানেজারের প্রথম সপ্তাহ</h2>
+      <p class="analog">সেই Kube Kitchen, এবার স্টল সাজানোর পালা</p>
     </div>
   </header>
 
-  <p>Kube Kitchen-এ একজন নতুন ম্যানেজার এসেছে: Website controller। অর্ডার স্লিপে (Website) লেখা থাকে কোন মেনু (image) আর কয়টা চুলা (replicas)। ম্যানেজার সেই মতো একটা শাখা সাজিয়ে দেয়: চুলা বসায় (Deployment), কাউন্টার খোলে (Service)। প্রথম সপ্তাহেই কয়েকটা গোলমাল হলো।</p>
-  <p>এক রাতে কেউ একটা শাখার চুলা খুলে নিয়ে গেল। ম্যানেজার জানলই না, কারণ সে শুধু অর্ডার স্লিপের দিকে তাকিয়ে থাকে। আরেকদিন একটা শাখা বন্ধ হলো, কিন্তু হেড অফিসের দেয়ালে সব শাখার ঠিকানার যে তালিকা ঝোলে, সেখানে ওই শাখার ঠিকানা রয়েই গেল। কাস্টমার গিয়ে দেখে তালা। আর ম্যানেজার নিজে দরজার বোর্ডে “খোলা” লিখে দিলেই সেটাকে নতুন খবর ভেবে আবার পুরো শাখা ঘুরে দেখতে বেরোয়।</p>
+  <p><a href="07-k8s-controller-runtime.html#golpo">07</a>-এর সেই kitchen manager, মানে Website controller, এবার স্টল সাজানোর দায়িত্ব পেল। অর্ডার ফর্মে (Website) লেখা থাকে কোন মেনু (image) আর কয়টা চুলা (replicas)। ম্যানেজার সেই মতো একটা স্টল সাজিয়ে দেয়: চুলা বসায় (Deployment), কাউন্টার খোলে (Service)। প্রথম সপ্তাহেই কয়েকটা গোলমাল হলো।</p>
+  <p>এক রাতে কেউ একটা স্টলের চুলা খুলে নিয়ে গেল। ম্যানেজার জানলই না, কারণ সে শুধু অর্ডার ফর্মের দিকে তাকিয়ে থাকে। আরেকদিন একটা স্টল বন্ধ হলো, কিন্তু হেড অফিসের দেয়ালে সব স্টলের ঠিকানার যে তালিকা ঝোলে, সেখানে ওই স্টলের ঠিকানা রয়েই গেল। কাস্টমার গিয়ে দেখে তালা। আর ম্যানেজার নিজে দরজার বোর্ডে “খোলা” লিখে দিলেই সেটাকে নতুন খবর ভেবে আবার পুরো স্টল ঘুরে দেখতে বেরোয়।</p>
   <p>হেড অফিস কয়েকটা নিয়ম বেঁধে দিল। প্রতিটা নিয়ম controller-এর একটা কৌশল, আর এই পাতার একটা অংশ:</p>
 
   <div class="tblwrap">
@@ -468,12 +468,12 @@ code{background:#252b38;color:#d5dbe5}
       <thead><tr><th>রেস্টুরেন্টে</th><th>controller-এ</th><th>কোন সমস্যা মেটায়</th></tr></thead>
       <tbody>
         <tr data-l="1"><td>চুলার গায়ে ম্যানেজারের নামের স্টিকার, চুলা ভাঙলে খবর সোজা তার কাছে</td><td>ownerReference + <code>Owns()</code></td><td>নিজের বানানো জিনিস বদলালে বা মুছলে মালিক জাগে</td></tr>
-        <tr data-l="5"><td>শাখা বন্ধের ফাইলে “ছাড়পত্র বাকি” সিল</td><td>finalizer</td><td>মোছার আগে controller শেষ কাজটা সারে</td></tr>
-        <tr data-l="3"><td>দরজার বোর্ড: “খোলা”, পাশে লেখা কোন অর্ডার দেখে লেখা</td><td>status condition, observedGeneration</td><td>এখন কী অবস্থা, সবাই পড়তে পারে</td></tr>
+        <tr data-l="5"><td>স্টল বন্ধের ফাইলে “ছাড়পত্র বাকি” সিল</td><td>finalizer</td><td>মোছার আগে controller শেষ কাজটা সারে</td></tr>
+        <tr data-l="3"><td>দরজার বোর্ডে “খোলা”, পাশে ছোট করে লেখা কোন অর্ডার দেখে</td><td>status condition, observedGeneration</td><td>এখন কী অবস্থা, সবাই পড়তে পারে</td></tr>
         <tr data-l="6"><td>চিঠি ছাঁকার সহকারী</td><td>predicate</td><td>অকাজের খবরে ঘুম ভাঙে না</td></tr>
         <tr data-l="c"><td>দেয়ালের ঠিকানার তালিকায় হাত পড়লেই ঘণ্টা</td><td><code>Watches()</code> + map function</td><td>মালিকানা নেই, তবু খবর দরকার</td></tr>
         <tr data-l="4"><td>পুরনো কপিতে লেখা ফর্ম ফেরত আসে</td><td>conflict, retry, backoff</td><td>একসাথে দুজন লিখলে</td></tr>
-        <tr data-l="k"><td>গেটে স্লিপ-চেকার</td><td>admission webhook, CEL</td><td>খাতায় ওঠার আগেই যাচাই</td></tr>
+        <tr data-l="k"><td>গেটে ফর্ম-চেকার</td><td>admission webhook, CEL</td><td>খাতায় ওঠার আগেই যাচাই</td></tr>
       </tbody>
     </table>
   </div>
@@ -541,7 +541,7 @@ code{background:#252b38;color:#d5dbe5}
 
   <p>ঠিক করতে দুটো জিনিস লাগে। প্রথমটা 07-এ আগেই করা আছে:</p>
   <ol class="steps" style="--sc:var(--l1);--sci:var(--ink)">
-    <li><strong>child-এর গায়ে মালিকের নাম।</strong> <code>ctrl.SetControllerReference(&amp;site, dep, r.Scheme)</code> Deployment-এর metadata-তে নিচের ownerReference বসায়। ownerReference-এর মূল ধারণা 03-এ আছে: <a href="03-k8s-workloads.html#chain">Deployment, ReplicaSet আর Pod: কে কার মালিক</a>।</li>
+    <li><strong>child-এর গায়ে মালিকের নাম।</strong> <code>ctrl.SetControllerReference(&amp;site, dep, r.Scheme)</code> Deployment-এর metadata-তে নিচের ownerReference বসায়। ownerReference-এর মূল ধারণা আছে 03-এর “<a href="03-k8s-workloads.html#chain">Deployment, ReplicaSet আর Pod: কে কার মালিক</a>” অংশে।</li>
     <li><strong>controller-কে বলা child-ও দেখতে।</strong> <code>Owns(&amp;appsv1.Deployment{})</code>। এবার Deployment-এর যেকোনো event এলে controller ownerReference পড়ে, মালিক Website-এর নাম queue-তে তোলে।</li>
   </ol>
 
@@ -597,7 +597,7 @@ code{background:#252b38;color:#d5dbe5}
     <div class="tile" style="--lc:var(--l5)"><b>২</b><span>Finalizer</span></div>
     <div>
       <h2><a class="h-anchor" href="#finalizer" aria-hidden="true" tabindex="-1">#</a>Finalizer: মোছার আগে শেষ কাজ</h2>
-      <p class="analog">শাখা বন্ধের ফাইলে “ছাড়পত্র বাকি” সিল</p>
+      <p class="analog">স্টল বন্ধের ফাইলে “ছাড়পত্র বাকি” সিল</p>
     </div>
   </header>
 
@@ -605,7 +605,7 @@ code{background:#252b38;color:#d5dbe5}
 
   <h3>delete চাইলে আসলে কী হয়</h3>
   <ol class="steps" style="--sc:var(--l5)">
-    <li><code>kubectl delete website hello</code>। API Server দেখে finalizers খালি না। মোছে না, শুধু <code>metadata.deletionTimestamp</code> বসায়। এই মুহূর্ত থেকে object Terminating অবস্থায়। deletionTimestamp আর তুলে নেওয়া যায় না, আর নতুন finalizer-ও যোগ করা যায় না।</li>
+    <li><code>kubectl delete website hello</code>। API Server দেখে finalizers খালি না। মোছে না, শুধু <code>metadata.deletionTimestamp</code> বসায়। এই মুহূর্ত থেকে object Terminating অবস্থায়। (Pod-এর বেলায় kubectl শব্দটা STATUS কলামে লেখে। Website-এর কলাম আমাদের নিজের বানানো, তাই সেখানে শব্দটা দেখবে না, চিনবে <code>deletionTimestamp</code> দেখে। ল্যাবের ৬ নম্বর ধাপে নিজেই দেখবে।) deletionTimestamp আর তুলে নেওয়া যায় না, আর নতুন finalizer-ও যোগ করা যায় না।</li>
     <li>deletionTimestamp বসানোটাও একটা update, তাই watch-এ event যায়, controller reconcile পায়।</li>
     <li>Reconcile দেখে <code>DeletionTimestamp</code> ফাঁকা না। তাই cleanup: directory থেকে <code>default.hello</code> কাটে।</li>
     <li><code>RemoveFinalizer</code>, তারপর Update। list খালি হতেই API Server object মুছে দেয়। তারপর garbage collector ownerReference ধরে Deployment আর Service মোছে।</li>
@@ -664,7 +664,7 @@ code{background:#252b38;color:#d5dbe5}
       <text class="m" x="266" y="252">৩ নম্বর ধাপ কখনো আসে না: object চিরকাল Terminating</text>
     </svg>
     </div>
-    <figcaption>ধাপ ২ আর ৫ API Server-এর কাজ, ধাপ ৩ আর ৪ controller-এর। finalizer আছে বলেই ধাপ ২ আর ৫-এর মাঝে controller সময় পায়।</figcaption>
+    <figcaption>ছবির ধাপ ২ আর ৫ API Server-এর কাজ, ৩ আর ৪ controller-এর। finalizer আছে বলেই ধাপ ২ আর ৫-এর মাঝে controller সময় পায়।</figcaption>
   </figure>
 
   <figure class="code" data-lang="go">
@@ -676,7 +676,7 @@ code{background:#252b38;color:#d5dbe5}
 	log.Info("reconcile শুরু", "generation", site.Generation)
 	key := site.Namespace + "." + site.Name
 
-	// মোছা শুরু হয়েছে: আগে নিজের খাতা থেকে নাম কাটো, তারপর finalizer সরাও
+	// মোছা শুরু হয়েছে: আগে ঠিকানার তালিকা থেকে নাম কাটো, তারপর finalizer সরাও
 	if !site.DeletionTimestamp.IsZero() {
 		if controllerutil.ContainsFinalizer(&amp;site, finalizerName) {
 			if err := r.setDirectory(ctx, key, ""); err != nil {
@@ -729,15 +729,15 @@ code{background:#252b38;color:#d5dbe5}
     <div class="tile" style="--lc:var(--l3)"><b>৩</b><span>Status</span></div>
     <div>
       <h2><a class="h-anchor" href="#status" aria-hidden="true" tabindex="-1">#</a>Status আর Condition: controller কী দেখল, সবাইকে জানানো</h2>
-      <p class="analog">দরজার বোর্ড, পাশে লেখা কোন অর্ডার দেখে লেখা</p>
+      <p class="analog">দরজার বোর্ড, পাশে ছোট করে লেখা কোন অর্ডার দেখে</p>
     </div>
   </header>
 
-  <p>spec লেখে user, মানে কী চাই। status লেখে controller, মানে এখন কী আছে। 07-এ status-এ ছিল শুধু <code>readyReplicas</code>। একটা সংখ্যা দেখে মানুষ বা tool বুঝতে পারে না সব ঠিক আছে কিনা, কতক্ষণ ধরে, আর কেন। Kubernetes-এর নিজের resource-গুলো (Deployment, Pod, Node) এজন্য conditions ব্যবহার করে। CRD-তেও একই ছাঁচ: <code>metav1.Condition</code>।</p>
+  <p>spec লেখে user, মানে কী চাই। status লেখে controller, মানে এখন কী আছে। 07-এর controller status-এ লিখত শুধু <code>readyReplicas</code>। একটা সংখ্যা দেখে মানুষ বা tool বুঝতে পারে না সব ঠিক আছে কি না, কতক্ষণ ধরে, আর কেন। Kubernetes-এর নিজের resource-গুলো (Deployment, Pod, Node) এজন্য conditions ব্যবহার করে। CRD-তেও একই ছাঁচ: <code>metav1.Condition</code>।</p>
 
   <h3>status subresource: দুই দরজা</h3>
-  <p>types-এ <code>+kubebuilder:subresource:status</code> থাকলে Website-এর দুটো আলাদা endpoint হয়। মূল endpoint-এ (<code>r.Update</code>) status বদলালে API Server সেটা উপেক্ষা করে। <code>/status</code> endpoint-এ (<code>r.Status().Update</code>) status ছাড়া বাকি সব উপেক্ষা করে। ফলে user-এর spec আর controller-এর status একে অন্যকে মুছে দেয় না।</p>
-  <p>আরেকটা ফল, পরের অংশে কাজে লাগবে: status বা metadata (label, annotation, finalizer) বদলালে <code>metadata.generation</code> বাড়ে না। বাড়ে শুধু spec বদলালে।</p>
+  <p>types-এ <code>+kubebuilder:subresource:status</code> থাকলে Website-এর দুটো আলাদা endpoint হয়। মূল endpoint-এ (<code>r.Update</code>) status বদলালে API Server সেটা উপেক্ষা করে। <code>/status</code> endpoint-এ (<code>r.Status().Update</code>) status ছাড়া বাকি সব উপেক্ষা করে। ফলে user-এর spec আর controller-এর status একে অন্যকে মুছে দেয় না। আলাদা দরজা বলে RBAC-এও আলাদা অনুমতি লাগে: <code>websites/status</code>-এ <code>get</code>, <code>update</code>, <code>patch</code>।</p>
+  <p>আরেকটা ফল, পরের অংশে কাজে লাগবে: status বা metadata (label, annotation, finalizer) বদলালে <code>metadata.generation</code> বাড়ে না। বাড়ে spec বদলালে, আর একটা ব্যতিক্রমে: মোছা শুরু হলে (<code>deletionTimestamp</code> বসার সময়)।</p>
 
   <h3>একটা Condition-এর ছয়টা ঘর</h3>
   <div class="tblwrap">
@@ -820,7 +820,7 @@ hello   nginx:1.29-alpine   2      2       True        3m</code></pre>
   <p>script বা CI-তে অপেক্ষা করতে: <code>kubectl wait --for=condition=Available website/hello --timeout=90s</code>। Deployment-এর জন্য যেমন কাজ করে, নিজের CRD-তেও তেমন, কারণ condition-এর আকার একই।</p>
   <div class="note tip">
     <strong><code>meta.SetStatusCondition</code> কী করে</strong>
-    <p>একই type-এর condition থাকলে বদলায়, না থাকলে যোগ করে। status বদলালে তবেই lastTransitionTime নতুন হয়। তাই প্রতি reconcile-এ একই condition লিখলে object-এ আসলে কিছুই বদলায় না, আর API Server নতুন version-ও বানায় না। RBAC-এ <code>/status</code>-এর জন্য আলাদা অনুমতি লাগে: <code>websites/status</code>-এ <code>get</code>, <code>update</code>, <code>patch</code>।</p>
+    <p>একই type-এর condition থাকলে বদলায়, না থাকলে যোগ করে। status বদলালে তবেই lastTransitionTime নতুন হয়। তাই প্রতি reconcile-এ একই condition লিখলে object-এ আসলে কিছুই বদলায় না, আর API Server নতুন version-ও বানায় না।</p>
   </div>
 </section>
 
@@ -835,7 +835,7 @@ hello   nginx:1.29-alpine   2      2       True        3m</code></pre>
 
   <p>informer থেকে আসা প্রতিটা event (Create, Update, Delete, Generic) queue-তে ওঠার আগে predicate-এর ভেতর দিয়ে যায়। predicate <code>false</code> বললে event সেখানেই বাদ, Reconcile জানতেই পারে না।</p>
   <p>সমস্যাটা কোথায়: Reconcile শেষে status লেখে। status লেখা মানে Website-এর একটা update, আর <code>For(&amp;webv1.Website{})</code> সেই update শোনে। ফলে controller নিজের লেখায় নিজেই আবার জাগে। দ্বিতীয়বার status-এ নতুন কিছু না থাকলে থামে, কিন্তু প্রতিবার একটা বাড়তি reconcile। আর status-এ যদি প্রতিবার নতুন কিছু লেখো (যেমন এখনকার সময়), লুপ কখনো থামবে না।</p>
-  <p>সমাধান <code>metadata.generation</code>। আগের অংশে দেখেছ, এটা বাড়ে শুধু spec বদলালে। <code>GenerationChangedPredicate</code> Update event পাস করায় শুধু তখন, যখন পুরনো আর নতুন object-এর generation আলাদা:</p>
+  <p>সমাধান <code>metadata.generation</code>। আগের অংশে দেখেছ, এটা বাড়ে spec বদলালে, আর মোছা শুরু হলে। status লিখলে বাড়ে না। <code>GenerationChangedPredicate</code> Update event পাস করায় শুধু তখন, যখন পুরনো আর নতুন object-এর generation আলাদা:</p>
 
   <figure class="code" data-lang="go">
     <figcaption class="code-head"><span>SetupWithManager-এর একটা লাইন</span></figcaption>
@@ -951,7 +951,7 @@ hello   nginx:1.29-alpine   2      2       True        3m</code></pre>
 
   <figure class="code" data-lang="go">
     <figcaption class="code-head"><span><span class="ch-k">internal/controller/website_controller.go</span><span class="ch-d">map function আর পুরো SetupWithManager</span></span></figcaption>
-<pre><code>// sitesForDirectory: খাতায় হাত পড়লে সব Website-কে আবার reconcile করাও
+<pre><code>// sitesForDirectory: তালিকায় হাত পড়লে সব Website-কে আবার reconcile করাও
 func (r *WebsiteReconciler) sitesForDirectory(ctx context.Context, _ client.Object) []reconcile.Request {
 	var list webv1.WebsiteList
 	if err := r.List(ctx, &amp;list); err != nil {
@@ -1054,7 +1054,7 @@ r.List(ctx, &amp;list,
 <pre><code>Operation cannot be fulfilled on websites.web.example.com "hello": the object has been modified; please apply your changes to the latest version and try again</code></pre>
   </figure>
 
-  <p>controller-এ এটা প্রায়ই হয়। cache-এর কপি এক মুহূর্ত পুরনো হতে পারে, user একই সময়ে spec বদলাতে পারে, আর একই reconcile-এ দুবার লেখা হয় (আগে finalizer, পরে status)। এটা bug না, স্বাভাবিক। কাজ একটাই: নতুন করে পড়ে আবার চেষ্টা। উপায় কয়েকটা:</p>
+  <p>controller-এ এটা প্রায়ই হয়। cache-এর কপি এক মুহূর্ত পুরনো হতে পারে (বিশেষ করে নিজের লেখার ঠিক পরেই পরের reconcile এলে), আর user একই সময়ে spec বদলাতে পারে। একই reconcile-এর ভেতরে পরপর দুবার লেখায় সমস্যা হয় না: প্রথম লেখার পর API Server-এর উত্তর (নতুন resourceVersion-সহ) <code>site</code>-এ ফিরে আসে। এটা bug না, স্বাভাবিক। কাজ একটাই: নতুন করে পড়ে আবার চেষ্টা। উপায় কয়েকটা:</p>
   <div class="tblwrap">
     <table class="tbl">
       <thead><tr><th>উপায়</th><th>কী করে</th><th>কখন</th></tr></thead>
@@ -1101,7 +1101,7 @@ err = r.Patch(ctx, &amp;site, patch)</code></pre>
   </div>
 
   <h3>error ফেরালে কী হয়: backoff</h3>
-  <p>workqueue প্রতিটা নামের ব্যর্থতা গোনে। প্রথমবার ৫ মিলিসেকেন্ড পরে আবার, তারপর ১০, ২০, ৪০... প্রতিবার দ্বিগুণ, সর্বোচ্চ ১০০০ সেকেন্ড (প্রায় ১৭ মিনিট)। controller-runtime v0.25-এ queue default-এ priority queue, পুরো queue-র আলাদা সেকেন্ডে-এতটা সীমা নেই (পুরনো workqueue-তে ছিল সেকেন্ডে ১০টা)। সফল হলে সেই নামের হিসাব শূন্য। ফলে একটা ভাঙা Website API Server-কে ঝাঁঝরা করে না।</p>
+  <p>error ফেরালে workqueue সেই নামের ব্যর্থতা গোনে, আর প্রতিবার দ্বিগুণ দেরিতে আবার চেষ্টা করে: ৫ মিলিসেকেন্ড থেকে শুরু, সর্বোচ্চ ১০০০ সেকেন্ড (প্রায় ১৭ মিনিট)। সফল হলে সেই নামের হিসাব শূন্য। তাই একটা ভাঙা Website API Server-কে চাপে ফেলে না।</p>
   <div class="tblwrap">
     <table class="tbl">
       <thead><tr><th>Reconcile যা ফেরায়</th><th>তারপর</th></tr></thead>
@@ -1135,7 +1135,7 @@ err = r.Patch(ctx, &amp;site, patch)</code></pre>
     <div class="tile" style="--lc:#9aa5b6"><b>৭</b><span>Webhook</span></div>
     <div>
       <h2><a class="h-anchor" href="#webhook" aria-hidden="true" tabindex="-1">#</a>Webhook আর CEL: খাতায় ওঠার আগেই যাচাই</h2>
-      <p class="analog">গেটে স্লিপ-চেকার</p>
+      <p class="analog">গেটে ফর্ম-চেকার</p>
     </div>
   </header>
 
@@ -1221,13 +1221,13 @@ type WebsiteSpec struct {</code></pre>
 
 <section class="sec" id="sim">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--ink)"><b>▶</b><span>simulator</span></div>
+    <div class="tile" style="--lc:var(--ink)"><b>৮</b><span>simulator</span></div>
     <div>
       <h2><a class="h-anchor" href="#sim" aria-hidden="true" tabindex="-1">#</a>নিজের হাতে চালাও: finalizer আর ছাঁকনি</h2>
       <p class="analog">বাটন চাপো, আর দেখো API Server আর controller কে কী করে</p>
     </div>
   </header>
-  <p>দুইটা ছোট simulator। প্রথমটায় finalizer থাকা একটা Website-এর জীবন: বানাও, মোছো, controller বন্ধ করে আটকে দাও, জোর করে finalizer মুছে দেখো কী থেকে যায়। দ্বিতীয়টায় ছাঁকনি: একেকটা event কোন watch দিয়ে আসে, predicate পার হয় কিনা, queue-তে কী ওঠে। সব চলে browser-এ, কোনো cluster লাগে না।</p>
+  <p>দুটো ছোট simulator। প্রথমটায় finalizer থাকা একটা Website-এর জীবন: বানাও, মোছো, controller বন্ধ করে আটকে দাও, জোর করে finalizer মুছে দেখো কী থেকে যায়। দ্বিতীয়টায় ছাঁকনি: একেকটা event কোন watch দিয়ে আসে, predicate পার হয় কি না, queue-তে কী ওঠে। সব চলে browser-এ, কোনো cluster লাগে না।</p>
 
   <div class="lab wide" id="simRoot">
     <div class="tabs" role="tablist" aria-label="simulator-এর বিষয়">
@@ -1309,14 +1309,14 @@ type WebsiteSpec struct {</code></pre>
 
 <section class="sec" id="lab">
   <header class="floor-head">
-    <div class="tile word" style="--lc:var(--l3)"><b>⌨</b><span>ল্যাব</span></div>
+    <div class="tile" style="--lc:var(--l3)"><b>৯</b><span>ল্যাব</span></div>
     <div>
       <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>নিজের cluster-এ: প্রতিটা কৌশল চোখে দেখো</h2>
-      <p class="analog">WSL (Ubuntu), minikube profile <code>op</code>, দুইটা terminal</p>
+      <p class="analog">WSL (Ubuntu), minikube profile <code>op</code>, দুটো terminal</p>
     </div>
   </header>
   <p>07-এর ল্যাব শেষ করে এসো। সেখানে WSL-এর Ubuntu-তে Go, kubebuilder, kubectl আর minikube বসানো হয়েছে, <code>op</code> নামে আলাদা একটা minikube profile বানানো হয়েছে, আর <code>website-operator</code> project-টা <code>make run</code>-এ চলেছে। এখানে সেই project-এর controller বদলাবে।</p>
-  <p><code>op</code> শুধু এই ল্যাবের cluster, তাই এর <code>default</code> namespace ফাঁকা। directory ConfigMap সেখানেই বসবে। কারও কাজের cluster-এ এই ল্যাব চালিয়ো না। দুইটা terminal লাগবে: <strong>terminal ১</strong>-এ <code>make run</code> চলবে আর log দেখাবে, <strong>terminal ২</strong>-এ kubectl।</p>
+  <p><code>op</code> শুধু এই ল্যাবের cluster, তাই এর <code>default</code> namespace ফাঁকা। directory ConfigMap সেখানেই বসবে। কারও কাজের cluster-এ এই ল্যাব চালিয়ো না। দুটো terminal লাগবে: <strong>terminal ১</strong>-এ <code>make run</code> চলবে আর log দেখাবে, <strong>terminal ২</strong>-এ kubectl।</p>
 
   <div class="note tip">
     <strong>কতটা যাচাই করা</strong>
@@ -1333,7 +1333,7 @@ kubectl get crd websites.web.example.com</code></pre>
   </figure>
 
   <h3>১. নতুন controller বসাও</h3>
-  <p>আগে <code>api/v1/website_types.go</code>-এর status অংশ দেখে নাও। 07-এর types-এ URL আর Conditions না থাকলে এভাবে করো, আর Website-এর ওপরের marker-গুলো <a href="#status">status অংশের</a> মতো মিলিয়ে নাও:</p>
+  <p>আগে <code>api/v1/website_types.go</code> খুলে <code>WebsiteStatus</code> দেখে নাও। 07-এর ল্যাব করে থাকলে সেখানে URL আর Conditions আগে থেকেই আছে, তাহলে নিচের type ব্লকটা বাদ দাও। না থাকলে <code>WebsiteStatus</code> এভাবে বদলাও, আর <code>type Website struct</code>-এর ওপরের marker-গুলো ৩ নম্বর অংশের (<a href="#status">Status</a>) marker ব্লকের সাথে মিলিয়ে নাও:</p>
   <figure class="code" data-lang="go">
     <figcaption class="code-head"><span><span class="ch-k">api/v1/website_types.go</span><span class="ch-d">WebsiteStatus</span></span></figcaption>
 <pre><code>// WebsiteStatus: controller যা দেখেছে
@@ -1410,7 +1410,7 @@ func (r *WebsiteReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	log.Info("reconcile শুরু", "generation", site.Generation)
 	key := site.Namespace + "." + site.Name
 
-	// মোছা শুরু হয়েছে: আগে নিজের খাতা থেকে নাম কাটো, তারপর finalizer সরাও
+	// মোছা শুরু হয়েছে: আগে ঠিকানার তালিকা থেকে নাম কাটো, তারপর finalizer সরাও
 	if !site.DeletionTimestamp.IsZero() {
 		if controllerutil.ContainsFinalizer(&amp;site, finalizerName) {
 			if err := r.setDirectory(ctx, key, ""); err != nil {
@@ -1499,7 +1499,7 @@ func (r *WebsiteReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	return ctrl.Result{}, nil
 }
 
-// setDirectory: সব Website-এর একটা খাতা (ConfigMap)। url ফাঁকা মানে নাম কাটো।
+// setDirectory: সব Website-এর ঠিকানার তালিকা (ConfigMap)। url ফাঁকা মানে নাম কাটো।
 func (r *WebsiteReconciler) setDirectory(ctx context.Context, key, url string) error {
 	cm := &amp;corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: directoryName, Namespace: directoryNS}}
 	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, cm, func() error {
@@ -1516,7 +1516,7 @@ func (r *WebsiteReconciler) setDirectory(ctx context.Context, key, url string) e
 	return err
 }
 
-// sitesForDirectory: খাতায় হাত পড়লে সব Website-কে আবার reconcile করাও
+// sitesForDirectory: তালিকায় হাত পড়লে সব Website-কে আবার reconcile করাও
 func (r *WebsiteReconciler) sitesForDirectory(ctx context.Context, _ client.Object) []reconcile.Request {
 	var list webv1.WebsiteList
 	if err := r.List(ctx, &amp;list); err != nil {
@@ -1545,7 +1545,8 @@ func (r *WebsiteReconciler) SetupWithManager(mgr ctrl.Manager) error {
   </figure>
   <figure class="code">
     <figcaption class="code-head"><span><span class="ch-k">terminal ১</span><span class="ch-d">project folder-এ</span></span></figcaption>
-<pre><code>make manifests                              # marker থেকে CRD আর config/rbac/role.yaml নতুন করে
+<pre><code>cd ~/website-operator
+make manifests                              # marker থেকে CRD আর config/rbac/role.yaml নতুন করে
 grep -n -A8 configmaps config/rbac/role.yaml
 make install                                # নতুন CRD cluster-এ
 make run                                    # চলতে থাকবে, এই terminal-এ log</code></pre>
@@ -1643,7 +1644,7 @@ rm hello.yaml</code></pre>
 
 <section class="sec" id="recap">
   <header class="floor-head">
-    <div class="tile" style="--lc:#9aa5b6"><b>✓</b><span>সারাংশ</span></div>
+    <div class="tile" style="--lc:#9aa5b6"><b>১০</b><span>সারাংশ</span></div>
     <div>
       <h2><a class="h-anchor" href="#recap" aria-hidden="true" tabindex="-1">#</a>এক নজরে</h2>
       <p class="analog">পরীক্ষার আগের রাতের পাতা</p>
@@ -1668,9 +1669,9 @@ rm hello.yaml</code></pre>
 
   <h3>পাঁচটা ভুল ধারণা</h3>
   <ul class="myths">
-    <li><span class="no"><b>ভুল:</b> finalizer দিয়ে delete আটকে রাখা যায়।</span><span class="yes"><b>আসলে:</b> deletionTimestamp বসার পর delete হবেই, ফেরানো যায় না। finalizer শুধু অপেক্ষা করায়, যতক্ষণ না controller নিজের কাজ সেরে নাম কাটে।</span></li>
+    <li><span class="no"><b>ভুল:</b> finalizer দিয়ে delete বাতিল করা যায়।</span><span class="yes"><b>আসলে:</b> deletionTimestamp বসার পর delete হবেই, ফেরানো যায় না। finalizer শুধু অপেক্ষা করায়, যতক্ষণ না controller নিজের কাজ সেরে নাম কাটে।</span></li>
     <li><span class="no"><b>ভুল:</b> ownerReference দিলেই controller child-এর খবর পায়।</span><span class="yes"><b>আসলে:</b> ownerReference garbage collector-এর জন্য। controller-কে খবর দিতে আলাদা করে <code>Owns()</code> লাগে।</span></li>
-    <li><span class="no"><b>ভুল:</b> status-এ লিখলে generation বাড়ে।</span><span class="yes"><b>আসলে:</b> status subresource-এ লেখা, label, annotation, finalizer কোনোটাই generation ছোঁয় না। বাড়ে শুধু spec বদলালে।</span></li>
+    <li><span class="no"><b>ভুল:</b> status-এ লিখলে generation বাড়ে।</span><span class="yes"><b>আসলে:</b> status subresource-এ লেখা, label, annotation, finalizer কোনোটাই generation ছোঁয় না। বাড়ে spec বদলালে, আর মোছা শুরু হলে।</span></li>
     <li><span class="no"><b>ভুল:</b> Terminating-এ আটকালে finalizer মুছে দেওয়াই সমাধান।</span><span class="yes"><b>আসলে:</b> তাতে object যায়, কিন্তু cleanup কখনো হয় না। আগে controller ফেরাও, তাকে কাজ শেষ করতে দাও।</span></li>
     <li><span class="no"><b>ভুল:</b> “the object has been modified” মানে code-এ bug।</span><span class="yes"><b>আসলে:</b> optimistic concurrency-র স্বাভাবিক অংশ। নতুন করে পড়ে আবার চেষ্টা করলেই মিটে যায়।</span></li>
   </ul>
@@ -1699,7 +1700,7 @@ ctrl.Result{RequeueAfter: time.Second}                     // backoff ছাড�
   </figure>
 
 <footer>
-    <p>এই পাতা “Controller: Runtime আর Reconciliation” (<a href="07-k8s-controller-runtime.html#reconcile">07</a>) আর “Controller Deployment” (<a href="09-k8s-controller-deploy.html">09</a>)-এর মাঝের অংশ। ownerReference আর controller loop-এর গোড়ার কথা আছে <a href="03-k8s-workloads.html">03</a>-এ, Operator-এর ধারণা <a href="05-k8s-operator.html#deep">05</a>-এ।</p>
+    <p>এই পাতা “Controller-এর কলকবজা” (<a href="07-k8s-controller-runtime.html#reconcile">07</a>) আর “Controller-কে cluster-এ বসানো” (<a href="09-k8s-controller-deploy.html">09</a>)-এর মাঝের অংশ। ownerReference আর controller loop-এর গোড়ার কথা আছে <a href="03-k8s-workloads.html">03</a>-এ, Operator-এর ধারণা <a href="05-k8s-operator.html#deep">05</a>-এ।</p>
     <p>API আর default মান মেলানো হয়েছে kubebuilder book (Getting Started, Good Practices, Using Finalizers), Kubernetes API conventions (typical status properties), kubernetes.io-র Finalizers, Owners and Dependents আর Garbage Collection docs, আর pkg.go.dev-এ controller-runtime v0.25-এর builder, predicate, handler আর controllerutil package থেকে, ডিসেম্বর ২০২৬। Website operator-এর code controller-runtime v0.25.3-এ compile করে আর একটা minikube cluster-এ চালিয়ে দেখা।</p>
   </footer>
 </section>
