@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Worker Node-এর রান্নাঘর | Kubernetes নোট</title>
-<meta name="description" content="Control Plane ঠিক করে কোথায় কী চলবে। কিন্তু প্রতিটা Worker Node-এ আসল কাজটা করে তিন দল: kubelet Pod চালায় আর দেখভাল করে, kube-proxy kernel-এ নিয়ম লিখে রাখে যাতে ট্রাফিক ঠিক Pod-এ পৌঁছায়, আর Cluster Addons বাকি জরুরি সুবিধাগুলো জোগায়। আগে একটা রেস্টুরেন্টের গল্প, তারপর ভেতরের কলকবজা আর YAML, শেষে browser-এ নিজের হাতে চালানোর simulator।">
+<title>Worker Node-এর ভেতরে | Kubernetes নোট</title>
+<meta name="description" content="Control Plane ঠিক করে কোথায় কী চলবে। কিন্তু প্রতিটা Worker Node-এ আসল কাজটা করে তিন দল: kubelet Pod চালায় আর দেখভাল করে, kube-proxy kernel-এ নিয়ম লিখে রাখে যাতে ট্রাফিক ঠিক Pod-এ পৌঁছায়, আর Cluster Addons বাকি জরুরি সুবিধাগুলো জোগায়। আগে একটা software company-র গল্প, তারপর ভেতরের কলকবজা আর YAML, শেষে browser-এ নিজের হাতে চালানোর simulator।">
 <meta name="theme-color" content="#161b26">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -359,23 +359,23 @@ code{background:#252b38;color:#d5dbe5}
 <script src="../documentation/assets/perfect-scrollbar.min.js" defer></script>
 <script src="../documentation/assets/docs.js" defer></script>
 </head>
-<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Kubernetes নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Kubernetes</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">১০টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০১ Worker Node-এর রান্নাঘর</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="00-k8s-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০০</span> Kubernetes-এর নকশা</a></li><li class="-ms-px flex"><a href="01-k8s-node-components.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Worker Node-এর রান্নাঘর</a></li><li class="-ms-px flex"><a href="02-k8s-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> RBAC সহজ পথ</a></li><li class="-ms-px flex"><a href="03-k8s-workloads.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Workload আর Controller Pattern</a></li><li class="-ms-px flex"><a href="04-k8s-networking.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Kubernetes Networking</a></li><li class="-ms-px flex"><a href="05-k8s-operator.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৫</span> Operator সহজপাঠ</a></li><li class="-ms-px flex"><a href="06-k8s-incidents.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৬</span> রাতের ডিউটি: নয়টা incident</a></li><li class="-ms-px flex"><a href="07-k8s-controller-runtime.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৭</span> Controller-এর কলকবজা</a></li><li class="-ms-px flex"><a href="08-k8s-controller-patterns.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৮</span> Controller-এর উন্নত কৌশল</a></li><li class="-ms-px flex"><a href="09-k8s-controller-deploy.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৯</span> Controller-কে cluster-এ বসানো</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Kubernetes নোট ০১</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Worker Node-এর রান্নাঘর</h1>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a><header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../documentation/level-0/notes-kokhon-porbo.html" aria-label="Kubernetes নোট, কোন নোট কখন পড়বে" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Kubernetes</span><span class="text-[15px] text-gray-400">নোট</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">১০টা নোট</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header><div class="nb-bar" aria-hidden="true"></div><div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">নোট</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">০১ Worker Node-এর ভেতরে</li></ol></div><div class="ngrid grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0"><aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">নোট</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="00-k8s-architecture.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০০</span> Kubernetes-এর নকশা</a></li><li class="-ms-px flex"><a href="01-k8s-node-components.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০১</span> Worker Node-এর ভেতরে</a></li><li class="-ms-px flex"><a href="02-k8s-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০২</span> RBAC সহজ পথ</a></li><li class="-ms-px flex"><a href="03-k8s-workloads.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৩</span> Workload আর Controller Pattern</a></li><li class="-ms-px flex"><a href="04-k8s-networking.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৪</span> Kubernetes Networking</a></li><li class="-ms-px flex"><a href="05-k8s-operator.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৫</span> Operator সহজপাঠ</a></li><li class="-ms-px flex"><a href="06-k8s-incidents.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৬</span> রাতের ডিউটি: নয়টা incident</a></li><li class="-ms-px flex"><a href="07-k8s-controller-runtime.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৭</span> Controller-এর কলকবজা</a></li><li class="-ms-px flex"><a href="08-k8s-controller-patterns.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৮</span> Controller-এর উন্নত কৌশল</a></li><li class="-ms-px flex"><a href="09-k8s-controller-deploy.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-gray-500">০৯</span> Controller-কে cluster-এ বসানো</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">রোডম্যাপ আর ডকস</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../documentation/level-0/notes-kokhon-porbo.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Notes কখন পড়বে</a></li><li class="-ms-px flex"><a href="../documentation/index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">ডকসের শুরু</a></li><li class="-ms-px flex"><a href="../roadmap.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">রোডম্যাপ</a></li></ul></div></nav></div></div></aside><div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div><main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="nwrap mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]"><article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Kubernetes নোট ০১</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Worker Node-এর ভেতরে</h1>
 <div class="nbody">
 <section class="hero" id="top">
   <div>
     <p class="nsub">kubelet, kube-proxy আর Cluster Addons, একদম ভেতর থেকে</p>
     <p class="nmeta">পড়তে প্রায় ২৫ মিনিট, ৭টা অংশ</p>
-    <p class="lead">Control Plane ঠিক করে কোথায় কী চলবে। কিন্তু প্রতিটা Worker Node-এ আসল কাজটা করে তিন দল: kubelet Pod চালায় আর দেখভাল করে, kube-proxy kernel-এ নিয়ম লিখে রাখে যাতে ট্রাফিক ঠিক Pod-এ পৌঁছায়, আর Cluster Addons বাকি জরুরি সুবিধাগুলো জোগায়। আগে একটা রেস্টুরেন্টের গল্প, তারপর ভেতরের কলকবজা আর YAML, শেষে browser-এ নিজের হাতে চালানোর simulator।</p>
+    <p class="lead">Control Plane ঠিক করে কোথায় কী চলবে। কিন্তু প্রতিটা Worker Node-এ আসল কাজটা করে তিন দল: kubelet Pod চালায় আর দেখভাল করে, kube-proxy kernel-এ নিয়ম লিখে রাখে যাতে ট্রাফিক ঠিক Pod-এ পৌঁছায়, আর Cluster Addons বাকি জরুরি সুবিধাগুলো জোগায়। আগে একটা software company-র গল্প, তারপর ভেতরের কলকবজা আর YAML, শেষে browser-এ নিজের হাতে চালানোর simulator।</p>
     <div class="cta">
       <a class="p" href="#golpo">গল্প দিয়ে শুরু করো</a>
       <a class="s" href="#lab">সরাসরি simulator-এ যাও</a>
     </div>
-    <details class="ntoc"><summary>এই পাতায়</summary><ol><li><a href="#golpo">রেস্টুরেন্টের গল্প</a></li><li><a href="#naksha">Node-এর নকশা</a></li><li><a href="#kubelet">kubelet</a></li><li><a href="#kube-proxy">kube-proxy</a></li><li><a href="#addons">Cluster Addons</a></li><li><a href="#lab">Simulator</a></li><li><a href="#recap">এক নজরে</a></li></ol></details>
+    <details class="ntoc"><summary>এই পাতায়</summary><ol><li><a href="#golpo">কোম্পানির গল্প</a></li><li><a href="#naksha">Node-এর নকশা</a></li><li><a href="#kubelet">kubelet</a></li><li><a href="#kube-proxy">kube-proxy</a></li><li><a href="#addons">Cluster Addons</a></li><li><a href="#lab">Simulator</a></li><li><a href="#recap">এক নজরে</a></li></ol></details>
   </div>
   <figure>
     <svg class="plan" viewBox="0 0 600 544" role="img" aria-labelledby="plt pld">
-      <title id="plt">Kube Kitchen-এর একটা ব্রাঞ্চ, মানে একটা Worker Node</title>
-      <desc id="pld">হেড অফিস (Control Plane) অর্ডার টিকিট (PodSpec) পাঠায়। রান্নাঘরে Head Chef (kubelet) যোগানদারকে (containerd) দিয়ে তিনটা স্টেশন (Pod) সাজিয়ে রান্না করান আর চেখে দেখেন (probe)। অর্ডার কাউন্টারে Coordinator (kube-proxy) দেয়ালের চার্টে (iptables) লিখে রাখেন কাউন্টার ৫-এর (ClusterIP) অর্ডার কোন স্টেশনে যাবে। নিচে গ্যাজেট (Cluster Addons): ফোনবুক CoreDNS, পাইপলাইন CNI, মিটার Metrics Server, দারোয়ান Ingress Controller।</desc>
+      <title id="plt">Kube Soft-এর একটা ফ্লোর, মানে একটা Worker Node</title>
+      <desc id="pld">হেড অফিস (Control Plane) কাজের টিকিট (PodSpec) পাঠায়। ফ্লোরে ফ্লোর ইনচার্জ (kubelet) IT সাপোর্টকে (containerd) দিয়ে তিনটা রুম (Pod) চালু করান আর একটু পরপর খোঁজ নেন (probe)। PABX রুমে technician (kube-proxy) সুইচবোর্ডে (iptables) নিয়ম বসান, হেল্পলাইন ৫-এর (ClusterIP) কল কোন রুমে যাবে। নিচে অফিসের সুবিধা (Cluster Addons): অফিস ডিরেক্টরি CoreDNS, ইন্টারকমের তার CNI, মিটার Metrics Server, রিসেপশন Ingress Controller।</desc>
       <defs>
         <marker id="pl-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="m1"/></marker>
         <marker id="pl-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="m2"/></marker>
@@ -385,19 +385,19 @@ code{background:#252b38;color:#d5dbe5}
       <text class="rm" x="36" y="60">= Control Plane</text>
 
       <rect class="wall" x="14" y="124" width="572" height="410" rx="6"/>
-      <text class="rk" x="570" y="151" text-anchor="end">ব্রাঞ্চ = Worker Node</text>
+      <text class="rk" x="570" y="151" text-anchor="end">ফ্লোর = Worker Node</text>
 
       <path class="ar kl" d="M130 74 V 158" marker-end="url(#pl-a1)"/>
       <rect class="ticket" x="94" y="88" width="72" height="26" rx="4"/>
       <text class="mono" x="130" y="106" text-anchor="middle">PodSpec</text>
-      <text class="rm" x="176" y="107">অর্ডার টিকিট</text>
+      <text class="rm" x="176" y="107">কাজের টিকিট</text>
 
       
       <g class="zone kl"><rect class="z" x="34" y="164" width="340" height="200" rx="8"/></g>
-      <text class="rn" x="48" y="188">রান্নাঘর</text>
-      <text class="rk" x="48" y="210">Head Chef = kubelet</text>
-      <g class="person kl" transform="translate(76 268)"><rect x="-7" y="-30" width="14" height="8" rx="2"/><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
-      <text class="rm" x="76" y="314" text-anchor="middle">চাখেন</text>
+      <text class="rn" x="48" y="188">কাজের রুমগুলো</text>
+      <text class="rk" x="48" y="210">ফ্লোর ইনচার্জ = kubelet</text>
+      <g class="person kl" transform="translate(76 268)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
+      <text class="rm" x="76" y="314" text-anchor="middle">খোঁজ নেন</text>
       <text class="rm" x="76" y="334" text-anchor="middle">= probe</text>
       <path class="ar kl dash" d="M94 262 H 132" marker-end="url(#pl-a1)"/>
       <rect class="st" x="138" y="228" width="66" height="74" rx="6"/>
@@ -409,26 +409,26 @@ code{background:#252b38;color:#d5dbe5}
       <g class="person" transform="translate(171 282)"><circle cy="-13" r="6"/><rect x="-8" y="-5" width="16" height="18" rx="7"/></g>
       <g class="person" transform="translate(247 282)"><circle cy="-13" r="6"/><rect x="-8" y="-5" width="16" height="18" rx="7"/></g>
       <g class="person" transform="translate(323 282)"><circle cy="-13" r="6"/><rect x="-8" y="-5" width="16" height="18" rx="7"/></g>
-      <text class="rm" x="247" y="326" text-anchor="middle">স্টেশন = Pod</text>
-      <text class="rm" x="247" y="346" text-anchor="middle">যোগানদার = containerd</text>
+      <text class="rm" x="247" y="326" text-anchor="middle">রুম = Pod</text>
+      <text class="rm" x="247" y="346" text-anchor="middle">IT সাপোর্ট = containerd</text>
 
       
       <g class="zone kp"><rect class="z" x="390" y="164" width="182" height="200" rx="8"/></g>
-      <text class="rn" x="404" y="188">অর্ডার কাউন্টার</text>
-      <text class="rk" x="404" y="210">Coordinator</text>
+      <text class="rn" x="404" y="188">PABX রুম</text>
+      <text class="rk" x="404" y="210">Technician</text>
       <text class="rm" x="404" y="229">= kube-proxy</text>
       <rect class="chart" x="404" y="240" width="88" height="70" rx="4"/>
       <text class="mono" x="416" y="260">৫ → A</text>
       <text class="mono" x="416" y="279">৫ → B</text>
       <text class="mono" x="416" y="298">৫ → C</text>
       <g class="person kp" transform="translate(536 292)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
-      <text class="rm" x="481" y="332" text-anchor="middle">চার্ট = iptables</text>
-      <text class="rm" x="481" y="352" text-anchor="middle">কাউন্টার ৫ = ClusterIP</text>
+      <text class="rm" x="481" y="332" text-anchor="middle">সুইচবোর্ড = iptables</text>
+      <text class="rm" x="481" y="352" text-anchor="middle">হেল্পলাইন ৫ = ClusterIP</text>
       <path class="ar kp" d="M390 270 H 362" marker-end="url(#pl-a2)"/>
 
       
       <g class="zone ad"><rect class="z" x="34" y="380" width="538" height="140" rx="8"/></g>
-      <text class="rk" x="48" y="406">গ্যাজেট = Cluster Addons</text>
+      <text class="rk" x="48" y="406">অফিসের সুবিধা = Cluster Addons</text>
       <rect class="gz" x="88" y="424" width="26" height="32" rx="3"/>
       <path class="gp" d="M94 434 H108 M94 441 H108 M94 448 H104"/>
       <path class="gp thick" d="M208 440 H 264"/>
@@ -436,19 +436,19 @@ code{background:#252b38;color:#d5dbe5}
       <circle class="gz" cx="370" cy="440" r="17"/>
       <path class="gp" d="M370 440 L381 429"/><circle class="gd" cx="370" cy="440" r="2.5"/>
       <g class="person ad" transform="translate(505 452)"><circle cy="-13" r="7"/><rect x="-9" y="-4" width="18" height="20" rx="8"/></g>
-      <text class="rk" x="101" y="486" text-anchor="middle">ফোনবুক</text>
+      <text class="rk" x="101" y="486" text-anchor="middle">ডিরেক্টরি</text>
       <text class="rm" x="101" y="507" text-anchor="middle">CoreDNS</text>
-      <text class="rk" x="236" y="486" text-anchor="middle">পাইপলাইন</text>
+      <text class="rk" x="236" y="486" text-anchor="middle">ইন্টারকমের তার</text>
       <text class="rm" x="236" y="507" text-anchor="middle">CNI Plugin</text>
       <text class="rk" x="370" y="486" text-anchor="middle">মিটার</text>
       <text class="rm" x="370" y="507" text-anchor="middle">Metrics Server</text>
-      <text class="rk" x="505" y="486" text-anchor="middle">দারোয়ান</text>
+      <text class="rk" x="505" y="486" text-anchor="middle">রিসেপশন</text>
       <text class="rm" x="505" y="507" text-anchor="middle">Ingress Controller</text>
     </svg>
     <ul class="legend" aria-label="রঙের মানে">
-      <li><i style="--c:var(--l1)"></i>kubelet (Head Chef)</li>
-      <li><i style="--c:var(--l2)"></i>kube-proxy (Coordinator)</li>
-      <li><i style="--c:var(--l5)"></i>Cluster Addons (গ্যাজেট)</li>
+      <li><i style="--c:var(--l1)"></i>kubelet (ফ্লোর ইনচার্জ)</li>
+      <li><i style="--c:var(--l2)"></i>kube-proxy (PABX technician)</li>
+      <li><i style="--c:var(--l5)"></i>Cluster Addons (অফিসের সুবিধা)</li>
     </ul>
   </figure>
 </section>
@@ -457,28 +457,28 @@ code{background:#252b38;color:#d5dbe5}
   <header class="floor-head">
     <div class="tile word" style="--lc:#9aa5b6"><b>গল্প</b><span>উপমা</span></div>
     <div>
-      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: Kube Kitchen-এর ব্রাঞ্চে</h2>
+      <h2><a class="h-anchor" href="#golpo" aria-hidden="true" tabindex="-1">#</a>আগে গল্পটা: Kube Soft-এর একটা ফ্লোরে</h2>
       <p class="analog">দুপুরের খাবারের পর সিনিয়র DevOps ভাইয়ের টিস্যু-পেপার ক্লাস</p>
     </div>
   </header>
 
-  <p>লাঞ্চের পর সেই সিনিয়র DevOps ভাই ক্যান্টিনের টিস্যুতে Kube Kitchen-এর একটা ব্রাঞ্চ আঁকতে আঁকতে বললেন, “হেড অফিস তো দেখলে (<a href="00-k8s-architecture.html">00</a>)। ওখানে ঠিক হয় কোন ব্রাঞ্চে কী রান্না হবে, আর সব অর্ডারের হিসাব থাকে খাতায় (etcd)। এবার ব্রাঞ্চের ভেতরে চলো। প্রতিটা ব্রাঞ্চ হলো একটা Worker Node।”</p>
-  <p>“মজার ব্যাপার হলো, হেড অফিস নিজে কোনো ব্রাঞ্চে গিয়ে রাঁধে না। প্রতিটা ব্রাঞ্চের ভেতরে তিন দল মিলে কাজটা সারে। এদের চিনে ফেললে Worker Node আর কোনোদিন রহস্য লাগবে না।”</p>
+  <p>লাঞ্চের পর সেই সিনিয়র DevOps ভাই ক্যান্টিনের টিস্যুতে Kube Soft-এর একটা ফ্লোর আঁকতে আঁকতে বললেন, “উপরতলার হেড অফিস তো দেখলে (<a href="00-k8s-architecture.html">00</a>)। ওখানে ঠিক হয় কোন ফ্লোরে কোন কাজ বসবে, আর সব টিকিটের হিসাব থাকে খাতায় (etcd)। এবার নিচে, একটা ফ্লোরের ভেতরে চলো। প্রতিটা ফ্লোর হলো একটা Worker Node।”</p>
+  <p>“মজার ব্যাপার হলো, হেড অফিসের কেউ নিচে নেমে নিজে কাজ করে না। প্রতিটা ফ্লোরের ভেতরে তিন দল মিলে কাজটা সারে। এদের চিনে ফেললে Worker Node আর কোনোদিন রহস্য লাগবে না।”</p>
 
   <div class="trio">
     <div style="--dc:var(--l1)">
-      <h4>Head Chef = kubelet</h4>
-      <p>হেড অফিস থেকে অর্ডার টিকিট (PodSpec) আসে। Head Chef নিজে চুলায় দাঁড়ান না। যোগানদারকে (containerd) বলে দেন কোন স্টেশনে (Pod) কী রান্না বসাতে হবে, সে চুলা জ্বালিয়ে স্টেশন সাজিয়ে দেয়। একটু পরপর চেখে দেখেন (probe)। খাবার পুড়ে গেলে নতুন করে রাঁধান (restart)। আর নিয়ম করে হেড অফিসে খবর পাঠান, “সব ঠিক আছে” (status report)।</p>
-      <small>Head Chef ব্রাঞ্চের স্থায়ী কর্মী, কোনো অর্ডারের অংশ নন।</small>
+      <h4>ফ্লোর ইনচার্জ = kubelet</h4>
+      <p>হেড অফিস থেকে কাজের টিকিট (PodSpec) আসে। ফ্লোর ইনচার্জ নিজে বসে কাজ করেন না। IT সাপোর্টের লোককে (containerd) বলে দেন কোন রুমে (Pod) কী setup লাগবে; সে image দিয়ে PC সাজিয়ে রুম চালু করে দেয়। ইনচার্জ একটু পরপর রুমে উঁকি দিয়ে খোঁজ নেন (probe)। কেউ আটকে গেলে নতুন করে শুরু করান (restart)। আর নিয়ম করে হেড অফিসে খবর পাঠান, “সব ঠিক আছে” (status report)।</p>
+      <small>ফ্লোর ইনচার্জ ফ্লোরের স্থায়ী লোক, কোনো টিকিটের অংশ নন।</small>
     </div>
     <div style="--dc:var(--l2)">
-      <h4>Traffic Coordinator = kube-proxy</h4>
-      <p>কাস্টমার বলে, “কাউন্টার ৫-এ ফুচকার অর্ডার দিলাম” (ClusterIP)। কাউন্টার ৫ আসলে কোনো একজন মানুষ নয়, শুধু একটা নম্বর। ফুচকা বানায় তিনটা স্টেশন: A, B আর C (Pod)। Coordinator দেয়ালে একটা চার্ট টাঙিয়ে দেন: “কাউন্টার ৫-এর অর্ডার A, B বা C, যেকোনো একটায় যাবে” (iptables rule)।</p>
-      <small>অর্ডার এলে Coordinator-কে আর লাগে না, চার্ট দেখেই কাজ হয়। packet-ও তেমনি kube-proxy-র ভেতর দিয়ে যায় না।</small>
+      <h4>PABX technician = kube-proxy</h4>
+      <p>কেউ বলে, “payment টিমের হেল্পলাইন ৫-এ ফোন দিলাম” (ClusterIP)। হেল্পলাইন ৫ আসলে কোনো একজন মানুষ নয়, শুধু একটা নম্বর। কলটা ধরে তিনটা রুম: A, B আর C (Pod)। Technician অফিসের PABX সুইচবোর্ডে একটা নিয়ম বসিয়ে দেন: “৫-এ কল এলে A, B বা C, যেকোনো একটায় যাবে” (iptables rule)।</p>
+      <small>কল এলে technician-কে আর লাগে না, সুইচবোর্ড নিজেই কল ঘুরিয়ে দেয়। packet-ও তেমনি kube-proxy-র ভেতর দিয়ে যায় না।</small>
     </div>
     <div style="--dc:var(--l5)">
-      <h4>গ্যাজেট = Cluster Addons</h4>
-      <p>ব্রাঞ্চ খুললে দেয়াল আর চুলা পাওয়া যায়। কিন্তু ফোনবুক (CoreDNS), ব্রাঞ্চে ব্রাঞ্চে পাইপলাইন (CNI), গ্যাস-বিদ্যুতের মিটার (Metrics Server), আর গেটের দারোয়ান (Ingress Controller) আলাদা করে কিনে বসাতে হয়।</p>
+      <h4>অফিসের সুবিধা = Cluster Addons</h4>
+      <p>ফ্লোর ভাড়া নিলে দেয়াল আর বিদ্যুৎ পাওয়া যায়। কিন্তু অফিস ডিরেক্টরি (CoreDNS), রুমে রুমে আর ফ্লোরে ফ্লোরে ইন্টারকমের তার (CNI), বিদ্যুতের মিটার (Metrics Server), আর নিচতলার রিসেপশন (Ingress Controller) আলাদা করে বসাতে হয়।</p>
       <small>এগুলো Kubernetes-এর core binary-তে নেই। কোন ব্র্যান্ড বসাবে, সেটা তোমার পছন্দ।</small>
     </div>
   </div>
@@ -486,23 +486,23 @@ code{background:#252b38;color:#d5dbe5}
   <p>পুরো উপমাটা এক টেবিলে। বাঁ দিকের রঙের দাগ বলে দিচ্ছে জিনিসটা কোন দলের:</p>
   <div class="tblwrap">
     <table class="tbl map">
-      <thead><tr><th>রেস্টুরেন্টে</th><th>Kubernetes-এ</th><th>এক লাইনে কাজ</th></tr></thead>
+      <thead><tr><th>কোম্পানিতে</th><th>Kubernetes-এ</th><th>এক লাইনে কাজ</th></tr></thead>
       <tbody>
-        <tr><td>হেড অফিস</td><td>Control Plane</td><td>সিদ্ধান্ত নেয়, সব হিসাব রাখে (রিসেপশন = API Server, বণ্টন ডেস্ক = scheduler)</td></tr>
-        <tr><td>অর্ডারের খাতা</td><td>etcd</td><td>cluster-এর সব তথ্য জমা রাখে</td></tr>
-        <tr><td>একটা ব্রাঞ্চ</td><td>Worker Node</td><td>যেখানে আসল কাজ চলে</td></tr>
-        <tr data-l="1"><td>অর্ডার টিকিট</td><td>PodSpec</td><td>কোন image, কত CPU/RAM, কোন probe</td></tr>
-        <tr data-l="1"><td>Head Chef</td><td>kubelet</td><td>Pod চালায়, দেখভাল করে, রিপোর্ট দেয়</td></tr>
-        <tr data-l="1"><td>যোগানদার</td><td>containerd (Container Runtime)</td><td>আসলে container চালু করে</td></tr>
-        <tr data-l="1"><td>রান্নার স্টেশন</td><td>Pod</td><td>এক বা একাধিক container-এর ঘর</td></tr>
-        <tr data-l="1"><td>চেখে দেখা</td><td>Liveness / Readiness probe</td><td>app সুস্থ কি না যাচাই</td></tr>
-        <tr data-l="2"><td>কাউন্টার ৫</td><td>Service-এর ClusterIP</td><td>কখনো না বদলানো virtual ঠিকানা</td></tr>
-        <tr data-l="2"><td>দেয়ালের চার্ট</td><td>iptables / IPVS / nftables rule</td><td>ClusterIP থেকে Pod IP-তে পাঠানোর নিয়ম</td></tr>
-        <tr data-l="2"><td>Traffic Coordinator</td><td>kube-proxy</td><td>চার্ট লেখে আর হালনাগাদ রাখে</td></tr>
-        <tr data-l="5"><td>ফোনবুক</td><td>CoreDNS</td><td>নাম থেকে IP</td></tr>
-        <tr data-l="5"><td>পাইপলাইন</td><td>CNI Plugin</td><td>Pod-কে IP দেয়, node-to-node network বানায়</td></tr>
+        <tr><td>হেড অফিস</td><td>Control Plane</td><td>সিদ্ধান্ত নেয়, সব হিসাব রাখে (টিকিট ডেস্ক = API Server, রিসোর্স ডেস্ক = scheduler)</td></tr>
+        <tr><td>টিকিটের খাতা</td><td>etcd</td><td>cluster-এর সব তথ্য জমা রাখে</td></tr>
+        <tr><td>একটা ফ্লোর</td><td>Worker Node</td><td>যেখানে আসল কাজ চলে</td></tr>
+        <tr data-l="1"><td>কাজের টিকিট</td><td>PodSpec</td><td>কোন image, কত CPU/RAM, কোন probe</td></tr>
+        <tr data-l="1"><td>ফ্লোর ইনচার্জ</td><td>kubelet</td><td>Pod চালায়, দেখভাল করে, রিপোর্ট দেয়</td></tr>
+        <tr data-l="1"><td>IT সাপোর্টের লোক</td><td>containerd (Container Runtime)</td><td>আসলে container চালু করে</td></tr>
+        <tr data-l="1"><td>একটা রুম</td><td>Pod</td><td>এক বা একাধিক container-এর ঘর</td></tr>
+        <tr data-l="1"><td>রুমে উঁকি দিয়ে খোঁজ নেওয়া</td><td>Liveness / Readiness probe</td><td>app সুস্থ কি না যাচাই</td></tr>
+        <tr data-l="2"><td>হেল্পলাইন ৫</td><td>Service-এর ClusterIP</td><td>কখনো না বদলানো virtual ঠিকানা</td></tr>
+        <tr data-l="2"><td>PABX সুইচবোর্ডের নিয়ম</td><td>iptables / IPVS / nftables rule</td><td>ClusterIP থেকে Pod IP-তে পাঠানোর নিয়ম</td></tr>
+        <tr data-l="2"><td>PABX technician</td><td>kube-proxy</td><td>নিয়ম লেখে আর হালনাগাদ রাখে</td></tr>
+        <tr data-l="5"><td>অফিস ডিরেক্টরি</td><td>CoreDNS</td><td>নাম থেকে IP</td></tr>
+        <tr data-l="5"><td>ইন্টারকমের তার</td><td>CNI Plugin</td><td>Pod-কে IP দেয়, node-to-node network বানায়</td></tr>
         <tr data-l="5"><td>মিটার</td><td>Metrics Server</td><td>CPU আর RAM-এর মাপ</td></tr>
-        <tr data-l="5"><td>গেটের দারোয়ান</td><td>Ingress Controller</td><td>বাইরের HTTP ট্রাফিক ভেতরে আনে</td></tr>
+        <tr data-l="5"><td>নিচতলার রিসেপশন</td><td>Ingress Controller</td><td>বাইরের HTTP ট্রাফিক ভেতরে আনে</td></tr>
       </tbody>
     </table>
   </div>
@@ -513,7 +513,7 @@ code{background:#252b38;color:#d5dbe5}
     <div class="tile word" style="--lc:#9aa5b6"><b>নকশা</b><span>Node</span></div>
     <div>
       <h2><a class="h-anchor" href="#naksha" aria-hidden="true" tabindex="-1">#</a>Node-এর ভেতরে কে কোথায় থাকে</h2>
-      <p class="analog">ব্রাঞ্চের ফ্লোর-প্ল্যান</p>
+      <p class="analog">একটা ফ্লোরের নকশা</p>
     </div>
   </header>
 
@@ -602,8 +602,8 @@ code{background:#252b38;color:#d5dbe5}
   <header class="floor-head">
     <div class="tile dark" style="--lc:var(--l1)"><b>১</b><span>kubelet</span></div>
     <div>
-      <h2><a class="h-anchor" href="#kubelet" aria-hidden="true" tabindex="-1">#</a>kubelet: ব্রাঞ্চের Head Chef</h2>
-      <p class="analog">রেস্টুরেন্টের Head Chef</p>
+      <h2><a class="h-anchor" href="#kubelet" aria-hidden="true" tabindex="-1">#</a>kubelet: ফ্লোরের ইনচার্জ</h2>
+      <p class="analog">টিকিট হাতে ফ্লোর ইনচার্জ</p>
     </div>
   </header>
 
@@ -641,7 +641,7 @@ $ sudo crictl pods              # CRI দিয়ে containerd-কে জি�
 $ sudo crictl ps                # আর কোন কোন container চলছে</code></pre>
   </figure>
 
-  <h3>PodSpec: Head Chef-এর অর্ডার টিকিট</h3>
+  <h3>PodSpec: ফ্লোর ইনচার্জের হাতে কাজের টিকিট</h3>
   <p>নিচের Pod-টা kubelet-এর হাতে গেলে সে ঠিক কী কী করবে, comment-এ লেখা আছে। probe-এর সংখ্যাগুলো খেয়াল করো, simulator-এও এগুলোই দেখবে।</p>
   <figure class="code">
     <figcaption class="code-head"><span><span class="ch-k">pod-web.yaml</span><span class="ch-d">probe-সহ একটা Pod</span></span></figcaption>
@@ -698,7 +698,7 @@ evictionHard:
     <div class="tile" style="--lc:var(--l2)"><b>২</b><span>kube-proxy</span></div>
     <div>
       <h2><a class="h-anchor" href="#kube-proxy" aria-hidden="true" tabindex="-1">#</a>kube-proxy: রাস্তার নিয়ম লেখে, ট্রাফিক ছোঁয় না</h2>
-      <p class="analog">অর্ডার কাউন্টারের Traffic Coordinator</p>
+      <p class="analog">PABX রুমের technician</p>
     </div>
   </header>
 
@@ -807,8 +807,8 @@ $ sudo nft list table ip kube-proxy                              # nftables mode
   <header class="floor-head">
     <div class="tile" style="--lc:var(--l5)"><b>৩</b><span>Addons</span></div>
     <div>
-      <h2><a class="h-anchor" href="#addons" aria-hidden="true" tabindex="-1">#</a>Cluster Addons: বাড়তি গ্যাজেট, কিন্তু এদের ছাড়া চলে না</h2>
-      <p class="analog">রান্নাঘরের গ্যাজেট</p>
+      <h2><a class="h-anchor" href="#addons" aria-hidden="true" tabindex="-1">#</a>Cluster Addons: বাড়তি সুবিধা, কিন্তু এদের ছাড়া চলে না</h2>
+      <p class="analog">অফিসের সুবিধা</p>
     </div>
   </header>
 
@@ -817,12 +817,12 @@ $ sudo nft list table ip kube-proxy                              # nftables mode
 
   <div class="duo">
     <div style="--dc:var(--l5)">
-      <h4>CoreDNS, ফোনবুক</h4>
+      <h4>CoreDNS, অফিস ডিরেক্টরি</h4>
       <p>প্রতিটা Service একটা নাম পায়: <code>&lt;service&gt;.&lt;namespace&gt;.svc.cluster.local</code>। CoreDNS API Server watch করে নাম আর ClusterIP-এর তালিকা রাখে। আর kubelet প্রতিটা Pod-এর <code>/etc/resolv.conf</code>-এ CoreDNS-এর ঠিকানা (kube-dns Service, সাধারণত <code>10.96.0.10</code>) বসিয়ে দেয়।</p>
       <p class="miss"><b>না থাকলে:</b> <code>curl http://backend</code> fail করবে। Pod-রা শুধু IP দিয়ে কথা বলতে পারবে।</p>
     </div>
     <div style="--dc:var(--l5)">
-      <h4>CNI Plugin, পাইপলাইন</h4>
+      <h4>CNI Plugin, ইন্টারকমের তার</h4>
       <p>Pod তৈরির সময় container runtime CNI plugin-কে ডাকে। plugin একটা veth pair বানায়, node-এর podCIDR থেকে IP দেয়, আর অন্য node-এর Pod-দের কাছে পৌঁছানোর route বা tunnel বানায়। Flannel সহজ (VXLAN overlay), Calico দেয় BGP আর NetworkPolicy, Cilium চলে eBPF দিয়ে।</p>
       <p class="miss"><b>না থাকলে:</b> node NotReady থাকে, তাই scheduler সেখানে নতুন Pod পাঠায় না, Pod <code>Pending</code>-এ আটকে থাকে (নতুন cluster-এ CoreDNS-ও তাই Pending)। চালু cluster-এ CNI হঠাৎ ভাঙলে, যে Pod আগেই ওই node-এ বসেছে সেগুলো <code>ContainerCreating</code>-এ আটকায়।</p>
     </div>
@@ -832,7 +832,7 @@ $ sudo nft list table ip kube-proxy                              # nftables mode
       <p class="miss"><b>না থাকলে:</b> <code>kubectl top</code> দেখায় <code>error: Metrics API not available</code>, আর CPU-ভিত্তিক HPA স্কেল করতে পারে না।</p>
     </div>
     <div style="--dc:var(--l5)">
-      <h4>Ingress Controller, দারোয়ান</h4>
+      <h4>Ingress Controller, নিচতলার রিসেপশন</h4>
       <p>বাইরে থেকে আসা HTTP(S) request-এর host আর path দেখে ঠিক Service-এর Pod-এ পাঠায়, TLS-ও সামলায়। Ingress YAML শুধু একটা নির্দেশপত্র। Traefik বা HAProxy-র মতো কোনো controller সেটা পড়ে নিজের proxy সাজায়। নতুন প্রজেক্টে Gateway API-ও দেখে নিও।</p>
       <p class="miss"><b>না থাকলে:</b> Ingress object লিখলেও কিছুই হবে না, কারণ কেউ সেটা পড়ছে না।</p>
     </div>
@@ -903,7 +903,7 @@ spec:
   </figure>
   <p>HPA-র হিসাবটা সহজ: <code>desiredReplicas = ceil(এখনকার replicas × এখনকার CPU ÷ target)</code>। ২টা Pod ৮৫% CPU-তে থাকলে ceil(2 × 85 ÷ 50) = ceil(3.4) = ৪টা Pod। simulator-এর ৩ নম্বর tab-এ এটাই চোখের সামনে ঘটবে।</p>
 
-  <h3>Ingress: দারোয়ানের নির্দেশপত্র</h3>
+  <h3>Ingress: রিসেপশনের নির্দেশপত্র</h3>
   <figure class="code">
     <figcaption class="code-head"><span>ingress-shop.yaml</span></figcaption>
 <pre><code>apiVersion: networking.k8s.io/v1
@@ -937,7 +937,7 @@ spec:
   <header class="floor-head">
     <div class="tile word" style="--lc:var(--ink)"><b>৪</b><span>simulator</span></div>
     <div>
-      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>Simulator: রান্নাঘরে ঢুকে দেখো</h2>
+      <h2><a class="h-anchor" href="#lab" aria-hidden="true" tabindex="-1">#</a>Simulator: ফ্লোরে ঢুকে দেখো</h2>
       <p class="analog">বাটন চাপো, আর দেখো কে কাকে কী বলে</p>
     </div>
   </header>
@@ -1005,7 +1005,7 @@ spec:
   </footer>
 </section>
 </div>
-<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Kubernetes-এর নকশা" href="00-k8s-architecture.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০০ Kubernetes-এর নকশা</span></a><a rel="next" aria-label="পরের নোট: RBAC সহজ পথ" href="02-k8s-rbac.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০২ RBAC সহজ পথ</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#golpo" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">রেস্টুরেন্টের গল্প</a></li><li><a href="#naksha" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Node-এর নকশা</a></li><li><a href="#kubelet" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">kubelet</a></li><li><a href="#kube-proxy" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">kube-proxy</a></li><li><a href="#addons" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Cluster Addons</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Simulator</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক নজরে</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
+<nav aria-label="আগের আর পরের নোট" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের নোট: Kubernetes-এর নকশা" href="00-k8s-architecture.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">০০ Kubernetes-এর নকশা</span></a><a rel="next" aria-label="পরের নোট: RBAC সহজ পথ" href="02-k8s-rbac.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">০২ RBAC সহজ পথ</span></a></nav></article><aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#golpo" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">কোম্পানির গল্প</a></li><li><a href="#naksha" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Node-এর নকশা</a></li><li><a href="#kubelet" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">kubelet</a></li><li><a href="#kube-proxy" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">kube-proxy</a></li><li><a href="#addons" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Cluster Addons</a></li><li><a href="#lab" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">Simulator</a></li><li><a href="#recap" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">এক নজরে</a></li></ul></nav></div></aside></div><footer class="nwrap mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Kubernetes রোডম্যাপ: শূন্য থেকে CKA, তারপর production।</footer></main><div aria-hidden="true" class="col-start-4 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div></div>
 <script>
 (function(){
 'use strict';
@@ -1423,7 +1423,7 @@ const B = {
   },
   steps: [
     { t: 'Service তৈরি',
-      d: 'তুমি backend নামে একটা Service বানালে। API Server তাকে একটা virtual IP দিল: 10.96.45.10। এই IP কোনো network card-এ বসানো নেই। এটা শুধু একটা নিয়মের ঠিকানা, ঠিক রেস্টুরেন্টের “কাউন্টার ৫”-এর মতো।',
+      d: 'তুমি backend নামে একটা Service বানালে। API Server তাকে একটা virtual IP দিল: 10.96.45.10। এই IP কোনো network card-এ বসানো নেই। এটা শুধু একটা নিয়মের ঠিকানা, ঠিক অফিসের “হেল্পলাইন ৫”-এর মতো।',
       run: async c => { c.on('api'); await c.wait(300); c.show('svc'); c.pulse('svc'); await c.wait(900); c.off('api'); } },
     { t: 'EndpointSlice তৈরি',
       d: 'EndpointSlice controller দেখল selector app: backend-এর সাথে কোন কোন Pod মেলে, আর তাদের মধ্যে কারা Ready। সেই Pod-গুলোর IP একটা তালিকায় লিখল। Pod বাড়লে-কমলে এই তালিকাও সাথে সাথে বদলায়।',
