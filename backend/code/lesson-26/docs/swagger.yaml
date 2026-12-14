@@ -1,0 +1,2136 @@
+basePath: /api/v1
+definitions:
+  address.addressRequest:
+    properties:
+      city:
+        maxLength: 50
+        type: string
+      line:
+        maxLength: 200
+        type: string
+      name:
+        maxLength: 100
+        type: string
+      phone:
+        maxLength: 20
+        minLength: 6
+        type: string
+    required:
+    - city
+    - line
+    - name
+    - phone
+    type: object
+  address.addressResponse:
+    properties:
+      city:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+      line:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+    type: object
+  address.listResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/address.addressResponse'
+        type: array
+    type: object
+  audit.recordResponse:
+    properties:
+      action:
+        type: string
+      actor_id:
+        type: integer
+      created_at:
+        type: string
+      details:
+        additionalProperties: {}
+        type: object
+      id:
+        type: integer
+      target_id:
+        type: integer
+      target_type:
+        type: string
+    type: object
+  auth.forgotRequest:
+    properties:
+      email:
+        maxLength: 254
+        type: string
+    required:
+    - email
+    type: object
+  auth.loginRequest:
+    properties:
+      email:
+        maxLength: 254
+        type: string
+      password:
+        maxLength: 72
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  auth.meResponse:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      email_verified:
+        type: boolean
+      id:
+        type: integer
+      name:
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+      role:
+        type: string
+    type: object
+  auth.messageResponse:
+    properties:
+      message:
+        type: string
+    type: object
+  auth.refreshRequest:
+    properties:
+      refresh_token:
+        maxLength: 100
+        type: string
+    required:
+    - refresh_token
+    type: object
+  auth.registerRequest:
+    properties:
+      email:
+        maxLength: 254
+        type: string
+      name:
+        maxLength: 100
+        type: string
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+    required:
+    - email
+    - name
+    - password
+    type: object
+  auth.resetRequest:
+    properties:
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+      token:
+        maxLength: 100
+        type: string
+    required:
+    - password
+    - token
+    type: object
+  auth.tokenRequest:
+    properties:
+      token:
+        maxLength: 100
+        type: string
+    required:
+    - token
+    type: object
+  auth.tokenResponse:
+    properties:
+      access_expires_at:
+        type: string
+      access_token:
+        type: string
+      refresh_expires_at:
+        type: string
+      refresh_token:
+        description: 'empty for browsers: they get the cookie'
+        type: string
+      user:
+        $ref: '#/definitions/auth.userResponse'
+    type: object
+  auth.userResponse:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      email_verified:
+        type: boolean
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+    type: object
+  cart.addRequest:
+    properties:
+      product_id:
+        type: integer
+      quantity:
+        maximum: 20
+        minimum: 1
+        type: integer
+    required:
+    - product_id
+    - quantity
+    type: object
+  cart.cartResponse:
+    properties:
+      item_count:
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/cart.itemResponse'
+        type: array
+      subtotal_paisa:
+        type: integer
+    type: object
+  cart.itemResponse:
+    properties:
+      available:
+        type: boolean
+      line_total_paisa:
+        type: integer
+      name:
+        type: string
+      product_id:
+        type: integer
+      quantity:
+        type: integer
+      slug:
+        type: string
+      stock:
+        type: integer
+      unit_price_paisa:
+        type: integer
+    type: object
+  cart.setRequest:
+    properties:
+      quantity:
+        maximum: 20
+        minimum: 1
+        type: integer
+    required:
+    - quantity
+    type: object
+  category.categoryRequest:
+    properties:
+      name:
+        maxLength: 50
+        type: string
+      slug:
+        maxLength: 60
+        type: string
+    required:
+    - name
+    - slug
+    type: object
+  category.categoryResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
+  category.listResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/category.categoryResponse'
+        type: array
+    type: object
+  coupon.couponRequest:
+    properties:
+      code:
+        maxLength: 30
+        minLength: 3
+        type: string
+      expires_at:
+        description: optional, like "2027-01-31T23:59:59+06:00"
+        type: string
+      max_uses:
+        minimum: 1
+        type: integer
+      percent_off:
+        maximum: 90
+        minimum: 1
+        type: integer
+    required:
+    - code
+    - max_uses
+    - percent_off
+    type: object
+  coupon.couponResponse:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      expires_at:
+        type: string
+      id:
+        type: integer
+      max_uses:
+        type: integer
+      percent_off:
+        type: integer
+      used_count:
+        type: integer
+    type: object
+  httpx.ErrorResponse:
+    properties:
+      error:
+        type: string
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+      request_id:
+        type: string
+    type: object
+  httpx.Meta:
+    properties:
+      last_page:
+        type: integer
+      page:
+        type: integer
+      per_page:
+        type: integer
+      total:
+        type: integer
+    type: object
+  info.infoResponse:
+    properties:
+      env:
+        type: string
+      go:
+        type: string
+      name:
+        type: string
+    type: object
+  order.checkoutRequest:
+    properties:
+      address_id:
+        type: integer
+      coupon_code:
+        description: optional
+        maxLength: 30
+        type: string
+    required:
+    - address_id
+    type: object
+  order.itemResponse:
+    properties:
+      line_total_paisa:
+        type: integer
+      name:
+        type: string
+      product_id:
+        type: integer
+      quantity:
+        type: integer
+      unit_price_paisa:
+        type: integer
+    type: object
+  order.listResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/order.orderResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/httpx.Meta'
+    type: object
+  order.orderResponse:
+    properties:
+      coupon_id:
+        type: integer
+      created_at:
+        type: string
+      discount_paisa:
+        type: integer
+      id:
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/order.itemResponse'
+        type: array
+      paid_at:
+        type: string
+      ship_to:
+        $ref: '#/definitions/order.shipTo'
+      status:
+        type: string
+      subtotal_paisa:
+        type: integer
+      total_paisa:
+        type: integer
+      user_id:
+        type: integer
+    type: object
+  order.shipTo:
+    properties:
+      city:
+        type: string
+      line:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+    type: object
+  order.statusRequest:
+    properties:
+      status:
+        enum:
+        - pending_payment
+        - paid
+        - processing
+        - shipped
+        - delivered
+        - cancelled
+        - refunded
+        type: string
+    required:
+    - status
+    type: object
+  payment.IPN:
+    properties:
+      amount_paisa:
+        type: integer
+      status:
+        description: VALID or FAILED
+        type: string
+      tran_id:
+        type: string
+      val_id:
+        type: string
+    type: object
+  payment.payResponse:
+    properties:
+      amount_paisa:
+        type: integer
+      payment_url:
+        type: string
+      tran_id:
+        type: string
+    type: object
+  product.imageResponse:
+    properties:
+      content_type:
+        type: string
+      id:
+        type: integer
+      size_bytes:
+        type: integer
+      url:
+        type: string
+    type: object
+  product.listResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/product.productResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/httpx.Meta'
+      next_cursor:
+        type: string
+    type: object
+  product.productRequest:
+    properties:
+      category:
+        description: a category slug, like "toys"
+        type: string
+      description:
+        maxLength: 2000
+        type: string
+      is_active:
+        description: 'missing: true, on sale at once'
+        type: boolean
+      name:
+        maxLength: 120
+        type: string
+      price_paisa:
+        type: integer
+      slug:
+        description: 'empty: made from the name'
+        maxLength: 120
+        type: string
+    required:
+    - category
+    - name
+    - price_paisa
+    - slug
+    type: object
+  product.productResponse:
+    properties:
+      category_id:
+        type: integer
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      images:
+        items:
+          $ref: '#/definitions/product.imageResponse'
+        type: array
+      is_active:
+        type: boolean
+      name:
+        type: string
+      price_paisa:
+        type: integer
+      slug:
+        type: string
+      stock:
+        type: integer
+    type: object
+  product.stockRequest:
+    properties:
+      stock:
+        maximum: 100000
+        minimum: 0
+        type: integer
+    required:
+    - stock
+    type: object
+  report.Day:
+    properties:
+      date:
+        description: YYYY-MM-DD
+        type: string
+      orders:
+        type: integer
+      refunded_orders:
+        type: integer
+      refunded_paisa:
+        type: integer
+      total_paisa:
+        type: integer
+    type: object
+  report.Product:
+    properties:
+      line_total_paisa:
+        type: integer
+      name:
+        type: string
+      product_id:
+        type: integer
+      quantity:
+        type: integer
+    type: object
+  report.Sales:
+    properties:
+      average_order_paisa:
+        type: integer
+      days:
+        description: only days with paid orders
+        items:
+          $ref: '#/definitions/report.Day'
+        type: array
+      from:
+        type: string
+      refunded:
+        allOf:
+        - $ref: '#/definitions/report.Totals'
+        description: paid, then given back
+      sales:
+        allOf:
+        - $ref: '#/definitions/report.Totals'
+        description: paid and kept
+      time_zone:
+        type: string
+      to:
+        type: string
+      top_products:
+        items:
+          $ref: '#/definitions/report.Product'
+        type: array
+    type: object
+  report.Totals:
+    properties:
+      orders:
+        type: integer
+      total_paisa:
+        type: integer
+    type: object
+  user.roleRequest:
+    properties:
+      role:
+        enum:
+        - owner
+        - manager
+        - staff
+        - customer
+        type: string
+    required:
+    - role
+    type: object
+  user.userResponse:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: The shop's HTTP API. Money is in paisa (100 paisa = 1 taka).
+  title: shopapi
+  version: 1.0.0
+paths:
+  /addresses:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/address.listResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: My addresses
+      tags:
+      - addresses
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: the address
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/address.addressRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/address.addressResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add an address
+      tags:
+      - addresses
+  /addresses/{id}:
+    delete:
+      parameters:
+      - description: address id
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: no such address, or not yours
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete one of my addresses
+      tags:
+      - addresses
+    get:
+      parameters:
+      - description: address id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/address.addressResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: no such address, or not yours
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: One of my addresses
+      tags:
+      - addresses
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: address id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: the address
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/address.addressRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/address.addressResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: no such address, or not yours
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Change one of my addresses
+      tags:
+      - addresses
+  /audit-logs:
+    get:
+      parameters:
+      - description: user, product or order
+        in: query
+        name: target_type
+        type: string
+      - description: the changed row's id
+        in: query
+        name: target_id
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            properties:
+              data:
+                items:
+                  $ref: '#/definitions/audit.recordResponse'
+                type: array
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs audit:read
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Who changed what (newest first)
+      tags:
+      - audit
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: email and password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.tokenResponse'
+        "401":
+          description: wrong email or password
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "429":
+          description: 'too many tries: wait Retry-After seconds'
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Log in
+      tags:
+      - auth
+  /auth/logout:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 'apps: the refresh token'
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/auth.refreshRequest'
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: refresh token required
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Log out this device
+      tags:
+      - auth
+  /auth/logout-all:
+    post:
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Log out every device
+      tags:
+      - auth
+  /auth/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.meResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Who am I?
+      tags:
+      - auth
+  /auth/password/forgot:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: the account's email
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.forgotRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: the same answer whether the email has an account or not
+          schema:
+            $ref: '#/definitions/auth.messageResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Email me a password reset link
+      tags:
+      - auth
+  /auth/password/reset:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: token and the new password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.resetRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: invalid or expired token
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Set a new password with the token from the link
+      tags:
+      - auth
+  /auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Apps send the refresh token in the body, browsers in the refresh_token
+        cookie. Each refresh token works once.
+      parameters:
+      - description: 'apps: the refresh token'
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/auth.refreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.tokenResponse'
+        "401":
+          description: missing, used or expired refresh token
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: cookie sent from a website not in CORS_ORIGINS
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: A new access token from a refresh token
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: name, email, password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.registerRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/auth.userResponse'
+        "409":
+          description: email already registered
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Sign up (always as a customer)
+      tags:
+      - auth
+  /auth/verify-email:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: the token from the email
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.tokenRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: invalid or expired token
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Verify the email with the token from the link
+      tags:
+      - auth
+  /auth/verify-email/request:
+    post:
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/auth.messageResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: email already verified
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Email me a verification link
+      tags:
+      - auth
+  /cart:
+    delete:
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs cart:use (customers)
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Empty the cart
+      tags:
+      - cart
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/cart.cartResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs cart:use (customers)
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: My cart, at today's prices
+      tags:
+      - cart
+  /cart/items:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: product_id and quantity
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/cart.addRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: the whole cart
+          schema:
+            $ref: '#/definitions/cart.cartResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs cart:use (customers)
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: product not found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: only N left, or out of stock
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Put a product in the cart (adds to its quantity)
+      tags:
+      - cart
+  /cart/items/{id}:
+    delete:
+      parameters:
+      - description: product id
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs cart:use (customers)
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: product not in cart
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Take a product out of the cart
+      tags:
+      - cart
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: product id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: the new quantity
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/cart.setRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: the whole cart
+          schema:
+            $ref: '#/definitions/cart.cartResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs cart:use (customers)
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: product not found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: only N left, or out of stock
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Set a product's quantity in the cart
+      tags:
+      - cart
+  /categories:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/category.listResponse'
+      summary: All categories
+      tags:
+      - categories
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: name and slug
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/category.categoryRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/category.categoryResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs category:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: slug already used
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a category
+      tags:
+      - categories
+  /categories/{id}:
+    delete:
+      parameters:
+      - description: category id
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs category:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a category
+      tags:
+      - categories
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: category id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: name and slug
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/category.categoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/category.categoryResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs category:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: slug already used
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Change a category
+      tags:
+      - categories
+  /coupons:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            properties:
+              data:
+                items:
+                  $ref: '#/definitions/coupon.couponResponse'
+                type: array
+            type: object
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs coupon:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: All coupons
+      tags:
+      - coupons
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: the coupon
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/coupon.couponRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/coupon.couponResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs coupon:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: coupon code already exists
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a coupon
+      tags:
+      - coupons
+  /info:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/info.infoResponse'
+      summary: The API's name, environment and Go version
+      tags:
+      - info
+  /orders:
+    get:
+      parameters:
+      - description: pending_payment, paid, processing, shipped, delivered, cancelled
+          or refunded
+        in: query
+        name: status
+        type: string
+      - description: only with order:read_all
+        in: query
+        name: user_id
+        type: integer
+      - description: 1, 2, ...
+        in: query
+        name: page
+        type: integer
+      - description: at most 100
+        in: query
+        name: per_page
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/order.listResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: 'Orders: staff and up see all, customers their own'
+      tags:
+      - orders
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: a new random value per checkout
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: coupon_code is optional
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/order.checkoutRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'same key and body again: the first order'
+          schema:
+            $ref: '#/definitions/order.orderResponse'
+        "201":
+          description: order placed
+          schema:
+            $ref: '#/definitions/order.orderResponse'
+        "400":
+          description: no Idempotency-Key
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs cart:use (customers)
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: cart is empty, or not enough stock
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: 'Checkout: turn the cart into an order'
+      tags:
+      - orders
+  /orders/{id}:
+    get:
+      parameters:
+      - description: order id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/order.orderResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: no such order, or not yours
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: One order
+      tags:
+      - orders
+  /orders/{id}/cancel:
+    post:
+      parameters:
+      - description: order id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/order.orderResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: no such order, or not yours
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: only an unpaid order can be cancelled
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Cancel my unpaid order (stock goes back)
+      tags:
+      - orders
+  /orders/{id}/pay:
+    post:
+      description: 'Open payment_url in the browser: the customer pays on the gateway''s
+        page.'
+      parameters:
+      - description: order id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/payment.payResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs order:own (customers)
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: no such order, or not yours
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: order is not waiting for payment
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "502":
+          description: payment gateway unavailable
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Start paying an order
+      tags:
+      - payments
+  /orders/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: 'processing, shipped, delivered: order:status. refunded: order:refund.
+        paid: only the payment itself.'
+      parameters:
+      - description: order id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: the new status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/order.statusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/order.orderResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: your role may not make this move
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: the move is not allowed, or the order changed meanwhile
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Move an order to its next status
+      tags:
+      - orders
+  /payments/ipn:
+    post:
+      consumes:
+      - application/json
+      description: 'Called by the gateway, not by people: no login. The signature
+        over the raw body is checked first, then the shop asks the gateway itself.'
+      parameters:
+      - description: sha256=<HMAC-SHA256 of the raw body, hex>
+        in: header
+        name: X-Fakepay-Signature
+        required: true
+        type: string
+      - description: what the gateway says happened
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/payment.IPN'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'status: paid, failed, needs refund or already processed'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: bad JSON, not confirmed by the gateway, or amount does not
+            match
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "401":
+          description: invalid signature
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: payment not found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Payment notice from the gateway (IPN)
+      tags:
+      - payments
+  /products:
+    get:
+      parameters:
+      - description: part of the name
+        in: query
+        name: q
+        type: string
+      - description: category slug
+        in: query
+        name: category
+        type: string
+      - description: paisa
+        in: query
+        name: min_price
+        type: integer
+      - description: paisa
+        in: query
+        name: max_price
+        type: integer
+      - description: only products in stock
+        in: query
+        name: in_stock
+        type: boolean
+      - description: created_at (default), price or name
+        in: query
+        name: sort
+        type: string
+      - description: asc or desc
+        in: query
+        name: order
+        type: string
+      - description: 1, 2, ...
+        in: query
+        name: page
+        type: integer
+      - description: at most 100
+        in: query
+        name: per_page
+        type: integer
+      - description: next_cursor of the page before (instead of page)
+        in: query
+        name: cursor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Cache:
+              description: HIT, MISS or BYPASS
+              type: string
+          schema:
+            $ref: '#/definitions/product.listResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: Products, with filters, sorting and paging
+      tags:
+      - products
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: the product
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/product.productRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/product.productResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs product:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: slug already used
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a product (stock starts at 0)
+      tags:
+      - products
+  /products/{id}:
+    delete:
+      parameters:
+      - description: product id
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs product:delete
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a product (soft delete)
+      tags:
+      - products
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: product id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: the product
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/product.productRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/product.productResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs product:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: slug already used
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Change a product (not its stock)
+      tags:
+      - products
+  /products/{id}/images:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: product id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: JPEG, PNG or WebP, at most 2 MiB
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/product.imageResponse'
+        "400":
+          description: no form field named image
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs product:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: a product can have at most 8 images
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "413":
+          description: image too big
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "415":
+          description: not a JPEG, PNG or WebP
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a picture to a product
+      tags:
+      - products
+  /products/{id}/images/{image_id}:
+    delete:
+      parameters:
+      - description: product id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: image id
+        in: path
+        name: image_id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs product:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: image not found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a product's picture
+      tags:
+      - products
+  /products/{id}/stock:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: product id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: the new stock
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/product.stockRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/product.productResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs stock:write
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Set a product's stock
+      tags:
+      - products
+  /products/{slug}:
+    get:
+      parameters:
+      - description: product slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/product.productResponse'
+        "404":
+          description: product not found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      summary: One product
+      tags:
+      - products
+  /reports/sales:
+    get:
+      parameters:
+      - description: first day, YYYY-MM-DD (Asia/Dhaka)
+        in: query
+        name: from
+        required: true
+        type: string
+      - description: last day, YYYY-MM-DD, at most 366 days in all
+        in: query
+        name: to
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/report.Sales'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs report:read
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Sales report
+      tags:
+      - reports
+  /users:
+    get:
+      parameters:
+      - description: owner, manager, staff or customer
+        in: query
+        name: role
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            properties:
+              data:
+                items:
+                  $ref: '#/definitions/user.userResponse'
+                type: array
+            type: object
+        "400":
+          description: unknown role
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs user:read
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Users
+      tags:
+      - users
+  /users/{id}/role:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: user id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: the new role
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/user.roleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.userResponse'
+        "401":
+          description: login required, or the token expired
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "403":
+          description: needs user:role
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpx.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Change a user's role
+      tags:
+      - users
+securityDefinitions:
+  BearerAuth:
+    description: 'Write: Bearer <access_token from /auth/login>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

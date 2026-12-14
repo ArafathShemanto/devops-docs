@@ -1,0 +1,12 @@
+# local settings and secrets
+.env
+# built binaries
+*.exe
+# uploaded files (Lesson 16)
+uploads/
+# curl's cookie file (Lesson 10)
+cookies.txt
+# emails written by the console mailer (Lesson 26, MAIL_OUTBOX_FILE)
+outbox.jsonl
+# the Linux build (Lesson 26); the Windows one is *.exe above
+/shopapi

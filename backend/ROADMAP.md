@@ -2,7 +2,7 @@
 
 Ekta khali folder theke shuru kore ekta asol e-commerce API: dokan er 4 ta role (owner, manager, staff, customer), login, permission, cart, order, payment. Shudhu backend, Go ar PostgreSQL diye, nijer PC te, Docker chara. Protita lesson 20-40 minute: ek minute er sarkotha, chokhe dekhar animation, puro code ar asol output. Browser e dekhte `roadmap.html` kholo, lesson er alada page `documentation/index.html` e. Lesson page e animation ache, tai ogulo browser ei poro.
 
-Ekhon Level 0 theke Level 3 (Lesson 1-14) toiri: shuru, auth ar permission. Baki level er list niche ache, page pore ashbe. Druto chaile shudhu Level 1-3 (Lesson 1-14): shuru, auth ar permission.
+Shob 26 ta lesson toiri: Level 1-3 e shuru, auth ar permission; Level 4 e dokan er kaj (catalog, cart, checkout, payment); Level 5 e production er moto (cache, rate limit, background job, security, metrics); Level 6 e puro dokan ek script e. Druto chaile shudhu Level 1-3 (Lesson 1-14): shuru, auth ar permission.
 
 Protita lesson sheshe puro code: `code/lesson-01`, `code/lesson-02` ... Atke gele nijer file er sathe milao.
 
@@ -343,28 +343,252 @@ $k = curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H "Content-Typ
 curl.exe -s http://localhost:8095/api/v1/audit-logs -H "Authorization: Bearer $owner"
 ```
 
-## Level 4: Dokan er kaj (Shoptaho 4-5, page pore ashbe)
+## Level 4: Dokan er kaj (Shoptaho 4-5)
 
-- [ ] Lesson 15: Catalog: search, filter, sort, offset bonam cursor pagination
-- [ ] Lesson 16: Product er chobi upload: size limit, asol type, local folder
-- [ ] Lesson 17: Cart: add/update/remove, stock check
-- [ ] Lesson 18: Checkout: transaction, race-free stock, idempotency key, coupon, `cmd/rush`
-- [ ] Lesson 19: Order er dhap: state machine
-- [ ] Lesson 20: Payment: fake gateway, webhook signature, eki webhook dubar
+### [ ] Lesson 15: Catalog: khoja, filter, page
 
-## Level 5: Production er moto (Shoptaho 6, page pore ashbe)
+Folder: `shopapi`
 
-- [ ] Lesson 21: Cache: age memory, tarpor Redis
-- [ ] Lesson 22: Rate limit: 429 ar `Retry-After`
-- [ ] Lesson 23: Background job: River, retry, unpaid order auto cancel
-- [ ] Lesson 24: Security checklist: OWASP API Top 10 (2023)
-- [ ] Lesson 25: Log, metrics, graceful shutdown
+- **Keno:** Dokan er mul pata product list: name e khoja, category ar dam e filter, sort, ar hajar product hole page bhag. Page nombor dur er page e dhir, cursor shoja shekhane jay.
+- **Topic:** `product` module, `pg_trgm` GIN index ar `ILIKE`, filter (`q`, `category`, `min_price`, `max_price`, `in_stock`), sort allowlist (`sortColumns`), offset bonam cursor (`(price_paisa, id) > (?, ?)`, `next_cursor`), `EXPLAIN`, `auth.Can`, soft delete, `PATCH /stock` (`stock:write`, audit), `Slugify`, `-seed-demo` catalog
+- **Bhango:** sort er allowlist tule `?sort=` shoja `ORDER BY` te: `pg_sleep(3)` chole (3 second pore 200), ar row er krom diye owner er password hash niye ha/na uttor beriye ashe
+- **Pass:** dam e sort kore `next_cursor` diye shesh page porjonto jao ar dekhao `page=2` ar cursor eki row dey, bhul `sort` e 400 pao ar bolte paro allowlist chhara ki hoy, `EXPLAIN` e trigram index dekhao, ar staff er stock bodol (200) ar product banano (403) dekhao
+- **Code:** [code/lesson-15](code/lesson-15)
+- **Page:** [documentation/level-4/15-catalog.html](documentation/level-4/15-catalog.html)
 
-## Level 6: Shesh project (Shoptaho 7, page pore ashbe)
+```
+go run ./cmd/api -seed-demo
+go run ./cmd/api
+# arek terminal e:
+curl.exe -s "http://localhost:8095/api/v1/products?sort=price&per_page=4"
+curl.exe -s "http://localhost:8095/api/v1/products?category=mobile-phones&in_stock=true&max_price=1500000&sort=price"
+curl.exe -s -w "HTTP %{http_code}\n" "http://localhost:8095/api/v1/products?sort=password_hash"
+```
 
-- [ ] Lesson 26: Puro dokan: ek script e customer kene, staff ship kore, manager refund kore, owner report dekhe
+### [ ] Lesson 16: Product er chobi upload
+
+Folder: `shopapi`
+
+- **Keno:** Chobi ashe multipart form e. Size er shima, file er asol type (nam na), nijer dewa random nam, ar emon `Store` interface jate pore local folder bodle S3 boshano jay.
+- **Topic:** `storage.Store` (`Put`, `URL`, `Delete`) ar `Local`, multipart (`-F`), `Content-Length` ar `http.MaxBytesReader` (413), `http.DetectContentType` (415), random key, 8 tar shima (409, row lock), `GET /uploads/` ar `nosniff`, `Preload`, `UPLOAD_DIR` ar `UPLOAD_URL`
+- **Bhango:** byte na dekhe part er `Content-Type` bishwas kora: `.jpg` namer text file 201 pay ar `image/jpeg` hoye fere
+- **Pass:** asol PNG pathiye 201 pao ar tar URL browser e kholo (`curl.exe -I` e `image/png` ar `nosniff`), 3 MiB er file e 413 ar `.jpg` namer text file e 415 pao, ar bolte paro type keno nam ba header theke nii na
+- **Code:** [code/lesson-16](code/lesson-16)
+- **Page:** [documentation/level-4/16-upload.html](documentation/level-4/16-upload.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+$manager = Get-Token manager
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/products/5/images -H "Authorization: Bearer $manager" -F "image=@requests/keyboard.png"
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/products/5/images -H "Authorization: Bearer $manager" -F "image=@requests/fake.jpg"
+```
+
+### [ ] Lesson 17: Cart: rakha, bodlano, stock er check
+
+Folder: `shopapi`
+
+- **Keno:** Customer er bachai kora jinish. Eki product abar rakhle notun row na, quantity bare; stock er beshi chaile atkay; ar mot taka ajker dame, poishay.
+- **Topic:** `cart` module (`cart:use`), `INSERT ... ON CONFLICT (user_id, product_id) DO UPDATE` ar `EXCLUDED`, `RETURNING`, transaction e age lekha pore check (rollback), 409 `only N left` bonam 422, JOIN e ajker dam, int64 poishay mot, `available`
+- **Bhango:** `put` theke stock er check muche dewa: stock 3 er boi er quantity 5 hoye jay (200)
+- **Pass:** eki product dubar rekhe psql e ek row e quantity 4 dekhao, stock er beshi cheye 409 `only 3 left` pao ar bolte paro cart e keno ager shonkhai thaklo, staff er 403 dekhao, ar dam bodlale cart er mot keno bodlay bolte paro
+- **Code:** [code/lesson-17](code/lesson-17)
+- **Page:** [documentation/level-4/17-cart.html](documentation/level-4/17-cart.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+$customer = Get-Token customer
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/cart/items -H "Authorization: Bearer $customer" -H "Content-Type: application/json" -d "@requests/cart-add-lego.json"
+curl.exe -s -w "HTTP %{http_code}\n" -X PUT http://localhost:8095/api/v1/cart/items/11 -H "Authorization: Bearer $customer" -H "Content-Type: application/json" -d "@requests/cart-qty-5.json"
+curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/cart -H "Authorization: Bearer $customer"
+```
+
+### [ ] Lesson 18: Checkout: transaction ar bhir
+
+Folder: `shopapi`
+
+- **Keno:** Shobcheye kothin jayga. 50 jon ekshathe shesh 10 ta jinish kinle thik 10 ta order, stock kokhono minus na; ar network er karone eki checkout dubar ele order ekta i.
+- **Topic:** `coupon` ar `order` module, ek transaction e checkout, race-free stock (`UPDATE ... WHERE stock >= ?`), `Idempotency-Key` (nei 400, abar 200, onno body 422), shorto-shoho UPDATE e coupon khoroch, dam ar thikanar snapshot, `GET /orders` (`order:read_all` bonam nijer), `cmd/rush`
+- **Bhango:** Stock age `SELECT` kore Go te check, tarpor `SET stock = ?`: rush e 10 ta teddy te 47 ta order (lost update)
+- **Pass:** `cmd/rush` e stock 3 dile thik 3 ta order ar stock 0 dekhao, eki `Idempotency-Key` dubar pathiye eki order (200) ar onno body te 422 pao, dam barar poreo puronno order e puronno dam dekhao, ar bolte paro age SELECT kore pore UPDATE korle bhire ki hoy
+- **Code:** [code/lesson-18](code/lesson-18)
+- **Page:** [documentation/level-4/18-checkout.html](documentation/level-4/18-checkout.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+$rahim = Get-Token rahim
+$key = [guid]::NewGuid().ToString()
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-eid10.json"
+go run ./cmd/rush -stock 3
+```
+
+### [ ] Lesson 19: Order er dhap: state machine
+
+Folder: `shopapi`
+
+- **Keno:** Order `pending_payment` theke `delivered` porjonto jay, kintu jekono dhap theke jekono dhape na. Ke kon dhape nite pare setao niyom, ar eki muhurte duijon bodlale ekjon er bodol chupchap haray na.
+- **Topic:** `order.Rule` (move theke permission, `system`), `PATCH /orders/{id}/status` (age 409, pore 403), `WHERE status = ?` pahara (`order changed, reload it`), `POST /orders/{id}/cancel` (stock ferot), audit `order.status_changed`, psql `pg_sleep` diye eki muhurter bodol
+- **Bhango:** `Rule` er bodole shob move shudhu `order:status` e: staff taka chhara order shipped kore, tarpor abar paid (duto i 200)
+- **Pass:** Staff hishebe order ke shipped theke delivered nao, `delivered` theke pechate giye 409 ar staff er refund e 403 pao, customer hishebe nijer pending order cancel kore stock ferot dekhao, ar psql er lock diye `order changed, reload it` nije ghotiye karon bolte paro
+- **Code:** [code/lesson-19](code/lesson-19)
+- **Page:** [documentation/level-4/19-order-status.html](documentation/level-4/19-order-status.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+$staff = Get-Token staff
+$rahim = Get-Token rahim
+curl.exe -s -w "HTTP %{http_code}\n" -X PATCH http://localhost:8095/api/v1/orders/1/status -H "Authorization: Bearer $staff" -H "Content-Type: application/json" -d "@requests/status-refunded.json"
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders/3/cancel -H "Authorization: Bearer $rahim"
+```
+
+### [ ] Lesson 20: Payment: gateway ar webhook
+
+Folder: `shopapi`
+
+- **Keno:** Taka ashe baire er gateway theke, browser er kothay na. Khoborta shottii gateway er kina (signature), taka shottii esheche ar purota kina (validate, amount), ar eki khobor dubar ele order ekbar i paid.
+- **Topic:** Nijer `fakepay` (port 8096: session, Pay page, signed IPN ar retry, validate), `payment` module (`POST /orders/{id}/pay`, `POST /payments/ipn`), HMAC-SHA256 ar `hmac.Equal`, kancha bytes e signature, idempotent IPN, `needs_refund`, `PAYMENT_*` config
+- **Bhango:** IPN er signature check muchleo gateway er validate jal IPN atkay (400); validate o muchle jal IPN e order paid (200)
+- **Pass:** Pay page e taka diye (`repeat=2`) duto IPN er poreo psql e ekta paid payment ar audit e ekta paid row dekhao, bhul signature e 401 ar bhul amount e 400 pao, ar bolte paro signature thakar poreo gateway ke jiggesh kora keno lage
+- **Code:** [code/lesson-20](code/lesson-20)
+- **Page:** [documentation/level-4/20-payment.html](documentation/level-4/20-payment.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+go run ./cmd/fakepay
+# tritiyo terminal e:
+$customer = Get-Token customer
+$pay = curl.exe -s -X POST http://localhost:8095/api/v1/orders/2/pay -H "Authorization: Bearer $customer" | ConvertFrom-Json
+curl.exe -s -i -X POST "$($pay.payment_url)/complete?result=success&repeat=2"
+```
+
+## Level 5: Production er moto (Shoptaho 6)
+
+### [ ] Lesson 21: Cache: age memory, tarpor Redis
+
+Folder: `shopapi`
+
+- **Keno:** Product list shobcheye beshi pora hoy, bodlay kom. Cache-aside: age cache, na pele database, tarpor cache e rakha. Kothin ongsho: dam bodlale puronno uttor shathe shathe batil.
+- **Topic:** `Cache` interface (memory ar Redis, go-redis v9), `REDIS_URL` khali = memory, `CACHE_TTL`, key te version (`products:v1:...`) ar lekhar por `INCR products:ver`, `X-Cache` HIT/MISS/BYPASS, Redis pore gele WARN ar database, `redis-cli`
+- **Bhango:** `Update` e `s.changed(ctx)` muche dewa: dam bodler poreo list e HIT ar puronno dam, 60 second porjonto
+- **Pass:** Ditiyo request e `X-Cache: HIT` ar `pg_stat_user_tables` e reads na bara dekhao, dam bodler porer request ei notun dam (MISS) pao, Redis thamiye o 200 pao, ar bolte paro `s.changed(ctx)` bhule gele kotokkhon puronno dam dekhay ar keno
+- **Code:** [code/lesson-21](code/lesson-21)
+- **Page:** [documentation/level-5/21-cache.html](documentation/level-5/21-cache.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+curl.exe -s -o NUL -D - "http://localhost:8095/api/v1/products?category=toys"
+curl.exe -s -o NUL -D - "http://localhost:8095/api/v1/products?category=toys"
+redis-cli KEYS "products:*"
+```
+
+### [ ] Lesson 22: Rate limit: 429 ar Retry-After
+
+Folder: `shopapi`
+
+- **Keno:** Login e keu minute e hajar bar password chesta korle atkate hobe. Ekta key dhore gona, shima perole 429 ar `Retry-After`. Login e dui tala: address dhore ar email dhore.
+- **Topic:** fixed window (token bucket kothay), `Limiter` interface (memory, ar Redis e Lua script: `INCR` + `PEXPIRE` ek dhape), protita request e address dhore 300/minute, login e address dhore 20/minute ar email dhore 5/15 minute (shofol login e reset), `TRUST_PROXY` ar `X-Forwarded-For`, limiter bhangle request jete dewa, `RATE_LIMITS=false` shudhu `cmd/rush` er jonno
+- **Bhango:** Proxy chhara `TRUST_PROXY=true`: protita chestay nijer lekha `X-Forwarded-For`, 25 ta bhul login e ekta o 429 na
+- **Pass:** Bhul password 5 bar diye shoshtho bar 429 ar `Retry-After` pao, tokhon thik password o keno 429 bolte paro, Redis e `rl:` key ar tar TTL dekhao, ar bolte paro proxy chhara `TRUST_PROXY=true` keno bipod
+- **Code:** [code/lesson-22](code/lesson-22)
+- **Page:** [documentation/level-5/22-rate-limit.html](documentation/level-5/22-rate-limit.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+(1..6 | ForEach-Object { curl.exe -s -o NUL -w "%{http_code} " -X POST http://localhost:8095/api/v1/auth/login -H "Content-Type: application/json" -d "@requests/login-wrong.json" }) -join ""
+curl.exe -s -i -X POST http://localhost:8095/api/v1/auth/login -H "Content-Type: application/json" -d "@requests/login-wrong.json"
+redis-cli KEYS "rl:*"
+```
+
+### [ ] Lesson 23: Background job: River
+
+Folder: `shopapi`
+
+- **Keno:** Mail server dhir ba bondho hole customer keno opekkha korbe? Kaj queue te, worker pore kore, byartho hole abar. Queue PostgreSQL ei (River), tai job lekha jay order er eki transaction e.
+- **Topic:** River (`riverdatabasesql`, `rivermigrate`), `EnqueueTx` (GORM er transaction e), `send_email` worker (5 bar, protibar aro deri te), `mail.SMTP`, proti minute e `expire_unpaid_orders` (`ORDER_PAYMENT_TTL`), `RUN_WORKERS`, `Ctrl+C` te age HTTP tarpor worker thama
+- **Bhango:** `queueEmail` e `EnqueueTx` er jaygay `Enqueue`: checkout 409 e rollback hoy, tobu email jay emon order er, jeta nei
+- **Pass:** Checkout er pore worker er email ar `river_job` e `completed` row dekhao, stock kom thakay 409 er pore email job er shongkha na bara dekhao, mail server bondho rekhe `attempt` bara ar thik korar pore `completed` dekhao, ar `ORDER_PAYMENT_TTL=1m` e unpaid order nije cancel hoye stock fera dekhao
+- **Code:** [code/lesson-23](code/lesson-23)
+- **Page:** [documentation/level-5/23-jobs.html](documentation/level-5/23-jobs.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+$rahim = Get-Token rahim
+$key = [guid]::NewGuid().ToString()
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-home.json"
+psql -U shop -d shop -c "SELECT id, kind, state, attempt, finalized_at FROM river_job ORDER BY id;"
+```
+
+### [ ] Lesson 24: Security checklist
+
+Folder: `shopapi`
+
+- **Keno:** OWASP API Security Top 10 (2023) dhore puro dokane ekbar ghora: doshtar protita kon lesson er code shamlay, ar ki baki. Sathe protita uttore security header, ar `govulncheck` diye Go ar library r jana durbolota khuje thik kora.
+- **Topic:** `httpx.SecurityHeaders` (nosniff, `X-Frame-Options`, CSP, `Referrer-Policy`, COOP; HSTS shudhu `HSTS_ENABLED` e) shobar bairer middleware, OWASP API Top 10 theke lesson ar file er table, `govulncheck` (`Symbol Results`, trace, `exit status 3`), `go get toolchain@go1.27.5`
+- **Bhango:** `go.mod` e puronno go-redis pin (`@v9.7.2`): build thik, kintu `govulncheck` GO-2025-3540 ar amader line `redisdb.go:35` dekhay; `@latest` ar `go mod tidy` te abar 0
+- **Pass:** `curl.exe -I` e 5 ta security header dekhiye protita ki atkay bolte paro, OWASP API Top 10 er protitar jonno shopapi r kon code seta shamlay ar ki baki dekhate paro, ar `govulncheck` er paowa durbolota notun version diye thik kore 0 te ano
+- **Code:** [code/lesson-24](code/lesson-24)
+- **Page:** [documentation/level-5/24-security.html](documentation/level-5/24-security.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+curl.exe -s -I "http://localhost:8095/api/v1/products?per_page=1"
+go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+go get toolchain@go1.27.5
+```
+
+### [ ] Lesson 25: Metrics, readyz, graceful shutdown
+
+Folder: `shopapi`
+
+- **Keno:** Production e ki hocche dekha: koto request, koto error, koto dhir, koyta order. Kon service bondho, `/readyz` bole. Ar thamar shomoy cholmaan request shesh kore tobei thama.
+- **Topic:** Prometheus client_golang (`http_requests_total`, `http_request_duration_seconds`, label e `r.Pattern`, `shop_orders_created_total`, `shop_payments_total`), alada port `localhost:9095`, `server.Health` (`/readyz` e db ar redis), `SHUTDOWN_DELAY`, thamar krom: not ready → `srv.Shutdown` → worker → metrics, Redis, database
+- **Bhango:** `srv.Shutdown(ctx)` er jaygay `srv.Close()`: `Ctrl+C` e cholmaan PATCH kete jay (`curl: (52) Empty reply from server`), log e `context canceled`, stock bodlay na
+- **Pass:** `/metrics` e eki route er count barte dekhao ar label e path keno bose na bolte paro, Redis bondho kore `/readyz` e 503 ar kon check `down` dekhao, ar `Ctrl+C` er shomoy cholmaan PATCH 200 peye tobe server thame dekhao (`srv.Close()` e jeta kete jay)
+- **Code:** [code/lesson-25](code/lesson-25)
+- **Page:** [documentation/level-5/25-observability.html](documentation/level-5/25-observability.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+curl.exe -s -o NUL -w "%{http_code}\n" "http://localhost:8095/api/v1/products?per_page=1"
+curl.exe -s http://localhost:9095/metrics | Select-String "^http_requests_total"
+curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/readyz
+```
+
+## Level 6: Shesh project (Shoptaho 7)
+
+### [ ] Lesson 26: Puro dokan, shuru theke shesh
+
+Folder: `shopapi`
+
+- **Keno:** Shob ekshathe: ek script e notun customer kene ar taka dey, staff pathay, manager refund kore, owner diner report pore. Sathe handler er comment theke Swagger docs, ar version shoho ekta `.exe`, jeta Go chhara i chole.
+- **Topic:** `report` module (`GET /reports/sales`, `report:read`, Dhaka r din, `paid_at` dhore, refund alada, 366 diner shima), `MAIL_OUTBOX_FILE`, `scripts/demo.ps1` (16 dhap), swag annotation ar `swag init`, `DOCS_ENABLED`, `-version` ar `-ldflags "-X main.version=1.0.0"`, `GOOS=linux` build, README ar CHANGELOG 1.0.0
+- **Bhango:** Report er tarikh `time.Parse` diye pora (zone chhara, mane UTC): raat 12:30 er order ager diner report e chole jay, ar shekhane diner naam porer din
+- **Pass:** `.\scripts\demo.ps1` shuru theke shesh chaliye 16 ta dhap pao ar protita dhaper status psql e (`users`, `orders`, `payments`, `audit_logs`) miliye dekhao, owner er report e refund keno alada ar din keno Dhaka r bolte paro, ar nijer banano `shopapi.exe -version` e `1.0.0` dekhao
+- **Code:** [code/lesson-26](code/lesson-26)
+- **Page:** [documentation/level-6/26-final.html](documentation/level-6/26-final.html)
+
+```
+go run ./cmd/api
+# arek terminal e:
+go run ./cmd/fakepay
+# arek terminal e:
+.\scripts\demo.ps1
+$owner = Get-Token owner
+curl.exe -s "http://localhost:8095/api/v1/reports/sales?from=2026-12-01&to=2026-12-31" -H "Authorization: Bearer $owner"
+```
 
 ## Er por (dorkar hole)
+
+Page: [documentation/er-por/er-por.html](documentation/er-por/er-por.html)
 
 - [ ] Age test: Go roadmap er Lesson 10, tarpor shopapi r handler e test ([shekho](../golang/roadmap.html#lesson-10))
 - [ ] shopapi r Docker image: Docker roadmap ([shekho](../docker/roadmap.html))
@@ -373,6 +597,8 @@ curl.exe -s http://localhost:8095/api/v1/audit-logs -H "Authorization: Bearer $o
 - [ ] Database aro gobhire: index, transaction, lock (Database roadmap Level 3) ([shekho](../database/roadmap.html#level-3))
 
 ## Shob shomoy kaje lagbe
+
+Page: [documentation/er-por/resources.html](documentation/er-por/resources.html)
 
 - [Go standard library: net/http](https://pkg.go.dev/net/http)
 - [PostgreSQL 18 documentation](https://www.postgresql.org/docs/18/)

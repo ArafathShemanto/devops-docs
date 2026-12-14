@@ -175,7 +175,6 @@
   summary .num { flex: none; min-width: 1.4rem; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
   .is-done summary h3 { color: var(--mute); font-weight: 500; }
   summary:hover h3 { color: #fff; }
-  .tag.soon { color: var(--mute); background: rgb(255 255 255 / 0.05); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
   .tag { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; color: var(--sky-2); background: rgb(251 146 60 / 0.1); box-shadow: inset 0 0 0 1px rgb(251 146 60 / 0.3); }
   .chev { flex: none; width: 1rem; height: 1rem; color: var(--faint); transition: transform 0.2s ease; }
   summary:hover .chev { color: #fff; }
@@ -627,56 +626,128 @@ const LEVELS = [
    {
     "k": "catalog",
     "t": "Catalog: খোঁজা, filter, page",
-    "why": "দোকানের মূল পাতা: product list। নামে খোঁজা, category আর দামে filter, sort, আর হাজার product হলে page ভাগ।",
-    "topic": "`product` module, slug, search index, filter, sort allowlist, offset বনাম cursor pagination",
-    "pass": "দামে sort করে cursor দিয়ে পরের page আনতে পারো, আর ভুল sort field-এ 422 পাও",
+    "why": "দোকানের মূল পাতা product list: নামে খোঁজা, category আর দামে filter, sort, আর হাজার product হলে page ভাগ। Page নম্বর দূরের page-এ ধীর, cursor সোজা সেখানে যায়।",
+    "topic": "`product` module, `pg_trgm` GIN index আর `ILIKE`, filter (`q`, `category`, `min_price`, `max_price`, `in_stock`), sort allowlist (`sortColumns`), offset বনাম cursor (`(price_paisa, id) > (?, ?)`, `next_cursor`), `EXPLAIN`, `auth.Can`, soft delete, `PATCH /stock` (`stock:write`, audit), `Slugify`, `-seed-demo` catalog",
+    "cmd": "go run ./cmd/api -seed-demo\ngo run ./cmd/api\n# arek terminal e:\ncurl.exe -s \"http://localhost:8095/api/v1/products?sort=price&per_page=4\"\ncurl.exe -s \"http://localhost:8095/api/v1/products?category=mobile-phones&in_stock=true&max_price=1500000&sort=price\"\ncurl.exe -s -w \"HTTP %{http_code}\\n\" \"http://localhost:8095/api/v1/products?sort=password_hash\"",
+    "brk": "Sort-এর allowlist তুলে `?sort=` সোজা `ORDER BY`-তে: `pg_sleep(3)` চলে (৩ সেকেন্ড পরে 200), আর row-এর ক্রম দিয়ে owner-এর password hash নিয়ে হ্যাঁ/না উত্তর বেরিয়ে আসে",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-15`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "দামে sort করে `next_cursor` দিয়ে শেষ page পর্যন্ত যাও আর দেখাও `page=2` আর cursor একই row দেয়, ভুল `sort`-এ 400 পাও আর বলতে পারো allowlist ছাড়া কী হয়, `EXPLAIN`-এ trigram index দেখাও, আর staff-এর stock বদল (200) আর product বানানো (403) দেখাও",
+    "docs": [
+     [
+      "PostgreSQL: pg_trgm",
+      "https://www.postgresql.org/docs/18/pgtrgm.html"
+     ],
+     [
+      "OWASP: SQL Injection Prevention Cheat Sheet",
+      "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+     ]
+    ]
    },
    {
     "k": "upload",
     "t": "Product-এর ছবি upload",
-    "why": "ছবি আসে multipart form-এ। Size-এর সীমা, file-এর আসল type দেখা (নাম না), আর এমন interface যাতে পরে local folder বদলে S3 বসানো যায়।",
-    "topic": "multipart, `MaxBytesReader`, `http.DetectContentType`, `Storage` interface, local `uploads/`",
-    "pass": "বড় file-এ 413, `.jpg` নামের text file-এ 415, আর ঠিক ছবি browser-এ দেখা যায়",
+    "why": "ছবি আসে multipart form-এ। Size-এর সীমা, file-এর আসল type (নাম না), নিজের দেওয়া random নাম, আর এমন `Store` interface যাতে পরে local folder বদলে S3 বসানো যায়।",
+    "topic": "`storage.Store` (`Put`, `URL`, `Delete`) আর `Local`, multipart (`-F`), `Content-Length` আর `http.MaxBytesReader` (413), `http.DetectContentType` (415), random key, ৮টার সীমা (409, row lock), `GET /uploads/` আর `nosniff`, `Preload`, `UPLOAD_DIR` আর `UPLOAD_URL`",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\n$manager = Get-Token manager\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/products/5/images -H \"Authorization: Bearer $manager\" -F \"image=@requests/keyboard.png\"\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/products/5/images -H \"Authorization: Bearer $manager\" -F \"image=@requests/fake.jpg\"",
+    "brk": "Byte না দেখে part-এর `Content-Type` বিশ্বাস করা: `.jpg` নামের text file 201 পায় আর `image/jpeg` হয়ে ফেরে",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-16`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "আসল PNG পাঠিয়ে 201 পাও আর তার URL browser-এ খোলো (`curl.exe -I`-এ `image/png` আর `nosniff`), 3 MiB-এর file-এ 413 আর `.jpg` নামের text file-এ 415 পাও, আর বলতে পারো type কেন নাম বা header থেকে নিই না",
+    "docs": [
+     [
+      "OWASP: File Upload Cheat Sheet",
+      "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html"
+     ],
+     [
+      "Go: http.DetectContentType",
+      "https://pkg.go.dev/net/http#DetectContentType"
+     ]
+    ]
    },
    {
     "k": "cart",
-    "t": "Cart",
-    "why": "Customer-এর বাছাই করা জিনিস। একই product আবার যোগ করলে quantity বাড়ে, stock-এর বেশি চাইলে আটকায়।",
-    "topic": "`cart` module, `INSERT ... ON CONFLICT DO UPDATE`, stock check, total পয়সায়",
-    "pass": "একই product দুবার যোগ করলে এক row-এ quantity বাড়ে, আর stock-এর বেশি চাইলে 409",
+    "t": "Cart: রাখা, বদলানো, stock-এর চেক",
+    "why": "Customer-এর বাছাই করা জিনিস। একই product আবার রাখলে নতুন row না, quantity বাড়ে; stock-এর বেশি চাইলে আটকায়; আর মোট টাকা আজকের দামে, পয়সায়।",
+    "topic": "`cart` module (`cart:use`), `INSERT ... ON CONFLICT (user_id, product_id) DO UPDATE` আর `EXCLUDED`, `RETURNING`, transaction-এ আগে লেখা পরে চেক (rollback), 409 `only N left` বনাম 422, JOIN-এ আজকের দাম, int64 পয়সায় মোট, `available`",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\n$customer = Get-Token customer\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/cart/items -H \"Authorization: Bearer $customer\" -H \"Content-Type: application/json\" -d \"@requests/cart-add-lego.json\"\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X PUT http://localhost:8095/api/v1/cart/items/11 -H \"Authorization: Bearer $customer\" -H \"Content-Type: application/json\" -d \"@requests/cart-qty-5.json\"\ncurl.exe -s -w \"HTTP %{http_code}\\n\" http://localhost:8095/api/v1/cart -H \"Authorization: Bearer $customer\"",
+    "brk": "`put` থেকে stock-এর চেক মুছে দেওয়া: stock 3-এর বইয়ের quantity 5 হয়ে যায় (200)",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-17`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "একই product দুবার রেখে psql-এ এক row-এ quantity 4 দেখাও, stock-এর বেশি চেয়ে 409 `only 3 left` পাও আর বলতে পারো cart-এ কেন আগের সংখ্যাই থাকল, staff-এর 403 দেখাও, আর দাম বদলালে cart-এর মোট কেন বদলায় বলতে পারো",
+    "docs": [
+     [
+      "PostgreSQL: INSERT ... ON CONFLICT",
+      "https://www.postgresql.org/docs/18/sql-insert.html#SQL-ON-CONFLICT"
+     ],
+     [
+      "GORM: Transactions",
+      "https://gorm.io/docs/transactions.html"
+     ]
+    ]
    },
    {
     "k": "checkout",
     "t": "Checkout: transaction আর ভিড়",
-    "why": "সবচেয়ে কঠিন জায়গা। ৫০ জন একসাথে শেষ ৩টা জিনিস কিনলে ঠিক ৩টা order, stock minus না; আর একই checkout দুবার এলে একটাই order।",
-    "topic": "transaction, race-free stock (`UPDATE ... WHERE stock >= ?`), idempotency key, coupon, snapshot, `cmd/rush`",
-    "pass": "`cmd/rush`-এ stock 3 থাকলে ঠিক 3টা order হয়, আর একই `Idempotency-Key` দুবার দিলে একই order ফেরে",
+    "why": "সবচেয়ে কঠিন জায়গা। ৫০ জন একসাথে শেষ ১০টা জিনিস কিনলে ঠিক ১০টা order, stock কখনো minus না; আর network-এর কারণে একই checkout দুবার এলে order একটাই।",
+    "topic": "`coupon` আর `order` module, এক transaction-এ checkout, race-free stock (`UPDATE ... WHERE stock >= ?`), `Idempotency-Key` (নেই 400, আবার 200, অন্য body 422), শর্তসহ UPDATE-এ coupon খরচ, দাম আর ঠিকানার snapshot, `GET /orders` (`order:read_all` বনাম নিজের), `cmd/rush`",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\n$rahim = Get-Token rahim\n$key = [guid]::NewGuid().ToString()\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/orders -H \"Authorization: Bearer $rahim\" -H \"Idempotency-Key: $key\" -H \"Content-Type: application/json\" -d \"@requests/checkout-eid10.json\"\ngo run ./cmd/rush -stock 3",
+    "brk": "Stock আগে `SELECT` করে Go-তে চেক, তারপর `SET stock = ?`: rush-এ ১০টা teddy-তে ৪৭টা order (lost update)",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-18`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "`cmd/rush`-এ stock 3 দিলে ঠিক 3টা order আর stock 0 দেখাও, একই `Idempotency-Key` দুবার পাঠিয়ে একই order (200) আর অন্য body-তে 422 পাও, দাম বাড়ার পরও পুরনো order-এ পুরনো দাম দেখাও, আর বলতে পারো আগে SELECT করে পরে UPDATE করলে ভিড়ে কী হয়",
+    "docs": [
+     [
+      "PostgreSQL: UPDATE",
+      "https://www.postgresql.org/docs/18/sql-update.html"
+     ],
+     [
+      "IETF draft: The Idempotency-Key HTTP Header Field",
+      "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"
+     ]
+    ]
    },
    {
     "k": "order-status",
     "t": "Order-এর ধাপ: state machine",
-    "why": "Order `pending_payment` থেকে `delivered` পর্যন্ত যায়, কিন্তু যেকোনো ধাপ থেকে যেকোনো ধাপে না। কে কোন ধাপে নিতে পারে, সেটাও নিয়ম।",
-    "topic": "allowed transitions, staff ship করে, manager refund, cancel-এ stock ফেরত, audit",
-    "pass": "`delivered` order-কে পেছাতে গেলে 409, আর staff refund করতে গেলে 403",
+    "why": "Order `pending_payment` থেকে `delivered` পর্যন্ত যায়, কিন্তু যেকোনো ধাপ থেকে যেকোনো ধাপে না। কে কোন ধাপে নিতে পারে সেটাও নিয়ম, আর একই মুহূর্তে দুজন বদলালে একজনের বদল চুপচাপ হারায় না।",
+    "topic": "`order.Rule` (move থেকে permission, `system`), `PATCH /orders/{id}/status` (আগে 409, পরে 403), `WHERE status = ?` পাহারা (`order changed, reload it`), `POST /orders/{id}/cancel` (stock ফেরত), audit `order.status_changed`, psql `pg_sleep` দিয়ে একই মুহূর্তের বদল",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\n$staff = Get-Token staff\n$rahim = Get-Token rahim\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X PATCH http://localhost:8095/api/v1/orders/1/status -H \"Authorization: Bearer $staff\" -H \"Content-Type: application/json\" -d \"@requests/status-refunded.json\"\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/orders/3/cancel -H \"Authorization: Bearer $rahim\"",
+    "brk": "`Rule`-এর বদলে সব move শুধু `order:status`-এ: staff টাকা ছাড়া order shipped করে, তারপর আবার paid (দুটোই 200)",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-19`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "Staff হিসেবে order-কে shipped থেকে delivered নাও, `delivered` থেকে পেছাতে গিয়ে 409 আর staff-এর refund-এ 403 পাও, customer হিসেবে নিজের pending order cancel করে stock ফেরত দেখাও, আর psql-এর lock দিয়ে `order changed, reload it` নিজে ঘটিয়ে কারণ বলতে পারো",
+    "docs": [
+     [
+      "OWASP WSTG: Testing for the Circumvention of Work Flows",
+      "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/06-Testing_for_the_Circumvention_of_Work_Flows"
+     ],
+     [
+      "PostgreSQL: Concurrency Control (MVCC)",
+      "https://www.postgresql.org/docs/18/mvcc-intro.html"
+     ]
+    ]
    },
    {
     "k": "payment",
     "t": "Payment: gateway আর webhook",
-    "why": "টাকা আসে বাইরের gateway থেকে। Webhook সত্যিই তার কিনা (signature), একই webhook দুবার এলে টাকা একবার, আর amount মেলে কিনা।",
-    "topic": "নিজের ছোট fakepay (port 8096), `payments`, HMAC signature, idempotent webhook, amount check",
-    "pass": "ভুল signature-এ 401, একই webhook দুবার পাঠালে order একবারই paid",
+    "why": "টাকা আসে বাইরের gateway থেকে, browser-এর কথায় না। খবরটা সত্যিই gateway-র কিনা (signature), টাকা সত্যিই এসেছে আর পুরোটা কিনা (validate, amount), আর একই খবর দুবার এলে order একবারই paid।",
+    "topic": "নিজের `fakepay` (port 8096: session, Pay page, signed IPN আর retry, validate), `payment` module (`POST /orders/{id}/pay`, `POST /payments/ipn`), HMAC-SHA256 আর `hmac.Equal`, কাঁচা bytes-এ signature, idempotent IPN, `needs_refund`, `PAYMENT_*` config",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\ngo run ./cmd/fakepay\n# tritiyo terminal e:\n$customer = Get-Token customer\n$pay = curl.exe -s -X POST http://localhost:8095/api/v1/orders/2/pay -H \"Authorization: Bearer $customer\" | ConvertFrom-Json\ncurl.exe -s -i -X POST \"$($pay.payment_url)/complete?result=success&repeat=2\"",
+    "brk": "IPN-এর signature চেক মুছলেও gateway-র validate জাল IPN আটকায় (400); validate-ও মুছলে জাল IPN-এ order paid (200)",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-20`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "Pay page-এ টাকা দিয়ে (`repeat=2`) দুটো IPN-এর পরও psql-এ একটা paid payment আর audit-এ একটা paid row দেখাও, ভুল signature-এ 401 আর ভুল amount-এ 400 পাও, আর বলতে পারো signature থাকার পরেও gateway-কে জিজ্ঞেস করা কেন লাগে",
+    "docs": [
+     [
+      "Go: crypto/hmac",
+      "https://pkg.go.dev/crypto/hmac"
+     ],
+     [
+      "OWASP API10:2023 Unsafe Consumption of APIs",
+      "https://owasp.org/API-Security/editions/2023/en/0xaa-unsafe-consumption-of-apis/"
+     ]
+    ]
    }
   ]
  },
@@ -689,47 +760,107 @@ const LEVELS = [
    {
     "k": "cache",
     "t": "Cache: আগে memory, তারপর Redis",
-    "why": "Catalog বারবার একই query। Cache-aside: আগে cache, না পেলে database, তারপর cache-এ রাখা। কঠিন অংশ: product বদলালে পুরনো cache মোছা।",
-    "topic": "`Cache` interface, memory আর Redis (go-redis v9), TTL, লেখার সময় invalidate",
-    "pass": "দ্বিতীয় request database-এ যায় না দেখাতে পারো, আর দাম বদলের পর নতুন দাম আসে",
+    "why": "Product list সবচেয়ে বেশি পড়া হয়, বদলায় কম। Cache-aside: আগে cache, না পেলে database, তারপর cache-এ রাখা। কঠিন অংশ: দাম বদলালে পুরনো উত্তর সাথে সাথে বাতিল।",
+    "topic": "`Cache` interface (memory আর Redis, go-redis v9), `REDIS_URL` খালি = memory, `CACHE_TTL`, key-তে version (`products:v1:…`) আর লেখার পর `INCR products:ver`, `X-Cache` HIT/MISS/BYPASS, Redis পড়ে গেলে WARN আর database, `redis-cli`",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\ncurl.exe -s -o NUL -D - \"http://localhost:8095/api/v1/products?category=toys\"\ncurl.exe -s -o NUL -D - \"http://localhost:8095/api/v1/products?category=toys\"\nredis-cli KEYS \"products:*\"",
+    "brk": "`Update`-এ `s.changed(ctx)` মুছে দেওয়া: দাম বদলের পরেও list-এ HIT আর পুরনো দাম, ৬০ সেকেন্ড পর্যন্ত",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-21`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "দ্বিতীয় request-এ `X-Cache: HIT` আর `pg_stat_user_tables`-এ reads না বাড়া দেখাও, দাম বদলের পরের request-এই নতুন দাম (MISS) পাও, Redis থামিয়েও 200 পাও, আর বলতে পারো `s.changed(ctx)` ভুলে গেলে কতক্ষণ পুরনো দাম দেখায় আর কেন",
+    "docs": [
+     [
+      "Redis: INCR",
+      "https://redis.io/docs/latest/commands/incr/"
+     ],
+     [
+      "go-redis v9",
+      "https://pkg.go.dev/github.com/redis/go-redis/v9"
+     ]
+    ]
    },
    {
     "k": "rate-limit",
-    "t": "Rate limit",
-    "why": "Login-এ কেউ মিনিটে হাজারবার password চেষ্টা করলে আটকাতে হবে: 429 আর `Retry-After`।",
-    "topic": "fixed window বনাম token bucket, IP আর email ধরে key, Redis `INCR` + `EXPIRE`",
-    "pass": "ভুল password ৫ বার দিলে ষষ্ঠবার 429 আর `Retry-After` পাও",
+    "t": "Rate limit: 429 আর Retry-After",
+    "why": "Login-এ কেউ মিনিটে হাজারবার password চেষ্টা করলে আটকাতে হবে। একটা key ধরে গোনা, সীমা পেরোলে 429 আর `Retry-After`। Login-এ দুই তালা: address ধরে আর email ধরে।",
+    "topic": "fixed window (token bucket কথায়), `Limiter` interface (memory, আর Redis-এ Lua script: `INCR` + `PEXPIRE` এক ধাপে), প্রতিটা request-এ address ধরে 300/মিনিট, login-এ address ধরে 20/মিনিট আর email ধরে 5/১৫ মিনিট (সফল login-এ reset), `TRUST_PROXY` আর `X-Forwarded-For`, limiter ভাঙলে request যেতে দেওয়া, `RATE_LIMITS=false` শুধু `cmd/rush`-এর জন্য",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\n(1..6 | ForEach-Object { curl.exe -s -o NUL -w \"%{http_code} \" -X POST http://localhost:8095/api/v1/auth/login -H \"Content-Type: application/json\" -d \"@requests/login-wrong.json\" }) -join \"\"\ncurl.exe -s -i -X POST http://localhost:8095/api/v1/auth/login -H \"Content-Type: application/json\" -d \"@requests/login-wrong.json\"\nredis-cli KEYS \"rl:*\"",
+    "brk": "Proxy ছাড়া `TRUST_PROXY=true`: প্রতি চেষ্টায় নিজের লেখা `X-Forwarded-For`, ২৫টা ভুল login-এ একটাও 429 না",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-22`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "ভুল password ৫ বার দিয়ে ষষ্ঠবার 429 আর `Retry-After` পাও, তখন ঠিক password-ও কেন 429 বলতে পারো, Redis-এ `rl:` key আর তার TTL দেখাও, আর বলতে পারো proxy ছাড়া `TRUST_PROXY=true` কেন বিপদ",
+    "docs": [
+     [
+      "RFC 6585: 429 Too Many Requests",
+      "https://www.rfc-editor.org/rfc/rfc6585#section-4"
+     ],
+     [
+      "OWASP API4:2023 Unrestricted Resource Consumption",
+      "https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/"
+     ]
+    ]
    },
    {
     "k": "jobs",
-    "t": "Background job",
-    "why": "Email পাঠাতে ২ সেকেন্ড লাগলে user কেন অপেক্ষা করবে? কাজ queue-তে, পরে চলবে, ব্যর্থ হলে আবার। Queue থাকে PostgreSQL-এই (River)।",
-    "topic": "River, worker, retry, transaction-এর সাথে job, unpaid order auto cancel",
-    "pass": "Transaction rollback হলে email job-ও থাকে না দেখাতে পারো, আর পুরনো unpaid order নিজে cancel হয়",
+    "t": "Background job: River",
+    "why": "Mail server ধীর বা বন্ধ হলে customer কেন অপেক্ষা করবে? কাজ queue-তে, worker পরে করে, ব্যর্থ হলে আবার। Queue PostgreSQL-এই (River), তাই job লেখা যায় order-এর একই transaction-এ।",
+    "topic": "River (`riverdatabasesql`, `rivermigrate`), `EnqueueTx` (GORM-এর transaction-এ), `send_email` worker (৫ বার, প্রতিবার আরও দেরিতে), `mail.SMTP`, প্রতি মিনিটে `expire_unpaid_orders` (`ORDER_PAYMENT_TTL`), `RUN_WORKERS`, `Ctrl+C`-তে আগে HTTP তারপর worker থামা",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\n$rahim = Get-Token rahim\n$key = [guid]::NewGuid().ToString()\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/orders -H \"Authorization: Bearer $rahim\" -H \"Idempotency-Key: $key\" -H \"Content-Type: application/json\" -d \"@requests/checkout-home.json\"\npsql -U shop -d shop -c \"SELECT id, kind, state, attempt, finalized_at FROM river_job ORDER BY id;\"",
+    "brk": "`queueEmail`-এ `EnqueueTx`-এর জায়গায় `Enqueue`: checkout 409-এ rollback হয়, তবু email যায় এমন order-এর, যেটা নেই",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-23`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "Checkout-এর পরে worker-এর email আর `river_job`-এ `completed` row দেখাও, stock কম থাকায় 409-এর পরে email job-এর সংখ্যা না বাড়া দেখাও, mail server বন্ধ রেখে `attempt` বাড়া আর ঠিক করার পরে `completed` দেখাও, আর `ORDER_PAYMENT_TTL=1m`-এ unpaid order নিজে cancel হয়ে stock ফেরা দেখাও",
+    "docs": [
+     [
+      "River: Transactional enqueueing",
+      "https://riverqueue.com/docs/transactional-enqueueing"
+     ],
+     [
+      "River: Periodic and cron jobs",
+      "https://riverqueue.com/docs/periodic-jobs"
+     ]
+    ]
    },
    {
     "k": "security",
     "t": "Security checklist",
-    "why": "OWASP API Security Top 10 (2023) ধরে নিজের API-তে একবার ঘোরা: কোনটা আগেই সামলেছি, কোনটা বাকি।",
-    "topic": "BOLA, broken auth, mass assignment, resource limit, BFLA, SSRF, security header, `govulncheck`",
-    "pass": "১০টার প্রতিটার জন্য shopapi-র কোন code সেটা সামলায় দেখাতে পারো",
+    "why": "OWASP API Security Top 10 (2023) ধরে পুরো দোকানে একবার ঘোরা: দশটার প্রতিটা কোন lesson-এর code সামলায়, আর কী বাকি। সাথে প্রতিটা উত্তরে security header, আর `govulncheck` দিয়ে Go আর library-র জানা দুর্বলতা খুঁজে ঠিক করা।",
+    "topic": "`httpx.SecurityHeaders` (nosniff, `X-Frame-Options`, CSP, `Referrer-Policy`, COOP; HSTS শুধু `HSTS_ENABLED`-এ) সবার বাইরের middleware, OWASP API Top 10 থেকে lesson আর file-এর table, `govulncheck` (`Symbol Results`, trace, `exit status 3`), `go get toolchain@go1.27.5`",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\ncurl.exe -s -I \"http://localhost:8095/api/v1/products?per_page=1\"\ngo run golang.org/x/vuln/cmd/govulncheck@latest ./...\ngo get toolchain@go1.27.5",
+    "brk": "`go.mod`-এ পুরনো go-redis pin (`@v9.7.2`): build ঠিক, কিন্তু `govulncheck` GO-2025-3540 আর আমাদের লাইন `redisdb.go:35` দেখায়; `@latest` আর `go mod tidy`-তে আবার 0",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-24`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "`curl.exe -I`-এ পাঁচটা security header দেখিয়ে প্রতিটা কী আটকায় বলতে পারো, OWASP API Top 10-এর প্রতিটার জন্য shopapi-র কোন code সেটা সামলায় আর কী বাকি দেখাতে পারো, আর `govulncheck`-এর পাওয়া দুর্বলতা নতুন version দিয়ে ঠিক করে 0-তে আনো",
+    "docs": [
+     [
+      "OWASP API Security Top 10 (2023)",
+      "https://owasp.org/API-Security/editions/2023/en/0x11-t10/"
+     ],
+     [
+      "Go: govulncheck tutorial",
+      "https://go.dev/doc/tutorial/govulncheck"
+     ]
+    ]
    },
    {
     "k": "observability",
-    "t": "Log, metrics, graceful shutdown",
-    "why": "Production-এ কী হচ্ছে চোখে দেখা: কত request, কত error, কত ধীর। আর থামার সময় চলমান request শেষ করে তবেই থামা।",
-    "topic": "Prometheus metrics (port 9095), latency, `signal.NotifyContext`, `Shutdown`",
-    "pass": "`/metrics`-এ request count বাড়ে দেখাতে পারো, আর `Ctrl+C`-এ চলমান request শেষ হয়ে তবে থামে",
+    "t": "Metrics, readyz, graceful shutdown",
+    "why": "Production-এ কী হচ্ছে দেখা: কত request, কত error, কত ধীর, কয়টা order। কোন service বন্ধ, `/readyz` বলে। আর থামার সময় চলমান request শেষ করে তবেই থামা।",
+    "topic": "Prometheus client_golang (`http_requests_total`, `http_request_duration_seconds`, label-এ `r.Pattern`, `shop_orders_created_total`, `shop_payments_total`), আলাদা port `localhost:9095`, `server.Health` (`/readyz`-এ db আর redis), `SHUTDOWN_DELAY`, থামার ক্রম: not ready → `srv.Shutdown` → worker → metrics, Redis, database",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\ncurl.exe -s -o NUL -w \"%{http_code}\\n\" \"http://localhost:8095/api/v1/products?per_page=1\"\ncurl.exe -s http://localhost:9095/metrics | Select-String \"^http_requests_total\"\ncurl.exe -s -w \"HTTP %{http_code}\\n\" http://localhost:8095/readyz",
+    "brk": "`srv.Shutdown(ctx)`-এর জায়গায় `srv.Close()`: `Ctrl+C`-এ চলমান PATCH কাটা পড়ে (`curl: (52) Empty reply from server`), log-এ `context canceled`, stock বদলায় না",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-25`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "`/metrics`-এ একই route-এর count বাড়তে দেখাও আর label-এ path কেন বসে না বলতে পারো, Redis বন্ধ করে `/readyz`-এ 503 আর কোন check `down` দেখাও, আর `Ctrl+C`-এর সময় চলমান PATCH 200 পেয়ে তবে server থামে দেখাও (`srv.Close()`-এ যেটা কেটে যায়)",
+    "docs": [
+     [
+      "Prometheus: Metric types",
+      "https://prometheus.io/docs/concepts/metric_types/"
+     ],
+     [
+      "Go: http.Server.Shutdown",
+      "https://pkg.go.dev/net/http#Server.Shutdown"
+     ]
+    ]
    }
   ]
  },
@@ -742,11 +873,23 @@ const LEVELS = [
    {
     "k": "final",
     "t": "পুরো দোকান, শুরু থেকে শেষ",
-    "why": "সব একসাথে: এক script-এ customer কেনে, staff ship করে, manager refund করে, owner report দেখে। Swagger docs আর একটা `.exe`।",
-    "topic": "end-to-end script, report (GROUP BY), swag, `go build`",
-    "pass": "Script শুরু থেকে শেষ চালিয়ে প্রতিটা ধাপের status আর database মিলিয়ে দেখাতে পারো",
+    "why": "সব একসাথে: এক script-এ নতুন customer কেনে আর টাকা দেয়, staff পাঠায়, manager refund করে, owner দিনের report পড়ে। সাথে handler-এর comment থেকে Swagger docs, আর version-সহ একটা `.exe`, যেটা Go ছাড়াই চলে।",
+    "topic": "`report` module (`GET /reports/sales`, `report:read`, Dhaka-র দিন, `paid_at` ধরে, refund আলাদা, ৩৬৬ দিনের সীমা), `MAIL_OUTBOX_FILE`, `scripts/demo.ps1` (১৬ ধাপ), swag annotation আর `swag init`, `DOCS_ENABLED`, `-version` আর `-ldflags \"-X main.version=1.0.0\"`, `GOOS=linux` build, README আর CHANGELOG 1.0.0",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\ngo run ./cmd/fakepay\n# arek terminal e:\n.\\scripts\\demo.ps1\n$owner = Get-Token owner\ncurl.exe -s \"http://localhost:8095/api/v1/reports/sales?from=2026-12-01&to=2026-12-31\" -H \"Authorization: Bearer $owner\"",
+    "brk": "Report-এর তারিখ `time.Parse` দিয়ে পড়া (zone ছাড়া, মানে UTC): রাত ১২:৩০-এর order আগের দিনের report-এ চলে যায়, আর সেখানে দিনের নাম পরের দিন",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-26`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "`.\\scripts\\demo.ps1` শুরু থেকে শেষ চালিয়ে ১৬টা ধাপ পাও আর প্রতিটা ধাপের status psql-এ (`users`, `orders`, `payments`, `audit_logs`) মিলিয়ে দেখাও, owner-এর report-এ refund কেন আলাদা আর দিন কেন Dhaka-র বলতে পারো, আর নিজের বানানো `shopapi.exe -version`-এ `1.0.0` দেখাও",
+    "docs": [
+     [
+      "swag: Declarative Comments Format",
+      "https://github.com/swaggo/swag#declarative-comments-format"
+     ],
+     [
+      "Go: time.ParseInLocation",
+      "https://pkg.go.dev/time#ParseInLocation"
+     ]
+    ]
    }
   ]
  }
@@ -795,17 +938,17 @@ function lessonHtml(l) {
   const row = (k, v, c) => v ? `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>` : "";
   const f = v => v && fmt(v);
   const subs = l.subs && `<ul class="checks">${l.subs.map((s, i) => check([`${l.k}-${i}`, s])).join("")}</ul>`;
-  const read = [l.soon ? "" : bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
+  const read = [bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
   const notes = LOCAL && l.notes && l.notes.map(([t, u]) => link(t, "notes/" + u, "chip")).join("");
   return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}">
     <input class="tick" type="checkbox" id="c-${l.k}" data-id="${l.k}" aria-label="Lesson ${l.n}, ${esc(l.t)}: শেষ">
-    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3>${l.soon ? `<span class="tag soon">শীঘ্রই</span>` : ""}<span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
+    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3><span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
       <div class="body"><dl>${row("কেন", f(l.why))}${row("বিষয়", f(l.topic))}${row("File", l.files && `<div class="files">${l.files.map(([n, c]) => codeHtml(c, n)).join("")}</div>`)}${row("Command", l.cmd && codeHtml(l.cmd))}${row("Lab", f(l.lab))}${row("তালিকা", subs)}${row("ভাঙো", f(l.brk))}${row("নোট", f(l.note))}${row("Code", f(l.ms))}${row("Pass", f(l.pass), "pass")}${row("Docs", read && `<div class="chips">${read}</div>`)}${row("Notes", notes && `<div class="chips">${notes}</div>`)}${row("Folder", l.folder ? f(l.folder) : `<code>${l.d}</code>`)}</dl></div>
     </details></li>`;
 }
 
 function build() {
-  const sub = (id, title, inner, page) => `<div class="sub" id="${id}"><div class="sub-head"><h3>${title}</h3>${page === false ? "" : bnLink(page || `level-0/${id}.html`, "bnlink")}</div>${inner}</div>`;
+  const sub = (id, title, inner, page) => `<div class="sub" id="${id}"><div class="sub-head"><h3>${title}</h3>${bnLink(page || `level-0/${id}.html`, "bnlink")}</div>${inner}</div>`;
   let html = `<section class="lv" id="level-0"><div class="lv-head"><h2>Level 0: প্রস্তুতি</h2></div>
     ${sub("niyom", "নিয়ম", `<ol class="rules">${RULES.map(r => `<li>${fmt(r)}</li>`).join("")}</ol>`)}
     <div class="two">${sub("age-ja-jana-lagbe", "আগে যা জানা লাগবে", `<ul class="checks">${BASE.map(check).join("")}</ul>`)}${sub("setup", "Setup", `<ul class="checks">${SETUP.map(check).join("")}</ul>`)}</div>
@@ -820,9 +963,9 @@ function build() {
         <div class="lv-prog"><span data-level-count="${lv.n}"></span><span class="bar"><i data-level-bar="${lv.n}"></i></span></div></div>
       <ol class="lessons">${lv.lessons.map(lessonHtml).join("")}</ol></section>`;
   });
-  html += `<section class="lv" id="er-por"><div class="lv-head"><div><h2>এরপর</h2><p class="meta">দরকার হলে</p></div></div>
+  html += `<section class="lv" id="er-por"><div class="lv-head"><div><h2>এরপর</h2><p class="meta">দরকার হলে</p></div>${bnLink("er-por/er-por.html", "bnlink")}</div>
     <ul class="checks" style="margin-top:1.25rem">${BOSS.map(check).join("")}</ul>
-    ${sub("resources", "সব সময় কাজে লাগবে", `<div class="chips">${RESOURCES.map(([t, u]) => link(t, u, "chip")).join("")}</div>`, false)}</section>`;
+    ${sub("resources", "সব সময় কাজে লাগবে", `<div class="chips">${RESOURCES.map(([t, u]) => link(t, u, "chip")).join("")}</div>`, "er-por/resources.html")}</section>`;
   $("levels").innerHTML = html;
 
   let side = `<section><p class="gh"><span>Level 0: প্রস্তুতি</span></p><ul>${LEVEL0.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></section>`;
@@ -840,7 +983,7 @@ function build() {
 
 const nowHtml = l => `<p class="lbl">এখন</p><h2>Lesson ${l.n}: ${esc(l.t)}</h2><p class="meta">Level ${l.lv.n}: ${esc(l.lv.name)}</p>
   <p class="why">${fmt(l.why)}</p><p class="pass"><b>Pass:</b> ${fmt(l.pass)}</p>
-  <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${l.soon ? "" : bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
+  <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
 
 function paint() {
   const mine = ALL.filter(l => state.goal === "all" || !l.after);
