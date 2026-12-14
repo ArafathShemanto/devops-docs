@@ -2,7 +2,7 @@
 
 Ekta khali folder theke shuru kore ekta asol e-commerce API: dokan er 4 ta role (owner, manager, staff, customer), login, permission, cart, order, payment. Shudhu backend, Go ar PostgreSQL diye, nijer PC te, Docker chara. Protita lesson 20-40 minute: ek minute er sarkotha, chokhe dekhar animation, puro code ar asol output. Browser e dekhte `roadmap.html` kholo, lesson er alada page `documentation/index.html` e. Lesson page e animation ache, tai ogulo browser ei poro.
 
-Ekhon Level 0 theke Level 2 (Lesson 1-10) toiri: shuru ar auth. Baki level er list niche ache, page pore ashbe. Druto chaile shudhu Level 1-3 (Lesson 1-14): shuru, auth ar permission.
+Ekhon Level 0 theke Level 3 (Lesson 1-14) toiri: shuru, auth ar permission. Baki level er list niche ache, page pore ashbe. Druto chaile shudhu Level 1-3 (Lesson 1-14): shuru, auth ar permission.
 
 Protita lesson sheshe puro code: `code/lesson-01`, `code/lesson-02` ... Atke gele nijer file er sathe milao.
 
@@ -265,12 +265,83 @@ curl.exe -i -c cookies.txt -X POST http://localhost:8095/api/v1/auth/login -H "O
 curl.exe -i -b cookies.txt -c cookies.txt -X POST http://localhost:8095/api/v1/auth/refresh -H "Origin: http://localhost:3000"
 ```
 
-## Level 3: Permission: tumi ki korte paro? (Shoptaho 3, page pore ashbe)
+## Level 3: Permission: tumi ki korte paro? (Shoptaho 3)
 
-- [ ] Lesson 11: Role ar permission table, 4 role, demo user
-- [ ] Lesson 12: `RequirePermission`: 401 bonam 403
-- [ ] Lesson 13: Nijer jinish: IDOR, onner address/order e 404
-- [ ] Lesson 14: User management: role bodol, shesh owner rokkha, audit log
+### [ ] Lesson 11: Role ar permission table
+
+Folder: `shopapi`
+
+- **Keno:** "Owner hole parbe" code e chhoriye likhle notun niyom ele dosh jayga bodlate hoy. Tar bodole permission: kon role kon kaj pare, ek jaygay lekha (`rbac.Matrix`), database e tar copy, check memory te.
+- **Topic:** 14 ta permission (`thing:action`), `permissions` ar `role_permissions` table, seeder Matrix er sathe table melay (beshi thakle muche WARN), `rbac.Store`, `/me` te permissions, `-seed-demo` (shudhu dev), PowerShell `Get-Token` function
+- **Bhango:** psql e manager ke hate `user:role` dewa: chalu app jane i na, porer chalu te seeder muche dey
+- **Pass:** `-seed-demo` chaliye 4 role er 4 ta token pao, psql e matrix dekhao, staff ar customer er `/me` te kon permission keno ache bolte paro, ar bolte paro psql e hate dewa permission keno teke na
+- **Code:** [code/lesson-11](code/lesson-11)
+- **Page:** [documentation/level-3/11-rbac.html](documentation/level-3/11-rbac.html)
+
+```
+go run ./cmd/api
+go run ./cmd/api -seed-demo
+function Get-Token($who) { (curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H "Content-Type: application/json" -d "@requests/login-$who.json" | ConvertFrom-Json).access_token }
+$staff = Get-Token staff
+curl.exe -s http://localhost:8095/api/v1/auth/me -H "Authorization: Bearer $staff"
+```
+
+### [ ] Lesson 12: RequirePermission: 401 bonam 403
+
+Folder: `shopapi`
+
+- **Keno:** Route e ek line e niyom: `RequirePermission("category:write")`. Ke tumi jani na: 401. Jani, kintu onumoti nei: 403.
+- **Topic:** `RequirePermission` middleware (bhitore `RequireLogin`), `category` module (list shobar, lekha `category:write`), `httpx.PathID`, validator e nijer tag `slug`, `{"data": [...]}` list, 409 slug, `permission denied` log
+- **Bhango:** DELETE route e `canWrite` likhte bhule jawa: token chhara i je keu category muche dey (204)
+- **Pass:** 4 role er token diye eki POST pathiye 401, 403, 403, 201 pao ar protitar karon bolte paro, login chhara category list pao, ar ekta route e middleware bhule gele ki hoy dekhate paro
+- **Code:** [code/lesson-12](code/lesson-12)
+- **Page:** [documentation/level-3/12-require-permission.html](documentation/level-3/12-require-permission.html)
+
+```
+go run ./cmd/api
+$customer = Get-Token customer
+$manager = Get-Token manager
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/categories -H "Authorization: Bearer $customer" -H "Content-Type: application/json" -d "@requests/category-phones.json"
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/categories -H "Authorization: Bearer $manager" -H "Content-Type: application/json" -d "@requests/category-phones.json"
+```
+
+### [ ] Lesson 13: Nijer jinish: IDOR
+
+Folder: `shopapi`
+
+- **Keno:** Permission thakleo onner thikana dekha jabe na. Id bodle onner data dekha (IDOR) API r shobcheye sadharon fak.
+- **Topic:** `address` module, service er protita query te `WHERE id = ? AND user_id = ?`, `user_id` token theke, onner jinishe 404 (403 na), OWASP API1
+- **Bhango:** `Get` e `First(&a, id)`: onno customer Rahim er phone ar basar thikana peye jay (200)
+- **Pass:** duijon customer diye dekhao ekjon onnojon er thikana GET, PUT, DELETE konotai pay na (shob 404), `First(&a, id)` diye IDOR ta nije baniye thik koro, ar bolte paro ekhane 403 keno dei na
+- **Code:** [code/lesson-13](code/lesson-13)
+- **Page:** [documentation/level-3/13-ownership.html](documentation/level-3/13-ownership.html)
+
+```
+go run ./cmd/api
+$rahim = Get-Token rahim
+$customer = Get-Token customer
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/addresses -H "Authorization: Bearer $rahim" -H "Content-Type: application/json" -d "@requests/address-home.json"
+curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/addresses/1 -H "Authorization: Bearer $customer"
+```
+
+### [ ] Lesson 14: User management ar audit log
+
+Folder: `shopapi`
+
+- **Keno:** Owner karo role bodlay: ek transaction e bodol, tar shob login batil, ar audit log e ke, kokhon, ki theke ki. Nijer role bodlano jay na, shesh owner ke namano jay na.
+- **Topic:** `user` module (`GET /users?role=`, `PATCH /users/{id}/role`), `audit` module (`audit.Log(tx, ...)`, JSONB details, `GET /audit-logs`), owner der row `FOR UPDATE` lock, `auth.EndSessions`
+- **Bhango:** nijer-role check muche owner nijeke namay: tobu 409, shesh-owner pahara atkay
+- **Pass:** owner hishebe kauke manager baniye audit e row dekhao, tar puronno refresh e 401 ar puronno access token e 403 pao ar karon bolte paro, ar bolte paro owner der row keno lock kora hoy
+- **Code:** [code/lesson-14](code/lesson-14)
+- **Page:** [documentation/level-3/14-user-admin.html](documentation/level-3/14-user-admin.html)
+
+```
+go run ./cmd/api
+$owner = Get-Token owner
+$k = curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H "Content-Type: application/json" -d "@requests/login-karim.json" | ConvertFrom-Json
+@{ role = "manager" } | ConvertTo-Json -Compress | curl.exe -s -w "HTTP %{http_code}\n" -X PATCH "http://localhost:8095/api/v1/users/$($k.user.id)/role" -H "Authorization: Bearer $owner" -H "Content-Type: application/json" -d "@-"
+curl.exe -s http://localhost:8095/api/v1/audit-logs -H "Authorization: Bearer $owner"
+```
 
 ## Level 4: Dokan er kaj (Shoptaho 4-5, page pore ashbe)
 

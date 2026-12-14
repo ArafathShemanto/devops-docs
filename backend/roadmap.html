@@ -535,38 +535,86 @@ const LEVELS = [
    {
     "k": "rbac",
     "t": "Role আর permission table",
-    "why": "\"Owner হলে পারবে\" code-এ ছড়িয়ে লিখলে নতুন role এলে সব জায়গা বদলাতে হয়। তার বদলে permission table: কোন role কোন কাজ পারে, data হিসেবে।",
-    "topic": "`permissions` আর `role_permissions`, ৪ role-এর matrix, seeder (advisory lock), demo user",
-    "pass": "psql-এ staff-এর permission দেখাতে পারো, আর app দুবার চালালেও seed দুবার ঢোকে না",
+    "why": "\"Owner হলে পারবে\" code-এ ছড়িয়ে লিখলে নতুন নিয়ম এলে দশ জায়গা বদলাতে হয়। তার বদলে permission: কোন role কোন কাজ পারে, এক জায়গায় লেখা (`rbac.Matrix`), database-এ তার copy, চেক memory-তে।",
+    "topic": "১৪টা permission (`thing:action`), `permissions` আর `role_permissions` table, seeder Matrix-এর সাথে table মেলায় (বেশি থাকলে মুছে WARN), `rbac.Store`, `/me`-তে permissions, `-seed-demo` (শুধু dev), PowerShell `Get-Token` function",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\ngo run ./cmd/api -seed-demo\nfunction Get-Token($who) { (curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H \"Content-Type: application/json\" -d \"@requests/login-$who.json\" | ConvertFrom-Json).access_token }\n$staff = Get-Token staff\ncurl.exe -s http://localhost:8095/api/v1/auth/me -H \"Authorization: Bearer $staff\"",
+    "brk": "psql-এ manager-কে হাতে `user:role` দেওয়া: চালু app জানেই না, পরের চালুতে seeder মুছে দেয়",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-11`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "`-seed-demo` চালিয়ে চার role-এর চারটা token পাও, psql-এ matrix দেখাও, staff আর customer-এর `/me`-তে কোন permission কেন আছে বলতে পারো, আর বলতে পারো psql-এ হাতে দেওয়া permission কেন টেকে না",
+    "docs": [
+     [
+      "OWASP: Authorization Cheat Sheet",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+     ],
+     [
+      "NIST: Role Based Access Control",
+      "https://csrc.nist.gov/projects/role-based-access-control"
+     ]
+    ]
    },
    {
     "k": "require-permission",
     "t": "RequirePermission: 401 বনাম 403",
     "why": "Route-এ এক লাইনে নিয়ম: `RequirePermission(\"category:write\")`। কে তুমি জানি না: 401। জানি, কিন্তু অনুমতি নেই: 403।",
-    "topic": "`category` module, route-ভিত্তিক middleware, 401 বনাম 403",
-    "pass": "Customer token-এ category বানাতে গেলে 403, token ছাড়া 401, manager-এ 201 পাও",
+    "topic": "`RequirePermission` middleware (ভেতরে `RequireLogin`), `category` module (list সবার, লেখা `category:write`), `httpx.PathID`, validator-এ নিজের tag `slug`, `{\"data\": [...]}` list, 409 slug, `permission denied` log",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\n$customer = Get-Token customer\n$manager = Get-Token manager\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/categories -H \"Authorization: Bearer $customer\" -H \"Content-Type: application/json\" -d \"@requests/category-phones.json\"\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/categories -H \"Authorization: Bearer $manager\" -H \"Content-Type: application/json\" -d \"@requests/category-phones.json\"",
+    "brk": "DELETE route-এ `canWrite` লিখতে ভুলে যাওয়া: token ছাড়াই যে কেউ category মুছে দেয় (204)",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-12`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "চার role-এর token দিয়ে একই POST পাঠিয়ে 401, 403, 403, 201 পাও আর প্রতিটার কারণ বলতে পারো, login ছাড়া category list পাও, আর একটা route-এ middleware ভুলে গেলে কী হয় দেখাতে পারো",
+    "docs": [
+     [
+      "RFC 9110: 403 Forbidden",
+      "https://www.rfc-editor.org/rfc/rfc9110#name-403-forbidden"
+     ],
+     [
+      "OWASP API5:2023 Broken Function Level Authorization",
+      "https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/"
+     ]
+    ]
    },
    {
     "k": "ownership",
     "t": "নিজের জিনিস: IDOR",
-    "why": "Permission থাকলেও অন্যের address বা order দেখা যাবে না। Id বদলে অন্যের data দেখা (IDOR) API-র সবচেয়ে সাধারণ ফাঁক।",
-    "topic": "`addresses` module, query-তে সবসময় `user_id`, অন্যের জিনিসে 404, OWASP API1",
-    "pass": "দুই customer দিয়ে দেখাও একজন অন্যজনের address id দিলে 404 পায়",
+    "why": "Permission থাকলেও অন্যের ঠিকানা দেখা যাবে না। Id বদলে অন্যের data দেখা (IDOR) API-র সবচেয়ে সাধারণ ফাঁক।",
+    "topic": "`address` module, service-এর প্রতিটা query-তে `WHERE id = ? AND user_id = ?`, `user_id` token থেকে, অন্যের জিনিসে 404 (403 না), OWASP API1",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\n$rahim = Get-Token rahim\n$customer = Get-Token customer\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/addresses -H \"Authorization: Bearer $rahim\" -H \"Content-Type: application/json\" -d \"@requests/address-home.json\"\ncurl.exe -s -w \"HTTP %{http_code}\\n\" http://localhost:8095/api/v1/addresses/1 -H \"Authorization: Bearer $customer\"",
+    "brk": "`Get`-এ `First(&a, id)`: অন্য customer Rahim-এর phone আর বাসার ঠিকানা পেয়ে যায় (200)",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-13`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "দুজন customer দিয়ে দেখাও একজন অন্যজনের ঠিকানা GET, PUT, DELETE কোনোটাই পায় না (সব 404), `First(&a, id)` দিয়ে IDOR-টা নিজে বানিয়ে ঠিক করো, আর বলতে পারো এখানে 403 কেন দিই না",
+    "docs": [
+     [
+      "OWASP API1:2023 Broken Object Level Authorization",
+      "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/"
+     ],
+     [
+      "OWASP: IDOR Prevention Cheat Sheet",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
+     ]
+    ]
    },
    {
     "k": "user-admin",
     "t": "User management আর audit log",
-    "why": "Owner staff-এর role বদলায়, কিন্তু শেষ owner নিজেকে নামাতে পারে না, আর প্রতিটা বদল audit log-এ থাকে: কে, কখন, কী থেকে কী।",
-    "topic": "`GET /admin/users`, role বদল, শেষ owner রক্ষা (transaction + lock), `audit_logs`",
-    "pass": "শেষ owner-কে নামাতে গেলে 409 পাও, আর audit log-এ পুরনো আর নতুন role দেখাতে পারো",
+    "why": "Owner কারো role বদলায়: এক transaction-এ বদল, তার সব login বাতিল, আর audit log-এ কে, কখন, কী থেকে কী। নিজের role বদলানো যায় না, শেষ owner-কে নামানো যায় না।",
+    "topic": "`user` module (`GET /users?role=`, `PATCH /users/{id}/role`), `audit` module (`audit.Log(tx, ...)`, JSONB details, `GET /audit-logs`), owner-দের row `FOR UPDATE` lock, `auth.EndSessions`",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\n$owner = Get-Token owner\n$k = curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H \"Content-Type: application/json\" -d \"@requests/login-karim.json\" | ConvertFrom-Json\n@{ role = \"manager\" } | ConvertTo-Json -Compress | curl.exe -s -w \"HTTP %{http_code}\\n\" -X PATCH \"http://localhost:8095/api/v1/users/$($k.user.id)/role\" -H \"Authorization: Bearer $owner\" -H \"Content-Type: application/json\" -d \"@-\"\ncurl.exe -s http://localhost:8095/api/v1/audit-logs -H \"Authorization: Bearer $owner\"",
+    "brk": "নিজের-role চেক মুছে owner নিজেকে নামায়: তবু 409, শেষ-owner পাহারা আটকায়",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-14`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "Owner হিসেবে কাউকে manager বানিয়ে audit-এ row দেখাও, তার পুরনো refresh-এ 401 আর পুরনো access token-এ 403 পাও আর কারণ বলতে পারো, আর বলতে পারো owner-দের row কেন lock করা হয়",
+    "docs": [
+     [
+      "OWASP: Logging Cheat Sheet",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"
+     ],
+     [
+      "PostgreSQL: Explicit Locking",
+      "https://www.postgresql.org/docs/18/explicit-locking.html"
+     ]
+    ]
    }
   ]
  },
