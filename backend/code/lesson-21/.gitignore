@@ -1,0 +1,8 @@
+# local settings and secrets
+.env
+# built binaries
+*.exe
+# uploaded files (Lesson 16)
+uploads/
+# curl's cookie file (Lesson 10)
+cookies.txt

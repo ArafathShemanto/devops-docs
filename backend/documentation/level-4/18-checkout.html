@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 18: Checkout: transaction আর ভিড় | Backend রোডম্যাপ</title>
+<meta name="description" content="Cart ভরা, এবার কেনা। আজ দোকানের সবচেয়ে কঠিন জায়গা, checkout: এক transaction-এ stock নেওয়া, coupon খরচ, order বানানো আর cart খালি করা। ভিড়ে শেষ জিনিসটা দুজন পায় না, আর network-এর কারণে একই checkout দুবার এলে order হয় একটাই।">
+<meta name="theme-color" content="#030712">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="stylesheet" href="../assets/offline.css">
+<link rel="stylesheet" href="../assets/anim.css">
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/perfect-scrollbar.min.js" defer></script>
+<script src="../assets/docs.js" defer></script>
+<script src="../assets/anim.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a>
+<header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../index.html" aria-label="Backend রোডম্যাপ, প্রথম পাতা" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Backend</span><span class="text-[15px] text-gray-400">রোডম্যাপ</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">২৬টা lesson</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header>
+<div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">Level 4: দোকানের কাজ</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">Lesson 18</li></ol></div>
+<div class="grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0">
+<aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 0: প্রস্তুতি</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">শুরু</a></li><li class="-ms-px flex"><a href="../level-0/niyom.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">নিয়ম</a></li><li class="-ms-px flex"><a href="../level-0/age-ja-jana-lagbe.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে যা জানা লাগবে</a></li><li class="-ms-px flex"><a href="../level-0/setup.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Setup</a></li><li class="-ms-px flex"><a href="../level-0/age-kichu-shikhecho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে কিছু শিখেছ?</a></li><li class="-ms-px flex"><a href="../level-0/porishkar-rakho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">পরিষ্কার রাখো</a></li><li class="-ms-px flex"><a href="../level-0/cheat-sheet.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Cheat sheet</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 1: শুরু</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-1/01-first-api.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">1. খালি folder থেকে প্রথম API</a></li><li class="-ms-px flex"><a href="../level-1/02-layout-config.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">2. Folder সাজানো আর config</a></li><li class="-ms-px flex"><a href="../level-1/03-postgres.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">3. PostgreSQL-এর সাথে জোড়া</a></li><li class="-ms-px flex"><a href="../level-1/04-api-rules.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">4. API-র নিয়ম</a></li><li class="-ms-px flex"><a href="../level-1/05-db-design.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">5. দোকানের database design</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 2: Auth</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-2/06-register.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">6. Register: নতুন account</a></li><li class="-ms-px flex"><a href="../level-2/07-login.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">7. Login: access আর refresh token</a></li><li class="-ms-px flex"><a href="../level-2/08-refresh.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">8. Refresh, logout, চুরি ধরা</a></li><li class="-ms-px flex"><a href="../level-2/09-verify-reset.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">9. Email verify আর password reset</a></li><li class="-ms-px flex"><a href="../level-2/10-cookie-cors.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">10. Cookie, header, CORS</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 3: Permission</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-3/11-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">11. Role আর permission table</a></li><li class="-ms-px flex"><a href="../level-3/12-require-permission.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">12. RequirePermission: 401 বনাম 403</a></li><li class="-ms-px flex"><a href="../level-3/13-ownership.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">13. নিজের জিনিস: IDOR</a></li><li class="-ms-px flex"><a href="../level-3/14-user-admin.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">14. User management আর audit log</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 4: দোকানের কাজ</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-4/15-catalog.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">15. Catalog: খোঁজা, filter, page</a></li><li class="-ms-px flex"><a href="../level-4/16-upload.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">16. Product-এর ছবি upload</a></li><li class="-ms-px flex"><a href="../level-4/17-cart.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">17. Cart: রাখা, বদলানো, stock-এর চেক</a></li><li class="-ms-px flex"><a href="../level-4/18-checkout.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">18. Checkout: transaction আর ভিড়</a></li><li class="-ms-px flex"><a href="../level-4/19-order-status.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">19. Order-এর ধাপ: state machine</a></li><li class="-ms-px flex"><a href="../level-4/20-payment.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">20. Payment: gateway আর webhook</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এরপর</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../er-por/er-por.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">দরকার হলে</a></li><li class="-ms-px flex"><a href="../er-por/resources.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">সব সময় কাজে লাগবে</a></li></ul></div></nav></div></div></aside>
+<div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div>
+<main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]">
+<article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 4: দোকানের কাজ</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Lesson 18: Checkout: transaction আর ভিড়</h1><p class="mt-2 font-mono text-xs/6 text-gray-400">সপ্তাহ ৪-৫, folder <code>shopapi</code></p><p data-slot="docs-lead" class="mt-6 text-base/7 text-pretty text-gray-300">Cart ভরা, এবার কেনা। আজ দোকানের সবচেয়ে কঠিন জায়গা, checkout: এক <span class="whitespace-nowrap">transaction-এ</span> stock নেওয়া, coupon খরচ, order বানানো আর cart খালি করা। ভিড়ে শেষ জিনিসটা দুজন পায় না, আর <span class="whitespace-nowrap">network-এর</span> কারণে একই checkout দুবার এলে order হয় একটাই।</p>
+<section id="ek-minute" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#ek-minute" aria-label="“এক মিনিটে” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>এক মিনিটে</h2><div data-slot="docs-prose" class="mt-4"><div class="rounded-xl bg-white/2.5 px-5 py-4 inset-ring inset-ring-white/10 docs-flow"><ul><li>Checkout এক transaction: ঠিকানা দেখা, প্রতিটা <span class="whitespace-nowrap">product-এর</span> stock নেওয়া, coupon খরচ, order আর তার <span class="whitespace-nowrap">item-এর</span> copy, cart খালি। কোনোটা ভাঙলে সব ফেরত।</li><li>Stock নেওয়া এক <span class="whitespace-nowrap">statement-এ</span>: <code>UPDATE products SET stock = stock - ? WHERE id = ? AND stock &gt;= ?</code>। ৫০ জন একসাথে এলেও যতটা আছে ঠিক ততটা order, বাকিরা 409।</li><li>প্রতিটা <span class="whitespace-nowrap">checkout-এ</span> একটা নতুন <code>Idempotency-Key</code>। একই key আবার এলে নতুন order না, আগেরটাই ফেরে (200); অন্য <span class="whitespace-nowrap">body-তে</span> একই key 422।</li></ul><p class="mt-3 text-gray-400">সিনেমা হলের শেষ টিকিট: কাউন্টারে একজনই টিকিট ছিঁড়তে পারে, আর ছেঁড়ার মুহূর্তেই গোনে কয়টা বাকি। পেছনের জন শোনে "শেষ"। রসিদ দেখিয়ে কেউ দ্বিতীয়বার এলে নতুন টিকিট না, আগেরটাই দেখানো হয়।</p></div></div></section>
+<section id="chokhe-dekho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#chokhe-dekho" aria-label="“চোখে দেখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>চোখে দেখো</h2><div data-slot="docs-prose" class="mt-4"><figure class="anim" data-slot="anim" tabindex="0" aria-label="শেষ teddy, দুজন ক্রেতা"><p class="anim-title">শেষ teddy, দুজন ক্রেতা</p><div class="anim-stage"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 318" role="img" aria-label="শেষ teddy, দুজন ক্রেতা"><defs><marker id="b18a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-acc"/></marker><marker id="b18o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-ok"/></marker><marker id="b18b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker><marker id="b18g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><g data-c="1:hl;3:ok;5:hl;6:hl">
+  <rect x="12" y="28" width="170" height="60" rx="10"/>
+  <text x="28" y="52" class="th">ক্রেতা A</text>
+  <text x="28" y="74" class="tm ts">key: k1</text>
+</g>
+<g data-c="2:warn;4:bad;5:dim;6:hl">
+  <rect x="12" y="112" width="170" height="60" rx="10"/>
+  <text x="28" y="136" class="th">ক্রেতা B</text>
+  <text x="28" y="158" class="tm ts">key: k2</text>
+</g>
+<rect x="232" y="20" width="250" height="160" rx="10" class="zone"/>
+<text x="248" y="44" class="tl">products</text>
+<g data-c="1-2:hl;3-5:ok;6:bad">
+  <rect x="248" y="58" width="218" height="108" rx="8"/>
+  <text x="262" y="84" class="th">id 9 · Teddy Bear</text>
+  <text x="262" y="112" class="tm" data-on="-2">stock 1 → 0</text>
+  <text x="262" y="112" class="tm" data-on="3-5">stock 0</text>
+  <text x="262" y="112" class="tm tbad" data-on="6">stock 1 → 0 → 0</text>
+  <text x="262" y="142" class="ts" data-on="-2">A-র row lock, COMMIT বাকি</text>
+  <text x="262" y="142" class="ts" data-on="3">lock ছেড়ে দিয়েছে</text>
+  <text x="262" y="142" class="ts" data-on="4">B দেখে 0: কিছুই বদলায় না</text>
+  <text x="262" y="142" class="ts" data-on="5">কেউ ছোঁয়নি</text>
+  <text x="262" y="142" class="ts tbad" data-on="6">দুজনেই 1 পড়ে 0 লিখল</text>
+</g>
+<rect x="520" y="20" width="188" height="160" rx="10" class="zone"/>
+<text x="536" y="44" class="tl">orders</text>
+<g data-on="3-" data-c="3:ok;5:hl;6:ok">
+  <rect x="536" y="58" width="156" height="44" rx="8"/>
+  <text x="550" y="85" class="ts">A-র order</text>
+</g>
+<g data-on="6" data-c="6:bad">
+  <rect x="536" y="112" width="156" height="44" rx="8"/>
+  <text x="550" y="139" class="ts tbad">B-র order</text>
+</g>
+<path d="M182,58 L244,84" class="ln acc" marker-end="url(#b18a)" data-on="1,6"/>
+<path d="M182,142 L244,128" class="ln warnl flow" marker-end="url(#b18g)" data-on="2"/>
+<path d="M182,142 L244,128" class="ln badl" marker-end="url(#b18b)" data-on="4"/>
+<path d="M182,142 L244,128" class="ln acc" marker-end="url(#b18a)" data-on="6"/>
+<path d="M466,80 L532,80" class="ln okl" marker-end="url(#b18o)" data-on="3"/>
+<path d="M466,80 L532,80" class="ln badl" marker-end="url(#b18b)" data-on="6"/>
+<path d="M466,134 L532,134" class="ln badl" marker-end="url(#b18b)" data-on="6"/>
+<path d="M97,28 L97,10 L614,10 L614,54" class="ln acc" marker-end="url(#b18a)" data-on="5"/>
+<rect x="12" y="196" width="696" height="112" rx="10" class="hd"/>
+<g data-on="1">
+  <text x="28" y="224" class="tm">A: UPDATE products SET stock = stock - 1</text>
+  <text x="28" y="250" class="tm">   WHERE id = 9 AND stock &gt;= 1 AND is_active …   → 1 row</text>
+  <text x="28" y="282" class="ts">চেক আর নেওয়া এক statement-এ। Row-টা এখন A-র lock-এ, COMMIT পর্যন্ত।</text>
+</g>
+<g data-on="2">
+  <text x="28" y="224" class="tm">B: একই UPDATE, একই row   → অপেক্ষা</text>
+  <text x="28" y="256" class="ts">Row-টা A-র lock-এ। B পুরনো stock 1 দেখে এগিয়ে যেতে পারে না: আগে A শেষ করুক।</text>
+</g>
+<g data-on="3">
+  <text x="28" y="224" class="tm">A: INSERT orders + order_items · DELETE cart_items · COMMIT</text>
+  <text x="28" y="250" class="tm tok-t">201 {"id":…,"status":"pending_payment",…}</text>
+  <text x="28" y="282" class="ts">Lock ছাড়ে। Stock এখন 0, সবার চোখে।</text>
+</g>
+<g data-on="4">
+  <text x="28" y="224" class="tm">B জাগে: WHERE stock &gt;= 1 আবার দেখে নতুন row-এ   → 0 row</text>
+  <text x="28" y="250" class="tm tbad">409 {"error":"not enough stock: Teddy Bear"}</text>
+  <text x="28" y="282" class="ts">ROLLBACK: B-র কিছুই লেখা হয়নি, cart যেমন ছিল তেমন।</text>
+</g>
+<g data-on="5">
+  <text x="28" y="224" class="tm">A-র app উত্তর পায়নি, আবার পাঠায়: একই Idempotency-Key k1</text>
+  <text x="28" y="250" class="tm tok-t">200: আগের order, হুবহু একই body</text>
+  <text x="28" y="282" class="ts">নতুন কিছু কেনা হয় না, stock ছোঁয়া হয় না।</text>
+</g>
+<g data-on="6">
+  <text x="28" y="224" class="tm">ভুল code: SELECT stock (A পায় 1, B পায় 1) → Go-তে চেক → SET stock = 0</text>
+  <text x="28" y="250" class="tm tbad">A 201, B 201: দুটো order, teddy একটা</text>
+  <text x="28" y="282" class="ts">দুজনেই পুরনো সংখ্যা পড়ে লিখল। ভাঙো অংশে ৫০ জন দিয়ে নিজে দেখবে।</text>
+</g></svg></div><ol class="anim-caps" aria-live="polite"><li>দোকানে teddy একটাই, দুজন একসাথে কিনছে। A আগে পৌঁছায়: এক <span class="whitespace-nowrap"><code>UPDATE</code>-এ</span> চেক আর নেওয়া, <code>stock &gt;= 1</code> হলেই।</li><li><span class="whitespace-nowrap">B-র</span> একই <code>UPDATE</code> একই row চায়। <span class="whitespace-nowrap">Row-টা</span> <span class="whitespace-nowrap">A-র</span> <span class="whitespace-nowrap">lock-এ</span>, তাই B অপেক্ষা করে।</li><li>A order বানায়, cart খালি করে, COMMIT। Lock ছাড়ে, stock এখন 0।</li><li>B জাগে, <code>WHERE stock &gt;= 1</code> নতুন <span class="whitespace-nowrap">row-এ</span> আবার দেখে: 0 row। 409, rollback, <span class="whitespace-nowrap">B-র</span> কিছুই লেখা হয়নি।</li><li><span class="whitespace-nowrap">A-র</span> app উত্তর পায়নি, তাই একই <code>Idempotency-Key</code> দিয়ে আবার পাঠায়: আগের <span class="whitespace-nowrap">order-ই</span> ফেরে, 200।</li><li>ভুল code: আগে <code>SELECT stock</code>, <span class="whitespace-nowrap">Go-তে</span> চেক, তারপর লেখা। দুজনেই 1 পড়ে, দুজনেই order পায়।</li></ol></figure></div></section>
+<section id="bojho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bojho" aria-label="“বোঝো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>বোঝো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>এক transaction কেন।</strong> <span class="whitespace-nowrap">Checkout-এ</span> পাঁচটা কাজ, আর মাঝপথে যেকোনো একটা ভাঙতে পারে: দ্বিতীয় <span class="whitespace-nowrap">product-এর</span> stock কম, coupon ভুল। Transaction ছাড়া পড়ে থাকত অর্ধেক কাজ: <span class="whitespace-nowrap">Lego-র</span> stock কমল কিন্তু order নেই, বা order হলো কিন্তু cart ভরা। <code>place</code> সব কাজ একই <span class="whitespace-nowrap"><code>tx</code>-এ</span> করে; error ফেরালে GORM rollback করে, সব একসাথে আগের মতো।</p><p><strong>আগে পড়ে পরে লেখা কেন ভুল।</strong> স্বাভাবিক মনে হয়: <code>SELECT stock</code>, <span class="whitespace-nowrap">Go-তে</span> <code>if stock &gt;= q</code>, তারপর <code>UPDATE ... SET stock = &lt;নতুন সংখ্যা&gt;</code>। কিন্তু দুজন একই মুহূর্তে 10 পড়ে, দুজনেই 9 লেখে: একটা বিক্রি গোনাই হলো না (lost update)। ৫০ জনের ভিড়ে ১০টা <span class="whitespace-nowrap">teddy-তে</span> ৪৭টা order, ভাঙো অংশে নিজে দেখবে।</p><p><strong>চেক আর নেওয়া এক <span class="whitespace-nowrap">statement-এ</span>।</strong> <code>UPDATE products SET stock = stock - ? WHERE id = ? AND stock &gt;= ?</code>: PostgreSQL <span class="whitespace-nowrap">row-টা</span> lock করে, তারপর বদলায়। একই <span class="whitespace-nowrap">row-এ</span> দ্বিতীয় <code>UPDATE</code> অপেক্ষা করে; প্রথমটা COMMIT করলে দ্বিতীয়টা নতুন <span class="whitespace-nowrap">row-এ</span> <code>WHERE</code> আবার দেখে (Read Committed)। কম পড়লে 0 row, আমরা বলি 409 <code>not enough stock</code>। <code>is_active AND deleted_at IS NULL</code>ও সেখানে: <span class="whitespace-nowrap">cart-এ</span> রাখার পর বন্ধ হওয়া <span class="whitespace-nowrap">product-ও</span> একই 409। <code>SELECT ... FOR UPDATE</code> দিয়েও ঠিক করা যায়, কিন্তু এক statement ছোট, আর ভুলের জায়গা কম।</p><p><strong><span class="whitespace-nowrap">Lock-এর</span> ক্রম।</strong> <span class="whitespace-nowrap">Cart-এর</span> line আসে <code>ORDER BY product_id</code>। একজন Lego আর বই, আরেকজন বই আর Lego কিনলে দুজনেই আগে ছোট id lock করে। উল্টো ক্রমে নিলে একজন Lego ধরে বইয়ের অপেক্ষায়, অন্যজন বই ধরে <span class="whitespace-nowrap">Lego-র</span> অপেক্ষায়: deadlock (Lesson 14)। Stock নেওয়া আগে, order INSERT একদম শেষে, তাই 409 পাওয়া checkout <span class="whitespace-nowrap">order-এর</span> sequence থেকে নম্বরও নেয় না।</p><p><strong>দাম আর ঠিকানার copy।</strong> <span class="whitespace-nowrap"><code>order_items</code>-এ</span> নাম আর দামের copy (<code>name_snapshot</code>, <code>unit_price_paisa</code>), <span class="whitespace-nowrap">order-এ</span> ঠিকানার copy (<code>ship_*</code>)। Cart দেখায় আজকের দাম (Lesson 17), order দেখায় কেনার মুহূর্তের দাম। পরে দাম বাড়লে বা customer ঠিকানা বদলালে পুরনো order বদলায় না: টাকার হিসাব, রসিদ, ডেলিভারি সব ঠিক থাকে।</p><p><strong>Idempotency-Key।</strong> Customer "কিনুন" চাপল, network কেটে গেল, উত্তর আসেনি। App জানে না order হয়েছে কিনা, তাই আবার পাঠায়। Key ছাড়া: দুটো order, দুবার টাকা। Key দিয়ে: app প্রতিটা <span class="whitespace-nowrap">checkout-এর</span> জন্য একটা random key বানায়, <span class="whitespace-nowrap">retry-তে</span> সেই একই key। Server <code>(user_id, idempotency_key)</code> দিয়ে খোঁজে; পেলে সেই order, 200, হুবহু একই body। সাথে রাখা <span class="whitespace-nowrap">body-র</span> fingerprint (<code>request_hash</code>) না মিললে 422: একই key দিয়ে অন্য checkout মানে <span class="whitespace-nowrap">app-এর</span> bug। দুটো একই request একই মুহূর্তে এলে <code>UNIQUE (user_id, idempotency_key)</code> একটাকেই ঢুকতে দেয়, অন্যটা rollback করে প্রথমটার order ফেরায়।</p><p><strong>Key ছাড়া 400 কেন।</strong> ঐচ্ছিক রাখলে কোনো app পাঠাতে ভুলবে, আর ঠিক সেদিনই network কাটবে। তাই key না থাকলে body পড়ার আগেই 400, <span class="whitespace-nowrap">message-এ</span> কী করতে হবে লেখা। <span class="whitespace-nowrap">Fingerprint-এ</span> আছে ঠিকানা আর coupon (ছোট-বড় হাত মিলিয়ে), cart না: প্রথম <span class="whitespace-nowrap">checkout-এর</span> পর cart খালি, <span class="whitespace-nowrap">retry-তে</span> অন্য রকম দেখাবে।</p><p><strong>Coupon।</strong> একই কৌশল: <code>UPDATE coupons SET used_count = used_count + 1 WHERE code = ? AND used_count &lt; max_uses AND (expires_at ...)</code>। ১০০ বারের coupon ১০১ বার চলে না। <span class="whitespace-nowrap">Transaction-এর</span> ভেতরে, তাই checkout ভাঙলে ব্যবহারও ফেরত। Code রাখা হয় বড় হাতে: <code>eid10</code> আর <code>EID10</code> একই coupon। ছাড় = subtotal × percent / 100, integer, নিচের দিকে গোল। ভুল বা শেষ হয়ে যাওয়া coupon: 422, <span class="whitespace-nowrap">field-সহ</span>।</p><p><strong>কে কোন order দেখে।</strong> Checkout (<code>POST /orders</code>)-এ <code>cart:use</code>, কারণ সে cart খালি করে। দেখায় (<code>GET /orders</code>) শুধু login: <code>order:read_all</code> (staff, manager, owner) সব দেখে, <code>?status=</code> আর <code>?user_id=</code> দিয়ে ছাঁকে; বাকিরা শুধু নিজেরটা, <code>user_id</code> দিলেও উপেক্ষা। অন্যের order 404, Lesson <span class="whitespace-nowrap">13-এর</span> নিয়মে।</p></div></section>
+<section id="hate-koro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#hate-koro" aria-label="“হাতে করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>হাতে করো</h2><div data-slot="docs-prose" class="mt-4"><p>আজ দুটো module (<code>coupon</code>, <code>order</code>) আর একটা ছোট program (<code>cmd/rush</code>)। তিনটা table আগেই আছে (<code>coupons</code>, <code>orders</code>, <code>order_items</code>: <code>00006_coupons_orders.sql</code>, Lesson 5), তাই migration নেই। <span class="whitespace-nowrap"><code>orders</code>-এ</span> <code>idempotency_key</code>, <code>request_hash</code> আর <code>UNIQUE (user_id, idempotency_key)</code> তখন থেকেই বসে আছে, আজ কাজে লাগবে।</p><p><strong>১. Coupon module।</strong> Manager বানায়, checkout খরচ করে।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">mkdir internal\coupon</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/coupon/model.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package coupon is discount codes like EID10: a percent off the whole
+// order, for a limited number of uses. Managers make them (coupon:write);
+// checkout spends them (Lesson 18).
+package coupon
+
+import "time"
+
+// Coupon is one row of the coupons table (00006_coupons_orders.sql).
+type Coupon struct {
+	ID         int64
+	Code       string // always upper case: EID10
+	PercentOff int    // 1-90
+	MaxUses    int
+	UsedCount  int
+	ExpiresAt  *time.Time // nil = never
+	CreatedAt  time.Time
+}
+
+// Fields is what coupon:write may set. UsedCount only grows at checkout.
+type Fields struct {
+	Code       string
+	PercentOff int
+	MaxUses    int
+	ExpiresAt  *time.Time
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/coupon/service.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package coupon
+
+import (
+	"context"
+	"errors"
+
+	"gorm.io/gorm"
+)
+
+var (
+	ErrCodeTaken = errors.New("coupon code already exists")
+	ErrNotValid  = errors.New("is not valid") // said about coupon_code
+)
+
+type Service struct {
+	db *gorm.DB
+}
+
+func NewService(db *gorm.DB) *Service {
+	return &amp;Service{db: db}
+}
+
+func (s *Service) List(ctx context.Context) ([]Coupon, error) {
+	var cs []Coupon
+	err := s.db.WithContext(ctx).Order("id").Find(&amp;cs).Error
+	return cs, err
+}
+
+func (s *Service) Create(ctx context.Context, f Fields) (Coupon, error) {
+	c := Coupon{Code: f.Code, PercentOff: f.PercentOff, MaxUses: f.MaxUses, ExpiresAt: f.ExpiresAt}
+	err := s.db.WithContext(ctx).Create(&amp;c).Error
+	if errors.Is(err, gorm.ErrDuplicatedKey) { // code is UNIQUE
+		return Coupon{}, ErrCodeTaken
+	}
+	return c, err
+}
+
+// useSQL checks and counts in one statement. Two buyers of the last use
+// can't both get it: the second UPDATE waits for the first one's row lock,
+// then sees used_count = max_uses and changes nothing.
+const useSQL = `UPDATE coupons SET used_count = used_count + 1
+WHERE code = ? AND used_count &lt; max_uses AND (expires_at IS NULL OR expires_at &gt; now())
+RETURNING id, percent_off`
+
+// Use spends one use of a coupon inside tx, the checkout's transaction:
+// if the checkout fails later, the use is given back by the rollback.
+func Use(tx *gorm.DB, code string) (Coupon, error) {
+	var c Coupon
+	res := tx.Raw(useSQL, code).Scan(&amp;c)
+	if res.Error != nil {
+		return Coupon{}, res.Error
+	}
+	if res.RowsAffected == 0 { // no such code, used up or expired
+		return Coupon{}, ErrNotValid
+	}
+	return c, nil
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/coupon/dto.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package coupon
+
+import (
+	"strings"
+	"time"
+)
+
+type couponRequest struct {
+	Code       string     `json:"code" validate:"required,min=3,max=30,alphanum"`
+	PercentOff int        `json:"percent_off" validate:"required,gte=1,lte=90"`
+	MaxUses    int        `json:"max_uses" validate:"required,gte=1"`
+	ExpiresAt  *time.Time `json:"expires_at"` // optional, like "2027-01-31T23:59:59+06:00"
+}
+
+// Normalize: codes are upper case, so "eid10" and "EID10" are one coupon.
+func (r *couponRequest) Normalize() {
+	r.Code = strings.ToUpper(strings.TrimSpace(r.Code))
+}
+
+type couponResponse struct {
+	ID         int64      `json:"id"`
+	Code       string     `json:"code"`
+	PercentOff int        `json:"percent_off"`
+	MaxUses    int        `json:"max_uses"`
+	UsedCount  int        `json:"used_count"`
+	ExpiresAt  *time.Time `json:"expires_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+func toResponse(c Coupon) couponResponse {
+	return couponResponse{ID: c.ID, Code: c.Code, PercentOff: c.PercentOff, MaxUses: c.MaxUses,
+		UsedCount: c.UsedCount, ExpiresAt: c.ExpiresAt, CreatedAt: c.CreatedAt}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/coupon/handler.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package coupon
+
+import (
+	"errors"
+	"net/http"
+
+	"shopapi/internal/auth"
+	"shopapi/internal/httpx"
+)
+
+type Handler struct {
+	svc  *Service
+	auth *auth.Service
+}
+
+func NewHandler(svc *Service, authService *auth.Service) *Handler {
+	return &amp;Handler{svc: svc, auth: authService}
+}
+
+// list: GET /api/v1/coupons
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	cs, err := h.svc.List(r.Context())
+	if err != nil {
+		httpx.ServerError(w, r, err)
+		return
+	}
+	out := struct {
+		Data []couponResponse `json:"data"`
+	}{Data: make([]couponResponse, 0, len(cs))}
+	for _, c := range cs {
+		out.Data = append(out.Data, toResponse(c))
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+// create: POST /api/v1/coupons {"code": "eid10", "percent_off": 10, "max_uses": 100}
+func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
+	var req couponRequest
+	if !httpx.DecodeValid(w, r, &amp;req) {
+		return
+	}
+	c, err := h.svc.Create(r.Context(), Fields{Code: req.Code, PercentOff: req.PercentOff,
+		MaxUses: req.MaxUses, ExpiresAt: req.ExpiresAt})
+	switch {
+	case errors.Is(err, ErrCodeTaken):
+		httpx.Error(w, http.StatusConflict, err.Error())
+	case err != nil:
+		httpx.ServerError(w, r, err)
+	default:
+		httpx.JSON(w, http.StatusCreated, toResponse(c))
+	}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/coupon/routes.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package coupon
+
+import (
+	"net/http"
+
+	"shopapi/internal/rbac"
+)
+
+func (h *Handler) Register(mux *http.ServeMux) {
+	canWrite := h.auth.RequirePermission(rbac.CouponWrite) // owner, manager
+
+	mux.HandleFunc("GET /api/v1/coupons", canWrite(h.list))
+	mux.HandleFunc("POST /api/v1/coupons", canWrite(h.create))
+}</code></pre></div></figure><p>Coupon <span class="whitespace-nowrap">code-এ</span> শুধু অক্ষর আর সংখ্যা (<code>alphanum</code>)। Validator এই tag চেনে, কিন্তু আমাদের <span class="whitespace-nowrap"><code>message</code>-এ</span> তার বাক্য ছিল না, বলত শুধু <code>is invalid</code>। এক case যোগ:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/httpx/validate.go (message-এ, default-এর আগে)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	case "alphanum":
+		return "must be letters and digits only"</code></pre></div></figure><p><strong>২. Order module।</strong> পাঁচটা file:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/order</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">model.go     Order, Item, status-এর নাম, Input, Viewer, Filter
+service.go   Checkout, place (পুরো checkout এক transaction-এ), List, Get
+dto.go       checkoutRequest, orderResponse
+handler.go   HTTP: Idempotency-Key, body, status code
+routes.go    URL আর permission</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">mkdir internal\order</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/order/model.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package order is what customers bought. Checkout turns a cart into an
+// order (Lesson 18); then the order moves through its statuses.
+package order
+
+import (
+	"slices"
+	"time"
+)
+
+// The statuses an order can have (the CHECK in 00006_coupons_orders.sql).
+const (
+	PendingPayment = "pending_payment"
+	Paid           = "paid"
+	Processing     = "processing"
+	Shipped        = "shipped"
+	Delivered      = "delivered"
+	Cancelled      = "cancelled"
+	Refunded       = "refunded"
+)
+
+var statuses = []string{PendingPayment, Paid, Processing, Shipped, Delivered, Cancelled, Refunded}
+
+func validStatus(s string) bool { return slices.Contains(statuses, s) }
+
+// Order is one row of the orders table. The ship_* columns and the items
+// are copies made at checkout: changing an address or a price later must
+// not change an order that was already placed.
+type Order struct {
+	ID             int64
+	UserID         int64
+	Status         string
+	SubtotalPaisa  int64
+	DiscountPaisa  int64
+	TotalPaisa     int64
+	CouponID       *int64
+	ShipName       string
+	ShipPhone      string
+	ShipLine       string
+	ShipCity       string
+	IdempotencyKey string
+	RequestHash    string
+	PaidAt         *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+
+	Items []Item // has many: order_items.order_id
+}
+
+// Item is one row of order_items: the product's name and price as they
+// were at the moment of buying.
+type Item struct {
+	OrderID        int64 `gorm:"primaryKey"`
+	ProductID      int64 `gorm:"primaryKey"`
+	NameSnapshot   string
+	UnitPricePaisa int64
+	Quantity       int
+}
+
+func (Item) TableName() string { return "order_items" }
+
+// Input is what the customer sends to checkout.
+type Input struct {
+	AddressID  int64
+	CouponCode string
+}
+
+// Viewer is who asks to see orders. All = order:read_all (staff and up);
+// everyone else sees only their own.
+type Viewer struct {
+	UserID int64
+	All    bool
+}
+
+// Filter is the query of GET /orders. UserID 0 = every customer.
+type Filter struct {
+	UserID int64
+	Status string
+}</code></pre></div></figure><p><strong>Service: পুরো checkout।</strong> <code>place</code> এক <span class="whitespace-nowrap">transaction-এ</span> সব করে: ঠিকানা, cart, প্রতিটা <span class="whitespace-nowrap">line-এর</span> stock, coupon, order, cart খালি। <code>Checkout</code> তার চারপাশে <span class="whitespace-nowrap">idempotency-র</span> কাজ:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/order/service.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+
+	"gorm.io/gorm"
+
+	"shopapi/internal/address"
+	"shopapi/internal/coupon"
+	"shopapi/internal/httpx"
+)
+
+var (
+	ErrNotFound  = errors.New("order not found")
+	ErrEmptyCart = errors.New("cart is empty")
+	ErrNoAddress = errors.New("does not exist") // said about address_id
+	ErrKeyReused = errors.New("Idempotency-Key was already used for a different checkout")
+)
+
+// StockError: a product in the cart has fewer left than the cart wants.
+type StockError struct {
+	Name string
+}
+
+func (e StockError) Error() string { return "not enough stock: " + e.Name }
+
+type Service struct {
+	db *gorm.DB
+}
+
+func NewService(db *gorm.DB) *Service {
+	return &amp;Service{db: db}
+}
+
+// hash is a fingerprint of the request, kept with the order. The same key
+// with a different request is a client bug, not a repeat.
+func (in Input) hash() string {
+	sum := sha256.Sum256(fmt.Appendf(nil, "%d|%s", in.AddressID, in.CouponCode))
+	return hex.EncodeToString(sum[:])
+}
+
+// Checkout turns the user's cart into an order. created is false when
+// this key was seen before: then o is the order the first request made,
+// and nothing is bought twice.
+func (s *Service) Checkout(ctx context.Context, userID int64, key string, in Input) (o Order, created bool, err error) {
+	o, err = s.byKey(ctx, userID, key, in)
+	if !errors.Is(err, ErrNotFound) {
+		return o, false, err // found it (a repeat), or a real error
+	}
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return place(tx, userID, key, in)
+	})
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		// The same key twice at the same moment: UNIQUE (user_id,
+		// idempotency_key) let only one in, and our work rolled back.
+		o, err = s.byKey(ctx, userID, key, in)
+		return o, false, err
+	}
+	if err != nil {
+		return Order{}, false, err
+	}
+	// Read it back like a repeat would, so both answers are the same.
+	o, err = s.byKey(ctx, userID, key, in)
+	return o, err == nil, err
+}
+
+// byKey finds the order an earlier request with this key made.
+func (s *Service) byKey(ctx context.Context, userID int64, key string, in Input) (Order, error) {
+	var o Order
+	err := s.db.WithContext(ctx).Preload("Items", itemsByProduct).
+		Where("user_id = ? AND idempotency_key = ?", userID, key).First(&amp;o).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return Order{}, ErrNotFound
+	}
+	if err != nil {
+		return Order{}, err
+	}
+	if o.RequestHash != in.hash() {
+		return Order{}, ErrKeyReused
+	}
+	return o, nil
+}
+
+// The cart with each product's name and price now. Sorted by product id,
+// so two checkouts always lock products in the same order (no deadlock).
+const cartSQL = `SELECT ci.product_id, p.name, p.price_paisa, ci.quantity
+FROM cart_items ci
+JOIN products p ON p.id = ci.product_id
+WHERE ci.user_id = ?
+ORDER BY ci.product_id`
+
+// takeStockSQL checks and takes in one statement. Two buyers of the last
+// one can't both get it: the second UPDATE waits for the first one's row
+// lock, then sees stock too low and changes nothing (0 rows).
+const takeStockSQL = `UPDATE products SET stock = stock - ?, updated_at = now()
+WHERE id = ? AND stock &gt;= ? AND is_active AND deleted_at IS NULL`
+
+type cartLine struct {
+	ProductID  int64
+	Name       string
+	PricePaisa int64
+	Quantity   int
+}
+
+// place does the whole checkout in tx. Any error rolls all of it back:
+// stock, coupon use, order and cart, together or not at all.
+func place(tx *gorm.DB, userID int64, key string, in Input) error {
+	var a address.Address
+	err := tx.Where("id = ? AND user_id = ?", in.AddressID, userID).First(&amp;a).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ErrNoAddress
+	}
+	if err != nil {
+		return err
+	}
+
+	var lines []cartLine
+	if err := tx.Raw(cartSQL, userID).Scan(&amp;lines).Error; err != nil {
+		return err
+	}
+	if len(lines) == 0 {
+		return ErrEmptyCart
+	}
+
+	o := Order{UserID: userID, Status: PendingPayment,
+		ShipName: a.Name, ShipPhone: a.Phone, ShipLine: a.Line, ShipCity: a.City,
+		IdempotencyKey: key, RequestHash: in.hash()}
+	for _, l := range lines {
+		res := tx.Exec(takeStockSQL, l.Quantity, l.ProductID, l.Quantity)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 { // too few left, switched off or deleted
+			return StockError{Name: l.Name}
+		}
+		o.Items = append(o.Items, Item{ProductID: l.ProductID, NameSnapshot: l.Name,
+			UnitPricePaisa: l.PricePaisa, Quantity: l.Quantity})
+		o.SubtotalPaisa += l.PricePaisa * int64(l.Quantity)
+	}
+
+	if in.CouponCode != "" {
+		c, err := coupon.Use(tx, in.CouponCode)
+		if err != nil {
+			return err
+		}
+		o.CouponID = &amp;c.ID
+		o.DiscountPaisa = o.SubtotalPaisa * int64(c.PercentOff) / 100 // whole paisa, rounded down
+	}
+	o.TotalPaisa = o.SubtotalPaisa - o.DiscountPaisa
+
+	if err := tx.Create(&amp;o).Error; err != nil { // the order and its items
+		return err
+	}
+	return tx.Exec("DELETE FROM cart_items WHERE user_id = ?", userID).Error
+}
+
+func itemsByProduct(db *gorm.DB) *gorm.DB { return db.Order("product_id") }
+
+// filtered is the orders v may see that match f.
+func (s *Service) filtered(ctx context.Context, v Viewer, f Filter) *gorm.DB {
+	q := s.db.WithContext(ctx).Model(&amp;Order{})
+	if !v.All {
+		q = q.Where("user_id = ?", v.UserID) // your own, whatever f says
+	} else if f.UserID != 0 {
+		q = q.Where("user_id = ?", f.UserID)
+	}
+	if f.Status != "" {
+		q = q.Where("status = ?", f.Status)
+	}
+	return q
+}
+
+// List returns one page of orders, newest first, and how many match.
+func (s *Service) List(ctx context.Context, v Viewer, f Filter, pq httpx.PageQuery) ([]Order, int64, error) {
+	var total int64
+	if err := s.filtered(ctx, v, f).Count(&amp;total).Error; err != nil {
+		return nil, 0, err
+	}
+	var os []Order
+	err := s.filtered(ctx, v, f).Preload("Items", itemsByProduct).Order("id DESC").
+		Limit(pq.PerPage).Offset(pq.Offset()).Find(&amp;os).Error
+	return os, total, err
+}
+
+// Get finds one order. Somebody else's order is "not found", the same as
+// one that doesn't exist (Lesson 13).
+func (s *Service) Get(ctx context.Context, v Viewer, id int64) (Order, error) {
+	var o Order
+	err := s.filtered(ctx, v, Filter{}).Preload("Items", itemsByProduct).First(&amp;o, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return Order{}, ErrNotFound
+	}
+	return o, err
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/order/dto.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import (
+	"strings"
+	"time"
+
+	"shopapi/internal/httpx"
+)
+
+type checkoutRequest struct {
+	AddressID  int64  `json:"address_id" validate:"required,gt=0"`
+	CouponCode string `json:"coupon_code" validate:"max=30"` // optional
+}
+
+func (r *checkoutRequest) Normalize() {
+	r.CouponCode = strings.ToUpper(strings.TrimSpace(r.CouponCode))
+}
+
+type itemResponse struct {
+	ProductID      int64  `json:"product_id"`
+	Name           string `json:"name"`
+	UnitPricePaisa int64  `json:"unit_price_paisa"`
+	Quantity       int    `json:"quantity"`
+	LineTotalPaisa int64  `json:"line_total_paisa"`
+}
+
+type shipTo struct {
+	Name  string `json:"name"`
+	Phone string `json:"phone"`
+	Line  string `json:"line"`
+	City  string `json:"city"`
+}
+
+type orderResponse struct {
+	ID            int64          `json:"id"`
+	UserID        int64          `json:"user_id"`
+	Status        string         `json:"status"`
+	Items         []itemResponse `json:"items"`
+	SubtotalPaisa int64          `json:"subtotal_paisa"`
+	DiscountPaisa int64          `json:"discount_paisa"`
+	TotalPaisa    int64          `json:"total_paisa"`
+	CouponID      *int64         `json:"coupon_id"`
+	ShipTo        shipTo         `json:"ship_to"`
+	PaidAt        *time.Time     `json:"paid_at"`
+	CreatedAt     time.Time      `json:"created_at"`
+}
+
+func toResponse(o Order) orderResponse {
+	out := orderResponse{ID: o.ID, UserID: o.UserID, Status: o.Status, Items: make([]itemResponse, 0, len(o.Items)),
+		SubtotalPaisa: o.SubtotalPaisa, DiscountPaisa: o.DiscountPaisa, TotalPaisa: o.TotalPaisa,
+		CouponID: o.CouponID, ShipTo: shipTo{o.ShipName, o.ShipPhone, o.ShipLine, o.ShipCity},
+		PaidAt: o.PaidAt, CreatedAt: o.CreatedAt}
+	for _, it := range o.Items {
+		out.Items = append(out.Items, itemResponse{ProductID: it.ProductID, Name: it.NameSnapshot,
+			UnitPricePaisa: it.UnitPricePaisa, Quantity: it.Quantity, LineTotalPaisa: it.UnitPricePaisa * int64(it.Quantity)})
+	}
+	return out
+}
+
+type listResponse struct {
+	Data []orderResponse `json:"data"`
+	Meta httpx.Meta      `json:"meta"`
+}</code></pre></div></figure><p><strong>Handler।</strong> Key না থাকলে body পড়ার আগেই 400। কোন error কোন status, এক <span class="whitespace-nowrap"><code>switch</code>-এ</span>:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/order/handler.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import (
+	"errors"
+	"net/http"
+
+	"shopapi/internal/auth"
+	"shopapi/internal/coupon"
+	"shopapi/internal/httpx"
+	"shopapi/internal/rbac"
+)
+
+type Handler struct {
+	svc  *Service
+	auth *auth.Service
+}
+
+func NewHandler(svc *Service, authService *auth.Service) *Handler {
+	return &amp;Handler{svc: svc, auth: authService}
+}
+
+// viewer: staff and up (order:read_all) see every order, customers their own.
+func (h *Handler) viewer(r *http.Request) Viewer {
+	c, _ := auth.ClaimsFrom(r.Context())
+	return Viewer{UserID: c.UserID, All: h.auth.Can(r, rbac.OrderReadAll)}
+}
+
+// checkout: POST /api/v1/orders {"address_id": 1, "coupon_code": "EID10"}
+// with the header Idempotency-Key: &lt;a new random value per checkout&gt;.
+// A network error can make an app send the same checkout again; the same
+// key then gets the first order back (200) instead of a second one.
+func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
+	key := r.Header.Get("Idempotency-Key")
+	if key == "" || len(key) &gt; 100 {
+		httpx.Error(w, http.StatusBadRequest, "send an Idempotency-Key header (1-100 characters), a new one per checkout")
+		return
+	}
+	var req checkoutRequest
+	if !httpx.DecodeValid(w, r, &amp;req) {
+		return
+	}
+	c, _ := auth.ClaimsFrom(r.Context())
+	o, created, err := h.svc.Checkout(r.Context(), c.UserID, key, Input{AddressID: req.AddressID, CouponCode: req.CouponCode})
+	var short StockError
+	switch {
+	case errors.Is(err, ErrNoAddress):
+		httpx.FieldError(w, "address_id", err.Error())
+	case errors.Is(err, coupon.ErrNotValid):
+		httpx.FieldError(w, "coupon_code", err.Error())
+	case errors.Is(err, ErrKeyReused):
+		httpx.Error(w, http.StatusUnprocessableEntity, err.Error())
+	case errors.Is(err, ErrEmptyCart), errors.As(err, &amp;short):
+		httpx.Error(w, http.StatusConflict, err.Error())
+	case err != nil:
+		httpx.ServerError(w, r, err)
+	case created:
+		httpx.JSON(w, http.StatusCreated, toResponse(o))
+	default: // the same request again: the order it made the first time
+		httpx.JSON(w, http.StatusOK, toResponse(o))
+	}
+}
+
+// list: GET /api/v1/orders?status=paid&amp;user_id=2&amp;page=1&amp;per_page=20
+// (user_id only counts for order:read_all)
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	f := Filter{Status: r.URL.Query().Get("status")}
+	if f.Status != "" &amp;&amp; !validStatus(f.Status) {
+		httpx.Error(w, http.StatusBadRequest, "status must be one of: pending_payment, paid, processing, shipped, delivered, cancelled, refunded")
+		return
+	}
+	userID, ok := httpx.QueryPositive(w, r, "user_id", 0)
+	if !ok {
+		return
+	}
+	f.UserID = userID
+	pq, ok := httpx.ParsePage(w, r)
+	if !ok {
+		return
+	}
+	os, total, err := h.svc.List(r.Context(), h.viewer(r), f, pq)
+	if err != nil {
+		httpx.ServerError(w, r, err)
+		return
+	}
+	out := listResponse{Data: make([]orderResponse, 0, len(os)), Meta: httpx.NewMeta(pq, total)}
+	for _, o := range os {
+		out.Data = append(out.Data, toResponse(o))
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+// get: GET /api/v1/orders/{id}
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.PathID(w, r)
+	if !ok {
+		return
+	}
+	o, err := h.svc.Get(r.Context(), h.viewer(r), id)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpx.Error(w, http.StatusNotFound, err.Error())
+	case err != nil:
+		httpx.ServerError(w, r, err)
+	default:
+		httpx.JSON(w, http.StatusOK, toResponse(o))
+	}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/order/routes.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package order
+
+import (
+	"net/http"
+
+	"shopapi/internal/rbac"
+)
+
+func (h *Handler) Register(mux *http.ServeMux) {
+	login := h.auth.RequireLogin
+	canBuy := h.auth.RequirePermission(rbac.CartUse) // customers: checkout empties their cart
+
+	mux.HandleFunc("POST /api/v1/orders", canBuy(h.checkout))
+	mux.HandleFunc("GET /api/v1/orders", login(h.list)) // whose orders: see viewer
+	mux.HandleFunc("GET /api/v1/orders/{id}", login(h.get))
+}</code></pre></div></figure><p><strong>৩. <code>main.go</code>।</strong> দুটো module। <span class="whitespace-nowrap">Server-এর</span> তালিকা লম্বা হয়ে গেছে, তাই আলাদা <code>handler :=</code> লাইনে (<span class="whitespace-nowrap">import-এ</span> <code>"shopapi/internal/coupon"</code> আর <code>"shopapi/internal/order"</code>):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">cmd/api/main.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	couponModule := coupon.NewHandler(coupon.NewService(db), authService)
+	orderModule := order.NewHandler(order.NewService(db), authService)
+
+	handler := server.New(sqlDB.PingContext, cfg.CORSOrigins,
+		infoModule, authModule, categoryModule, addressModule, userModule, auditModule,
+		productModule, store, cartModule, couponModule, orderModule)
+
+// ...
+
+		Handler:           handler,</code></pre></div></figure><p><strong>৪. ভিড়ের program।</strong> ৫০ জন customer বানায় (<code>rush01@shop.test</code> ...), প্রত্যেকের <span class="whitespace-nowrap">cart-এ</span> একটা teddy রাখে, তারপর সবাই একই মুহূর্তে checkout চাপে। শেষে কোন status কতবার, আর stock কত:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">mkdir cmd\rush</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">cmd/rush/main.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Command rush is a crowd at the shop: many customers press "buy" at the
+// same moment for a product with only a few left (Lesson 18).
+//
+//	go run ./cmd/rush              50 buyers, stock 10, product teddy-bear
+//	go run ./cmd/rush -stock 3     the same with 3 left
+//
+// Start the API first (go run ./cmd/api in another terminal). The buyers
+// are rush01@shop.test, rush02@shop.test, ...; they are made the first time.
+// The owner (OWNER_EMAIL, OWNER_PASSWORD in .env) sets the stock.
+package main
+
+import (
+	"bytes"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"net/http"
+	"os"
+	"slices"
+	"sync"
+
+	"github.com/joho/godotenv"
+)
+
+func main() {
+	buyers := flag.Int("buyers", 50, "how many customers buy at once")
+	stock := flag.Int("stock", 10, "how many are left before the rush")
+	slug := flag.String("product", "teddy-bear", "the product everyone wants (slug)")
+	flag.Parse()
+
+	godotenv.Load() // HTTP_ADDR, OWNER_EMAIL, OWNER_PASSWORD
+	addr := os.Getenv("HTTP_ADDR")
+	if addr == "" {
+		addr = "localhost:8095"
+	}
+	if err := run("http://"+addr+"/api/v1", *buyers, *stock, *slug); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+type buyer struct {
+	token     string
+	addressID int64
+}
+
+func run(api string, n, stock int, slug string) error {
+	owner, err := login(api, os.Getenv("OWNER_EMAIL"), os.Getenv("OWNER_PASSWORD"))
+	if err != nil {
+		return fmt.Errorf("owner login: %w", err)
+	}
+	var p struct {
+		ID    int64 `json:"id"`
+		Stock int   `json:"stock"`
+	}
+	if _, err := call("GET", api+"/products/"+slug, "", nil, &amp;p); err != nil || p.ID == 0 {
+		return fmt.Errorf("product %q not found", slug)
+	}
+	if code, err := call("PATCH", fmt.Sprintf("%s/products/%d/stock", api, p.ID), owner, map[string]int{"stock": stock}, nil); code != 200 {
+		return fmt.Errorf("set stock: HTTP %d %v", code, err)
+	}
+
+	// Get every buyer ready: account, address, one in the cart.
+	bs := make([]buyer, n)
+	errs := make([]error, n)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Go(func() { bs[i], errs[i] = prepare(api, i+1, p.ID) })
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return err
+	}
+	fmt.Printf("buyers: %d, stock before: %d\n", n, stock)
+
+	// The rush: everyone waits at the start line, then all go at once.
+	codes := make([]int, n)
+	start := make(chan struct{})
+	for i, b := range bs {
+		wg.Go(func() {
+			&lt;-start
+			codes[i], _ = call("POST", api+"/orders", b.token, map[string]int64{"address_id": b.addressID}, nil,
+				"Idempotency-Key", rand.Text())
+		})
+	}
+	close(start)
+	wg.Wait()
+
+	count := map[int]int{}
+	for _, c := range codes {
+		count[c]++
+	}
+	keys := make([]int, 0, len(count))
+	for c := range count {
+		keys = append(keys, c)
+	}
+	slices.Sort(keys)
+	for _, c := range keys {
+		fmt.Printf("%d: %d\n", c, count[c])
+	}
+
+	if _, err := call("GET", api+"/products/"+slug, "", nil, &amp;p); err != nil {
+		return err
+	}
+	fmt.Printf("stock after: %d\n", p.Stock)
+	return nil
+}
+
+// prepare makes buyer number i ready to check out one of the product.
+func prepare(api string, i int, productID int64) (buyer, error) {
+	email := fmt.Sprintf("rush%02d@shop.test", i)
+	reg := map[string]string{"name": fmt.Sprintf("Rush Buyer %02d", i), "email": email, "password": "rush-pass-123"}
+	if code, err := call("POST", api+"/auth/register", "", reg, nil); code != 201 &amp;&amp; code != 409 { // 409: made last time
+		return buyer{}, fmt.Errorf("register %s: HTTP %d %v", email, code, err)
+	}
+	token, err := login(api, email, "rush-pass-123")
+	if err != nil {
+		return buyer{}, err
+	}
+
+	var as struct {
+		Data []struct {
+			ID int64 `json:"id"`
+		} `json:"data"`
+	}
+	if _, err := call("GET", api+"/addresses", token, nil, &amp;as); err != nil {
+		return buyer{}, err
+	}
+	b := buyer{token: token}
+	if len(as.Data) &gt; 0 {
+		b.addressID = as.Data[0].ID
+	} else {
+		var a struct {
+			ID int64 `json:"id"`
+		}
+		addr := map[string]string{"name": reg["name"], "phone": fmt.Sprintf("017000000%02d", i), "line": "Rush Lane", "city": "Dhaka"}
+		if code, err := call("POST", api+"/addresses", token, addr, &amp;a); code != 201 {
+			return buyer{}, fmt.Errorf("address for %s: HTTP %d %v", email, code, err)
+		}
+		b.addressID = a.ID
+	}
+
+	if code, err := call("PUT", fmt.Sprintf("%s/cart/items/%d", api, productID), token, map[string]int{"quantity": 1}, nil); code != 200 {
+		return buyer{}, fmt.Errorf("cart of %s: HTTP %d %v", email, code, err)
+	}
+	return b, nil
+}
+
+func login(api, email, password string) (string, error) {
+	var t struct {
+		AccessToken string `json:"access_token"`
+	}
+	code, err := call("POST", api+"/auth/login", "", map[string]string{"email": email, "password": password}, &amp;t)
+	if code != 200 {
+		return "", fmt.Errorf("login %s: HTTP %d %v", email, code, err)
+	}
+	return t.AccessToken, nil
+}
+
+// call sends one JSON request and reads the JSON answer into out (if not
+// nil). header is name, value pairs.
+func call(method, url, token string, body, out any, header ...string) (int, error) {
+	var buf bytes.Buffer
+	if body != nil {
+		if err := json.NewEncoder(&amp;buf).Encode(body); err != nil {
+			return 0, err
+		}
+	}
+	req, err := http.NewRequest(method, url, &amp;buf)
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	for i := 0; i+1 &lt; len(header); i += 2 {
+		req.Header.Set(header[i], header[i+1])
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if out != nil {
+		err = json.NewDecoder(resp.Body).Decode(out)
+	}
+	return resp.StatusCode, err
+}</code></pre></div></figure><p><strong>৫. Request file।</strong> Address 1 <span class="whitespace-nowrap">Rahim-এর</span> (Lesson 13)। তোমার id আলাদা হলে <span class="whitespace-nowrap">file-এ</span> বদলে নাও।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/coupon-eid10.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"code": "eid10", "percent_off": 10, "max_uses": 100}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/checkout-eid10.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"address_id": 1, "coupon_code": "eid10"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/checkout-home.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"address_id": 1}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/checkout-nope.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"address_id": 1, "coupon_code": "NOPE50"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/address-customer.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"name": "Demo Customer", "phone": "01811000333", "line": "Flat 4B, Road 2, Uttara", "city": "Dhaka"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/checkout-customer.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"address_id": 2}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/cart-qty-2.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"quantity": 2}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/product-lego-price-up.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"category": "toys", "name": "Lego Classic Box", "slug": "lego-classic-box", "description": "484 pieces", "price_paisa": 259900}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 1</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/api</code></pre></div></figure><p>Terminal <span class="whitespace-nowrap">2-তে</span> token (Lesson <span class="whitespace-nowrap">11-এর</span> <code>Get-Token</code> function; নতুন terminal হলে <span class="whitespace-nowrap">function-এর</span> লাইনও আবার):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$rahim = Get-Token rahim
+$customer = Get-Token customer
+$manager = Get-Token manager
+$staff = Get-Token staff</code></pre></div></figure><p><strong>Coupon।</strong> Manager বানায়, staff পারে না:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/coupons -H "Authorization: Bearer $manager" -H "Content-Type: application/json" -d "@requests/coupon-eid10.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":1,"code":"EID10","percent_off":10,"max_uses":100,"used_count":0,"expires_at":null,"created_at":"2026-12-14T14:35:40.2001812+06:00"}
+HTTP 201</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/coupons -H "Authorization: Bearer $staff" -H "Content-Type: application/json" -d "@requests/coupon-eid10.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"you don't have permission: coupon:write"}
+HTTP 403</code></pre></div></figure><p>পাঠানো হয়েছিল <code>eid10</code>, রাখা হলো <code>EID10</code>।</p><p><strong><span class="whitespace-nowrap">Rahim-এর</span> cart।</strong> দুটো Lego আর একটা বই (প্রথম লাইনের উত্তর <span class="whitespace-nowrap"><code>-o NUL</code>-এ</span> ফেলে দিই):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -o NUL -X POST http://localhost:8095/api/v1/cart/items -H "Authorization: Bearer $rahim" -H "Content-Type: application/json" -d "@requests/cart-add-lego.json"
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/cart/items -H "Authorization: Bearer $rahim" -H "Content-Type: application/json" -d "@requests/cart-add-book.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"items":[{"product_id":7,"name":"Lego Classic Box","slug":"lego-classic-box","unit_price_paisa":229900,"quantity":2,"line_total_paisa":459800,"stock":8,"available":true},{"product_id":11,"name":"Database Internals","slug":"database-internals","unit_price_paisa":520000,"quantity":1,"line_total_paisa":520000,"stock":3,"available":true}],"item_count":3,"subtotal_paisa":979800}
+HTTP 200</code></pre></div></figure><p><strong>Checkout, key ছাড়া:</strong></p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Content-Type: application/json" -d "@requests/checkout-eid10.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"send an Idempotency-Key header (1-100 characters), a new one per checkout"}
+HTTP 400</code></pre></div></figure><p><strong>Key দিয়ে।</strong> Key যেকোনো random লেখা; <span class="whitespace-nowrap">PowerShell-এ</span> GUID সহজ। প্রতিটা নতুন <span class="whitespace-nowrap">checkout-এর</span> আগে নতুন key:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$key = [guid]::NewGuid().ToString()
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-eid10.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":1,"user_id":2,"status":"pending_payment","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":229900,"quantity":2,"line_total_paisa":459800},{"product_id":11,"name":"Database Internals","unit_price_paisa":520000,"quantity":1,"line_total_paisa":520000}],"subtotal_paisa":979800,"discount_paisa":97980,"total_paisa":881820,"coupon_id":1,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.319521+06:00"}
+HTTP 201</code></pre></div></figure><p>Subtotal 979800, ১০% ছাড় 97980, মোট 881820। <span class="whitespace-nowrap"><code>ship_to</code>-তে</span> ঠিকানার copy, <span class="whitespace-nowrap">item-এ</span> দামের copy। এবার ঠিক একই command আবার, যেন <span class="whitespace-nowrap">network-এ</span> উত্তর হারিয়ে গিয়েছিল আর app আবার পাঠাল:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-eid10.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":1,"user_id":2,"status":"pending_payment","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":229900,"quantity":2,"line_total_paisa":459800},{"product_id":11,"name":"Database Internals","unit_price_paisa":520000,"quantity":1,"line_total_paisa":520000}],"subtotal_paisa":979800,"discount_paisa":97980,"total_paisa":881820,"coupon_id":1,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.319521+06:00"}
+HTTP 200</code></pre></div></figure><p>200, একই <code>id</code>, একই <code>created_at</code>: body হুবহু আগেরটা। নতুন কিছু কেনা হয়নি। একই key, কিন্তু অন্য body:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-home.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"Idempotency-Key was already used for a different checkout"}
+HTTP 422</code></pre></div></figure><p><strong><span class="whitespace-nowrap">Database-এ</span>।</strong> Stock কমেছে (Lego 8 থেকে 6, বই 3 থেকে 2), coupon একবার খরচ, <span class="whitespace-nowrap">Rahim-এর</span> cart খালি, আর <span class="whitespace-nowrap">item-এ</span> নাম আর দামের copy:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SELECT id, name, stock FROM products WHERE id IN (7, 11) ORDER BY id;" -c "SELECT code, used_count, max_uses FROM coupons;" -c "SELECT count(*) AS rahim_cart_rows FROM cart_items WHERE user_id = 2;" -c "SELECT order_id, product_id, name_snapshot, unit_price_paisa, quantity FROM order_items;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"> id |        name        | stock 
+----+--------------------+-------
+  7 | Lego Classic Box   |     6
+ 11 | Database Internals |     2
+(2 rows)
+
+ code  | used_count | max_uses 
+-------+------------+----------
+ EID10 |          1 |      100
+(1 row)
+
+ rahim_cart_rows 
+-----------------
+               0
+(1 row)
+
+ order_id | product_id |   name_snapshot    | unit_price_paisa | quantity 
+----------+------------+--------------------+------------------+----------
+        1 |          7 | Lego Classic Box   |           229900 |        2
+        1 |         11 | Database Internals |           520000 |        1
+(2 rows)</code></pre></div></figure><p>Cart খালি, তাই নতুন key দিয়ে আবার checkout করলে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$key = [guid]::NewGuid().ToString()
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-home.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"cart is empty"}
+HTTP 409</code></pre></div></figure><p><strong>দাম বাড়লে পুরনো order?</strong> Manager <span class="whitespace-nowrap">Lego-র</span> দাম 229900 থেকে 259900 করে, তারপর Rahim order 1 দেখে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X PUT http://localhost:8095/api/v1/products/7 -H "Authorization: Bearer $manager" -H "Content-Type: application/json" -d "@requests/product-lego-price-up.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":7,"category_id":5,"name":"Lego Classic Box","slug":"lego-classic-box","description":"484 pieces","price_paisa":259900,"stock":6,"is_active":true,"images":[],"created_at":"2026-12-14T14:12:49.699314+06:00"}
+HTTP 200</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/orders/1 -H "Authorization: Bearer $rahim"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":1,"user_id":2,"status":"pending_payment","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":229900,"quantity":2,"line_total_paisa":459800},{"product_id":11,"name":"Database Internals","unit_price_paisa":520000,"quantity":1,"line_total_paisa":520000}],"subtotal_paisa":979800,"discount_paisa":97980,"total_paisa":881820,"coupon_id":1,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.319521+06:00"}
+HTTP 200</code></pre></div></figure><p><span class="whitespace-nowrap">Order-এ</span> এখনো 229900: কেনার মুহূর্তের দাম। Cart হলে নতুন দাম দেখাত (Lesson 17)।</p><p><strong>ভুল coupon।</strong> Cart আবার ভরো, তারপর এমন coupon যেটা নেই:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -o NUL -X POST http://localhost:8095/api/v1/cart/items -H "Authorization: Bearer $rahim" -H "Content-Type: application/json" -d "@requests/cart-add-lego.json"
+curl.exe -s -o NUL -X POST http://localhost:8095/api/v1/cart/items -H "Authorization: Bearer $rahim" -H "Content-Type: application/json" -d "@requests/cart-add-book.json"
+$key = [guid]::NewGuid().ToString()
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-nope.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"coupon_code is not valid","fields":{"coupon_code":"is not valid"}}
+HTTP 422</code></pre></div></figure><p><span class="whitespace-nowrap">Coupon-এর</span> চেক আসে stock নেওয়ার পরে। তবু stock ফেরত, cart ভরা: error ফেরায় পুরো transaction rollback।</p><p><strong>Cart কিছু ধরে রাখে না।</strong> <span class="whitespace-nowrap">Rahim-এর</span> <span class="whitespace-nowrap">cart-এ</span> এখনো দুটো Lego আর একটা বই, দোকানে বই ২টা। Demo customer আগে নিজের ঠিকানা রাখে, <span class="whitespace-nowrap">cart-এ</span> ২টা বই রাখে, আর কিনে ফেলে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/addresses -H "Authorization: Bearer $customer" -H "Content-Type: application/json" -d "@requests/address-customer.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":2,"name":"Demo Customer","phone":"01811000333","line":"Flat 4B, Road 2, Uttara","city":"Dhaka","created_at":"2026-12-14T14:35:40.547464+06:00"}
+HTTP 201</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -o NUL -X PUT http://localhost:8095/api/v1/cart/items/11 -H "Authorization: Bearer $customer" -H "Content-Type: application/json" -d "@requests/cart-qty-2.json"
+$key = [guid]::NewGuid().ToString()
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $customer" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-customer.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":2,"user_id":10,"status":"pending_payment","items":[{"product_id":11,"name":"Database Internals","unit_price_paisa":520000,"quantity":2,"line_total_paisa":1040000}],"subtotal_paisa":1040000,"discount_paisa":0,"total_paisa":1040000,"coupon_id":null,"ship_to":{"name":"Demo Customer","phone":"01811000333","line":"Flat 4B, Road 2, Uttara","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.586988+06:00"}
+HTTP 201</code></pre></div></figure><p>এবার Rahim, <span class="whitespace-nowrap">cart-এ</span> সেই বই নিয়েই:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$key = [guid]::NewGuid().ToString()
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-home.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"not enough stock: Database Internals"}
+HTTP 409</code></pre></div></figure><p>বই <span class="whitespace-nowrap">Rahim-এর</span> <span class="whitespace-nowrap">cart-এ</span> আগে ছিল, তবু কিনল যে আগে checkout করল। Rahim বই বাদ দিয়ে আবার:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -o NUL -X DELETE http://localhost:8095/api/v1/cart/items/11 -H "Authorization: Bearer $rahim"
+$key = [guid]::NewGuid().ToString()
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-home.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":3,"user_id":2,"status":"pending_payment","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":259900,"quantity":2,"line_total_paisa":519800}],"subtotal_paisa":519800,"discount_paisa":0,"total_paisa":519800,"coupon_id":null,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.646754+06:00"}
+HTTP 201</code></pre></div></figure><p>Order 3, Lego এবার নতুন দামে, 259900।</p><p><strong>কে কোন order দেখে।</strong> Demo customer <span class="whitespace-nowrap">Rahim-এর</span> order চায়, তারপর নিজের list:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/orders/1 -H "Authorization: Bearer $customer"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"order not found"}
+HTTP 404</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/orders -H "Authorization: Bearer $customer"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":2,"user_id":10,"status":"pending_payment","items":[{"product_id":11,"name":"Database Internals","unit_price_paisa":520000,"quantity":2,"line_total_paisa":1040000}],"subtotal_paisa":1040000,"discount_paisa":0,"total_paisa":1040000,"coupon_id":null,"ship_to":{"name":"Demo Customer","phone":"01811000333","line":"Flat 4B, Road 2, Uttara","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.586988+06:00"}],"meta":{"page":1,"per_page":20,"total":1,"last_page":1}}
+HTTP 200</code></pre></div></figure><p>Staff সব order দেখে, page করে, আর ছাঁকে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" "http://localhost:8095/api/v1/orders?per_page=2" -H "Authorization: Bearer $staff"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":3,"user_id":2,"status":"pending_payment","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":259900,"quantity":2,"line_total_paisa":519800}],"subtotal_paisa":519800,"discount_paisa":0,"total_paisa":519800,"coupon_id":null,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.646754+06:00"},{"id":2,"user_id":10,"status":"pending_payment","items":[{"product_id":11,"name":"Database Internals","unit_price_paisa":520000,"quantity":2,"line_total_paisa":1040000}],"subtotal_paisa":1040000,"discount_paisa":0,"total_paisa":1040000,"coupon_id":null,"ship_to":{"name":"Demo Customer","phone":"01811000333","line":"Flat 4B, Road 2, Uttara","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.586988+06:00"}],"meta":{"page":1,"per_page":2,"total":3,"last_page":2}}
+HTTP 200</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" "http://localhost:8095/api/v1/orders?user_id=2&amp;status=pending_payment" -H "Authorization: Bearer $staff"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":3,"user_id":2,"status":"pending_payment","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":259900,"quantity":2,"line_total_paisa":519800}],"subtotal_paisa":519800,"discount_paisa":0,"total_paisa":519800,"coupon_id":null,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.646754+06:00"},{"id":1,"user_id":2,"status":"pending_payment","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":229900,"quantity":2,"line_total_paisa":459800},{"product_id":11,"name":"Database Internals","unit_price_paisa":520000,"quantity":1,"line_total_paisa":520000}],"subtotal_paisa":979800,"discount_paisa":97980,"total_paisa":881820,"coupon_id":1,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:35:40.319521+06:00"}],"meta":{"page":1,"per_page":20,"total":2,"last_page":1}}
+HTTP 200</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/orders?status=lost -H "Authorization: Bearer $staff"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"status must be one of: pending_payment, paid, processing, shipped, delivered, cancelled, refunded"}
+HTTP 400</code></pre></div></figure><p><strong>ভিড়।</strong> Server Terminal <span class="whitespace-nowrap">1-এ</span> চলুক। Terminal <span class="whitespace-nowrap">2-তে</span> (<code>.env</code> থেকে <span class="whitespace-nowrap">owner-এর</span> login আর <span class="whitespace-nowrap">API-র</span> ঠিকানা নিজেই পড়ে):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/rush</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">buyers: 50, stock before: 10
+201: 10
+409: 40
+stock after: 0</code></pre></div></figure><p>৫০ জন, ১০টা teddy: ঠিক ১০টা 201, বাকি ৪০টা 409, stock 0। Terminal <span class="whitespace-nowrap">1-এ</span> সেই মুহূর্তের লাইন, একই <span class="whitespace-nowrap">millisecond-এ</span> 201 আর 409 মেশানো:</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal 1</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:35:43.5219919+06:00","level":"INFO","msg":"request","request_id":"26e3e5ba2280458dc018959f03c3f604","method":"POST","path":"/api/v1/orders","status":201,"duration_ms":10.202}
+{"time":"2026-12-14T14:35:43.5270326+06:00","level":"INFO","msg":"request","request_id":"74e8fb24ed56e46d9f79a6251c7eb2dc","method":"POST","path":"/api/v1/orders","status":409,"duration_ms":13.632}
+{"time":"2026-12-14T14:35:43.5270326+06:00","level":"INFO","msg":"request","request_id":"b5e536bb207f2d71322fa18e1f72d694","method":"POST","path":"/api/v1/orders","status":409,"duration_ms":12.095}
+{"time":"2026-12-14T14:35:43.5270326+06:00","level":"INFO","msg":"request","request_id":"3f40d8c5f8c71dc4dc83d63137d4e9d6","method":"POST","path":"/api/v1/orders","status":409,"duration_ms":14.182}
+{"time":"2026-12-14T14:35:43.5270326+06:00","level":"INFO","msg":"request","request_id":"2856506355a1a9a7ced8622e6f891cb6","method":"POST","path":"/api/v1/orders","status":409,"duration_ms":10.999}
+{"time":"2026-12-14T14:35:43.5275471+06:00","level":"INFO","msg":"request","request_id":"5d877d3b1736af8f4e33869024e0b209","method":"POST","path":"/api/v1/orders","status":409,"duration_ms":12.032}
+{"time":"2026-12-14T14:35:43.5275471+06:00","level":"INFO","msg":"request","request_id":"c7d772d4644aec830c061874bd5e203f","method":"POST","path":"/api/v1/orders","status":409,"duration_ms":11.513}
+{"time":"2026-12-14T14:35:43.5280632+06:00","level":"INFO","msg":"request","request_id":"320d4316752818ba33e5b6f55e993899","method":"POST","path":"/api/v1/orders","status":409,"duration_ms":12.029}
+{"time":"2026-12-14T14:35:43.5280632+06:00","level":"INFO","msg":"request","request_id":"1c7fa46862ef2c3ab450ae447999f901","method":"POST","path":"/api/v1/orders","status":409,"duration_ms":13.644}
+{"time":"2026-12-14T14:35:43.5280632+06:00","level":"INFO","msg":"request","request_id":"6a47d5f3e5baf327a9ef6104ce772c65","method":"POST","path":"/api/v1/orders","status":201,"duration_ms":15.751}</code></pre></div></figure><p><span class="whitespace-nowrap">Roadmap-এর</span> শর্ত: মাত্র ৩টা বাকি থাকলে?</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/rush -stock 3</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">buyers: 50, stock before: 3
+201: 3
+409: 47
+stock after: 0</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SELECT o.status, count(*) AS orders, sum(oi.quantity) AS teddies FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE oi.product_id = 9 GROUP BY o.status;" -c "SELECT id, name, stock FROM products WHERE id = 9;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">     status      | orders | teddies 
+-----------------+--------+---------
+ pending_payment |     13 |      13
+(1 row)
+
+ id |    name    | stock 
+----+------------+-------
+  9 | Teddy Bear |     0
+(1 row)</code></pre></div></figure><p>দুই ভিড়ে মোট 13টা order, 13টা teddy: 10 + 3। একটাও বেশি না।</p><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p><span class="whitespace-nowrap">Rush-এর</span> সময় Terminal <span class="whitespace-nowrap">1-এ</span> অনেক <code>SQL executed</code> WARN দেখবে, এমন:</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal 1</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:35:41.7103113+06:00","level":"WARN","msg":"SQL executed","trace":{"duration":"232.315ms","sql":"INSERT INTO \"users\" (\"name\",\"email\",\"password_hash\",\"role_id\",\"email_verified_at\",\"created_at\",\"updated_at\") VALUES ($1$,$2$,$3$,$4$,$5$,$6$,$7$) RETURNING \"id\"","rows":1}}</code></pre></div></figure><p>এটা <span class="whitespace-nowrap">checkout-এর</span> না, প্রস্তুতির: ৫০ জনের sign-up আর login একসাথে, আর <span class="whitespace-nowrap">pool-এ</span> connection মাত্র ৫টা (<code>DB_MAX_CONNS</code>)। বাকিরা লাইনে দাঁড়ায়, তাই কিছু query 200 ms পেরোয়, আর GORM সেটা ধীর query হিসেবে লেখে (Lesson 3)।</p></div></div><p>শেষে commit (server চললে আগে তার <span class="whitespace-nowrap">terminal-এ</span> <code>Ctrl+C</code>):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">git add .
+git commit -m "lesson 18: checkout, coupons, orders"</code></pre></div></figure><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p>মিলিয়ে দেখো: এই lesson শেষের পুরো code এই <span class="whitespace-nowrap">repo-র</span> <code>backend/code/lesson-18</code> <span class="whitespace-nowrap">folder-এ</span>।</p></div></div></div></section>
+<section id="bhango" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bhango" aria-label="“ভাঙো আর ঠিক করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>ভাঙো আর ঠিক করো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>আগে পড়ো, পরে লেখো।</strong> দেখতে নিরীহ, অনেক <span class="whitespace-nowrap">code-এ</span> এভাবেই লেখা থাকে। <span class="whitespace-nowrap"><code>service.go</code>-র</span> <span class="whitespace-nowrap"><code>place</code>-এ</span> এই সাত লাইন:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/order/service.go (মুছে দাও)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">		res := tx.Exec(takeStockSQL, l.Quantity, l.ProductID, l.Quantity)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 { // too few left, switched off or deleted
+			return StockError{Name: l.Name}
+		}</code></pre></div></figure><p>তার জায়গায় এই ছয় লাইন: আগে stock পড়ে, <span class="whitespace-nowrap">Go-তে</span> চেক করে, তারপর নতুন সংখ্যা লেখে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/order/service.go (ভুল)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">		var stock int
+		tx.Raw("SELECT stock FROM products WHERE id = ?", l.ProductID).Scan(&amp;stock)
+		if stock &lt; l.Quantity {
+			return StockError{Name: l.Name}
+		}
+		tx.Exec("UPDATE products SET stock = ? WHERE id = ?", stock-l.Quantity, l.ProductID)</code></pre></div></figure><p>Server আবার চালাও, তারপর একই ভিড়:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/rush</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">buyers: 50, stock before: 10
+201: 47
+409: 3
+stock after: 0</code></pre></div></figure><p>১০টা <span class="whitespace-nowrap">teddy-র</span> জন্য ৪৭টা order। Stock দেখাচ্ছে 0, তাই কারো চোখেও পড়ত না, যতদিন না ৩৭ জন customer টাকা দিয়ে জিনিস পায় না। <span class="whitespace-nowrap">Database-এ</span>:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SELECT count(*) AS teddy_orders FROM order_items WHERE product_id = 9;" -c "SELECT id, name, stock FROM products WHERE id = 9;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"> teddy_orders 
+--------------
+           60
+(1 row)
+
+ id |    name    | stock 
+----+------------+-------
+  9 | Teddy Bear |     0
+(1 row)</code></pre></div></figure><p>60 = আগের 13 + এই <span class="whitespace-nowrap">run-এর</span> 47। কী হলো: অনেকে একই মুহূর্তে <code>SELECT stock</code> চালাল, সবাই 10 দেখল, সবাই <span class="whitespace-nowrap">Go-তে</span> "চলবে" বলল, সবাই <code>SET stock = 9</code> লিখল। <code>UPDATE</code> row lock নেয় ঠিকই, কিন্তু শুধু লেখার সময়; পড়া আর লেখার মাঝের ফাঁকে বাকিরা পুরনো সংখ্যাই দেখে। একজনের লেখা আরেকজনের লেখায় চাপা পড়ে: lost update। সংখ্যাটা প্রতিবার আলাদা, কে কখন পড়ল তার উপর; তোমার <span class="whitespace-nowrap">run-এ</span> অন্য কিছু আসবে, কিন্তু <span class="whitespace-nowrap">10-এর</span> অনেক বেশি।</p><p>একজন একজন করে চেষ্টা করলে এই bug কখনো ধরা পড়ে না: প্রতিটা checkout নিজে ঠিক। ধরা পড়ে শুধু ভিড়ে, তাই <code>cmd/rush</code>।</p><p><strong>ঠিক করা।</strong> সাত লাইন ফেরাও, server আবার চালাও:</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">go run ./cmd/rush</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">buyers: 50, stock before: 10
+201: 10
+409: 40
+stock after: 0</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">psql: teddy_orders</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"> teddy_orders 
+--------------
+           70
+(1 row)</code></pre></div></figure><p>70 = 60 + 10। ভুল <span class="whitespace-nowrap">run-এর</span> ৪৭টা order <span class="whitespace-nowrap">database-এ</span> থেকে গেল, সব <code>pending_payment</code>। Dev database, ক্ষতি নেই; পরের <span class="whitespace-nowrap">lesson-এর</span> ভাঙো অংশে এদের একটা কাজে লাগবে।</p></div></section>
+<section id="mone-rakho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#mone-rakho" aria-label="“মনে রাখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>মনে রাখো</h2><div data-slot="docs-prose" class="mt-4"><p class="keep">চেক আর নেওয়া এক <span class="whitespace-nowrap">statement-এ</span>, সব কাজ এক <span class="whitespace-nowrap">transaction-এ</span>। দাম আর ঠিকানা copy করে রাখো। একই checkout দুবার এলে order একটাই: Idempotency-Key।</p></div></section>
+<section id="pass" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#pass" aria-label="“পাসের শর্ত” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>পাসের শর্ত</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-callout" data-tone="tip" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-emerald-400/10 inset-ring-emerald-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-emerald-300" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p class="font-semibold text-emerald-300">Pass</p><p><span class="whitespace-nowrap"><code>cmd/rush</code>-এ</span> stock 3 দিলে ঠিক 3টা order আর stock 0 দেখাও, একই <code>Idempotency-Key</code> দুবার পাঠিয়ে একই order (200) আর অন্য <span class="whitespace-nowrap">body-তে</span> 422 পাও, দাম বাড়ার পরও পুরনো <span class="whitespace-nowrap">order-এ</span> পুরনো দাম দেখাও, আর বলতে পারো আগে SELECT করে পরে UPDATE করলে ভিড়ে কী হয়</p></div></div></div></section>
+<section id="aro-poro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#aro-poro" aria-label="“আরও পড়ো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>আরও পড়ো</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-cards"><ul class="grid list-none grid-cols-1 gap-3 ps-0 sm:grid-cols-2"><li><a data-slot="docs-card" href="https://www.postgresql.org/docs/18/sql-update.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">PostgreSQL: UPDATE</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">postgresql.org</span></a></li><li><a data-slot="docs-card" href="https://www.postgresql.org/docs/18/transaction-iso.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">PostgreSQL: Transaction Isolation (Read Committed)</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">postgresql.org</span></a></li><li><a data-slot="docs-card" href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">IETF draft: The Idempotency-Key HTTP Header Field</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">datatracker.ietf.org</span></a></li><li><a data-slot="docs-card" href="https://pkg.go.dev/sync#WaitGroup.Go" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">Go: sync.WaitGroup.Go</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">pkg.go.dev</span></a></li></ul></div></div></section>
+<nav aria-label="আরও পাতা" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের: Lesson 17: Cart: রাখা, বদলানো, stock-এর চেক" href="../level-4/17-cart.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 17: Cart: রাখা, বদলানো, stock-এর চেক</span></a><a rel="next" aria-label="পরের: Lesson 19: Order-এর ধাপ: state machine" href="../level-4/19-order-status.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 19: Order-এর ধাপ: state machine</span></a></nav></article>
+<aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#ek-minute" aria-current="location" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-primary font-semibold text-(--site-ink)">এক মিনিটে</a></li><li><a href="#chokhe-dekho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">চোখে দেখো</a></li><li><a href="#bojho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">বোঝো</a></li><li><a href="#hate-koro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">হাতে করো</a></li><li><a href="#bhango" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">ভাঙো আর ঠিক করো</a></li><li><a href="#mone-rakho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">মনে রাখো</a></li><li><a href="#pass" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">পাসের শর্ত</a></li><li><a href="#aro-poro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">আরও পড়ো</a></li></ul></nav></div></aside></div>
+<footer class="mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Backend রোডম্যাপ: খালি folder থেকে একটা আসল e-commerce API, ধাপে ধাপে।</footer></main>
+</body>
+</html>
+

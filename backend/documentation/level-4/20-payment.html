@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 20: Payment: gateway আর webhook | Backend রোডম্যাপ</title>
+<meta name="description" content="Order এখন টাকার অপেক্ষায়। আজ payment: customer যায় gateway-র page-এ, টাকা দেয়, আর gateway সরাসরি আমাদের server-কে জানায় (IPN, এক রকম webhook)। আসল gateway-র বদলে নিজের ছোট fakepay (port 8096)। তিনটা প্রশ্নের উত্তর: খবরটা সত্যিই gateway-র কিনা (signature), টাকা সত্যিই এসেছে আর পুরোটা কিনা (validate, amount), আর একই খবর দুবার এলে কী হয় (paid একবারই)।">
+<meta name="theme-color" content="#030712">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="stylesheet" href="../assets/offline.css">
+<link rel="stylesheet" href="../assets/anim.css">
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/perfect-scrollbar.min.js" defer></script>
+<script src="../assets/docs.js" defer></script>
+<script src="../assets/anim.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a>
+<header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../index.html" aria-label="Backend রোডম্যাপ, প্রথম পাতা" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Backend</span><span class="text-[15px] text-gray-400">রোডম্যাপ</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">২৬টা lesson</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header>
+<div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">Level 4: দোকানের কাজ</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">Lesson 20</li></ol></div>
+<div class="grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0">
+<aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 0: প্রস্তুতি</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">শুরু</a></li><li class="-ms-px flex"><a href="../level-0/niyom.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">নিয়ম</a></li><li class="-ms-px flex"><a href="../level-0/age-ja-jana-lagbe.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে যা জানা লাগবে</a></li><li class="-ms-px flex"><a href="../level-0/setup.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Setup</a></li><li class="-ms-px flex"><a href="../level-0/age-kichu-shikhecho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে কিছু শিখেছ?</a></li><li class="-ms-px flex"><a href="../level-0/porishkar-rakho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">পরিষ্কার রাখো</a></li><li class="-ms-px flex"><a href="../level-0/cheat-sheet.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Cheat sheet</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 1: শুরু</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-1/01-first-api.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">1. খালি folder থেকে প্রথম API</a></li><li class="-ms-px flex"><a href="../level-1/02-layout-config.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">2. Folder সাজানো আর config</a></li><li class="-ms-px flex"><a href="../level-1/03-postgres.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">3. PostgreSQL-এর সাথে জোড়া</a></li><li class="-ms-px flex"><a href="../level-1/04-api-rules.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">4. API-র নিয়ম</a></li><li class="-ms-px flex"><a href="../level-1/05-db-design.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">5. দোকানের database design</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 2: Auth</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-2/06-register.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">6. Register: নতুন account</a></li><li class="-ms-px flex"><a href="../level-2/07-login.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">7. Login: access আর refresh token</a></li><li class="-ms-px flex"><a href="../level-2/08-refresh.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">8. Refresh, logout, চুরি ধরা</a></li><li class="-ms-px flex"><a href="../level-2/09-verify-reset.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">9. Email verify আর password reset</a></li><li class="-ms-px flex"><a href="../level-2/10-cookie-cors.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">10. Cookie, header, CORS</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 3: Permission</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-3/11-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">11. Role আর permission table</a></li><li class="-ms-px flex"><a href="../level-3/12-require-permission.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">12. RequirePermission: 401 বনাম 403</a></li><li class="-ms-px flex"><a href="../level-3/13-ownership.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">13. নিজের জিনিস: IDOR</a></li><li class="-ms-px flex"><a href="../level-3/14-user-admin.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">14. User management আর audit log</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 4: দোকানের কাজ</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-4/15-catalog.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">15. Catalog: খোঁজা, filter, page</a></li><li class="-ms-px flex"><a href="../level-4/16-upload.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">16. Product-এর ছবি upload</a></li><li class="-ms-px flex"><a href="../level-4/17-cart.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">17. Cart: রাখা, বদলানো, stock-এর চেক</a></li><li class="-ms-px flex"><a href="../level-4/18-checkout.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">18. Checkout: transaction আর ভিড়</a></li><li class="-ms-px flex"><a href="../level-4/19-order-status.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">19. Order-এর ধাপ: state machine</a></li><li class="-ms-px flex"><a href="../level-4/20-payment.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">20. Payment: gateway আর webhook</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এরপর</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../er-por/er-por.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">দরকার হলে</a></li><li class="-ms-px flex"><a href="../er-por/resources.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">সব সময় কাজে লাগবে</a></li></ul></div></nav></div></div></aside>
+<div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div>
+<main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]">
+<article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 4: দোকানের কাজ</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Lesson 20: Payment: gateway আর webhook</h1><p class="mt-2 font-mono text-xs/6 text-gray-400">সপ্তাহ ৪-৫, folder <code>shopapi</code></p><p data-slot="docs-lead" class="mt-6 text-base/7 text-pretty text-gray-300">Order এখন টাকার অপেক্ষায়। আজ payment: customer যায় <span class="whitespace-nowrap">gateway-র</span> <span class="whitespace-nowrap">page-এ</span>, টাকা দেয়, আর gateway সরাসরি আমাদের <span class="whitespace-nowrap">server-কে</span> জানায় (IPN, এক রকম webhook)। আসল <span class="whitespace-nowrap">gateway-র</span> বদলে নিজের ছোট <code>fakepay</code> (port 8096)। তিনটা প্রশ্নের উত্তর: খবরটা সত্যিই <span class="whitespace-nowrap">gateway-র</span> কিনা (signature), টাকা সত্যিই এসেছে আর পুরোটা কিনা (validate, amount), আর একই খবর দুবার এলে কী হয় (paid একবারই)।</p>
+<section id="ek-minute" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#ek-minute" aria-label="“এক মিনিটে” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>এক মিনিটে</h2><div data-slot="docs-prose" class="mt-4"><div class="rounded-xl bg-white/2.5 px-5 py-4 inset-ring inset-ring-white/10 docs-flow"><ul><li>টাকার খবর browser থেকে না, gateway থেকে: server থেকে server, IPN। <span class="whitespace-nowrap">Body-র</span> HMAC signature <span class="whitespace-nowrap">header-এ</span>, secret জানে শুধু shop আর gateway। না মিললে 401।</li><li><span class="whitespace-nowrap">Signature-এর</span> পরেও <span class="whitespace-nowrap">gateway-কে</span> নিজে জিজ্ঞেস করি (<code>/api/validate</code>): payment সত্যি তো, কত টাকার? Amount না মিললে 400।</li><li>একই IPN অনেকবার আসতে পারে। Payment আর <code>initiated</code> না হলে "already processed", আর কিছু না। প্রথমটা এক <span class="whitespace-nowrap">transaction-এ</span>: payment paid, order paid (Lesson <span class="whitespace-nowrap">19-এর</span> <code>Move</code>), audit।</li></ul><p class="mt-3 text-gray-400">মোবাইল ব্যাংকিং-এ টাকা নেওয়া দোকান: <span class="whitespace-nowrap">customer-এর</span> screenshot দেখে মাল দেওয়া যায় না, screenshot বানানো সহজ। দোকানি নিজের <span class="whitespace-nowrap">phone-এ</span> message দেখে, নম্বর আর টাকার অঙ্ক মেলায়। একই message দুবার এলেও মাল যায় একবার।</p></div></div></section>
+<section id="chokhe-dekho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#chokhe-dekho" aria-label="“চোখে দেখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>চোখে দেখো</h2><div data-slot="docs-prose" class="mt-4"><figure class="anim" data-slot="anim" tabindex="0" aria-label="টাকা আসে gateway-র খবরে, browser-এর কথায় না"><p class="anim-title">টাকা আসে <span class="whitespace-nowrap">gateway-র</span> খবরে, <span class="whitespace-nowrap">browser-এর</span> কথায় না</p><div class="anim-stage"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 328" role="img" aria-label="টাকা আসে gateway-র খবরে, browser-এর কথায় না"><defs><marker id="b20a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-acc"/></marker><marker id="b20o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-ok"/></marker><marker id="b20b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker><marker id="b20g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><g data-c="1:hl;2:hl;5:dim;6:bad;7:hl">
+  <rect x="12" y="24" width="170" height="70" rx="10"/>
+  <text x="28" y="50" class="th" data-on="-5">Customer</text>
+  <text x="28" y="50" class="th tbad" data-on="6">অচেনা কেউ</text>
+  <text x="28" y="50" class="th" data-on="7">Rahim</text>
+  <text x="28" y="76" class="ts" data-on="-5">order 2 · 10400 টাকা</text>
+  <text x="28" y="76" class="ts" data-on="6">secret জানে না</text>
+  <text x="28" y="76" class="ts" data-on="7">order 74 · দিল 1 টাকা</text>
+</g>
+<rect x="236" y="24" width="250" height="150" rx="10" class="zone"/>
+<text x="252" y="46" class="tl">shopapi</text>
+<g data-c="1:hl;3:hl;4:ok;5:ok;6:dim;7:warn">
+  <rect x="252" y="60" width="218" height="44" rx="8"/>
+  <text x="266" y="87" class="tm ts" data-on="-3">ORD2-ae06e5: initiated</text>
+  <text x="266" y="87" class="tm ts" data-on="4-6">ORD2-ae06e5: paid</text>
+  <text x="266" y="87" class="tm ts" data-on="7">ORD74-f5ca3e: initiated</text>
+</g>
+<g data-c="4:ok;5:ok;6:dim;7:hl">
+  <rect x="252" y="116" width="218" height="44" rx="8"/>
+  <text x="266" y="143" class="tm ts" data-on="-3">order 2: pending_payment</text>
+  <text x="266" y="143" class="tm ts" data-on="4-6">order 2: paid</text>
+  <text x="266" y="143" class="tm ts" data-on="7">order 74: pending_payment</text>
+</g>
+<g data-c="1-5:hl;6:dim;7:hl">
+  <rect x="548" y="24" width="160" height="150" rx="10"/>
+  <text x="564" y="50" class="th">fakepay</text>
+  <text x="564" y="72" class="ts">port 8096</text>
+  <text x="564" y="104" class="ts">session, Pay page</text>
+  <text x="564" y="126" class="ts">IPN পাঠায়</text>
+  <text x="564" y="148" class="ts">validate-এর উত্তর</text>
+</g>
+<path d="M182,82 L248,82" class="ln acc" marker-end="url(#b20a)" data-on="1"/>
+<path d="M182,82 L248,82" class="ln badl" marker-end="url(#b20b)" data-on="6"/>
+<path d="M470,72 L544,72" class="ln acc" marker-end="url(#b20a)" data-on="1,4,7"/>
+<path d="M548,130 L474,130" class="ln acc" marker-end="url(#b20a)" data-on="3"/>
+<path d="M548,130 L474,130" class="ln okl" marker-end="url(#b20o)" data-on="5"/>
+<path d="M548,130 L474,130" class="ln badl" marker-end="url(#b20b)" data-on="7"/>
+<path d="M97,24 L97,10 L628,10 L628,20" class="ln acc" marker-end="url(#b20a)" data-on="2"/>
+<rect x="12" y="188" width="696" height="130" rx="10" class="hd"/>
+<g data-on="1">
+  <text x="28" y="216" class="tm">POST /api/v1/orders/2/pay   (customer-এর token)</text>
+  <text x="28" y="242" class="tm">INSERT payments: ORD2-ae06e5 · 1040000 · initiated</text>
+  <text x="28" y="268" class="tm">→ fakepay POST /api/session (signed)   ← payment_url</text>
+  <text x="28" y="300" class="ts">Customer পায় একটা page-এর link। টাকা দেবে সেখানে, আমাদের app-এ না।</text>
+</g>
+<g data-on="2">
+  <text x="28" y="216" class="tm">Pay → POST /pay/c8021b…/complete?result=success&amp;repeat=2</text>
+  <text x="28" y="248" class="ts">Customer gateway-র page-এ টাকা দেয়। এরপর browser যায় success_url-এ (303),</text>
+  <text x="28" y="272" class="ts">কিন্তু সেই ফেরাকে বিশ্বাস করি না: যে কেউ URL-টা হাতে খুলতে পারে।</text>
+</g>
+<g data-on="3">
+  <text x="28" y="216" class="tm">fakepay → POST /api/v1/payments/ipn   (login নেই)</text>
+  <text x="28" y="242" class="tm">X-Fakepay-Signature: sha256=…   (body-র HMAC, shared secret)</text>
+  <text x="28" y="274" class="ts">সবার আগে signature, কাঁচা bytes-এর উপর, hmac.Equal দিয়ে। মিলল, তাই এগোই।</text>
+</g>
+<g data-on="4">
+  <text x="28" y="216" class="tm">GET /api/validate?val_id=…   → VALID, 1040000 = 1040000</text>
+  <text x="28" y="242" class="tm">UPDATE payments … WHERE status = 'initiated' · order.Move(→ paid) · audit</text>
+  <text x="28" y="268" class="tm tok-t">200 {"status":"paid"}</text>
+  <text x="28" y="300" class="ts">শেষের তিনটা কাজ এক transaction-এ: একসাথে হয়, নয়তো একটাও না।</text>
+</g>
+<g data-on="5">
+  <text x="28" y="216" class="tm">একই IPN আবার (repeat=2: copy 2)</text>
+  <text x="28" y="242" class="tm">payment আর initiated না → gateway-কে জিজ্ঞেসও করি না</text>
+  <text x="28" y="268" class="tm tok-t">200 {"status":"already processed"}</text>
+  <text x="28" y="300" class="ts">Order একবারই paid, audit-এ একটাই row।</text>
+</g>
+<g data-on="6">
+  <text x="28" y="216" class="tm">POST /payments/ipn   {"tran_id":"ORD2-000000",…,"status":"VALID"}</text>
+  <text x="28" y="242" class="tm">X-Fakepay-Signature: sha256=0000…0000   (বা header-ই নেই)</text>
+  <text x="28" y="268" class="tm tbad">401 {"error":"invalid signature"}</text>
+  <text x="28" y="300" class="ts">Secret ছাড়া ঠিক signature বানানো যায় না। Database ছোঁয়ার আগেই ফেরত।</text>
+</g>
+<g data-on="7">
+  <text x="28" y="216" class="tm">fakepay-র test knob: complete?result=success&amp;amount=100</text>
+  <text x="28" y="242" class="tm">validate: 100 ≠ 519800   → 400 amount does not match</text>
+  <text x="28" y="274" class="ts">400 মানে "নিইনি": fakepay আরও ৩ বার পাঠায়, তারপর হাল ছাড়ে।</text>
+  <text x="28" y="298" class="ts">Payment থাকে initiated, order থাকে pending_payment।</text>
+</g></svg></div><ol class="anim-caps" aria-live="polite"><li>Customer টাকা দিতে চায়। Shop একটা payment row বানায় (<code>initiated</code>), <span class="whitespace-nowrap">gateway-র</span> কাছে session খোলে, ফেরত দেয় <span class="whitespace-nowrap">page-এর</span> link।</li><li>Customer <span class="whitespace-nowrap">gateway-র</span> <span class="whitespace-nowrap">page-এ</span> Pay চাপে। Browser পরে <span class="whitespace-nowrap">shop-এর</span> <span class="whitespace-nowrap">website-এ</span> ফেরে, কিন্তু order paid হবে অন্য পথে।</li><li>Gateway নিজে <span class="whitespace-nowrap">shop-কে</span> জানায়: IPN, server থেকে server। সাথে <span class="whitespace-nowrap">body-র</span> HMAC signature; shop আগে সেটা মেলায়।</li><li>তারপর <span class="whitespace-nowrap">gateway-কে</span> নিজে জিজ্ঞেস: এই payment কি সত্যি, কত টাকার? মিলল: এক <span class="whitespace-nowrap">transaction-এ</span> payment paid, order paid, audit।</li><li>একই IPN আবার এলো। Payment আর <code>initiated</code> না: "already processed", কিছুই বদলায় না।</li><li>অচেনা কেউ নিজে IPN বানিয়ে পাঠায়। Secret জানে না, signature মেলে না: 401।</li><li>আরেক <span class="whitespace-nowrap">order-এ</span> customer দিল ১ টাকা। Signature ঠিক, কিন্তু amount মেলে না: 400, আর gateway বারবার পাঠিয়ে হাল ছাড়ে।</li></ol></figure></div></section>
+<section id="bojho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bojho" aria-label="“বোঝো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>বোঝো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>Gateway কেন, আর চারটা ধাপ।</strong> Card বা <span class="whitespace-nowrap">wallet-এর</span> তথ্য আমরা ছুঁই না; সেটা <span class="whitespace-nowrap">gateway-র</span> কাজ (SSLCommerz, <span class="whitespace-nowrap">Stripe-এর</span> মতো)। (১) Shop <span class="whitespace-nowrap">gateway-কে</span> বলে "এই order, এত টাকা" (session), ফেরত পায় একটা <span class="whitespace-nowrap">page-এর</span> URL। (২) Customer সেই <span class="whitespace-nowrap">page-এ</span> টাকা দেয়। (৩) Gateway <span class="whitespace-nowrap">shop-এর</span> <span class="whitespace-nowrap">server-কে</span> জানায়: IPN (instant payment notification), অন্য <span class="whitespace-nowrap">gateway-তে</span> নাম webhook। (৪) Shop <span class="whitespace-nowrap">gateway-কে</span> নিজে জিজ্ঞেস করে নিশ্চিত হয় (validate)। fakepay এই চারটাই করে, <span class="whitespace-nowrap">memory-তে</span>, আসল টাকা ছাড়া।</p><p><strong><span class="whitespace-nowrap">Browser-এর</span> কথায় বিশ্বাস না।</strong> টাকা দেওয়ার পর gateway <span class="whitespace-nowrap">browser-কে</span> পাঠায় <span class="whitespace-nowrap"><code>success_url</code>-এ</span> (303)। কিন্তু সেই URL যে কেউ হাতে খুলতে পারে, টাকা না দিয়েই। তাই order paid হয় শুধু <span class="whitespace-nowrap">IPN-এ</span>। <span class="whitespace-nowrap">Browser-এর</span> ফেরা শুধু <span class="whitespace-nowrap">customer-কে</span> "ধন্যবাদ" দেখানোর জন্য।</p><p><strong>IPN <span class="whitespace-nowrap">route-এ</span> login নেই।</strong> <span class="whitespace-nowrap">Gateway-র</span> কোনো token নেই, তাই <code>/payments/ipn</code> সবার জন্য খোলা, <span class="whitespace-nowrap">internet-এর</span> যে কেউ POST করতে পারে। পাহারা signature: gateway <span class="whitespace-nowrap">body-র</span> <span class="whitespace-nowrap">bytes-এর</span> HMAC-SHA256 বানায় shared secret দিয়ে, <span class="whitespace-nowrap">header-এ</span> পাঠায় <code>sha256=&lt;hex&gt;</code>। আমরা একই secret দিয়ে একই হিসাব করি। Secret না জানলে ঠিক signature বানানো যায় না, আর <span class="whitespace-nowrap">body-র</span> একটা অঙ্ক বদলালেও signature পুরো বদলে যায়।</p><p><strong>কাঁচা bytes, আর <code>hmac.Equal</code>।</strong> Signature মেলাই JSON পড়ার আগে, যে bytes এসেছে ঠিক তার উপর: JSON পড়ে আবার লিখলে space বা <span class="whitespace-nowrap">field-এর</span> ক্রম বদলাতে পারে, তখন hash মিলবে না। আর <code>==</code> না, <code>hmac.Equal</code>: <code>==</code> প্রথম ভুল <span class="whitespace-nowrap">byte-এ</span> থামে, সময়ের সেই সামান্য তফাত মেপে কেউ <span class="whitespace-nowrap">byte-এর</span> পর byte আন্দাজ করতে পারে। <code>hmac.Equal</code> সবসময় পুরোটা দেখে।</p><p><strong><span class="whitespace-nowrap">Signature-এর</span> পরেও validate।</strong> Signature বলে খবরটা <span class="whitespace-nowrap">gateway-র</span>। Validate বলে টাকাটা সত্যিই এসেছে, আর কত। দুটো তালা: একটা খুলে গেলেও (secret ফাঁস, বা <span class="whitespace-nowrap">code-এ</span> ভুল) অন্যটা আটকায়; ভাঙো অংশে নিজে দেখবে। Amount মেলাই দুই জায়গা থেকে: <span class="whitespace-nowrap">validate-এর</span> উত্তর আর <span class="whitespace-nowrap">IPN-এর</span> body, দুটোই <span class="whitespace-nowrap">payment-এর</span> <span class="whitespace-nowrap">amount-এর</span> সমান হতে হবে। <span class="whitespace-nowrap">Payment-এ</span> amount লেখা হয় pay শুরুর মুহূর্তে, <span class="whitespace-nowrap">order-এর</span> total থেকে।</p><p><strong>একই IPN দুবার।</strong> Gateway নিশ্চিত না হলে (timeout, 500) আবার পাঠায়, কখনো এমনিই দুবার। Payment <span class="whitespace-nowrap">row-এর</span> status দেখি: <code>initiated</code> না হলে "already processed", 200, <span class="whitespace-nowrap">gateway-কে</span> জিজ্ঞেসও করি না। দুটো copy একই মুহূর্তে এলে: <code>UPDATE payments ... WHERE status = 'initiated'</code>, যে আগে পৌঁছায় সে বদলায়, অন্যটা 0 row (Lesson 18-<span class="whitespace-nowrap">19-এর</span> একই কৌশল)। ফল: order একবারই paid, <span class="whitespace-nowrap">audit-এ</span> একটা row।</p><p><strong><span class="whitespace-nowrap">Gateway-কে</span> কোন উত্তর কী বলে।</strong> 2xx মানে "পেয়েছি, আর পাঠিও না"। 401, 400, 500 মানে "নিইনি": fakepay আরও ৩ বার পাঠায় (মোট ৪, মাঝে 0.5, 1, 1.5 সেকেন্ড), তারপর হাল ছাড়ে। Database ক্ষণিক বন্ধ থাকলে 500: পরের চেষ্টায় হয়তো হবে। Already processed বা <span class="whitespace-nowrap">failed-এ</span> 200: আবার পাঠিয়ে লাভ নেই।</p><p><strong>টাকা এলো, কিন্তু order আর অপেক্ষায় নেই।</strong> Customer <span class="whitespace-nowrap">gateway-র</span> page খোলা রেখে app থেকে order cancel করল, তারপর Pay চাপল। Order আবার paid করা যায় না (stock ফেরত চলে গেছে), টাকাও ফেলে রাখা যায় না। <code>order.Move(... pending_payment, paid)</code> 0 row পায় (Lesson <span class="whitespace-nowrap">19-এর</span> পাহারা), payment হয় <code>needs_refund</code>, সাথে WARN log: কাউকে হাতে টাকা ফেরত দিতে হবে।</p><p><strong>Secret কোথায়।</strong> <code>PAYMENT_SECRET</code> <span class="whitespace-nowrap"><code>.env</code>-এ</span>: <span class="whitespace-nowrap">code-এ</span> না, <span class="whitespace-nowrap">log-এ</span> না, <span class="whitespace-nowrap">response-এ</span> না। না থাকলে server চালুই হয় না; ১৬ অক্ষরের কম হলেও না; <span class="whitespace-nowrap">prod-এ</span> <code>change-me...</code> হলে না। fakepay একই <code>.env</code> পড়ে, তাই <span class="whitespace-nowrap">dev-এ</span> দুজনের secret এক। <span class="whitespace-nowrap">Shop-ও</span> session খোলার request sign করে, fakepay সেটা মেলায়: দুই দিকেই একই নিয়ম।</p></div></section>
+<section id="hate-koro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#hate-koro" aria-label="“হাতে করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>হাতে করো</h2><div data-slot="docs-prose" class="mt-4"><p>আজ দুটো জিনিস: <code>fakepay</code>, একটা নকল payment gateway যেটা আলাদা program হিসেবে চলে (port 8096), আর <span class="whitespace-nowrap">shop-এর</span> <code>payment</code> module। Table আগেই আছে (<code>00007_payments.sql</code>, Lesson 5): প্রতিটা চেষ্টা এক row, <code>tran_id</code> UNIQUE। নতুন dependency লাগে না (<code>go get</code> নেই): HMAC, HTTP, HTML template সব standard <span class="whitespace-nowrap">library-তে</span>।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">নতুন file</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">cmd/fakepay/main.go           fakepay চালু করে (port 8096)
+internal/fakepay/fakepay.go   session, Pay page, signature
+internal/fakepay/complete.go  Pay/Fail চাপলে: IPN পাঠানো, retry, validate
+internal/payment/model.go     Payment, IPN
+internal/payment/gateway.go   gateway-র সাথে কথা: session, validate, Verify
+internal/payment/service.go   Start (pay), HandleIPN, confirm
+internal/payment/handler.go   POST /orders/{id}/pay, POST /payments/ipn
+internal/payment/routes.go    URL</code></pre></div></figure><p><strong>১. Config।</strong> চারটা নতুন setting, <span class="whitespace-nowrap"><code>Config</code>-এর</span> শেষে, <span class="whitespace-nowrap"><code>cfg := Config{...}</code>-এর</span> ভেতরে, আর চেকের সাথে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/config/config.go (বদলানো অংশ)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	// Payments (Lesson 20).
+	PaymentGatewayURL string // PAYMENT_GATEWAY_URL: the gateway's server (fakepay in development)
+	PaymentStoreID    string // PAYMENT_STORE_ID: who the shop is at the gateway
+	PaymentSecret     string // PAYMENT_SECRET: shared with the gateway; signs messages both ways
+	PublicAPIURL      string // PUBLIC_API_URL: where the gateway can reach this API
+
+// ...
+
+		PaymentGatewayURL: strings.TrimRight(getenv("PAYMENT_GATEWAY_URL", "http://localhost:8096"), "/"),
+		PaymentStoreID:    getenv("PAYMENT_STORE_ID", "shopdemo"),
+		PaymentSecret:     required("PAYMENT_SECRET"),
+		PublicAPIURL:      strings.TrimRight(getenv("PUBLIC_API_URL", "http://localhost:8095"), "/"),
+
+// ...
+
+	if cfg.PaymentSecret != "" &amp;&amp; len(cfg.PaymentSecret) &lt; 16 {
+		errs = append(errs, errors.New("PAYMENT_SECRET must be at least 16 characters"))
+	}
+	if cfg.Env == "prod" &amp;&amp; strings.HasPrefix(cfg.PaymentSecret, "change-me") {
+		errs = append(errs, errors.New("PAYMENT_SECRET still has the example value; use the gateway's real one in prod"))
+	}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">.env.example (শেষে যোগ করো)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"># Payments (Lesson 20). In development the gateway is fakepay; start it in
+# its own terminal with: go run ./cmd/fakepay (it reads this same file).
+# PAYMENT_SECRET is shared by the shop and the gateway: both sign their
+# messages with it, so make your own long random one (like JWT_SECRET).
+# PUBLIC_API_URL is where the gateway can reach this API (for the IPN).
+PAYMENT_GATEWAY_URL=http://localhost:8096
+PAYMENT_STORE_ID=shopdemo
+PAYMENT_SECRET=change-me-shared-with-the-gateway
+PUBLIC_API_URL=http://localhost:8095</code></pre></div></figure><div data-slot="docs-callout" data-tone="warning" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-amber-400/10 inset-ring-amber-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-amber-300" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p><strong>নিজের <span class="whitespace-nowrap"><code>.env</code>-এও</span> এই চার লাইন।</strong> <code>PAYMENT_SECRET</code> ছাড়া server চালুই হয় না, বলে <code>PAYMENT_SECRET is required</code>। <span class="whitespace-nowrap">Dev-এ</span> <span class="whitespace-nowrap">example-এর</span> মানই চলে; ১৬ অক্ষরের কম হলে চলে না, আর <span class="whitespace-nowrap"><code>APP_ENV=prod</code>-এ</span> <code>change-me...</code> দিয়ে শুরু হলে চলে না।</p></div></div><p><strong>২. fakepay।</strong> আসল <span class="whitespace-nowrap">gateway-র</span> (<span class="whitespace-nowrap">SSLCommerz-এর</span> মতো) চারটা ধাপ, <span class="whitespace-nowrap">memory-তে</span>, আসল টাকা ছাড়া। আলাদা package, যাতে কখনো <span class="whitespace-nowrap">shop-এর</span> <span class="whitespace-nowrap">code-এর</span> সাথে মিশে না যায়:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">mkdir internal\fakepay
+mkdir cmd\fakepay</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/fakepay/fakepay.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package fakepay is a pretend payment gateway for development, shaped
+// like the real ones (SSLCommerz and others):
+//
+//  1. the shop opens a session (POST /api/session) and gets a page URL,
+//  2. the customer pays on that page (GET /pay/{id}, Pay or Fail),
+//  3. the gateway tells the shop, server to server: the IPN (instant
+//     payment notification), signed with the shared secret,
+//  4. the shop asks the gateway to confirm (GET /api/validate).
+//
+// No real money, ever. Everything is kept in memory: a restart forgets it.
+package fakepay
+
+import (
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"html/template"
+	"io"
+	"log/slog"
+	"net/http"
+	"sync"
+)
+
+// session is one payment the shop asked for.
+type session struct {
+	ID          string `json:"-"`
+	StoreID     string `json:"store_id"`
+	TranID      string `json:"tran_id"`
+	AmountPaisa int64  `json:"amount_paisa"`
+	IPNURL      string `json:"ipn_url"`
+	SuccessURL  string `json:"success_url"`
+	FailURL     string `json:"fail_url"`
+
+	ValID     string `json:"-"` // made when the customer finishes
+	Status    string `json:"-"` // VALID or FAILED, once finished
+	PaidPaisa int64  `json:"-"` // what the customer really paid
+}
+
+// IPN is the message the gateway sends to the shop.
+type IPN struct {
+	TranID      string `json:"tran_id"`
+	ValID       string `json:"val_id"`
+	AmountPaisa int64  `json:"amount_paisa"`
+	Status      string `json:"status"` // VALID or FAILED
+}
+
+type Server struct {
+	storeID string
+	secret  []byte
+	baseURL string // where this gateway is reached, like http://localhost:8096
+
+	mu       sync.Mutex
+	sessions map[string]*session // by session id
+	byVal    map[string]*session // by val_id
+}
+
+func New(storeID string, secret []byte, baseURL string) *Server {
+	return &amp;Server{storeID: storeID, secret: secret, baseURL: baseURL,
+		sessions: map[string]*session{}, byVal: map[string]*session{}}
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/session", s.newSession)
+	mux.HandleFunc("GET /pay/{id}", s.page)
+	mux.HandleFunc("POST /pay/{id}/complete", s.complete)
+	mux.HandleFunc("GET /api/validate", s.validate)
+	return mux
+}
+
+// sign is HMAC-SHA256 of the exact body bytes with the shared secret, as
+// "sha256=&lt;hex&gt;". Only someone who knows the secret can make it.
+func sign(secret, body []byte) string {
+	mac := hmac.New(sha256.New, secret)
+	mac.Write(body)
+	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
+}
+
+func randomHex(n int) string {
+	b := make([]byte, n)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func reply(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(v)
+}
+
+func fail(w http.ResponseWriter, status int, msg string) {
+	reply(w, status, map[string]string{"error": msg})
+}
+
+// newSession: POST /api/session, signed by the shop like an IPN.
+func (s *Server) newSession(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64&lt;&lt;10))
+	if err != nil {
+		fail(w, http.StatusBadRequest, "cannot read body")
+		return
+	}
+	if !hmac.Equal([]byte(r.Header.Get("X-Fakepay-Signature")), []byte(sign(s.secret, body))) {
+		fail(w, http.StatusUnauthorized, "invalid signature")
+		return
+	}
+	var ss session
+	if err := json.Unmarshal(body, &amp;ss); err != nil || ss.TranID == "" || ss.AmountPaisa &lt; 1 || ss.IPNURL == "" {
+		fail(w, http.StatusBadRequest, "send store_id, tran_id, amount_paisa, ipn_url, success_url, fail_url")
+		return
+	}
+	if ss.StoreID != s.storeID {
+		fail(w, http.StatusUnauthorized, "unknown store")
+		return
+	}
+	ss.ID = randomHex(8)
+	s.mu.Lock()
+	s.sessions[ss.ID] = &amp;ss
+	s.mu.Unlock()
+	slog.Info("session opened", "session_id", ss.ID, "tran_id", ss.TranID, "amount_paisa", ss.AmountPaisa)
+	reply(w, http.StatusOK, map[string]string{"session_id": ss.ID, "gateway_url": s.baseURL + "/pay/" + ss.ID})
+}
+
+var pageHTML = template.Must(template.New("pay").Parse(`&lt;!doctype html&gt;
+&lt;html&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;fakepay&lt;/title&gt;&lt;/head&gt;
+&lt;body style="font-family: sans-serif; max-width: 26rem; margin: 3rem auto"&gt;
+&lt;h1&gt;fakepay&lt;/h1&gt;
+&lt;p&gt;Shop: {{.StoreID}}&lt;br&gt;Payment: {{.TranID}}&lt;br&gt;Amount: {{.Taka}} taka&lt;/p&gt;
+&lt;form method="post" action="/pay/{{.ID}}/complete?result=success"&gt;&lt;button&gt;Pay&lt;/button&gt;&lt;/form&gt;
+&lt;form method="post" action="/pay/{{.ID}}/complete?result=fail"&gt;&lt;button&gt;Fail&lt;/button&gt;&lt;/form&gt;
+&lt;p&gt;&lt;small&gt;Test gateway. No real money.&lt;/small&gt;&lt;/p&gt;
+&lt;/body&gt;&lt;/html&gt;
+`))
+
+// page: GET /pay/{id}, what the customer's browser shows.
+func (s *Server) page(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	ss, ok := s.sessions[r.PathValue("id")]
+	s.mu.Unlock()
+	if !ok {
+		http.Error(w, "no such payment", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	pageHTML.Execute(w, map[string]any{"ID": ss.ID, "StoreID": ss.StoreID, "TranID": ss.TranID,
+		"Taka": taka(ss.AmountPaisa)})
+}
+
+// taka shows paisa as taka: 1040000 -&gt; 10400.00
+func taka(paisa int64) string {
+	return fmt.Sprintf("%d.%02d", paisa/100, paisa%100)
+}</code></pre></div></figure><p>Pay বা Fail চাপলে কী হয়। দুটো test knob: <code>&amp;repeat=2</code> (একই IPN দুবার, আসল <span class="whitespace-nowrap">gateway-ও</span> করে) আর <code>&amp;amount=100</code> (customer যেন কম টাকা দিল):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/fakepay/complete.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package fakepay
+
+import (
+	"bytes"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+// retries: a shop that is down or answers non-2xx gets the IPN again,
+// up to 3 more times, waiting a little longer each time.
+const retries = 3
+
+// complete: POST /pay/{id}/complete?result=success|fail, what the Pay and
+// Fail buttons send. Two knobs for testing the shop:
+//
+//	&amp;repeat=2     send the same IPN twice (gateways do that)
+//	&amp;amount=100   pretend the customer paid only this many paisa
+func (s *Server) complete(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	result := q.Get("result")
+	if result != "success" &amp;&amp; result != "fail" {
+		fail(w, http.StatusBadRequest, "result must be success or fail")
+		return
+	}
+	repeat, err := strconv.Atoi(q.Get("repeat"))
+	if q.Get("repeat") == "" {
+		repeat, err = 1, nil
+	}
+	if err != nil || repeat &lt; 1 || repeat &gt; 5 {
+		fail(w, http.StatusBadRequest, "repeat must be 1 to 5")
+		return
+	}
+
+	s.mu.Lock()
+	ss, ok := s.sessions[r.PathValue("id")]
+	if ok &amp;&amp; ss.Status != "" {
+		s.mu.Unlock()
+		fail(w, http.StatusConflict, "this payment is already finished")
+		return
+	}
+	if ok {
+		ss.ValID = randomHex(8)
+		ss.Status = "FAILED"
+		if result == "success" {
+			ss.Status = "VALID"
+		}
+		ss.PaidPaisa = ss.AmountPaisa
+		if a, err := strconv.ParseInt(q.Get("amount"), 10, 64); err == nil {
+			ss.PaidPaisa = a
+		}
+		s.byVal[ss.ValID] = ss
+	}
+	s.mu.Unlock() // not held while we call the shop: it calls /api/validate back
+	if !ok {
+		fail(w, http.StatusNotFound, "no such payment")
+		return
+	}
+
+	body, _ := json.Marshal(IPN{TranID: ss.TranID, ValID: ss.ValID, AmountPaisa: ss.PaidPaisa, Status: ss.Status})
+	for nth := 1; nth &lt;= repeat; nth++ {
+		s.sendIPN(ss.IPNURL, ss.TranID, body, nth)
+	}
+
+	// Send the browser back to the shop's website.
+	to := ss.SuccessURL
+	if ss.Status != "VALID" {
+		to = ss.FailURL
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther)
+}
+
+// sendIPN posts one signed IPN, again on failure.
+func (s *Server) sendIPN(url, tranID string, body []byte, nth int) {
+	for try := 1; try &lt;= 1+retries; try++ {
+		req, _ := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Fakepay-Signature", sign(s.secret, body))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			slog.Warn("ipn not delivered", "tran_id", tranID, "copy", nth, "try", try, "err", err)
+		} else {
+			resp.Body.Close()
+			slog.Info("ipn sent", "tran_id", tranID, "copy", nth, "try", try, "status", resp.StatusCode)
+			if resp.StatusCode &lt; 300 {
+				return
+			}
+		}
+		if try &lt;= retries {
+			time.Sleep(time.Duration(try) * 500 * time.Millisecond)
+		}
+	}
+	slog.Warn("ipn gave up", "tran_id", tranID, "copy", nth)
+}
+
+// validate: GET /api/validate?val_id=...&amp;store_id=..., the shop asking
+// "did this payment really happen, for how much?"
+func (s *Server) validate(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	ss, ok := s.byVal[r.URL.Query().Get("val_id")]
+	s.mu.Unlock()
+	if !ok || ss.StoreID != r.URL.Query().Get("store_id") {
+		slog.Info("validate", "val_id", r.URL.Query().Get("val_id"), "found", false)
+		reply(w, http.StatusNotFound, IPN{Status: "INVALID"})
+		return
+	}
+	slog.Info("validate", "val_id", ss.ValID, "found", true, "tran_id", ss.TranID)
+	reply(w, http.StatusOK, IPN{TranID: ss.TranID, ValID: ss.ValID, AmountPaisa: ss.PaidPaisa, Status: ss.Status})
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">cmd/fakepay/main.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Command fakepay is a pretend payment gateway for development (Lesson 20).
+// Run it next to the API, in its own terminal:
+//
+//	go run ./cmd/fakepay
+//
+// It reads the same .env as the API: PAYMENT_GATEWAY_URL (where it
+// listens), PAYMENT_STORE_ID and PAYMENT_SECRET (shared with the shop).
+package main
+
+import (
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/joho/godotenv"
+
+	"shopapi/internal/fakepay"
+)
+
+func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	godotenv.Load()
+
+	base := strings.TrimRight(getenv("PAYMENT_GATEWAY_URL", "http://localhost:8096"), "/")
+	u, err := url.Parse(base)
+	if err != nil || u.Host == "" {
+		fmt.Fprintln(os.Stderr, "PAYMENT_GATEWAY_URL must be a URL like http://localhost:8096")
+		os.Exit(1)
+	}
+	secret := os.Getenv("PAYMENT_SECRET")
+	if secret == "" {
+		fmt.Fprintln(os.Stderr, "PAYMENT_SECRET is required (the same as the API's)")
+		os.Exit(1)
+	}
+
+	gw := fakepay.New(getenv("PAYMENT_STORE_ID", "shopdemo"), []byte(secret), base)
+	srv := &amp;http.Server{
+		Addr:              u.Host,
+		Handler:           gw.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      30 * time.Second, // complete waits for the IPN and its retries
+	}
+	slog.Info("fakepay listening", "addr", base)
+	if err := srv.ListenAndServe(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func getenv(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}</code></pre></div></figure><p><strong>৩. Payment module।</strong></p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">mkdir internal\payment</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/payment/model.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package payment takes the money for an order through a payment gateway
+// (fakepay in development). The gateway, not the customer's browser, tells
+// us that someone paid: by a signed server-to-server message, the IPN.
+package payment
+
+import "time"
+
+// A payment's statuses (the CHECK in 00007_payments.sql).
+const (
+	Initiated   = "initiated"    // page opened, nothing heard yet
+	Paid        = "paid"         // the gateway confirmed it
+	Failed      = "failed"       // the customer gave up or was refused
+	NeedsRefund = "needs_refund" // money came for an order that no longer waits for it
+)
+
+// Payment is one row of the payments table: one try at paying one order.
+// An order may have several (a failed try, then a good one).
+type Payment struct {
+	ID          int64
+	OrderID     int64
+	TranID      string // our id for the gateway: ORD&lt;order id&gt;-&lt;6 hex&gt;
+	AmountPaisa int64  // the order's total when the try started
+	Status      string
+	GatewayRef  *string // the gateway's val_id, once paid
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// IPN is the gateway's message: "this payment finished". Validate's
+// answer has the same shape.
+type IPN struct {
+	TranID      string `json:"tran_id"`
+	ValID       string `json:"val_id"`
+	AmountPaisa int64  `json:"amount_paisa"`
+	Status      string `json:"status"` // VALID or FAILED
+}</code></pre></div></figure><p><span class="whitespace-nowrap">Gateway-র</span> সাথে কথা এক জায়গায়। কাল আসল gateway বসালে শুধু এই file বদলাবে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/payment/gateway.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package payment
+
+import (
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+)
+
+var ErrGateway = errors.New("payment gateway unavailable")
+
+// Gateway talks to the payment gateway's server.
+type Gateway struct {
+	URL     string // PAYMENT_GATEWAY_URL
+	StoreID string // PAYMENT_STORE_ID: who we are at the gateway
+	Secret  []byte // PAYMENT_SECRET: shared with the gateway, never sent
+	Client  *http.Client
+}
+
+type sessionRequest struct {
+	StoreID     string `json:"store_id"`
+	TranID      string `json:"tran_id"`
+	AmountPaisa int64  `json:"amount_paisa"`
+	IPNURL      string `json:"ipn_url"`     // where the gateway sends the IPN
+	SuccessURL  string `json:"success_url"` // where the browser goes after paying
+	FailURL     string `json:"fail_url"`
+}
+
+// sign is HMAC-SHA256 of the exact body bytes with the shared secret, as
+// "sha256=&lt;hex&gt;". Only someone who knows the secret can make it, and any
+// change to the body (one digit of the amount) gives another signature.
+func sign(secret, body []byte) string {
+	mac := hmac.New(sha256.New, secret)
+	mac.Write(body)
+	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
+}
+
+// Verify checks a signature. hmac.Equal takes the same time whatever the
+// input; a normal == stops at the first wrong byte, and that time
+// difference would let an attacker guess a signature byte by byte.
+func (g Gateway) Verify(body []byte, signature string) bool {
+	return hmac.Equal([]byte(signature), []byte(sign(g.Secret, body)))
+}
+
+// StartSession asks the gateway for a payment page and returns its URL.
+func (g Gateway) StartSession(ctx context.Context, sr sessionRequest) (string, error) {
+	sr.StoreID = g.StoreID
+	body, err := json.Marshal(sr)
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.URL+"/api/session", bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Fakepay-Signature", sign(g.Secret, body))
+	resp, err := g.Client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("%w: %v", ErrGateway, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("%w: session: HTTP %d", ErrGateway, resp.StatusCode)
+	}
+	var out struct {
+		GatewayURL string `json:"gateway_url"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&amp;out); err != nil {
+		return "", fmt.Errorf("%w: %v", ErrGateway, err)
+	}
+	return out.GatewayURL, nil
+}
+
+// Validate asks the gateway, on our own connection, what it knows about
+// val_id. A val_id it never made comes back with status INVALID.
+func (g Gateway) Validate(ctx context.Context, valID string) (IPN, error) {
+	q := url.Values{"val_id": {valID}, "store_id": {g.StoreID}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, g.URL+"/api/validate?"+q.Encode(), nil)
+	if err != nil {
+		return IPN{}, err
+	}
+	resp, err := g.Client.Do(req)
+	if err != nil {
+		return IPN{}, fmt.Errorf("%w: %v", ErrGateway, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return IPN{Status: "INVALID"}, nil
+	}
+	if resp.StatusCode != http.StatusOK {
+		return IPN{}, fmt.Errorf("%w: validate: HTTP %d", ErrGateway, resp.StatusCode)
+	}
+	var v IPN
+	err = json.NewDecoder(resp.Body).Decode(&amp;v)
+	return v, err
+}</code></pre></div></figure><p><strong>Service।</strong> <code>Start</code> payment খোলে; <code>HandleIPN</code> <span class="whitespace-nowrap">IPN-এর</span> কাজ, ধাপে ধাপে: চেনা payment কিনা, আগেই শেষ কিনা, FAILED কিনা, <span class="whitespace-nowrap">gateway-র</span> কাছে নিশ্চিত হওয়া, তারপর এক transaction। Order paid করে Lesson <span class="whitespace-nowrap">19-এর</span> <code>order.Move</code>, actor 0 মানে system:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/payment/service.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package payment
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+
+	"gorm.io/gorm"
+
+	"shopapi/internal/order"
+)
+
+var (
+	ErrOrderNotFound = errors.New("order not found")
+	ErrNotPending    = errors.New("order is not waiting for payment")
+	ErrUnknownTran   = errors.New("payment not found")
+	ErrNotConfirmed  = errors.New("payment not confirmed by the gateway")
+	ErrAmount        = errors.New("amount does not match")
+)
+
+type Service struct {
+	db        *gorm.DB
+	gw        Gateway
+	publicURL string // PUBLIC_API_URL: where the gateway reaches this API
+	siteURL   string // APP_BASE_URL: the website the customer goes back to
+}
+
+func NewService(db *gorm.DB, gw Gateway, publicURL, siteURL string) *Service {
+	return &amp;Service{db: db, gw: gw, publicURL: publicURL, siteURL: siteURL}
+}
+
+// Start opens a payment for one of the customer's own orders and returns
+// the gateway's page, where the customer pays.
+func (s *Service) Start(ctx context.Context, userID, orderID int64) (Payment, string, error) {
+	var o order.Order
+	err := s.db.WithContext(ctx).Where("id = ? AND user_id = ?", orderID, userID).First(&amp;o).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return Payment{}, "", ErrOrderNotFound
+	}
+	if err != nil {
+		return Payment{}, "", err
+	}
+	if o.Status != order.PendingPayment {
+		return Payment{}, "", ErrNotPending
+	}
+
+	b := make([]byte, 3)
+	rand.Read(b)
+	p := Payment{OrderID: o.ID, TranID: fmt.Sprintf("ORD%d-%s", o.ID, hex.EncodeToString(b)),
+		AmountPaisa: o.TotalPaisa, Status: Initiated}
+	if err := s.db.WithContext(ctx).Create(&amp;p).Error; err != nil {
+		return Payment{}, "", err
+	}
+	pageURL, err := s.gw.StartSession(ctx, sessionRequest{
+		TranID: p.TranID, AmountPaisa: p.AmountPaisa,
+		IPNURL:     s.publicURL + "/api/v1/payments/ipn",
+		SuccessURL: fmt.Sprintf("%s/orders/%d?payment=success", s.siteURL, o.ID),
+		FailURL:    fmt.Sprintf("%s/orders/%d?payment=fail", s.siteURL, o.ID),
+	})
+	return p, pageURL, err
+}
+
+// CheckSignature: did the gateway (someone with our shared secret) send
+// exactly this body?
+func (s *Service) CheckSignature(body []byte, signature string) bool {
+	return s.gw.Verify(body, signature)
+}
+
+// HandleIPN acts on a signed IPN and says what happened: paid, failed,
+// needs refund, or already processed. The same IPN may come many times
+// (gateways send again when unsure); only the first one changes anything.
+func (s *Service) HandleIPN(ctx context.Context, n IPN) (string, error) {
+	var p Payment
+	err := s.db.WithContext(ctx).Where("tran_id = ?", n.TranID).First(&amp;p).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", ErrUnknownTran
+	}
+	if err != nil {
+		return "", err
+	}
+	if p.Status != Initiated {
+		return "already processed", nil
+	}
+
+	if n.Status != "VALID" {
+		// Refused or given up. The order stays pending_payment, so the
+		// customer can try again with a new payment.
+		err := s.db.WithContext(ctx).Model(&amp;p).Where("status = ?", Initiated).Update("status", Failed).Error
+		return "failed", err
+	}
+
+	if err := s.confirm(ctx, p, n); err != nil {
+		return "", err
+	}
+
+	result := "paid"
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// WHERE status = 'initiated': if two copies of the IPN arrive at
+		// the same moment, only one changes the row; the other sees 0 rows.
+		res := tx.Model(&amp;Payment{}).Where("id = ? AND status = ?", p.ID, Initiated).
+			Updates(map[string]any{"status": Paid, "gateway_ref": n.ValID})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			result = "already processed"
+			return nil
+		}
+		err := order.Move(tx, 0, p.OrderID, order.PendingPayment, order.Paid) // actor 0 = the system
+		if errors.Is(err, order.ErrChanged) {
+			// The money came, but the order stopped waiting for it (the
+			// customer cancelled meanwhile). Keep the record and tell a person.
+			slog.Warn("money came for an order that is not waiting: refund it",
+				"order_id", p.OrderID, "tran_id", p.TranID, "amount_paisa", p.AmountPaisa)
+			result = "needs refund"
+			return tx.Model(&amp;Payment{}).Where("id = ?", p.ID).Update("status", NeedsRefund).Error
+		}
+		return err
+	})
+	return result, err
+}
+
+// confirm asks the gateway itself whether this payment really happened,
+// and for how much. The signature says the message came from the gateway;
+// this says the money did.
+func (s *Service) confirm(ctx context.Context, p Payment, n IPN) error {
+	v, err := s.gw.Validate(ctx, n.ValID)
+	if err != nil {
+		return err
+	}
+	if v.Status != "VALID" || v.TranID != p.TranID {
+		return ErrNotConfirmed
+	}
+	if v.AmountPaisa != p.AmountPaisa || n.AmountPaisa != p.AmountPaisa {
+		slog.Warn("payment amount does not match", "tran_id", p.TranID,
+			"want_paisa", p.AmountPaisa, "got_paisa", v.AmountPaisa)
+		return ErrAmount
+	}
+	return nil
+}</code></pre></div></figure><p><strong>Handler।</strong> <span class="whitespace-nowrap">IPN-এ</span> সবার আগে কাঁচা body পড়া আর signature, JSON পড়া তার পরে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/payment/handler.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package payment
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+
+	"shopapi/internal/auth"
+	"shopapi/internal/httpx"
+)
+
+type Handler struct {
+	svc  *Service
+	auth *auth.Service
+}
+
+func NewHandler(svc *Service, authService *auth.Service) *Handler {
+	return &amp;Handler{svc: svc, auth: authService}
+}
+
+type payResponse struct {
+	PaymentURL  string `json:"payment_url"`
+	TranID      string `json:"tran_id"`
+	AmountPaisa int64  `json:"amount_paisa"`
+}
+
+// pay: POST /api/v1/orders/{id}/pay
+// The app opens payment_url in the browser; the customer pays there.
+func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.PathID(w, r)
+	if !ok {
+		return
+	}
+	c, _ := auth.ClaimsFrom(r.Context())
+	p, pageURL, err := h.svc.Start(r.Context(), c.UserID, id)
+	switch {
+	case errors.Is(err, ErrOrderNotFound):
+		httpx.Error(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, ErrNotPending):
+		httpx.Error(w, http.StatusConflict, err.Error())
+	case errors.Is(err, ErrGateway):
+		slog.Error("payment gateway", "err", err)
+		httpx.Error(w, http.StatusBadGateway, "payment gateway unavailable, try again")
+	case err != nil:
+		httpx.ServerError(w, r, err)
+	default:
+		httpx.JSON(w, http.StatusCreated, payResponse{PaymentURL: pageURL, TranID: p.TranID, AmountPaisa: p.AmountPaisa})
+	}
+}
+
+// ipn: POST /api/v1/payments/ipn, called by the gateway, not by a user:
+// there is no login. Anyone on the internet can call this URL, so the
+// signature is checked first, on the raw bytes, before anything else.
+func (h *Handler) ipn(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64&lt;&lt;10))
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, "cannot read body")
+		return
+	}
+	if !h.svc.CheckSignature(body, r.Header.Get("X-Fakepay-Signature")) {
+		slog.Warn("ipn with a bad signature", "remote", r.RemoteAddr)
+		httpx.Error(w, http.StatusUnauthorized, "invalid signature")
+		return
+	}
+	var n IPN
+	if err := json.Unmarshal(body, &amp;n); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+
+	result, err := h.svc.HandleIPN(r.Context(), n)
+	switch {
+	case errors.Is(err, ErrUnknownTran):
+		httpx.Error(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, ErrNotConfirmed), errors.Is(err, ErrAmount):
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+	case err != nil:
+		httpx.ServerError(w, r, err) // 500: the gateway will send it again
+	default:
+		slog.Info("ipn handled", "tran_id", n.TranID, "result", result)
+		httpx.JSON(w, http.StatusOK, map[string]string{"status": result})
+	}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/payment/routes.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package payment
+
+import (
+	"net/http"
+
+	"shopapi/internal/rbac"
+)
+
+func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/v1/orders/{id}/pay", h.auth.RequirePermission(rbac.OrderOwn)(h.pay))
+	mux.HandleFunc("POST /api/v1/payments/ipn", h.ipn) // no login: the signature is the check
+}</code></pre></div></figure><p><strong>৪. <code>main.go</code>।</strong> Gateway বানিয়ে <span class="whitespace-nowrap">module-এ</span> দাও (<span class="whitespace-nowrap">import-এ</span> <code>"shopapi/internal/payment"</code>)। <code>APP_BASE_URL</code> (Lesson 9) হলো website, <span class="whitespace-nowrap">payment-এর</span> পর customer যেখানে ফেরে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">cmd/api/main.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	// Payments go through a gateway: fakepay in development (Lesson 20).
+	gateway := payment.Gateway{URL: cfg.PaymentGatewayURL, StoreID: cfg.PaymentStoreID,
+		Secret: []byte(cfg.PaymentSecret), Client: &amp;http.Client{Timeout: 10 * time.Second}}
+	paymentModule := payment.NewHandler(payment.NewService(db, gateway, cfg.PublicAPIURL, cfg.BaseURL), authService)
+
+	handler := server.New(sqlDB.PingContext, cfg.CORSOrigins,
+		infoModule, authModule, categoryModule, addressModule, userModule, auditModule,
+		productModule, store, cartModule, couponModule, orderModule, paymentModule)</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/ipn-tampered.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"tran_id": "ORD2-000000", "val_id": "made-up", "amount_paisa": 1040000, "status": "VALID"}</code></pre></div></figure><p><strong>চালাও।</strong> এবার তিনটা terminal: API, fakepay, আর command।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 1</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/api</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:47:42.3949821+06:00","level":"INFO","msg":"database schema ready","version":12}
+{"time":"2026-12-14T14:47:42.402298+06:00","level":"INFO","msg":"server listening","addr":"http://localhost:8095","env":"dev"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/fakepay</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:47:44.181638+06:00","level":"INFO","msg":"fakepay listening","addr":"http://localhost:8096"}</code></pre></div></figure><p>Terminal 3 নতুন, তাই <code>Get-Token</code> function আবার, তারপর দুজনের token:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">function Get-Token($who) { (curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H "Content-Type: application/json" -d "@requests/login-$who.json" | ConvertFrom-Json).access_token }
+$customer = Get-Token customer
+$rahim = Get-Token rahim</code></pre></div></figure><p><strong>টাকা দেওয়া।</strong> Order 2 demo <span class="whitespace-nowrap">customer-এর</span> (Lesson 18), দুটো বই, 1040000 পয়সা, এখনো <code>pending_payment</code>। তোমার id আলাদা হলে <code>GET /orders</code> দেখে নাও।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$pay = curl.exe -s -X POST http://localhost:8095/api/v1/orders/2/pay -H "Authorization: Bearer $customer" | ConvertFrom-Json
+$pay | Format-List</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">payment_url  : http://localhost:8096/pay/c8021b26ee20769b
+tran_id      : ORD2-ae06e5
+amount_paisa : 1040000</code></pre></div></figure><p>তোমার <code>tran_id</code>, session id, পরে <code>val_id</code>: সব আলাদা হবে, প্রতিবার random। <span class="whitespace-nowrap">Browser-এ</span> <code>payment_url</code> খুললে <span class="whitespace-nowrap">fakepay-র</span> page। <span class="whitespace-nowrap">Terminal-এ</span> সেই <span class="whitespace-nowrap">page-এর</span> HTML:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s $pay.payment_url</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output (HTML)</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">&lt;!doctype html&gt;
+&lt;html&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;fakepay&lt;/title&gt;&lt;/head&gt;
+&lt;body style="font-family: sans-serif; max-width: 26rem; margin: 3rem auto"&gt;
+&lt;h1&gt;fakepay&lt;/h1&gt;
+&lt;p&gt;Shop: shopdemo&lt;br&gt;Payment: ORD2-ae06e5&lt;br&gt;Amount: 10400.00 taka&lt;/p&gt;
+&lt;form method="post" action="/pay/c8021b26ee20769b/complete?result=success"&gt;&lt;button&gt;Pay&lt;/button&gt;&lt;/form&gt;
+&lt;form method="post" action="/pay/c8021b26ee20769b/complete?result=fail"&gt;&lt;button&gt;Fail&lt;/button&gt;&lt;/form&gt;
+&lt;p&gt;&lt;small&gt;Test gateway. No real money.&lt;/small&gt;&lt;/p&gt;
+&lt;/body&gt;&lt;/html&gt;</code></pre></div></figure><p><span class="whitespace-nowrap">Browser-এ</span> Pay চাপলে যে request যায়, সেটাই curl দিয়ে, সাথে <code>&amp;repeat=2</code>: gateway একই IPN দুবার পাঠাবে।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -i -X POST "$($pay.payment_url)/complete?result=success&amp;repeat=2"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">HTTP/1.1 303 See Other
+Location: http://localhost:3000/orders/2?payment=success
+Date: Mon, 14 Dec 2026 08:47:46 GMT
+Content-Length: 0</code></pre></div></figure><p>303: <span class="whitespace-nowrap">browser-কে</span> <span class="whitespace-nowrap">website-এ</span> পাঠানো (<code>APP_BASE_URL</code>)। এই <span class="whitespace-nowrap">set-এ</span> website নেই, তাই <span class="whitespace-nowrap">browser-এ</span> Pay চাপলে শেষে "connect করা যায় না" দেখবে; সেটা স্বাভাবিক। আসল কাজ হয়েছে পেছনে, দুই <span class="whitespace-nowrap">server-এর</span> মধ্যে। Terminal <span class="whitespace-nowrap">2-তে</span> fakepay:</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal 2</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:47:46.7307753+06:00","level":"INFO","msg":"session opened","session_id":"c8021b26ee20769b","tran_id":"ORD2-ae06e5","amount_paisa":1040000}
+{"time":"2026-12-14T14:47:46.7833096+06:00","level":"INFO","msg":"validate","val_id":"4cfcefdf906c2b0a","found":true,"tran_id":"ORD2-ae06e5"}
+{"time":"2026-12-14T14:47:46.7871138+06:00","level":"INFO","msg":"ipn sent","tran_id":"ORD2-ae06e5","copy":1,"try":1,"status":200}
+{"time":"2026-12-14T14:47:46.7881488+06:00","level":"INFO","msg":"ipn sent","tran_id":"ORD2-ae06e5","copy":2,"try":1,"status":200}</code></pre></div></figure><p>Session, তারপর <span class="whitespace-nowrap">shop-এর</span> validate (একবার), তারপর দুটো IPN, দুটোতেই 200। Terminal <span class="whitespace-nowrap">1-এ</span> shop:</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal 1</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:47:46.7866111+06:00","level":"INFO","msg":"ipn handled","tran_id":"ORD2-ae06e5","result":"paid"}
+{"time":"2026-12-14T14:47:46.7866111+06:00","level":"INFO","msg":"request","request_id":"99ebab59410ef934af3a93ec7dbcafd3","method":"POST","path":"/api/v1/payments/ipn","status":200,"duration_ms":3.819}
+{"time":"2026-12-14T14:47:46.7881488+06:00","level":"INFO","msg":"ipn handled","tran_id":"ORD2-ae06e5","result":"already processed"}
+{"time":"2026-12-14T14:47:46.7881488+06:00","level":"INFO","msg":"request","request_id":"cdbb5cb4030749813167a043a376de87","method":"POST","path":"/api/v1/payments/ipn","status":200,"duration_ms":0.518}</code></pre></div></figure><p>প্রথমটা <code>paid</code>, দ্বিতীয়টা <code>already processed</code>, আর দ্বিতীয়টা 0.5 ms: <span class="whitespace-nowrap">gateway-কে</span> জিজ্ঞেসও করেনি।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/orders/2 -H "Authorization: Bearer $customer"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":2,"user_id":10,"status":"paid","items":[{"product_id":11,"name":"Database Internals","unit_price_paisa":520000,"quantity":2,"line_total_paisa":1040000}],"subtotal_paisa":1040000,"discount_paisa":0,"total_paisa":1040000,"coupon_id":null,"ship_to":{"name":"Demo Customer","phone":"01811000333","line":"Flat 4B, Road 2, Uttara","city":"Dhaka"},"paid_at":"2026-12-14T14:47:46.784616+06:00","created_at":"2026-12-14T14:35:40.586988+06:00"}
+HTTP 200</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SELECT id, order_id, tran_id, amount_paisa, status, gateway_ref FROM payments;" -c "SELECT id, actor_id, action, details FROM audit_logs WHERE target_type = 'order' AND target_id = 2;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"> id | order_id |   tran_id   | amount_paisa | status |   gateway_ref    
+----+----------+-------------+--------------+--------+------------------
+  1 |        2 | ORD2-ae06e5 |      1040000 | paid   | 4cfcefdf906c2b0a
+(1 row)
+
+ id | actor_id |        action        |                  details                  
+----+----------+----------------------+-------------------------------------------
+ 14 |          | order.status_changed | {"to": "paid", "from": "pending_payment"}
+(1 row)</code></pre></div></figure><p>IPN দুবার, payment একটা, <span class="whitespace-nowrap">audit-এ</span> <code>pending_payment → paid</code> একবার। <code>actor_id</code> ফাঁকা: কোনো মানুষ না, system। <span class="whitespace-nowrap"><code>gateway_ref</code>-এ</span> <span class="whitespace-nowrap">gateway-র</span> <code>val_id</code>, পরে হিসাব মেলাতে। আবার pay চাইলে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders/2/pay -H "Authorization: Bearer $customer"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"order is not waiting for payment"}
+HTTP 409</code></pre></div></figure><p><strong>জাল IPN।</strong> IPN <span class="whitespace-nowrap">route-এ</span> login নেই, <span class="whitespace-nowrap">internet-এর</span> যে কেউ পাঠাতে পারে। ভুল signature, তারপর signature ছাড়া:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/payments/ipn -H "Content-Type: application/json" -H "X-Fakepay-Signature: sha256=0000000000000000000000000000000000000000000000000000000000000000" --data-binary "@requests/ipn-tampered.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"invalid signature"}
+HTTP 401</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/payments/ipn -H "Content-Type: application/json" --data-binary "@requests/ipn-tampered.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"invalid signature"}
+HTTP 401</code></pre></div></figure><p>এবার আসল secret দিয়ে নিজে sign করি, gateway যেভাবে করে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$secret = ((Get-Content .env) -match '^PAYMENT_SECRET=') -replace '^PAYMENT_SECRET=', ''
+$hmac = New-Object Security.Cryptography.HMACSHA256 (, [Text.Encoding]::UTF8.GetBytes($secret))
+$sig = "sha256=" + -join ($hmac.ComputeHash([IO.File]::ReadAllBytes("$PWD\requests\ipn-tampered.json")) | ForEach-Object { $_.ToString("x2") })
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/payments/ipn -H "Content-Type: application/json" -H "X-Fakepay-Signature: $sig" --data-binary "@requests/ipn-tampered.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"payment not found"}
+HTTP 404</code></pre></div></figure><p>Signature পার, তারপর থামল পরের চেকে: এমন <span class="whitespace-nowrap"><code>tran_id</code>-এর</span> payment নেই। মানে secret যার কাছে, সে signature বানাতে পারে; তাই secret শুধু shop আর <span class="whitespace-nowrap">gateway-র</span> কাছে। <code>--data-binary</code> খেয়াল করো: <code>-d @file</code> <span class="whitespace-nowrap">file-এর</span> newline ফেলে দেয়, তখন পাঠানো bytes আর sign করা bytes আলাদা, signature মিলবে না।</p><p><strong>ভুল amount।</strong> Rahim নতুন order দেয়:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -o NUL -X POST http://localhost:8095/api/v1/cart/items -H "Authorization: Bearer $rahim" -H "Content-Type: application/json" -d "@requests/cart-add-lego.json"
+$key = [guid]::NewGuid().ToString()
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-home.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":74,"user_id":2,"status":"pending_payment","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":259900,"quantity":2,"line_total_paisa":519800}],"subtotal_paisa":519800,"discount_paisa":0,"total_paisa":519800,"coupon_id":null,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:47:47.040319+06:00"}
+HTTP 201</code></pre></div></figure><p>Order 74 (তোমার আলাদা হলে নিচে <span class="whitespace-nowrap">74-এর</span> জায়গায় নিজের id)। Pay, আর <span class="whitespace-nowrap">gateway-তে</span> customer দেয় মাত্র 100 পয়সা (<code>&amp;amount=100</code>):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$pay = curl.exe -s -X POST http://localhost:8095/api/v1/orders/74/pay -H "Authorization: Bearer $rahim" | ConvertFrom-Json
+$pay | Format-List</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">payment_url  : http://localhost:8096/pay/09073296f6ab2bc6
+tran_id      : ORD74-f5ca3e
+amount_paisa : 519800</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -i -X POST "$($pay.payment_url)/complete?result=success&amp;amount=100"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">HTTP/1.1 303 See Other
+Location: http://localhost:3000/orders/74?payment=success
+Date: Mon, 14 Dec 2026 08:47:50 GMT
+Content-Length: 0</code></pre></div></figure><p>উত্তর আসতে ৩ সেকেন্ডের মতো লাগে। কেন, Terminal 2 বলে:</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal 2</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:47:47.0723793+06:00","level":"INFO","msg":"session opened","session_id":"09073296f6ab2bc6","tran_id":"ORD74-f5ca3e","amount_paisa":519800}
+{"time":"2026-12-14T14:47:47.0928505+06:00","level":"INFO","msg":"validate","val_id":"adeb8e98a73244a2","found":true,"tran_id":"ORD74-f5ca3e"}
+{"time":"2026-12-14T14:47:47.0935082+06:00","level":"INFO","msg":"ipn sent","tran_id":"ORD74-f5ca3e","copy":1,"try":1,"status":400}
+{"time":"2026-12-14T14:47:47.5942571+06:00","level":"INFO","msg":"validate","val_id":"adeb8e98a73244a2","found":true,"tran_id":"ORD74-f5ca3e"}
+{"time":"2026-12-14T14:47:47.6085543+06:00","level":"INFO","msg":"ipn sent","tran_id":"ORD74-f5ca3e","copy":1,"try":2,"status":400}
+{"time":"2026-12-14T14:47:48.6101201+06:00","level":"INFO","msg":"validate","val_id":"adeb8e98a73244a2","found":true,"tran_id":"ORD74-f5ca3e"}
+{"time":"2026-12-14T14:47:48.6242005+06:00","level":"INFO","msg":"ipn sent","tran_id":"ORD74-f5ca3e","copy":1,"try":3,"status":400}
+{"time":"2026-12-14T14:47:50.1250595+06:00","level":"INFO","msg":"validate","val_id":"adeb8e98a73244a2","found":true,"tran_id":"ORD74-f5ca3e"}
+{"time":"2026-12-14T14:47:50.1254145+06:00","level":"INFO","msg":"ipn sent","tran_id":"ORD74-f5ca3e","copy":1,"try":4,"status":400}
+{"time":"2026-12-14T14:47:50.1261603+06:00","level":"WARN","msg":"ipn gave up","tran_id":"ORD74-f5ca3e","copy":1}</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal 1</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:47:47.0928505+06:00","level":"WARN","msg":"payment amount does not match","tran_id":"ORD74-f5ca3e","want_paisa":519800,"got_paisa":100}
+{"time":"2026-12-14T14:47:47.6080218+06:00","level":"WARN","msg":"payment amount does not match","tran_id":"ORD74-f5ca3e","want_paisa":519800,"got_paisa":100}
+{"time":"2026-12-14T14:47:48.6236976+06:00","level":"WARN","msg":"payment amount does not match","tran_id":"ORD74-f5ca3e","want_paisa":519800,"got_paisa":100}
+{"time":"2026-12-14T14:47:50.1254145+06:00","level":"WARN","msg":"payment amount does not match","tran_id":"ORD74-f5ca3e","want_paisa":519800,"got_paisa":100}</code></pre></div></figure><p>Shop চারবারই 400 দিল (<code>amount does not match</code>, 519800 চাই, এসেছে 100)। 400 মানে "নিইনি", তাই fakepay 0.5, 1, 1.5 সেকেন্ড পরপর আবার পাঠাল, মোট ৪ বার, তারপর হাল ছাড়ল। Order বদলায়নি:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/orders/74 -H "Authorization: Bearer $rahim"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":74,"user_id":2,"status":"pending_payment","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":259900,"quantity":2,"line_total_paisa":519800}],"subtotal_paisa":519800,"discount_paisa":0,"total_paisa":519800,"coupon_id":null,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:47:47.040319+06:00"}
+HTTP 200</code></pre></div></figure><p><strong>টাকা এলো, কিন্তু order আর অপেক্ষায় নেই।</strong> Rahim আবার pay চায়, <span class="whitespace-nowrap">gateway-র</span> page খোলা রেখে app থেকে order cancel করে দেয়, তারপর <span class="whitespace-nowrap">gateway-তে</span> Pay চাপে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$pay2 = curl.exe -s -X POST http://localhost:8095/api/v1/orders/74/pay -H "Authorization: Bearer $rahim" | ConvertFrom-Json
+$pay2 | Format-List</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">payment_url  : http://localhost:8096/pay/3887c7b45c4e8d98
+tran_id      : ORD74-fdaab5
+amount_paisa : 519800</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/orders/74/cancel -H "Authorization: Bearer $rahim"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":74,"user_id":2,"status":"cancelled","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":259900,"quantity":2,"line_total_paisa":519800}],"subtotal_paisa":519800,"discount_paisa":0,"total_paisa":519800,"coupon_id":null,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":null,"created_at":"2026-12-14T14:47:47.040319+06:00"}
+HTTP 200</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -i -X POST "$($pay2.payment_url)/complete?result=success"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">HTTP/1.1 303 See Other
+Location: http://localhost:3000/orders/74?payment=success
+Date: Mon, 14 Dec 2026 08:47:50 GMT
+Content-Length: 0</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal 1</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:47:50.2207574+06:00","level":"WARN","msg":"money came for an order that is not waiting: refund it","order_id":74,"tran_id":"ORD74-fdaab5","amount_paisa":519800}
+{"time":"2026-12-14T14:47:50.2212741+06:00","level":"INFO","msg":"ipn handled","tran_id":"ORD74-fdaab5","result":"needs refund"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SELECT id, order_id, tran_id, amount_paisa, status, gateway_ref IS NOT NULL AS confirmed FROM payments ORDER BY id;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"> id | order_id |   tran_id    | amount_paisa |    status    | confirmed 
+----+----------+--------------+--------------+--------------+-----------
+  1 |        2 | ORD2-ae06e5  |      1040000 | paid         | t
+  2 |       74 | ORD74-f5ca3e |       519800 | initiated    | f
+  3 |       74 | ORD74-fdaab5 |       519800 | needs_refund | t
+(3 rows)</code></pre></div></figure><p>তিনটা payment, তিন রকম শেষ: 1 paid; 2 <code>initiated</code> থেকে গেল (ভুল amount, কিছু বদলায়নি); 3 <code>needs_refund</code>: টাকা সত্যিই এসেছে (<code>confirmed</code> t), কিন্তু order cancelled, তাই কাউকে হাতে ফেরত দিতে হবে। WARN log সেই কাজের খবর।</p><p>শেষে commit (server চললে আগে তার <span class="whitespace-nowrap">terminal-এ</span> <code>Ctrl+C</code>):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">git add .
+git commit -m "lesson 20: payments with fakepay"</code></pre></div></figure><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p>মিলিয়ে দেখো: এই lesson শেষের পুরো code এই <span class="whitespace-nowrap">repo-র</span> <code>backend/code/lesson-20</code> <span class="whitespace-nowrap">folder-এ</span>। Level 4 শেষ: catalog, ছবি, cart, checkout, <span class="whitespace-nowrap">order-এর</span> ধাপ আর payment। দোকান এখন সত্যিই বিক্রি করতে পারে।</p></div></div></div></section>
+<section id="bhango" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bhango" aria-label="“ভাঙো আর ঠিক করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>ভাঙো আর ঠিক করো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>জাল IPN, দুটো তালা।</strong> Rahim আরেকটা order দেয় আর pay খোলে, কিন্তু টাকা দেয় না। <span class="whitespace-nowrap"><code>/pay</code>-এর</span> উত্তরে নিজের <code>tran_id</code> সে জানে; এবার নিজেই একটা IPN বানায়: "টাকা এসেছে"।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -o NUL -X POST http://localhost:8095/api/v1/cart/items -H "Authorization: Bearer $rahim" -H "Content-Type: application/json" -d "@requests/cart-add-lego.json"
+$key = [guid]::NewGuid().ToString()
+$oid = (curl.exe -s -X POST http://localhost:8095/api/v1/orders -H "Authorization: Bearer $rahim" -H "Idempotency-Key: $key" -H "Content-Type: application/json" -d "@requests/checkout-home.json" | ConvertFrom-Json).id
+$pay = curl.exe -s -X POST "http://localhost:8095/api/v1/orders/$oid/pay" -H "Authorization: Bearer $rahim" | ConvertFrom-Json</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$forged = [ordered]@{ tran_id = $pay.tran_id; val_id = "made-up"; amount_paisa = $pay.amount_paisa; status = "VALID" } | ConvertTo-Json -Compress
+[IO.File]::WriteAllText("$PWD\forged.json", $forged)
+Get-Content forged.json</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"tran_id":"ORD75-fde009","val_id":"made-up","amount_paisa":519800,"status":"VALID"}</code></pre></div></figure><p>আমাদের order 75। <strong>প্রথম ভুল:</strong> <span class="whitespace-nowrap"><code>payment/handler.go</code>-র</span> <code>ipn</code> থেকে <span class="whitespace-nowrap">signature-এর</span> চেক মুছে দাও, এই পাঁচ লাইন:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/payment/handler.go (মুছে দাও)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	if !h.svc.CheckSignature(body, r.Header.Get("X-Fakepay-Signature")) {
+		slog.Warn("ipn with a bad signature", "remote", r.RemoteAddr)
+		httpx.Error(w, http.StatusUnauthorized, "invalid signature")
+		return
+	}</code></pre></div></figure><p>Server আবার চালাও (fakepay চলুক), তারপর জাল IPN, কোনো signature ছাড়া:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/payments/ipn -H "Content-Type: application/json" --data-binary "@forged.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"payment not confirmed by the gateway"}
+HTTP 400</code></pre></div></figure><p>তবু আটকাল। Shop <span class="whitespace-nowrap">gateway-কে</span> জিজ্ঞেস করল <code>made-up</code> নামের <code>val_id</code> আছে কিনা, fakepay বলল নেই। একটা তালা ভাঙলেও অন্যটা ধরে।</p><p><strong>দ্বিতীয় ভুল:</strong> এবার <span class="whitespace-nowrap"><code>service.go</code>-র</span> <code>HandleIPN</code> থেকে <span class="whitespace-nowrap">gateway-র</span> কাছে নিশ্চিত হওয়ার তিন লাইনও মুছে দাও:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/payment/service.go (মুছে দাও)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	if err := s.confirm(ctx, p, n); err != nil {
+		return "", err
+	}</code></pre></div></figure><p>Server আবার চালাও (১৫ মিনিট পেরোলে <code>$rahim = Get-Token rahim</code>), একই জাল IPN:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/payments/ipn -H "Content-Type: application/json" --data-binary "@forged.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"status":"paid"}
+HTTP 200</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/orders/75 -H "Authorization: Bearer $rahim"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":75,"user_id":2,"status":"paid","items":[{"product_id":7,"name":"Lego Classic Box","unit_price_paisa":259900,"quantity":2,"line_total_paisa":519800}],"subtotal_paisa":519800,"discount_paisa":0,"total_paisa":519800,"coupon_id":null,"ship_to":{"name":"Rahim Uddin","phone":"01711000222","line":"House 12, Road 5, Dhanmondi","city":"Dhaka"},"paid_at":"2026-12-14T14:47:54.712931+06:00","created_at":"2026-12-14T14:47:50.311279+06:00"}
+HTTP 200</code></pre></div></figure><p>Order 75 paid, <code>paid_at</code> বসানো, দুটো Lego পাঠানোর লাইনে। টাকা কোথাও নেই। একটা PowerShell লাইনে যে কেউ নিজের সব order "paid" করে নিত; <span class="whitespace-nowrap">webhook-এর</span> চেক বাদ দেওয়া <span class="whitespace-nowrap">payment-এর</span> সবচেয়ে দামি ভুলগুলোর একটা।</p><p><strong>ঠিক করা।</strong> দুই জায়গার মোছা লাইন ফেরাও, server আবার চালাও, একই জাল IPN:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/payments/ipn -H "Content-Type: application/json" --data-binary "@forged.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"invalid signature"}
+HTTP 401</code></pre></div></figure><p>জাল <span class="whitespace-nowrap">IPN-এ</span> paid হওয়া order <span class="whitespace-nowrap">75-কে</span> ফেরাও: payment failed, order cancelled, Lego তাকে। তারপর জাল file মুছে দাও:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "UPDATE payments SET status = 'failed' WHERE order_id = 75;" -c "UPDATE orders SET status = 'cancelled', paid_at = NULL WHERE id = 75;" -c "UPDATE products SET stock = stock + 2 WHERE id = 7;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">UPDATE 1
+UPDATE 1
+UPDATE 1</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 3</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">Remove-Item forged.json</code></pre></div></figure></div></section>
+<section id="mone-rakho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#mone-rakho" aria-label="“মনে রাখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>মনে রাখো</h2><div data-slot="docs-prose" class="mt-4"><p class="keep">টাকার খবর আসে gateway থেকে, browser থেকে না। আগে signature (কাঁচা bytes, <code>hmac.Equal</code>), তারপর <span class="whitespace-nowrap">gateway-কে</span> জিজ্ঞেস আর amount মেলানো। একই IPN যতবারই আসুক, paid একবার।</p></div></section>
+<section id="pass" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#pass" aria-label="“পাসের শর্ত” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>পাসের শর্ত</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-callout" data-tone="tip" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-emerald-400/10 inset-ring-emerald-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-emerald-300" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p class="font-semibold text-emerald-300">Pass</p><p>Pay <span class="whitespace-nowrap">page-এ</span> টাকা দিয়ে (<code>repeat=2</code>) দুটো <span class="whitespace-nowrap">IPN-এর</span> পরও <span class="whitespace-nowrap">psql-এ</span> একটা paid payment আর <span class="whitespace-nowrap">audit-এ</span> একটা paid row দেখাও, ভুল <span class="whitespace-nowrap">signature-এ</span> 401 আর ভুল <span class="whitespace-nowrap">amount-এ</span> 400 পাও, আর বলতে পারো signature থাকার পরেও <span class="whitespace-nowrap">gateway-কে</span> জিজ্ঞেস করা কেন লাগে</p></div></div></div></section>
+<section id="aro-poro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#aro-poro" aria-label="“আরও পড়ো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>আরও পড়ো</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-cards"><ul class="grid list-none grid-cols-1 gap-3 ps-0 sm:grid-cols-2"><li><a data-slot="docs-card" href="https://pkg.go.dev/crypto/hmac" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">Go: crypto/hmac</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">pkg.go.dev</span></a></li><li><a data-slot="docs-card" href="https://www.rfc-editor.org/rfc/rfc2104" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">RFC 2104: HMAC</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">rfc-editor.org</span></a></li><li><a data-slot="docs-card" href="https://owasp.org/API-Security/editions/2023/en/0xaa-unsafe-consumption-of-apis/" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">OWASP API10:2023 Unsafe Consumption of APIs</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">owasp.org</span></a></li><li><a data-slot="docs-card" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">MDN: 303 See Other</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">developer.mozilla.org</span></a></li></ul></div></div></section>
+<nav aria-label="আরও পাতা" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের: Lesson 19: Order-এর ধাপ: state machine" href="../level-4/19-order-status.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 19: Order-এর ধাপ: state machine</span></a><a rel="next" aria-label="পরের: এরপর" href="../er-por/er-por.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">এরপর</span></a></nav></article>
+<aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#ek-minute" aria-current="location" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-primary font-semibold text-(--site-ink)">এক মিনিটে</a></li><li><a href="#chokhe-dekho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">চোখে দেখো</a></li><li><a href="#bojho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">বোঝো</a></li><li><a href="#hate-koro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">হাতে করো</a></li><li><a href="#bhango" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">ভাঙো আর ঠিক করো</a></li><li><a href="#mone-rakho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">মনে রাখো</a></li><li><a href="#pass" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">পাসের শর্ত</a></li><li><a href="#aro-poro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">আরও পড়ো</a></li></ul></nav></div></aside></div>
+<footer class="mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Backend রোডম্যাপ: খালি folder থেকে একটা আসল e-commerce API, ধাপে ধাপে।</footer></main>
+</body>
+</html>
+
