@@ -218,17 +218,22 @@ Folder: `07-storage`
 - **Amar tier:** **Must**
 - **Keno:** Container er file Pod er shathe more jay. Database er data Pod er baire rakhte hoy.
 - **Topic:** emptyDir, PV, PVC, StorageClass, dynamic provisioning, access mode, reclaim policy
-- **Lab:** `data` naam e 1Gi er PVC likho, Pod e `/data` te mount koro, file likho, Pod delete koro, file ache kina dekho.
-- **Bhango:** `storageClassName` bhul diye notun PVC banao, `Pending` thakbe.
+- **Lab:** `data` naam e 1Gi er PVC likho, Pod e `/data` te mount koro, file likho, Pod delete koro, file ache kina dekho. Tarpor Lesson 6 er Redis ke PVC dao, Redis er Pod delete koreo gona thake kina dekho.
+- **Bhango:** `storageClassName: fast` diye notun PVC banao (emon class nei), `Pending` thakbe. `kubectl describe pvc` er Events e karon poro.
 - **Pass:** PVC `Pending` hole karon khuje ber korte paro
 - **Docs:** [Persistent Volume](https://kubernetes.io/docs/concepts/storage/persistent-volumes/), [StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/)
 - **Notes:** [Incident 4: database faka](notes/06-k8s-incidents.html#inc-4)
 
 ```
 kubectl get storageclass
-kubectl apply -f pvc.yaml
+kubectl apply -f pvc.yaml -f pod.yaml
 kubectl get pvc,pv
 kubectl describe pvc data
+kubectl exec app -- sh -c 'echo hello > /data/note.txt'
+kubectl delete pod app
+kubectl apply -f pod.yaml
+kubectl wait --for=condition=Ready pod/app
+kubectl exec app -- cat /data/note.txt
 ```
 
 ### [ ] Lesson 8: Probes
@@ -238,13 +243,15 @@ Folder: `08-probes`
 - **Amar tier:** **Must**
 - **Keno:** Container chalu mane app toiri na. Probe diye Kubernetes bojhe kokhon traffic dibe, kokhon restart korbe.
 - **Topic:** startupProbe, readinessProbe, livenessProbe
-- **Lab:** nginx Deployment e tin ta probe likho. Rolling update er shomoy `client` theke loop e request pathao.
-- **Bhango:** Liveness er path bhul dao, restart loop dekho. Readiness bhul dao, Pod `0/1` thake ar endpoint theke bad pore.
+- **Lab:** nginx Deployment e tin ta probe ar `preStop` (`sleep 5`) likho. Rolling restart er shomoy `client` theke loop e request pathao: ekbar `preStop` chara, ekbar shoho. FAIL gune dekho.
+- **Bhango:** Liveness er path bhul dao: rollout sofol bole, kintu Pod 30 second porpor restart hoy. Readiness bhul dao: notun Pod `0/1` e atke thake, rollout egoy na, purono Pod cholte thake. `rollout undo` diye ferao.
 - **Pass:** Kon probe fail korle ki hoy, na dekhe bolte paro
 - **Docs:** [Probe](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
 - **Notes:** [Tin probe er table](notes/01-k8s-node-components.html#kubelet), [Incident 2: deploy er shomoy error](notes/06-k8s-incidents.html#inc-2)
 
 ```
+kubectl apply -f deployment.yaml -f service.yaml
+kubectl describe pod -l app=web
 kubectl exec client -- sh -c 'while true; do wget -qO- -T 1 http://web > /dev/null && echo ok || echo FAIL; sleep 0.5; done'
 # onno terminal e
 kubectl rollout restart deployment/web
@@ -258,16 +265,20 @@ Folder: `09-resources`
 - **Amar tier:** **Must**
 - **Keno:** Na dile ek app puro node er RAM kheye onno app mere felte pare.
 - **Topic:** requests, limits, QoS class, OOMKilled, exit code 137, CPU throttling
-- **Lab:** Ekta Deployment e requests ar limits likho, `kubectl describe pod` e QoS class dekho.
-- **Bhango:** `polinux/stress` image e memory limit `100Mi` dao, `stress --vm 1 --vm-bytes 250M --vm-hang 1` chalao, `OOMKilled` nije dekho.
+- **Lab:** Ekta Deployment e requests ar limits likho, `kubectl describe pod` e QoS class dekho (`Burstable`). Requests ke limits er shoman koro, QoS hobe `Guaranteed`.
+- **Bhango:** `polinux/stress` image e memory limit `100Mi` dao, `stress --vm 1 --vm-bytes 250M --vm-hang 1` chalao, `OOMKilled` nije dekho. Log e kichu thake na, karon thake `describe` er `Last State` e (`Exit Code: 137`).
 - **Pass:** Log e kichu na thakleo OOMKilled dhorte paro
 - **Docs:** [Resource](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [Memory limit](https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/)
 - **Notes:** [Incident 3: Pod bar bar more](notes/06-k8s-incidents.html#inc-3)
 
 ```
+kubectl apply -f deployment.yaml
+kubectl describe pod -l app=web
 minikube addons enable metrics-server
 kubectl top nodes
 kubectl top pods
+kubectl apply -f stress.yaml
+kubectl describe pod stress
 ```
 
 ### [ ] Lesson 10: Troubleshooting
@@ -277,7 +288,7 @@ Folder: `10-troubleshooting`
 - **Amar tier:** **Must**
 - **Keno:** CKA er 30% etai, ar chakri te protidin lage.
 - **Topic:** `get`, `describe`, `logs --previous`, `exec`, `get events`, `kubectl debug`
-- **Lab:** Nicher protita error nije banao, tarpor thik koro.
+- **Lab:** Nicher protita error nije banao, tarpor thik koro. Thik kora mane file thik kore abar apply, `kubectl edit` na.
   - [ ] ImagePullBackOff
   - [ ] CrashLoopBackOff
   - [ ] Pending Pod
@@ -289,17 +300,37 @@ Folder: `10-troubleshooting`
 - **Pass:** Protita 10 minute er moddhe
 - **Docs:** [App debug](https://kubernetes.io/docs/tasks/debug/debug-application/)
 
+```
+kubectl apply -f broken.yaml
+kubectl get pods
+kubectl describe pod bad-image
+kubectl logs crash --previous
+kubectl describe pod too-big
+kubectl get events --sort-by=.lastTimestamp
+```
+
 ### [ ] Lesson 11: Project 2: frontend + backend + database
 
 Folder: `11-project-2`
 
 - **Amar tier:** **Must**
 - **Keno:** Asol app er moto tin layer.
-- **Lab:** Frontend, backend ar Postgres (ek replica, PVC shoho). Probe, requests, limits, ConfigMap, Secret sob lagao.
-- **Bhango:** Database er Pod delete koro.
+- **Lab:** Frontend, backend ar Postgres (ek replica, PVC shoho), sob `project-2` Namespace e. Probe, requests, limits, ConfigMap, Secret sob lagao. Nijer app na thakle docs er choto visits app nao.
+- **Bhango:** Database er Pod delete koro, tarpor `curl`: shongkha ager jayga theke cholbe.
 - **Note:** `postgres:18` image e PVC `/var/lib/postgresql` e mount koro, `/var/lib/postgresql/data` e na. Version 18 theke path bodleche, purono tutorial e bhul path.
 - **Pass:** Database er Pod delete korleo data thake, ar frontend ba backend er rolling update e request fail hoy na
 - **Docs:** [Postgres image](https://hub.docker.com/_/postgres)
+
+```
+cd backend
+minikube image build -t backend:v1 .
+cd ../frontend
+minikube image build -t frontend:v1 .
+cd ../k8s
+kubectl apply -f .
+kubectl get pods,pvc -n project-2
+kubectl port-forward -n project-2 svc/frontend 8080:80
+```
 
 ## Level 3: Networking (Week 5-7)
 
@@ -344,7 +375,7 @@ Folder: `13-cni`
 - **Amar tier:** Ekhon na
 - **Keno:** Alada node er Pod shorashori IP te kotha bole. Ei kaj CNI kore.
 - **Topic:** Pod CIDR, overlay (VXLAN), routing (BGP), MTU
-- **Lab:** Alada node er duita Pod bachho, ekta theke onnotar IP te `wget` koro.
+- **Lab:** Lesson 2 er `deployment.yaml` e `replicas: 4` kore apply koro, jate dui node ei Pod pore. Tarpor alada node er duita Pod bachho, ekta theke onnotar IP te `wget` koro.
 - **Bhango:** `ip route` e kon Pod IP range kon node er dike jay, `kubectl get pods -o wide` er shathe milao.
 - **Pass:** Node 1 er Pod theke node 2 er Pod e packet er poth bojhate paro
 - **Docs:** [Cluster networking](https://kubernetes.io/docs/concepts/cluster-administration/networking/), [Network plugin](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/)
@@ -353,8 +384,9 @@ Folder: `13-cni`
 ```
 minikube start -p multi --nodes 2 --cni=calico
 kubectl get nodes -o wide
-kubectl create deployment web --image=nginx:1.29-alpine --replicas=4
+kubectl apply -f deployment.yaml
 kubectl get pods -o wide
+kubectl get ippools.crd.projectcalico.org -o yaml
 minikube ssh -p multi -- ip route
 # kaj sheshe, RAM bachate
 minikube stop -p multi
@@ -389,7 +421,7 @@ Folder: `15-kube-proxy`
 - **Keno:** ClusterIP kono machine e boshano nai. Packet tahole kothay jay, seta ekhane bojha jay.
 - **Topic:** DNAT, conntrack, iptables, nftables mode
 - **Lab:** Lesson 2-3 er `web` na thakle abar banao. ClusterIP theke KUBE-SVC, tarpor KUBE-SEP, tarpor Pod IP porjonto rule dhore dhore jao.
-- **Bhango:** Replica 3 theke 1 koro, rule koyta komlo dekho.
+- **Bhango:** Replica 3 theke 1 koro, rule koyta komlo dekho (`grep -c` e 11 theke 5).
 - **Pass:** Ekta Service er packet iptables rule e trace korte paro
 - **Docs:** [Virtual IP](https://kubernetes.io/docs/reference/networking/virtual-ips/)
 - **Notes:** [kube-proxy](notes/01-k8s-node-components.html#kube-proxy)
@@ -409,7 +441,7 @@ Folder: `16-ingress`
 - **Keno:** Protita Service er jonno alada LoadBalancer na niye ek dorja diye sob app khola.
 - **Topic:** Ingress, Ingress controller, host ar path rule, TLS Secret
 - **Lab:** `/api` ar `/web` duita Service e pathao, `ingressClassName: traefik` diye. Tarpor `openssl` diye `shop.local` er self-signed cert banao, `kubectl create secret tls` diye Secret koro, Ingress er `tls` e dao.
-- **Bhango:** Backend port bhul dao, 404 dekho, controller er log e asol karon khojo.
+- **Bhango:** Backend port bhul dao, 404 dekho, controller er log e asol karon khojo (`service port not found`).
 - **Note:** `traefik` addon minikube v1.39 theke ache. `ingress-nginx` 2026 er March e retire, purono tutorial e dekhle bebohar koro na.
 - **Pass:** 404, 502 ar 503 er shombhabbo karon alada kore bolte paro
 - **Docs:** [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/)
@@ -419,10 +451,11 @@ Folder: `16-ingress`
 minikube start -p lab --driver=docker --cni=calico --memory=4096 --cpus=2
 minikube addons enable traefik -p lab
 kubectl get ingressclass
+kubectl apply -f apps.yaml -f ingress.yaml
 kubectl port-forward -n kube-system svc/traefik 8088:80 8443:443
 # onno terminal e, Windows PowerShell e curl er jaygay curl.exe
-curl -i -H "Host: shop.local" http://localhost:8088/
-curl -ik --resolve shop.local:8443:127.0.0.1 https://shop.local:8443/
+curl -i -H "Host: shop.local" http://localhost:8088/api
+curl -ik --resolve shop.local:8443:127.0.0.1 https://shop.local:8443/api
 ```
 
 ### [ ] Lesson 17: Gateway API
@@ -448,8 +481,8 @@ Folder: `18-netpol`
 - **Amar tier:** Ekhon na
 - **Keno:** Default e shob Pod shob Pod er shathe kotha bolte pare. Ek Pod hack hole database o khola.
 - **Topic:** default deny, ingress, egress, podSelector, namespaceSelector, DNS er egress
-- **Lab:** `lab` namespace e Project 2 chalao. Prothome default deny, tarpor DNS khulo, tarpor shudhu backend ke database er port e dhukte dao.
-- **Bhango:** Egress e DNS er rule ta bad dao, ki bhange dekho.
+- **Lab:** Lab cluster e Project 2 chalao (namespace `project-2`). Prothome default deny, tarpor DNS khulo, tarpor shudhu backend ke database er port e dhukte dao, ar frontend ke backend e.
+- **Bhango:** `allow-dns.yaml` muche dao: app 500 dey, backend er log e `failed to resolve host`.
 - **Note:** CNI policy na manle YAML apply hobe kintu kichu block hobe na. Tai Calico shoho `lab` cluster lage.
 - **Pass:** Frontend theke database block, backend theke khola, `nc` diye proman koro
 - **Docs:** [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
@@ -458,11 +491,11 @@ Folder: `18-netpol`
 ```
 minikube start -p lab
 kubectl config current-context
-kubectl create namespace lab
-kubectl get networkpolicy -n lab
-# `db` ar `app=frontend` tomar app er naam ar label diye bodlao
-kubectl run test-fe -n lab --image=busybox:1.36 -l app=frontend -- sleep 1d
-kubectl exec -n lab test-fe -- nc -zv -w 2 db 5432
+kubectl get networkpolicy -n project-2
+kubectl apply -f default-deny.yaml
+kubectl apply -f allow-dns.yaml
+kubectl apply -f backend-to-db.yaml -f frontend-to-backend.yaml
+kubectl exec -n project-2 deploy/frontend -- nc -zv -w 2 postgres 5432
 ```
 
 ### [ ] Lesson 19: Calico vs Cilium
