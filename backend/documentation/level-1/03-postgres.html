@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: PostgreSQL-এর সাথে জোড়া | Backend রোডম্যাপ</title>
+<meta name="description" content="এবার API-র একটা স্মৃতি দরকার। PostgreSQL-এ app-এর নিজের user আর database বানাব, GORM দিয়ে connect করব, আর goose দিয়ে প্রথম table: দোকানের ৪টা role।">
+<meta name="theme-color" content="#030712">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="stylesheet" href="../assets/offline.css">
+<link rel="stylesheet" href="../assets/anim.css">
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/perfect-scrollbar.min.js" defer></script>
+<script src="../assets/docs.js" defer></script>
+<script src="../assets/anim.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a>
+<header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../index.html" aria-label="Backend রোডম্যাপ, প্রথম পাতা" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Backend</span><span class="text-[15px] text-gray-400">রোডম্যাপ</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">২৬টা lesson</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header>
+<div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">Level 1: শুরু</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">Lesson 3</li></ol></div>
+<div class="grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0">
+<aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 0: প্রস্তুতি</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">শুরু</a></li><li class="-ms-px flex"><a href="../level-0/niyom.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">নিয়ম</a></li><li class="-ms-px flex"><a href="../level-0/age-ja-jana-lagbe.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে যা জানা লাগবে</a></li><li class="-ms-px flex"><a href="../level-0/setup.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Setup</a></li><li class="-ms-px flex"><a href="../level-0/age-kichu-shikhecho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে কিছু শিখেছ?</a></li><li class="-ms-px flex"><a href="../level-0/porishkar-rakho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">পরিষ্কার রাখো</a></li><li class="-ms-px flex"><a href="../level-0/cheat-sheet.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Cheat sheet</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 1: শুরু</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-1/01-first-api.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">1. খালি folder থেকে প্রথম API</a></li><li class="-ms-px flex"><a href="../level-1/02-layout-config.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">2. Folder সাজানো আর config</a></li><li class="-ms-px flex"><a href="../level-1/03-postgres.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">3. PostgreSQL-এর সাথে জোড়া</a></li><li class="-ms-px flex"><a href="../level-1/04-api-rules.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">4. API-র নিয়ম</a></li><li class="-ms-px flex"><a href="../level-1/05-db-design.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">5. দোকানের database design</a></li></ul></div></nav></div></div></aside>
+<div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div>
+<main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]">
+<article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 1: শুরু</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Lesson 3: PostgreSQL-এর সাথে জোড়া</h1><p class="mt-2 font-mono text-xs/6 text-gray-400">সপ্তাহ ১, folder <code>shopapi</code></p><p data-slot="docs-lead" class="mt-6 text-base/7 text-pretty text-gray-300">এবার <span class="whitespace-nowrap">API-র</span> একটা স্মৃতি দরকার। <span class="whitespace-nowrap">PostgreSQL-এ</span> <span class="whitespace-nowrap">app-এর</span> নিজের user আর database বানাব, GORM দিয়ে connect করব, আর goose দিয়ে প্রথম table: দোকানের ৪টা role।</p>
+<section id="ek-minute" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#ek-minute" aria-label="“এক মিনিটে” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>এক মিনিটে</h2><div data-slot="docs-prose" class="mt-4"><div class="rounded-xl bg-white/2.5 px-5 py-4 inset-ring inset-ring-white/10 docs-flow"><ul><li><code>psql</code> দিয়ে <code>shop</code> user আর <code>shop</code> database। App কখনো <code>postgres</code> (superuser) দিয়ে চলে না।</li><li><code>database.Connect</code>: PostgreSQL এখনো চালু না হলে অপেক্ষা করে আবার চেষ্টা করে; ভুল password হলে সাথে সাথে থামে।</li><li>Schema বদলায় শুধু migration file দিয়ে (<code>migrations/00001_roles.sql</code>)। goose মনে রাখে কোনটা চলেছে, শুধু নতুনগুলো চালায়।</li></ul><p class="mt-3 text-gray-400">দোকানের হিসাবের খাতা: প্রতিটা পাতায় নম্বর। মালিক জানে কোন পাতা পর্যন্ত তোলা হয়েছে, পরের বার সেখান থেকে শুরু করে।</p></div></div></section>
+<section id="chokhe-dekho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#chokhe-dekho" aria-label="“চোখে দেখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>চোখে দেখো</h2><div data-slot="docs-prose" class="mt-4"><figure class="anim" data-slot="anim" tabindex="0" aria-label="চালু হওয়ার পথ: database থেকে /readyz"><p class="anim-title">চালু হওয়ার পথ: database থেকে /readyz</p><div class="anim-stage"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" role="img" aria-label="চালু হওয়ার পথ: database থেকে /readyz"><defs><marker id="b3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-acc"/></marker><marker id="b3o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-ok"/></marker><marker id="b3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker><marker id="b3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><g>
+  <rect x="16" y="16" width="330" height="298" rx="12" class="zone"/>
+  <text x="32" y="40" class="tl">shopapi</text>
+</g>
+<g data-c="1:hl">
+  <rect x="32" y="54" width="298" height="56" rx="8"/>
+  <text x="46" y="77" class="tm th">config.Load()</text>
+  <text x="46" y="98" class="ts">postgres://shop:***@localhost:5432/shop</text>
+</g>
+<g data-c="2:warn;3:bad;4-:ok">
+  <rect x="32" y="124" width="298" height="56" rx="8"/>
+  <text x="46" y="147" class="tm th">database.Connect()</text>
+  <text x="46" y="168" class="ts">ping; না পেলে অপেক্ষা করে আবার</text>
+</g>
+<g data-c="4-5:hl">
+  <rect x="32" y="194" width="298" height="50" rx="8"/>
+  <text x="46" y="216" class="tm th">migrate.Run()</text>
+  <text x="46" y="235" class="ts">শুধু যে file এখনো চলেনি</text>
+</g>
+<g data-c="6:ok;7:warn">
+  <rect x="32" y="256" width="298" height="50" rx="8"/>
+  <text x="46" y="278" class="tm th">server :8095</text>
+</g>
+<text x="46" y="297" class="ts" data-on="-5">/healthz আর /readyz</text>
+<text x="46" y="297" class="tm ts tok-t" data-on="6">/healthz 200 · /readyz 200</text>
+<text x="46" y="297" class="tm ts" data-on="7">/healthz 200 · <tspan class="tbad">/readyz 503</tspan></text>
+<path d="M330,152 L418,152" class="ln acc" marker-end="url(#b3a)" data-on="2-5" data-c="3:bad;4-5:ok"/>
+<path d="M330,219 L434,219" class="ln acc" marker-end="url(#b3a)" data-on="4-5"/>
+<path d="M330,281 L434,281" class="ln acc" marker-end="url(#b3a)" data-on="6-7" data-c="6:ok;7:bad"/>
+<g data-c="7:bad">
+  <rect x="422" y="16" width="282" height="298" rx="12" class="zone"/>
+  <text x="438" y="40" class="tl">PostgreSQL</text>
+  <text x="688" y="40" text-anchor="end" class="tm ts">:5432</text>
+</g>
+<text x="438" y="68" class="ts">database shop, user shop</text>
+<g data-on="2">
+  <text x="438" y="130" class="ts twarn">এখনো চালু হয়নি: connection refused</text>
+  <text x="438" y="152" class="tm ts">500ms → 1s → 2s → 4s → 5s …</text>
+  <text x="438" y="174" class="ts">৩০ সেকেন্ড পর্যন্ত</text>
+</g>
+<g data-on="3">
+  <text x="438" y="130" class="ts tbad">উত্তর এল: password ভুল</text>
+  <text x="438" y="152" class="tm ts tbad">SQLSTATE 28P01</text>
+  <text x="438" y="174" class="ts">অপেক্ষা বৃথা: সাথে সাথে থামে</text>
+</g>
+<text x="438" y="130" class="ts tok-t" data-on="4">00001_roles.sql চলল, version 1</text>
+<text x="438" y="130" class="ts" data-on="5">নতুন file নেই: কিছুই চলে না</text>
+<g data-on="4-6" data-c="4:hl">
+  <rect x="438" y="196" width="250" height="46" rx="6"/>
+  <text x="450" y="215" class="tm">goose_db_version</text>
+  <text x="450" y="233" class="ts">version 0, 1</text>
+</g>
+<g data-on="4-6" data-c="4:ok">
+  <rect x="438" y="254" width="250" height="46" rx="6"/>
+  <text x="450" y="273" class="tm">roles</text>
+  <text x="450" y="291" class="ts">owner, manager, staff, customer</text>
+</g>
+<g data-on="7">
+  <text x="563" y="150" text-anchor="middle" class="tl tbad">বন্ধ</text>
+  <text x="563" y="174" text-anchor="middle" class="tm ts">Stop-Service postgresql-x64-18</text>
+</g></svg></div><ol class="anim-caps" aria-live="polite"><li><code>config.Load()</code> <code>DB_*</code> setting থেকে <span class="whitespace-nowrap">database-এর</span> URL বানায়। <span class="whitespace-nowrap">Password-এর</span> বিশেষ অক্ষর <code>url.URL</code> নিজেই সামলায়।</li><li><code>Connect</code> ping করে। PostgreSQL এখনো ওঠেনি (connection refused): একটু অপেক্ষা, আবার চেষ্টা, প্রতিবার দ্বিগুণ, ৩০ সেকেন্ড পর্যন্ত।</li><li>PostgreSQL নিজে উত্তর দিল "password ভুল": অপেক্ষায় কিছু বদলাবে না, তাই সাথে সাথে থামে, কারণসহ।</li><li>Connect হলো। goose <code>goose_db_version</code> দেখে: <code>00001_roles.sql</code> এখনো চলেনি, তাই চালায় আর লিখে রাখে version 1।</li><li>দ্বিতীয়বার চালু: সব file আগেই চলেছে। কিছুই চলে না, শুধু "schema ready"।</li><li>Server চালু। <code>/healthz</code> শুধু বলে process বেঁচে আছে; <code>/readyz</code> ২ সেকেন্ডের মধ্যে database ping করে।</li><li>চলার মাঝে PostgreSQL বন্ধ: <code>/healthz</code> এখনো 200, কিন্তু <code>/readyz</code> 503। PostgreSQL ফিরলে <code>/readyz</code> নিজেই আবার 200।</li></ol></figure></div></section>
+<section id="bojho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bojho" aria-label="“বোঝো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>বোঝো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>আলাদা user কেন।</strong> <code>postgres</code> user সব database মুছে ফেলতে পারে। <span class="whitespace-nowrap">App-এর</span> <span class="whitespace-nowrap">code-এ</span> ভুল বা SQL injection হলে ক্ষতি যেন শুধু <code>shop</code> <span class="whitespace-nowrap">database-এ</span> থামে। <code>shop</code> user শুধু নিজের <span class="whitespace-nowrap">database-এর</span> মালিক, আর কিছুর না।</p><p><strong>কখন আবার চেষ্টা, কখন না।</strong> Connection refused মানে PostgreSQL এখনো ওঠেনি: অপেক্ষা করলে ঠিক হতে পারে, তাই 500ms, 1s, 2s, 4s, তারপর 5s করে ৩০ সেকেন্ড পর্যন্ত। কিন্তু PostgreSQL নিজে উত্তর দিলে (<code>*pgconn.PgError</code>: password ভুল, database নেই), অপেক্ষায় কিছু বদলাবে না: সাথে সাথে থামো, কারণটা দেখাও।</p><p><strong>Connection pool।</strong> <code>DB_MAX_CONNS=5</code>: app একসাথে সর্বোচ্চ ৫টা connection খোলে, কাজ শেষে বন্ধ না করে রেখে দেয়, পরের <span class="whitespace-nowrap">query-তে</span> আবার ব্যবহার করে। নতুন connection খোলা ধীর (password যাচাই, process তৈরি), তাই বারবার খোলা হয় না।</p><p><strong>goose কীভাবে জানে।</strong> প্রথমবার সে <code>goose_db_version</code> table বানায় (version 0), তারপর প্রতিটা file চালিয়ে একটা row লেখে। পরের বার শুধু শেষ নম্বরের পরের file চালায়। <span class="whitespace-nowrap">File-গুলো</span> <code>embed</code> দিয়ে <span class="whitespace-nowrap">binary-র</span> ভেতরে, তাই <code>.exe</code> একা অন্য <span class="whitespace-nowrap">PC-তে</span> নিলেও migration সাথে যায়।</p><p><strong>চলে যাওয়া file আর বদলাবে না।</strong> <code>00001_roles.sql</code> একবার চলে গেলে সেটা বদলালে goose টেরই পায় না: version 1 তো হয়ে গেছে। বদল লাগলে নতুন file, <code>00002_...</code>। শুধু নিজের <span class="whitespace-nowrap">PC-তে</span>, শুরুর দিকে, <code>-reset</code> দিয়ে সব মুছে আবার চালানো যায়।</p><p><strong>একসাথে দুটো copy।</strong> দুটো app একসাথে চালু হলে দুজনেই migrate করতে চাইবে। <code>NewPostgresSessionLocker</code> <span class="whitespace-nowrap">PostgreSQL-এর</span> advisory lock নেয়: একজন চালায়, অন্যজন অপেক্ষা করে, তারপর দেখে আর কিছু বাকি নেই। পরে seed (শুরুর data)-ও একই রকম <span class="whitespace-nowrap">lock-এর</span> ভেতরে চলবে।</p><p>**<code>/healthz</code> আর <code>/readyz</code>।** <code>healthz</code>: process বেঁচে আছে কিনা, আর কিছু দেখে না। <code>readyz</code>: এখন কাজ করতে পারবে কিনা, তাই database ping করে। Load balancer বা Kubernetes এই দুটো আলাদা কাজে লাগায়: প্রথমটা fail হলে restart, দ্বিতীয়টা fail হলে শুধু traffic পাঠানো বন্ধ।</p><p><strong>GORM, আবার SQL <span class="whitespace-nowrap">file-ও</span> কেন।</strong> Query লিখব GORM দিয়ে (Lesson 6 থেকে): <span class="whitespace-nowrap">struct-এ</span> data, কম লেখা। কিন্তু table বানানো হাতে লেখা <span class="whitespace-nowrap">SQL-এ</span>: CHECK, <span class="whitespace-nowrap"><code>lower(email)</code>-এর</span> unique index এসব <span class="whitespace-nowrap">SQL-এই</span> পরিষ্কার, আর ঠিক কী চলবে সেটা পড়ে দেখা যায়।</p></div></section>
+<section id="hate-koro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#hate-koro" aria-label="“হাতে করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>হাতে করো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>১. <span class="whitespace-nowrap">App-এর</span> নিজের user আর database।</strong> <code>postgres</code> (superuser) দিয়ে, password চাইলে <span class="whitespace-nowrap">install-এর</span> সময়েরটা দাও:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U postgres -c "CREATE ROLE shop LOGIN PASSWORD 'shop-dev-pass';" -c "CREATE DATABASE shop OWNER shop;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">CREATE ROLE
+CREATE DATABASE</code></pre></div></figure><p>নতুন user দিয়ে ঢোকা যায় কিনা দেখো (password: <code>shop-dev-pass</code>):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SELECT current_user, current_database();"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"> current_user | current_database 
+--------------+------------------
+ shop         | shop
+(1 row)</code></pre></div></figure><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p><code>shop-dev-pass</code> শুধু এই <span class="whitespace-nowrap">PC-র</span> পরীক্ষার password, তাই <span class="whitespace-nowrap"><code>.env.example</code>-এ</span> লেখা চলে। আসল <span class="whitespace-nowrap">server-এর</span> password কখনো কোনো <span class="whitespace-nowrap">file-এ</span> যায় না, যেটা <span class="whitespace-nowrap">git-এ</span> ওঠে।</p></div></div><p><strong>২. Setting।</strong> <span class="whitespace-nowrap"><code>.env.example</code>-এ</span> <span class="whitespace-nowrap">database-এর</span> অংশ যোগ হলো। তোমার <span class="whitespace-nowrap"><code>.env</code>-এও</span> একই লাইনগুলো লাগবে, তাই সবচেয়ে সহজ আবার copy করা:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">.env.example</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"># Copy this file to .env and change what you need.
+# Real environment variables always win over .env.
+
+# Where the server listens. localhost = only this PC (no firewall popup).
+HTTP_ADDR=localhost:8095
+# dev or prod
+APP_ENV=dev
+
+# PostgreSQL: the user and database you made with psql in Lesson 3
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=shop
+DB_PASSWORD=shop-dev-pass
+DB_NAME=shop
+DB_SSLMODE=disable
+DB_MAX_CONNS=5
+# apply new migrations on every start
+AUTO_MIGRATE=true</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">Copy-Item .env.example .env -Force</code></pre></div></figure><p><span class="whitespace-nowrap"><code>config.go</code>-তে</span> নতুন field আর ছোট তিনটা helper (<code>required</code>, <code>number</code>, <code>boolean</code>), প্রত্যেকে ভুল পেলে <span class="whitespace-nowrap"><code>errs</code>-এ</span> জমায়:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/config/config.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package config reads the app's settings from environment variables.
+// A .env file fills in whatever the real environment doesn't set.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"net"
+	"net/url"
+	"os"
+	"slices"
+	"strconv"
+
+	"github.com/joho/godotenv"
+)
+
+// Config holds every setting the app needs. main reads it once at start
+// and hands the parts each module needs to that module.
+type Config struct {
+	Addr        string // HTTP_ADDR: where the server listens
+	Env         string // APP_ENV: dev or prod
+	DatabaseURL string // built from the DB_* variables
+	DBMaxConns  int
+	AutoMigrate bool // AUTO_MIGRATE: apply new migrations on every start
+}
+
+var envs = []string{"dev", "prod"}
+
+// Load reads the environment and reports every bad or missing value at once,
+// so you fix them all in one go instead of one per restart.
+func Load() (Config, error) {
+	// A missing .env is fine; a broken one is not.
+	if err := godotenv.Load(); err != nil &amp;&amp; !errors.Is(err, fs.ErrNotExist) {
+		return Config{}, fmt.Errorf("read .env: %w", err)
+	}
+
+	var errs []error
+	required := func(key string) string {
+		v := os.Getenv(key)
+		if v == "" {
+			errs = append(errs, fmt.Errorf("%s is required", key))
+		}
+		return v
+	}
+	number := func(key, def string) int {
+		v := getenv(key, def)
+		n, err := strconv.Atoi(v)
+		if err != nil || n &lt; 1 {
+			errs = append(errs, fmt.Errorf("%s must be a positive number, got %q", key, v))
+		}
+		return n
+	}
+	boolean := func(key, def string) bool {
+		v := getenv(key, def)
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s must be true or false, got %q", key, v))
+		}
+		return b
+	}
+
+	cfg := Config{
+		Addr:        getenv("HTTP_ADDR", "localhost:8095"),
+		Env:         getenv("APP_ENV", "dev"),
+		DBMaxConns:  number("DB_MAX_CONNS", "5"),
+		AutoMigrate: boolean("AUTO_MIGRATE", "true"),
+	}
+	if !slices.Contains(envs, cfg.Env) {
+		errs = append(errs, fmt.Errorf("APP_ENV must be one of %v, got %q", envs, cfg.Env))
+	}
+
+	host := getenv("DB_HOST", "localhost")
+	port := getenv("DB_PORT", "5432")
+	user := getenv("DB_USER", "shop")
+	password := required("DB_PASSWORD")
+	name := getenv("DB_NAME", "shop")
+	sslMode := getenv("DB_SSLMODE", "disable")
+
+	if err := errors.Join(errs...); err != nil {
+		return Config{}, fmt.Errorf("invalid configuration:\n%w", err)
+	}
+
+	// url.URL escapes special characters in the password for us.
+	cfg.DatabaseURL = (&amp;url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(user, password),
+		Host:     net.JoinHostPort(host, port),
+		Path:     "/" + name,
+		RawQuery: url.Values{"sslmode": {sslMode}}.Encode(),
+	}).String()
+	return cfg, nil
+}
+
+func getenv(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}</code></pre></div></figure><p><strong>৩. Connect।</strong> <code>internal/platform/</code> <span class="whitespace-nowrap">folder-এ</span> থাকে এমন code যেটা কোনো feature না, সবার ভিত (database, migration, পরে Redis, mail):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">mkdir internal\platform\database, internal\platform\migrate, migrations</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/platform/database/database.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package database opens PostgreSQL through GORM.
+package database
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+const connectTimeout = 30 * time.Second
+
+// Connect opens the database and waits until it answers.
+//
+// If PostgreSQL is not up yet (connection refused), it tries again with a
+// growing pause, for up to 30 seconds. If PostgreSQL answers with an error
+// (wrong password, no such database), trying again can't help, so it
+// stops at once and says why.
+func Connect(ctx context.Context, databaseURL string, maxConns int) (*gorm.DB, error) {
+	db, err := gorm.Open(postgres.Open(databaseURL), &amp;gorm.Config{
+		DisableAutomaticPing: true, // we ping below, with retries
+		TranslateError:       true, // duplicate key -&gt; gorm.ErrDuplicatedKey
+		Logger: logger.NewSlogLogger(slog.Default(), logger.Config{
+			SlowThreshold:             200 * time.Millisecond,
+			LogLevel:                  logger.Warn,
+			IgnoreRecordNotFoundError: true,
+		}),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, err
+	}
+	sqlDB.SetMaxOpenConns(maxConns)
+	sqlDB.SetMaxIdleConns(maxConns)
+
+	ctx, cancel := context.WithTimeout(ctx, connectTimeout)
+	defer cancel()
+
+	backoff := 500 * time.Millisecond
+	for attempt := 1; ; attempt++ {
+		err := sqlDB.PingContext(ctx)
+		if err == nil {
+			return db, nil
+		}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &amp;pgErr) {
+			sqlDB.Close()
+			return nil, fmt.Errorf("database refused us: %w", err)
+		}
+		slog.Warn("database not ready, retrying", "attempt", attempt, "retry_in", backoff.String(), "err", err)
+
+		select {
+		case &lt;-ctx.Done():
+			sqlDB.Close()
+			return nil, fmt.Errorf("database unreachable after %s: %w", connectTimeout, err)
+		case &lt;-time.After(backoff):
+		}
+		backoff = min(backoff*2, 5*time.Second)
+	}
+}</code></pre></div></figure><p><strong>৪. প্রথম migration।</strong> <span class="whitespace-nowrap">File-এর</span> নাম নম্বর দিয়ে শুরু; goose সেই ক্রমে চালায়। <code>-- +goose Up</code> অংশ চালানোর জন্য, <code>Down</code> ফেরানোর জন্য:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">migrations/00001_roles.sql</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">-- +goose Up
+-- The shop's four roles. They are fixed data, so the migration adds the
+-- rows too. What each role may do comes in Lesson 11.
+CREATE TABLE roles (
+    id   SMALLINT PRIMARY KEY,
+    name TEXT     NOT NULL UNIQUE
+);
+
+INSERT INTO roles (id, name) VALUES
+    (1, 'owner'),
+    (2, 'manager'),
+    (3, 'staff'),
+    (4, 'customer');
+
+-- +goose Down
+DROP TABLE roles;</code></pre></div></figure><p>SQL <span class="whitespace-nowrap">file-গুলো</span> <span class="whitespace-nowrap">binary-র</span> ভেতরে ঢোকাতে <code>migrations</code> <span class="whitespace-nowrap">folder-এ</span> একটা ছোট Go file:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">migrations/embed.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package migrations holds the SQL files that build the database, one
+// numbered file per change. They are built into the binary, so the app
+// needs no extra files next to it.
+package migrations
+
+import "embed"
+
+//go:embed *.sql
+var FS embed.FS</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/platform/migrate/migrate.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package migrate brings the database up to date with goose, then runs the
+// seeders (code that adds starting data).
+package migrate
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+
+	"github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3/lock"
+	"gorm.io/gorm"
+
+	"shopapi/migrations"
+)
+
+// seedLockID is any fixed number; every copy of the app uses the same one.
+const seedLockID int64 = 727_001
+
+// Seeder adds starting data. It runs on every start, so it must check first
+// and do nothing when the data is already there.
+type Seeder func(tx *gorm.DB) error
+
+// Run applies every migration the database hasn't seen yet, in number
+// order, then the seeders. goose remembers what it applied in the
+// goose_db_version table. Two copies of the app starting together take
+// turns: each step holds a PostgreSQL lock.
+func Run(ctx context.Context, db *gorm.DB, seeders ...Seeder) error {
+	sqlDB, err := db.DB()
+	if err != nil {
+		return err
+	}
+	locker, err := lock.NewPostgresSessionLocker()
+	if err != nil {
+		return err
+	}
+	provider, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS,
+		goose.WithSessionLocker(locker))
+	if err != nil {
+		return fmt.Errorf("load migrations: %w", err)
+	}
+
+	results, err := provider.Up(ctx)
+	if err != nil {
+		return fmt.Errorf("apply migrations: %w", err)
+	}
+	for _, r := range results {
+		slog.Info("migration applied", "file", r.Source.Path, "duration", r.Duration.String())
+	}
+	version, err := provider.GetDBVersion(ctx)
+	if err != nil {
+		return err
+	}
+	slog.Info("database schema ready", "version", version)
+
+	return db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", seedLockID).Error; err != nil {
+			return fmt.Errorf("acquire seed lock: %w", err)
+		}
+		for _, seed := range seeders {
+			if err := seed(tx); err != nil {
+				return fmt.Errorf("seed: %w", err)
+			}
+		}
+		return nil
+	})
+}
+
+// Reset deletes every table and its data, so the next Run starts from an
+// empty database. Only for development: main allows it only when
+// APP_ENV=dev.
+func Reset(ctx context.Context, db *gorm.DB) error {
+	err := db.WithContext(ctx).Exec("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").Error
+	if err != nil {
+		return fmt.Errorf("reset database: %w", err)
+	}
+	slog.Warn("database reset: every table was dropped")
+	return nil
+}</code></pre></div></figure><p>**৫. <code>/readyz</code> আর <code>main</code>।** Server এখন <span class="whitespace-nowrap">database-কে</span> ping করার একটা function পায়:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/server/server.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package server builds the app's HTTP handler from its modules.
+package server
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"shopapi/internal/httpx"
+)
+
+// Module is a part of the app (auth, product, order, ...) that adds its own
+// routes. Every module has a Register method, so server needs to know nothing
+// else about it.
+type Module interface {
+	Register(mux *http.ServeMux)
+}
+
+// Pinger checks that the database answers.
+type Pinger func(ctx context.Context) error
+
+// New makes the router: the two health checks plus every module's routes.
+func New(ping Pinger, modules ...Module) http.Handler {
+	mux := http.NewServeMux()
+
+	// healthz: "is the process alive?" It checks nothing else.
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+
+	// readyz: "can it do real work right now?" Yes only if the database
+	// answers within 2 seconds.
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := ping(ctx); err != nil {
+			slog.Warn("readiness check failed", "err", err)
+			httpx.Error(w, http.StatusServiceUnavailable, "database unavailable")
+			return
+		}
+		httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+
+	for _, m := range modules {
+		m.Register(mux)
+	}
+	return mux
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">cmd/api/main.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Command api is the HTTP API of the shop.
+//
+//	go run ./cmd/api            migrate (if AUTO_MIGRATE) and serve
+//	go run ./cmd/api -migrate   only apply migrations, then exit
+//	go run ./cmd/api -reset     dev only: drop every table, migrate again, exit
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"time"
+
+	"shopapi/internal/config"
+	"shopapi/internal/info"
+	"shopapi/internal/platform/database"
+	"shopapi/internal/platform/migrate"
+	"shopapi/internal/server"
+)
+
+func main() {
+	migrateOnly := flag.Bool("migrate", false, "apply migrations, then exit")
+	reset := flag.Bool("reset", false, "dev only: drop every table, apply migrations again, then exit")
+	flag.Parse()
+
+	if err := run(*migrateOnly, *reset); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// run does the real work and returns an error instead of exiting, so every
+// failure ends in one place above.
+func run(migrateOnly, reset bool) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+
+	db, err := database.Connect(ctx, cfg.DatabaseURL, cfg.DBMaxConns)
+	if err != nil {
+		return err
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return err
+	}
+	defer sqlDB.Close()
+
+	if reset {
+		if cfg.Env != "dev" {
+			return errors.New("-reset only works with APP_ENV=dev")
+		}
+		if err := migrate.Reset(ctx, db); err != nil {
+			return err
+		}
+	}
+	if migrateOnly || reset || cfg.AutoMigrate {
+		if err := migrate.Run(ctx, db); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
+	}
+	if migrateOnly || reset {
+		return nil
+	}
+
+	// Build each module and hand it what it needs.
+	infoModule := info.NewHandler(cfg.Env)
+
+	srv := &amp;http.Server{
+		Addr:              cfg.Addr,
+		Handler:           server.New(sqlDB.PingContext, infoModule),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	slog.Info("server listening", "addr", "http://"+cfg.Addr, "env", cfg.Env)
+	return srv.ListenAndServe()
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go mod tidy</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go: finding module for package github.com/pressly/goose/v3/lock
+go: finding module for package github.com/jackc/pgx/v5/pgconn
+go: finding module for package gorm.io/driver/postgres
+go: finding module for package gorm.io/gorm
+go: finding module for package gorm.io/gorm/logger
+go: finding module for package github.com/pressly/goose/v3
+go: downloading github.com/jackc/pgx v3.6.2+incompatible
+go: found github.com/jackc/pgx/v5/pgconn in github.com/jackc/pgx/v5 v5.13.0
+go: found gorm.io/driver/postgres in gorm.io/driver/postgres v1.6.3
+go: found gorm.io/gorm in gorm.io/gorm v1.31.2
+go: found gorm.io/gorm/logger in gorm.io/gorm v1.31.2
+go: found github.com/pressly/goose/v3 in github.com/pressly/goose/v3 v3.30.2
+go: found github.com/pressly/goose/v3/lock in github.com/pressly/goose/v3 v3.30.2</code></pre></div></figure><p><strong>৬. চালাও।</strong> প্রথমবার goose নিজের table বানায় আর <code>00001_roles.sql</code> চালায়:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 1</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/api</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">2026/12/14 11:45:57 INFO migration applied file=00001_roles.sql duration=8.1232ms
+2026/12/14 11:45:57 INFO database schema ready version=1
+2026/12/14 11:45:57 INFO server listening addr=http://localhost:8095 env=dev</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe http://localhost:8095/readyz</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"status":"ok"}</code></pre></div></figure><p><span class="whitespace-nowrap">Database-এ</span> কী হলো, নিজের চোখে দেখো:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "\dt" -c "SELECT * FROM roles;" -c "SELECT version_id, is_applied FROM goose_db_version ORDER BY id;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">              List of tables
+ Schema |       Name       | Type  | Owner 
+--------+------------------+-------+-------
+ public | goose_db_version | table | shop
+ public | roles            | table | shop
+(2 rows)
+
+ id |   name   
+----+----------
+  1 | owner
+  2 | manager
+  3 | staff
+  4 | customer
+(4 rows)
+
+ version_id | is_applied 
+------------+------------
+          0 | t
+          1 | t
+(2 rows)</code></pre></div></figure><p>Version 0 <span class="whitespace-nowrap">goose-এর</span> নিজের শুরু, 1 আমাদের file। Server থামিয়ে (<code>Ctrl+C</code>) আবার চালাও: এবার কোনো migration চলে না।</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal 1, দ্বিতীয়বার</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">2026/12/14 11:45:57 INFO database schema ready version=1
+2026/12/14 11:45:57 INFO server listening addr=http://localhost:8095 env=dev</code></pre></div></figure><p>শুরুর দিকে <span class="whitespace-nowrap">migration-এ</span> ভুল করলে সব মুছে আবার চালানোর পথ (শুধু <span class="whitespace-nowrap"><code>APP_ENV=dev</code>-এ</span>):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 1</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/api -reset</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">2026/12/14 11:46:20 WARN database reset: every table was dropped
+2026/12/14 11:46:20 INFO migration applied file=00001_roles.sql duration=4.9567ms
+2026/12/14 11:46:20 INFO database schema ready version=1</code></pre></div></figure><p>শেষে commit (server চললে আগে তার <span class="whitespace-nowrap">terminal-এ</span> <code>Ctrl+C</code>):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">git add .
+git commit -m "lesson 3: postgres and migrations"</code></pre></div></figure><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p>মিলিয়ে দেখো: এই lesson শেষের পুরো code এই <span class="whitespace-nowrap">repo-র</span> <code>backend/code/lesson-03</code> <span class="whitespace-nowrap">folder-এ</span>।</p></div></div></div></section>
+<section id="bhango" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bhango" aria-label="“ভাঙো আর ঠিক করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>ভাঙো আর ঠিক করো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>ভুল password।</strong> <span class="whitespace-nowrap">Environment-এর</span> মান <span class="whitespace-nowrap"><code>.env</code>-কে</span> হারায়, তাই ভুল password পরীক্ষা করা সহজ:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 1</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$env:DB_PASSWORD = "wrong"
+go run ./cmd/api</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label out-bad">Error</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">database refused us: failed to connect to `user=shop database=shop`: [::1]:5432 (localhost): failed SASL auth: FATAL: password authentication failed for user "shop" (SQLSTATE 28P01)
+exit status 1</code></pre></div></figure><p>এক সেকেন্ডও অপেক্ষা করেনি: PostgreSQL নিজে "না" বলেছে (<code>SQLSTATE 28P01</code> = password ভুল), আবার চেষ্টায় লাভ নেই। ঠিক করা: <code>Remove-Item Env:DB_PASSWORD</code>।</p><p><strong>চলার মাঝে PostgreSQL বন্ধ।</strong> Server চালু রাখো। <strong>Administrator</strong> PowerShell খুলে service থামাও, তারপর Terminal 2 থেকে দুটো check:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell (Administrator)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">Stop-Service postgresql-x64-18</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -i http://localhost:8095/readyz</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">HTTP/1.1 503 Service Unavailable
+Content-Type: application/json
+Date: Mon, 14 Dec 2026 05:46:22 GMT
+Content-Length: 33
+
+{"error":"database unavailable"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe http://localhost:8095/healthz</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"status":"ok"}</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal <span class="whitespace-nowrap">1-এর</span> log</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">2026/12/14 11:46:20 INFO database schema ready version=1
+2026/12/14 11:46:20 INFO server listening addr=http://localhost:8095 env=dev
+2026/12/14 11:46:22 WARN readiness check failed err="driver: bad connection"</code></pre></div></figure><p>Process বেঁচে আছে (200), কিন্তু কাজ করতে পারবে না (503): দুটো check আলাদা কেন, এটাই তার কারণ। Service আবার চালু করো; কিছু না করেই <code>/readyz</code> ফিরে আসে, কারণ connection pool নতুন connection খোলে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell (Administrator)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">Start-Service postgresql-x64-18</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe http://localhost:8095/readyz</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"status":"ok"}</code></pre></div></figure><p><strong>PostgreSQL বন্ধ রেখে app চালু।</strong> আবার <code>Stop-Service</code>, তারপর <code>go run ./cmd/api</code>। এবার উত্তর আসে না, <span class="whitespace-nowrap">connection-ই</span> হয় না, তাই অপেক্ষা করে আবার চেষ্টা (লম্বা লাইন ছোট করে দেখানো):</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label out-bad">Error</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">2026/12/14 11:57:34 WARN database not ready, retrying attempt=1 retry_in=500ms err="failed to connect to `user=shop database=shop`:…"
+2026/12/14 11:57:34 WARN database not ready, retrying attempt=2 retry_in=1s err="failed to connect to `user=shop database=shop`:…"
+…
+database unreachable after 30s: failed to connect to `user=shop database=shop`:
+	[::1]:5432 (localhost): dial error: dial tcp [::1]:5432: connectex: No connection could be made because the target machine actively refused it.
+	127.0.0.1:5432 (localhost): dial error: dial tcp 127.0.0.1:5432: connectex: No connection could be made because the target machine actively refused it.
+exit status 1</code></pre></div></figure><p>৩০ সেকেন্ড ধরে চেষ্টা করে হাল ছেড়েছে, কারণ লিখে। PC সবে চালু হলে PostgreSQL কয়েক সেকেন্ড পরে ওঠে: তখন এই অপেক্ষাটাই <span class="whitespace-nowrap">app-কে</span> বাঁচায়। শেষে <code>Start-Service postgresql-x64-18</code> ভুলো না।</p></div></section>
+<section id="mone-rakho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#mone-rakho" aria-label="“মনে রাখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>মনে রাখো</h2><div data-slot="docs-prose" class="mt-4"><p class="keep">App চলে নিজের user দিয়ে। Schema বদল মানে নতুন নম্বরের migration file, চলে যাওয়া file আর ছোঁবে না। <code>/healthz</code> = বেঁচে আছে, <code>/readyz</code> = কাজ করতে পারবে।</p></div></section>
+<section id="pass" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#pass" aria-label="“পাসের শর্ত” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>পাসের শর্ত</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-callout" data-tone="tip" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-emerald-400/10 inset-ring-emerald-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-emerald-300" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p class="font-semibold text-emerald-300">Pass</p><p><code>psql</code> দিয়ে user আর database বানিয়ে app চালাতে পারো, <span class="whitespace-nowrap"><code>goose_db_version</code>-এ</span> কী লেখা আছে দেখাতে পারো, আর PostgreSQL বন্ধ করে <code>/healthz</code> 200 আর <code>/readyz</code> 503 দেখিয়ে বলতে পারো কেন</p></div></div></div></section>
+<section id="aro-poro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#aro-poro" aria-label="“আরও পড়ো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>আরও পড়ো</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-cards"><ul class="grid list-none grid-cols-1 gap-3 ps-0 sm:grid-cols-2"><li><a data-slot="docs-card" href="https://www.postgresql.org/docs/18/sql-createrole.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">PostgreSQL: CREATE ROLE</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">postgresql.org</span></a></li><li><a data-slot="docs-card" href="https://gorm.io/docs/connecting_to_the_database.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">GORM: Connecting to a Database</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">gorm.io</span></a></li><li><a data-slot="docs-card" href="https://pressly.github.io/goose/" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">goose</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">pressly.github.io</span></a></li><li><a data-slot="docs-card" href="https://pkg.go.dev/embed" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">Go: embed</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">pkg.go.dev</span></a></li></ul></div></div></section>
+<nav aria-label="আরও পাতা" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের: Lesson 2: Folder সাজানো আর config" href="../level-1/02-layout-config.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 2: Folder সাজানো আর config</span></a><a rel="next" aria-label="পরের: Lesson 4: API-র নিয়ম" href="../level-1/04-api-rules.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 4: API-র নিয়ম</span></a></nav></article>
+<aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#ek-minute" aria-current="location" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-primary font-semibold text-(--site-ink)">এক মিনিটে</a></li><li><a href="#chokhe-dekho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">চোখে দেখো</a></li><li><a href="#bojho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">বোঝো</a></li><li><a href="#hate-koro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">হাতে করো</a></li><li><a href="#bhango" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">ভাঙো আর ঠিক করো</a></li><li><a href="#mone-rakho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">মনে রাখো</a></li><li><a href="#pass" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">পাসের শর্ত</a></li><li><a href="#aro-poro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">আরও পড়ো</a></li></ul></nav></div></aside></div>
+<footer class="mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Backend রোডম্যাপ: খালি folder থেকে একটা আসল e-commerce API, ধাপে ধাপে।</footer></main>
+</body>
+</html>
+

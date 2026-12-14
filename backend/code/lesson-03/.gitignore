@@ -1,0 +1,6 @@
+# local settings and secrets
+.env
+# built binaries
+*.exe
+# uploaded files (Lesson 16)
+uploads/

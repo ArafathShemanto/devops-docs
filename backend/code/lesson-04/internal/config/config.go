@@ -1,0 +1,100 @@
+// Package config reads the app's settings from environment variables.
+// A .env file fills in whatever the real environment doesn't set.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"net"
+	"net/url"
+	"os"
+	"slices"
+	"strconv"
+
+	"github.com/joho/godotenv"
+)
+
+// Config holds every setting the app needs. main reads it once at start
+// and hands the parts each module needs to that module.
+type Config struct {
+	Addr        string // HTTP_ADDR: where the server listens
+	Env         string // APP_ENV: dev or prod
+	DatabaseURL string // built from the DB_* variables
+	DBMaxConns  int
+	AutoMigrate bool // AUTO_MIGRATE: apply new migrations on every start
+}
+
+var envs = []string{"dev", "prod"}
+
+// Load reads the environment and reports every bad or missing value at once,
+// so you fix them all in one go instead of one per restart.
+func Load() (Config, error) {
+	// A missing .env is fine; a broken one is not.
+	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return Config{}, fmt.Errorf("read .env: %w", err)
+	}
+
+	var errs []error
+	required := func(key string) string {
+		v := os.Getenv(key)
+		if v == "" {
+			errs = append(errs, fmt.Errorf("%s is required", key))
+		}
+		return v
+	}
+	number := func(key, def string) int {
+		v := getenv(key, def)
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			errs = append(errs, fmt.Errorf("%s must be a positive number, got %q", key, v))
+		}
+		return n
+	}
+	boolean := func(key, def string) bool {
+		v := getenv(key, def)
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s must be true or false, got %q", key, v))
+		}
+		return b
+	}
+
+	cfg := Config{
+		Addr:        getenv("HTTP_ADDR", "localhost:8095"),
+		Env:         getenv("APP_ENV", "dev"),
+		DBMaxConns:  number("DB_MAX_CONNS", "5"),
+		AutoMigrate: boolean("AUTO_MIGRATE", "true"),
+	}
+	if !slices.Contains(envs, cfg.Env) {
+		errs = append(errs, fmt.Errorf("APP_ENV must be one of %v, got %q", envs, cfg.Env))
+	}
+
+	host := getenv("DB_HOST", "localhost")
+	port := getenv("DB_PORT", "5432")
+	user := getenv("DB_USER", "shop")
+	password := required("DB_PASSWORD")
+	name := getenv("DB_NAME", "shop")
+	sslMode := getenv("DB_SSLMODE", "disable")
+
+	if err := errors.Join(errs...); err != nil {
+		return Config{}, fmt.Errorf("invalid configuration:\n%w", err)
+	}
+
+	// url.URL escapes special characters in the password for us.
+	cfg.DatabaseURL = (&url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(user, password),
+		Host:     net.JoinHostPort(host, port),
+		Path:     "/" + name,
+		RawQuery: url.Values{"sslmode": {sslMode}}.Encode(),
+	}).String()
+	return cfg, nil
+}
+
+func getenv(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}

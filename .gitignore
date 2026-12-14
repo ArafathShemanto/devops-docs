@@ -1,0 +1,2 @@
+# built programs from the lesson code (go build); the repo keeps only source
+*.exe

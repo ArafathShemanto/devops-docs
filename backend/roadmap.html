@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backend রোডম্যাপ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030712">
+<style>
+  /* The look of the documentation (Tailwind docs, dark): gray-950 page, white/10 rings, the set's accent (orange for Backend) for "now", emerald-400 for done.
+     Inter comes from the documentation's own font file; without it the system font takes over. */
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("documentation/assets/fonts/inter-latin.woff2") format("woff2");
+  }
+  :root {
+    --bg: #030712;
+    --panel: rgb(255 255 255 / 0.025);
+    --panel-2: rgb(255 255 255 / 0.05);
+    --ring: rgb(255 255 255 / 0.1);
+    --ring-2: rgb(255 255 255 / 0.2);
+    --text: #e5e7eb;
+    --text-2: #d1d5db;
+    --mute: #9ca3af;
+    --faint: #6b7280;
+    --sky: #fb923c;
+    --sky-2: #fdba74;
+    --done: #34d399;
+    --done-2: #6ee7b7;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    --head: 3.5rem;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--head) + 1rem); background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ul, ol, pre, dl, dd { margin: 0; }
+  a { color: inherit; }
+  ::selection { background: rgb(251 146 60 / 0.3); }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+  code { font: 400 0.875em var(--mono); color: #f3f4f6; background: rgb(255 255 255 / 0.08); padding: 0.125rem 0.3rem; border-radius: 0.25rem; overflow-wrap: anywhere; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 1rem; top: 0.75rem; z-index: 60; background: #111827; color: #fff; padding: 0.5rem 0.75rem; border-radius: 0.375rem; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 40; height: var(--head);
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0 max(1.5rem, env(safe-area-inset-right, 0px)) 0 max(1.5rem, env(safe-area-inset-left, 0px));
+    background: rgb(3 7 18 / 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ring);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .home { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; height: 2rem; margin-right: -0.5rem; border-radius: 0.5rem; color: var(--mute); text-decoration: none; box-shadow: inset 0 0 0 1px var(--ring); }
+  .home:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .home svg { width: 1rem; height: 1rem; }
+  .badge { display: inline-flex; align-items: center; border-radius: 1rem; background: rgb(255 255 255 / 0.1); padding: 0 0.625rem; font-size: 12px; line-height: 20px; font-weight: 500; }
+  .prog { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; font-size: 13px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar { display: block; width: 7rem; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--done); transition: width 0.3s ease; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring); }
+  .seg button { font: 500 13px/1 var(--sans); color: var(--mute); background: transparent; border: 0; border-radius: 0.375rem; padding: 0.5rem 0.7rem; cursor: pointer; }
+  .seg button:hover { color: #fff; }
+  .seg button[aria-pressed="true"] { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font: 500 13px/1 var(--sans); color: #fff; text-decoration: none; white-space: nowrap;
+    background: transparent; border: 0; border-radius: 0.5rem; padding: 0.6rem 0.8rem; cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .btn:hover { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .btn.primary { background: var(--sky); color: var(--bg); font-weight: 600; box-shadow: none; }
+  .btn.primary:hover { background: var(--sky-2); }
+  .btn.bn { color: var(--sky-2); box-shadow: inset 0 0 0 1px rgb(251 146 60 / 0.35); }
+  @media (max-width: 1199px) { .prog .bar { display: none; } }
+
+  /* ---------- page: sidebar, striped gutters, main column ---------- */
+  .shell { display: grid; grid-template-columns: 17.5rem 1.5rem minmax(0, 1fr) 1.5rem; max-width: 92rem; margin: 0 auto; }
+  .side { position: sticky; top: var(--head); height: calc(100dvh - var(--head)); overflow-y: auto; padding: 2rem 1.25rem 4rem 1.5rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+  .gutter { border-inline: 1px solid var(--ring); background-image: repeating-linear-gradient(315deg, rgb(255 255 255 / 0.05) 0 1px, transparent 0 50%); background-size: 10px 10px; }
+  main { min-width: 0; padding: 2.75rem clamp(1rem, 4vw, 3rem) 6rem; }
+  .inner { max-width: 48rem; margin: 0 auto; }
+
+  .side section + section { margin-top: 1.75rem; }
+  .gh { display: flex; justify-content: space-between; gap: 0.75rem; font: 500 12px/24px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+  .gh .n { letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--faint); }
+  .side ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; border-left: 1px solid rgb(255 255 255 / 0.15); }
+  .side a { margin-left: -1px; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.2rem 0 0.2rem 1rem; border-left: 1px solid transparent; font-size: 14px; line-height: 1.5rem; color: var(--text-2); text-decoration: none; }
+  .side a:hover { color: #fff; border-left-color: rgb(255 255 255 / 0.3); }
+  .side a[aria-current] { color: #fff; font-weight: 600; border-left-color: #fff; }
+  .side a.done { color: var(--mute); }
+  .mk { flex: none; align-self: flex-start; margin-top: 0.45rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #4b5563; }
+  .done .mk { background: var(--done); box-shadow: none; }
+  .next .mk { background: var(--sky); box-shadow: 0 0 0 3px rgb(251 146 60 / 0.25); }
+  .side a.next { color: #fff; }
+
+  @media (max-width: 1023px) {
+    .top { position: static; height: auto; flex-wrap: wrap; row-gap: 0.75rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .tools { width: 100%; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side, .gutter { display: none; }
+    html { scroll-padding-top: 1rem; }
+  }
+  @media (max-width: 479px) { .badge { display: none; } .top { column-gap: 0.75rem; } }
+
+  /* ---------- hero: title, the 40-step track, the "now" card ---------- */
+  .hero h1 { font-size: clamp(1.9rem, 4.2vw, 2.5rem); line-height: 1.2; font-weight: 500; letter-spacing: -0.025em; color: #fff; text-wrap: balance; }
+  .lede { margin-top: 1rem; max-width: 40rem; font-size: 16px; line-height: 1.75rem; color: var(--text-2); text-wrap: pretty; }
+
+  .track { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; padding: 1.1rem 1.25rem 1rem; border-radius: 0.75rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .tg { display: flex; flex-direction: column; gap: 0.4rem; }
+  .tg b { font-size: 12px; line-height: 1rem; font-weight: 500; color: var(--mute); }
+  .tg ol, .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .cell {
+    display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.375rem;
+    font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mute); text-decoration: none;
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  a.cell:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .cell.done { color: var(--done-2); background: rgb(52 211 153 / 0.15); box-shadow: inset 0 0 0 1px rgb(52 211 153 / 0.35); }
+  .cell.next { color: #fff; background: rgb(251 146 60 / 0.15); box-shadow: inset 0 0 0 2px var(--sky); }
+  .legend { flex-basis: 100%; gap: 0.4rem 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--ring); font-size: 13px; color: var(--mute); }
+  .legend li { display: flex; align-items: center; gap: 0.5rem; }
+  .legend .cell { width: 0.875rem; height: 0.875rem; border-radius: 0.2rem; }
+
+  .now { margin-top: 1.25rem; padding: 1.25rem 1.5rem 1.4rem; border-radius: 0.75rem; background: rgb(251 146 60 / 0.05); box-shadow: inset 0 0 0 1px rgb(251 146 60 / 0.3); }
+  .now .lbl { font-size: 13px; font-weight: 600; color: var(--sky-2); }
+  .now h2 { margin-top: 0.2rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
+  .now .meta { font-size: 13px; color: var(--mute); }
+  .now .why { margin-top: 0.75rem; color: var(--text-2); }
+  .now .pass { margin-top: 0.5rem; color: var(--text-2); }
+  .now .pass b { color: #fff; font-weight: 600; }
+  .acts { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* On a phone the next lesson comes before the 40-step track. */
+  @media (max-width: 767px) {
+    .hero { display: flex; flex-direction: column; }
+    .now { order: 1; margin-top: 1.75rem; }
+    .track { order: 2; margin-top: 1.25rem; }
+  }
+
+  /* ---------- levels ---------- */
+  .lv { margin-top: 4.5rem; }
+  .lv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ring); }
+  .lv-head h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+  .lv-head .meta { margin-top: 0.15rem; font-size: 14px; color: var(--mute); }
+  .lv-prog { display: flex; align-items: center; gap: 0.65rem; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lv-prog .bar { width: 6rem; }
+
+  .lessons { list-style: none; margin: 0; padding: 0; }
+  .lesson { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 0.9rem; padding: 0.85rem 0; border-bottom: 1px solid var(--ring); }
+  .tick {
+    appearance: none; -webkit-appearance: none; margin: 0.2rem 0 0; width: 1.625rem; height: 1.625rem; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; background: transparent;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.25); transition: background 0.15s, box-shadow 0.15s;
+  }
+  .tick:hover { box-shadow: inset 0 0 0 2px var(--sky); }
+  .is-next .tick:not(:checked) { box-shadow: inset 0 0 0 2px var(--sky); }
+  .tick::after, .box::after { content: ""; border: solid var(--bg); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform 0.15s ease-out; }
+  .tick::after { width: 0.35rem; height: 0.7rem; }
+  .tick:checked, .box:checked { background: var(--done); box-shadow: none; }
+  .tick:checked::after, .box:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+
+  details { min-width: 0; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; border-radius: 0.375rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.65rem; font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  summary .num { flex: none; min-width: 1.4rem; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .is-done summary h3 { color: var(--mute); font-weight: 500; }
+  summary:hover h3 { color: #fff; }
+  .tag.soon { color: var(--mute); background: rgb(255 255 255 / 0.05); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
+  .tag { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; color: var(--sky-2); background: rgb(251 146 60 / 0.1); box-shadow: inset 0 0 0 1px rgb(251 146 60 / 0.3); }
+  .chev { flex: none; width: 1rem; height: 1rem; color: var(--faint); transition: transform 0.2s ease; }
+  summary:hover .chev { color: #fff; }
+  details[open] .chev { transform: rotate(180deg); }
+
+  .body { padding: 0.9rem 0 0.4rem; }
+  .body dl { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 0.7rem 1rem; }
+  .body dt { font-size: 13px; line-height: 1.625rem; font-weight: 500; color: var(--mute); }
+  .body dd { min-width: 0; color: var(--text-2); }
+  .body dd.pass { color: #fff; padding: 0.45rem 0.85rem; border-left: 2px solid var(--sky); border-radius: 0 0.375rem 0.375rem 0; background: rgb(251 146 60 / 0.06); }
+  @media (max-width: 639px) {
+    .body { margin-left: -2.65rem; }
+    .body dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+    .body dd { margin-bottom: 0.7rem; }
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip { display: inline-flex; align-items: center; font-size: 13px; line-height: 1.25rem; padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--text); text-decoration: none; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .chip:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .chip.bn { color: var(--sky-2); background: rgb(251 146 60 / 0.06); box-shadow: inset 0 0 0 1px rgb(251 146 60 / 0.35); }
+
+  .code { position: relative; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05); }
+  .code pre { overflow-x: auto; padding: 0.85rem 4.75rem 0.85rem 1rem; font: 400 13px/1.7 var(--mono); color: var(--text); }
+  .code code { all: unset; }
+  .code .c { color: var(--faint); }
+  /* Code colors from documentation/assets/prism.js: GitHub's dark theme, as in the documentation. */
+  .code .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--mute); }
+  .code .token:is(.keyword, .operator, .rule, .deleted) { color: #ff7b72; }
+  .code .token:is(.string, .char, .regex, .url, .attr-value) { color: #a5d6ff; }
+  .code .token:is(.function, .decorator) { color: #d2a8ff; }
+  .code .token:is(.builtin, .class-name, .variable, .assign-left) { color: #ffa657; }
+  .code .token:is(.number, .boolean, .constant, .important, .parameter, .attr-name, .symbol) { color: #79c0ff; }
+  .code .token:is(.property, .key, .tag, .selector, .inserted) { color: #7ee787; }
+  .code .token.title { color: #79c0ff; font-weight: 600; }
+  .copy { position: absolute; top: 0.45rem; right: 0.45rem; font: 500 12px/1 var(--sans); color: var(--mute); background: #111827; border: 0; border-radius: 0.375rem; padding: 0.45rem 0.6rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+  .copy:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+
+  /* ---------- Level 0 and "Er por" ---------- */
+  .sub { margin-top: 2.25rem; }
+  .sub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+  .sub-head h3 { font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  .bnlink { font-size: 13px; font-weight: 500; color: var(--sky-2); text-decoration: none; }
+  .bnlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rules { padding-left: 1.3rem; display: grid; gap: 0.45rem; color: var(--text-2); }
+  .rules li::marker { color: var(--faint); }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; }
+  @media (max-width: 767px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .checks { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
+  .checks li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 1rem; }
+  .chk { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; cursor: pointer; color: var(--text-2); }
+  .box {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0.25rem 0 0; width: 1.125rem; height: 1.125rem; border-radius: 0.3rem;
+    display: grid; place-items: center; cursor: pointer; background: transparent; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3);
+  }
+  .box:hover { box-shadow: inset 0 0 0 1.5px var(--sky); }
+  .box::after { width: 0.28rem; height: 0.56rem; }
+  .box:checked + span { color: var(--mute); }
+  .box:checked + span .shekho { color: var(--sky-2); }
+  .shekho { margin-left: 0.35rem; font-size: 13px; color: var(--sky-2); text-decoration: underline; text-decoration-color: rgb(251 146 60 / 0.4); text-underline-offset: 3px; }
+  .shekho:hover { text-decoration-color: var(--sky-2); }
+  .muted { color: var(--mute); }
+  .files .code + .code { margin-top: 0.6rem; }
+  .fname { display: block; padding: 0.55rem 1rem 0; font: 500 12px/1.5 var(--mono); color: var(--mute); }
+  .clusters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .clusters p { margin-bottom: 0.45rem; color: var(--text-2); }
+
+  .toast:empty { display: none; }
+  .toast {
+    position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
+    max-width: min(36rem, calc(100vw - 2rem)); padding: 0.65rem 1rem; border-radius: 0.5rem;
+    background: #111827; color: #fff; font-size: 14px; line-height: 1.5; user-select: text;
+    box-shadow: inset 0 0 0 1px var(--ring-2), 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যাও</a>
+
+<header class="top">
+  <a class="home" href="../index.html" lang="bn" aria-label="সব রোডম্যাপ" title="সব রোডম্যাপ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+  <a class="brand" href="#top" lang="bn">Backend রোডম্যাপ <span class="badge">২৬টা lesson</span></a>
+  <div class="prog">
+    <span id="count"></span>
+    <span class="bar" id="bar" role="progressbar" aria-label="মোট progress" aria-valuemin="0"><i></i></span>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Goal">
+      <button type="button" data-goal="all" aria-pressed="true">সব lesson</button>
+      <button type="button" data-goal="fast" aria-pressed="false">শুধু শুরু + auth + permission</button>
+    </div>
+    <button class="btn" type="button" id="toggle">সব খোলো</button>
+    <button class="btn" type="button" id="copy">Progress copy করো</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="Lesson-এর list"></nav>
+  <div class="gutter" aria-hidden="true"></div>
+  <main id="main">
+    <div class="inner">
+      <section class="hero" id="top">
+        <h1 lang="bn">Backend রোডম্যাপ</h1>
+        <p class="lede">একটা খালি folder থেকে শুরু করে একটা আসল e-commerce API: দোকানের ৪টা role, login, permission, cart, order, payment। শুধু backend, Go আর PostgreSQL দিয়ে, নিজের PC-তে, Docker ছাড়া। প্রতিটা lesson ২০-৪০ মিনিট: এক মিনিটের সারকথা, চোখে দেখার animation, পুরো code আর আসল output।</p>
+        <nav class="track" id="track" aria-label="সব lesson"></nav>
+        <div class="now" id="now"></div>
+      </section>
+      <div id="levels"></div>
+    </div>
+  </main>
+  <div class="gutter" aria-hidden="true"></div>
+</div>
+
+<p class="toast" id="toast" role="status" lang="bn"></p>
+
+<script>
+const K = "";
+const BASE = [["b1", "Go: struct, method, interface, error, slice, map, JSON tag, package", "../golang/roadmap.html"], ["b2", "SQL: `CREATE TABLE`, `SELECT ... WHERE`, `JOIN`, PRIMARY KEY আর FOREIGN KEY", "../database/roadmap.html"], ["b3", "HTTP আর JSON: method, path, status code, header", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview"], ["b4", "Terminal: PowerShell-এ command চালানো, দুটো terminal পাশাপাশি"], ["b5", "Git: `init`, `add`, `commit`, `diff`", "https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F"]];
+const SETUP = [["s1", "Go 1.27 install, `go version`-এ `go1.27` দেখায়", "https://go.dev/doc/install"], ["s2", "PostgreSQL 18 চলছে: `Get-Service postgresql*`-এ `Running`", "https://www.postgresql.org/download/windows/"], ["s3", "`psql --version` চলে, আর `postgres` user-এর password মনে আছে"], ["s4", "`curl.exe --version` চলে (Windows-এ আগে থেকেই আছে)"], ["s5", "Git আর editor (VS Code-এ Go extension থাকলে ভালো)", "https://code.visualstudio.com/docs/languages/go"]];
+const QUICK = [["q1", "খালি folder থেকে `go mod init` করে `GET /healthz`-এ `{\"status\":\"ok\"}` দেওয়া server লিখতে পারো"], ["q2", "`\"GET /healthz\"`-এ `GET` লিখলে আর না লিখলে কী তফাত, বলতে পারো"], ["q3", "`.env` থেকে setting পড়ে, ভুল থাকলে সব ভুল একসাথে দেখাতে পারো"], ["q4", "`internal/`-এর package বাইরের module কেন import করতে পারে না, বলতে পারো"], ["q5", "Handler নিজে setting না পড়ে `main` থেকে কেন পায়, বলতে পারো"]];
+const RULES = ["দিনে একটা lesson, ২০-৪০ মিনিট। বড় লাগলে দুই দিনে ভাগ করো। ক্লান্ত দিনে শুধু cheat sheet। নিয়ম একটাই: পরপর ২ দিন বাদ না।", "পুরো set-এ একটাই project: `shopapi`। প্রতিটা lesson আগেরটার ওপর কিছু যোগ করে, তাই ক্রমে চলো।", "প্রতিটা lesson শেষে `git add .` আর `git commit`। পরে কিছু ভাঙলে `git diff` দেখায় কী বদলেছ।", "Code নিজে type করো, comment-সহ, copy না। হাতে লিখলে প্রতিটা লাইনে চোখ থামে।", "আগে test লেখা নেই: প্রতিটা বদলের পর server চালাও, `curl.exe` দিয়ে request পাঠাও, output মিলিয়ে দেখো।", "আটকে গেলে আগে নিজে ১০ মিনিট: error-এর প্রথম লাইন, `go vet ./...`। তারপর `backend/code/lesson-NN`-এর সাথে নিজের file মিলিয়ে দেখো।", "Windows-এ `curl`-এর জায়গায় `curl.exe`। Server চলে `8095`-এ, থামাতে `Ctrl+C`।"];
+const CLEAN = [["`go build`-এর বানানো `.exe` মোছো", "Remove-Item *.exe"], ["Port `8095` কে ধরে রেখেছে, আর তাকে থামাও", "Get-NetTCPConnection -LocalPort 8095 -State Listen | Select-Object OwningProcess\nStop-Process -Id 12345"], ["Database-এর সব table মুছে migration আবার (শুধু dev)", "go run ./cmd/api -reset"], ["Set শেষে `shop` database আর user মোছো (ফেরানো যায় না)", "psql -U postgres -c \"DROP DATABASE shop;\" -c \"DROP ROLE shop;\""]];
+const LEVELS = [
+ {
+  "n": 1,
+  "name": "শুরু: খালি folder থেকে চালু API",
+  "time": "সপ্তাহ ১",
+  "lessons": [
+   {
+    "k": "first-api",
+    "t": "খালি folder থেকে প্রথম API",
+    "why": "সব backend একই জায়গা থেকে শুরু: একটা খালি folder, একটা `go.mod`, আর একটা server যে একটা প্রশ্নের উত্তর দেয়। `GET /healthz`-এ `{\"status\":\"ok\"}`।",
+    "topic": "`go mod init shopapi`, `cmd/api/main.go`, `http.ServeMux` (`\"GET /healthz\"`), `http.Server` আর `ReadHeaderTimeout`, `go run ./cmd/api`, `curl.exe -i`, 404 বনাম 405",
+    "cmd": "mkdir E:\\projects\\shopapi\ncd E:\\projects\\shopapi\ngit init\ngo mod init shopapi\ngo run ./cmd/api\n# arek terminal e:\ncurl.exe -i http://localhost:8095/healthz",
+    "brk": "Root folder-এ `go run .`, একই port-এ দুটো server, pattern থেকে `GET` মুছে POST পাঠানো",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-01`",
+    "folder": "`shopapi`",
+    "pass": "খালি folder থেকে docs না দেখে `go.mod`, `cmd/api/main.go` আর `GET /healthz` বানিয়ে `curl.exe -i`-এ 200 পাও, আর বলতে পারো 404 আর 405-এর তফাত",
+    "docs": [
+     [
+      "Routing Enhancements for Go 1.22",
+      "https://go.dev/blog/routing-enhancements"
+     ],
+     [
+      "net/http: ServeMux",
+      "https://pkg.go.dev/net/http#ServeMux"
+     ]
+    ]
+   },
+   {
+    "k": "layout-config",
+    "t": "Folder সাজানো আর config",
+    "why": "সব code `main.go`-তে রাখলে দশটা route-এর পর কিছু খুঁজে পাওয়া যায় না। Folder ভাগ হয় সেভাবে, যেভাবে বাকি সব lesson চলবে; setting আসে `.env` থেকে।",
+    "topic": "`internal/` layout, module (`handler.go` + `routes.go`, `Register`), `config.Load()` + godotenv, `.env.example` বনাম `.env`, `.gitignore`, `httpx` helper, `log/slog`, server timeout",
+    "cmd": "go mod tidy\nCopy-Item .env.example .env\ngo run ./cmd/api\ncurl.exe http://localhost:8095/api/info",
+    "brk": "`$env:APP_ENV = \"staging\"` দিয়ে চালানো, `go mod tidy` ভুলে যাওয়া",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-02`",
+    "folder": "`shopapi`",
+    "pass": "`.env`-এ মান বদলে code না ছুঁয়ে `/api/info`-এ বদল দেখাতে পারো, ভুল `APP_ENV`-এ server না চলে দেখাতে পারো, আর বলতে পারো `.env` কেন git-এ যায় না",
+    "docs": [
+     [
+      "Organizing a Go module",
+      "https://go.dev/doc/modules/layout"
+     ],
+     [
+      "The Twelve-Factor App: Config",
+      "https://12factor.net/config"
+     ]
+    ]
+   },
+   {
+    "k": "postgres",
+    "t": "PostgreSQL-এর সাথে জোড়া",
+    "why": "API-র একটা স্মৃতি দরকার: PostgreSQL-এ app-এর নিজের user আর database, GORM দিয়ে connect, goose দিয়ে প্রথম table (দোকানের ৪টা role)।",
+    "topic": "`psql`-এ `shop` user আর database, `DB_*` setting, GORM + pgx connect, retry বনাম সাথে সাথে থামা, goose migration (`00001_roles.sql`, `embed`), `-migrate`, `-reset`, `/readyz`",
+    "cmd": "psql -U postgres -c \"CREATE ROLE shop LOGIN PASSWORD 'shop-dev-pass';\" -c \"CREATE DATABASE shop OWNER shop;\"\ngo mod tidy\ngo run ./cmd/api\ncurl.exe http://localhost:8095/readyz",
+    "brk": "ভুল password, চলার মাঝে `Stop-Service postgresql-x64-18`, PostgreSQL বন্ধ রেখে চালু",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-03`",
+    "folder": "`shopapi`",
+    "pass": "`psql` দিয়ে user আর database বানিয়ে app চালাতে পারো, `goose_db_version`-এ কী আছে দেখাতে পারো, আর PostgreSQL বন্ধ করে `/healthz` 200 আর `/readyz` 503-এর কারণ বলতে পারো",
+    "docs": [
+     [
+      "goose",
+      "https://pressly.github.io/goose/"
+     ],
+     [
+      "GORM: Connecting to a Database",
+      "https://gorm.io/docs/connecting_to_the_database.html"
+     ]
+    ]
+   },
+   {
+    "k": "api-rules",
+    "t": "API-র নিয়ম",
+    "why": "Client API-কে ভরসা করে তখনই, যখন সব উত্তর একই নিয়মে আসে: `/api/v1`, ঠিক status code, এক রকম error, 422 validation, request id, JSON log, panic হলেও server না পড়া।",
+    "topic": "`/api/v1`, এক error shape, 400 বনাম 422, validator tag, `Normalize`, `X-Request-ID`, JSON log, `Recover`, router-এর 404/405 JSON-এ",
+    "cmd": "go mod tidy\ngo run ./cmd/api\ncurl.exe -i http://localhost:8095/api/v1/nope\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/echo -H \"Content-Type: application/json\" -d \"@requests/echo-bad.json\"",
+    "brk": "Handler-এ nil map-এ লেখা (panic), তারপর `request_id` দিয়ে log-এ stack খোঁজা",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-04`",
+    "folder": "`shopapi`",
+    "pass": "`echo`-তে ৪টা file পাঠিয়ে 200, 422, 400, 400 পাও আর কারণ বলতে পারো, আর একটা panic-এর `request_id` দিয়ে log-এ তার stack খুঁজে পাও",
+    "docs": [
+     [
+      "go-playground/validator",
+      "https://github.com/go-playground/validator"
+     ],
+     [
+      "log/slog",
+      "https://pkg.go.dev/log/slog"
+     ]
+    ]
+   },
+   {
+    "k": "db-design",
+    "t": "দোকানের database design",
+    "why": "Code-এর আগে কাগজে দোকান: কী কী জিনিস, কার সাথে কার সম্পর্ক, কোন নিয়ম কখনো ভাঙবে না। পুরো দোকানের ১২টা table, ৭টা migration-এ।",
+    "topic": "ERD, ১২টা table, ৭টা migration, টাকা `BIGINT` পয়সায়, snapshot, `deleted_at`, CHECK, FOREIGN KEY, `lower(email)` UNIQUE, cascade কোথায়",
+    "cmd": "go run ./cmd/api -migrate\npsql -U shop -d shop -c \"\\dt\"\npsql -U shop -d shop -c \"\\d products\"",
+    "brk": "Minus দাম, নেই এমন category, একই email দুবার, prod-এ `-reset`",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-05`",
+    "folder": "`shopapi`",
+    "pass": "১২টা table কাগজে এঁকে প্রতিটা দাগের মানে বলতে পারো, আর `psql`-এ CHECK, FOREIGN KEY, UNIQUE তিনটাই ইচ্ছা করে ভেঙে constraint-এর নাম পড়তে পারো",
+    "docs": [
+     [
+      "PostgreSQL: Constraints",
+      "https://www.postgresql.org/docs/18/ddl-constraints.html"
+     ],
+     [
+      "PostgreSQL: Indexes on Expressions",
+      "https://www.postgresql.org/docs/18/indexes-expressional.html"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "name": "Auth: তুমি কে?",
+  "time": "সপ্তাহ ২",
+  "lessons": [
+   {
+    "k": "register",
+    "t": "Register: নতুন account",
+    "why": "Login-এর আগে account। Password কখনো সরাসরি রাখা হয় না, bcrypt hash হয়; আর body-তে `role` পাঠিয়ে কেউ নিজেকে owner বানাতে পারে না।",
+    "topic": "`auth` module, `POST /api/v1/auth/register`, bcrypt, email unique (409), GORM-এ প্রথম INSERT, mass assignment, `201 Created`",
+    "pass": "একই email দুবার register করলে 409 পাও, `\"role\":\"owner\"` পাঠালে আটকায়, আর database-এ password-এর জায়গায় hash দেখাতে পারো",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "login",
+    "t": "Login: access আর refresh token",
+    "why": "প্রতিটা request-এ password পাঠানো চলে না। Login একবার, তারপর ছোট মেয়াদের access token (JWT, ১৫ মিনিট) আর লম্বা মেয়াদের refresh token (৭ দিন, database-এ hash হয়ে)।",
+    "topic": "`POST /api/v1/auth/login`, JWT (golang-jwt v5), `sessions` table, random refresh token, `RequireAuth` middleware, `GET /api/v1/me`, 401",
+    "pass": "Login করে token দিয়ে `/me` পাও, token ছাড়া বা মেয়াদ শেষে 401, আর বলতে পারো দুই রকম token কেন",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "refresh",
+    "t": "Refresh, logout, চুরি ধরা",
+    "why": "Refresh token চুরি হলে চোর ৭ দিন চালাবে। প্রতি refresh-এ নতুন token, পুরনোটা বাতিল: পুরনোটা আবার এলে বোঝা যায় চুরি, পুরো session বন্ধ।",
+    "topic": "`POST /auth/refresh`, rotation, reuse detection, `POST /auth/logout`, সব device থেকে logout",
+    "pass": "একই refresh token দুবার ব্যবহার করলে দ্বিতীয়বার সব session বাতিল হয় দেখাতে পারো",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "verify-reset",
+    "t": "Email verify আর password reset",
+    "why": "Email সত্যিই তোমার কিনা, আর password ভুলে গেলে কী। দুটোই এক-বারের token দিয়ে, database-এ hash হয়ে, মেয়াদসহ। Dev-এ email terminal-এ ছাপা হয়।",
+    "topic": "`one_time_tokens` table, `Mailer` interface (console), verify, forgot, reset, user enumeration এড়ানো, reset-এর পর সব session বাতিল",
+    "pass": "Terminal-এর email থেকে verify করতে পারো, একই token দ্বিতীয়বার কাজ করে না, আর নেই এমন email-এ forgot দিলেও একই উত্তর আসে",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "cookie-cors",
+    "t": "Cookie, header, CORS",
+    "why": "Browser থেকে API ডাকলে token কোথায় থাকবে, অন্য domain-এর page তোমার API ডাকতে পারবে কিনা, আর কখন CSRF নিয়ে ভাবতে হয়।",
+    "topic": "`Authorization: Bearer` বনাম `HttpOnly` cookie, `SameSite`, CORS allowlist, preflight (`OPTIONS`), CSRF কখন লাগে",
+    "pass": "Allowlist-এর বাইরের origin-এর preflight আটকায় দেখাতে পারো, আর বলতে পারো Bearer header-এ CSRF কেন লাগে না",
+    "folder": "`shopapi`",
+    "soon": true
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "name": "Permission: তুমি কী করতে পারো?",
+  "time": "সপ্তাহ ৩",
+  "lessons": [
+   {
+    "k": "rbac",
+    "t": "Role আর permission table",
+    "why": "\"Owner হলে পারবে\" code-এ ছড়িয়ে লিখলে নতুন role এলে সব জায়গা বদলাতে হয়। তার বদলে permission table: কোন role কোন কাজ পারে, data হিসেবে।",
+    "topic": "`permissions` আর `role_permissions`, ৪ role-এর matrix, seeder (advisory lock), demo user",
+    "pass": "psql-এ staff-এর permission দেখাতে পারো, আর app দুবার চালালেও seed দুবার ঢোকে না",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "require-permission",
+    "t": "RequirePermission: 401 বনাম 403",
+    "why": "Route-এ এক লাইনে নিয়ম: `RequirePermission(\"category:write\")`। কে তুমি জানি না: 401। জানি, কিন্তু অনুমতি নেই: 403।",
+    "topic": "`category` module, route-ভিত্তিক middleware, 401 বনাম 403",
+    "pass": "Customer token-এ category বানাতে গেলে 403, token ছাড়া 401, manager-এ 201 পাও",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "ownership",
+    "t": "নিজের জিনিস: IDOR",
+    "why": "Permission থাকলেও অন্যের address বা order দেখা যাবে না। Id বদলে অন্যের data দেখা (IDOR) API-র সবচেয়ে সাধারণ ফাঁক।",
+    "topic": "`addresses` module, query-তে সবসময় `user_id`, অন্যের জিনিসে 404, OWASP API1",
+    "pass": "দুই customer দিয়ে দেখাও একজন অন্যজনের address id দিলে 404 পায়",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "user-admin",
+    "t": "User management আর audit log",
+    "why": "Owner staff-এর role বদলায়, কিন্তু শেষ owner নিজেকে নামাতে পারে না, আর প্রতিটা বদল audit log-এ থাকে: কে, কখন, কী থেকে কী।",
+    "topic": "`GET /admin/users`, role বদল, শেষ owner রক্ষা (transaction + lock), `audit_logs`",
+    "pass": "শেষ owner-কে নামাতে গেলে 409 পাও, আর audit log-এ পুরনো আর নতুন role দেখাতে পারো",
+    "folder": "`shopapi`",
+    "soon": true
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "name": "দোকানের কাজ",
+  "time": "সপ্তাহ ৪-৫",
+  "after": true,
+  "lessons": [
+   {
+    "k": "catalog",
+    "t": "Catalog: খোঁজা, filter, page",
+    "why": "দোকানের মূল পাতা: product list। নামে খোঁজা, category আর দামে filter, sort, আর হাজার product হলে page ভাগ।",
+    "topic": "`product` module, slug, search index, filter, sort allowlist, offset বনাম cursor pagination",
+    "pass": "দামে sort করে cursor দিয়ে পরের page আনতে পারো, আর ভুল sort field-এ 422 পাও",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "upload",
+    "t": "Product-এর ছবি upload",
+    "why": "ছবি আসে multipart form-এ। Size-এর সীমা, file-এর আসল type দেখা (নাম না), আর এমন interface যাতে পরে local folder বদলে S3 বসানো যায়।",
+    "topic": "multipart, `MaxBytesReader`, `http.DetectContentType`, `Storage` interface, local `uploads/`",
+    "pass": "বড় file-এ 413, `.jpg` নামের text file-এ 415, আর ঠিক ছবি browser-এ দেখা যায়",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "cart",
+    "t": "Cart",
+    "why": "Customer-এর বাছাই করা জিনিস। একই product আবার যোগ করলে quantity বাড়ে, stock-এর বেশি চাইলে আটকায়।",
+    "topic": "`cart` module, `INSERT ... ON CONFLICT DO UPDATE`, stock check, total পয়সায়",
+    "pass": "একই product দুবার যোগ করলে এক row-এ quantity বাড়ে, আর stock-এর বেশি চাইলে 409",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "checkout",
+    "t": "Checkout: transaction আর ভিড়",
+    "why": "সবচেয়ে কঠিন জায়গা। ৫০ জন একসাথে শেষ ৩টা জিনিস কিনলে ঠিক ৩টা order, stock minus না; আর একই checkout দুবার এলে একটাই order।",
+    "topic": "transaction, race-free stock (`UPDATE ... WHERE stock >= ?`), idempotency key, coupon, snapshot, `cmd/rush`",
+    "pass": "`cmd/rush`-এ stock 3 থাকলে ঠিক 3টা order হয়, আর একই `Idempotency-Key` দুবার দিলে একই order ফেরে",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "order-status",
+    "t": "Order-এর ধাপ: state machine",
+    "why": "Order `pending_payment` থেকে `delivered` পর্যন্ত যায়, কিন্তু যেকোনো ধাপ থেকে যেকোনো ধাপে না। কে কোন ধাপে নিতে পারে, সেটাও নিয়ম।",
+    "topic": "allowed transitions, staff ship করে, manager refund, cancel-এ stock ফেরত, audit",
+    "pass": "`delivered` order-কে পেছাতে গেলে 409, আর staff refund করতে গেলে 403",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "payment",
+    "t": "Payment: gateway আর webhook",
+    "why": "টাকা আসে বাইরের gateway থেকে। Webhook সত্যিই তার কিনা (signature), একই webhook দুবার এলে টাকা একবার, আর amount মেলে কিনা।",
+    "topic": "নিজের ছোট fakepay (port 8096), `payments`, HMAC signature, idempotent webhook, amount check",
+    "pass": "ভুল signature-এ 401, একই webhook দুবার পাঠালে order একবারই paid",
+    "folder": "`shopapi`",
+    "soon": true
+   }
+  ]
+ },
+ {
+  "n": 5,
+  "name": "Production-এর মতো",
+  "time": "সপ্তাহ ৬",
+  "after": true,
+  "lessons": [
+   {
+    "k": "cache",
+    "t": "Cache: আগে memory, তারপর Redis",
+    "why": "Catalog বারবার একই query। Cache-aside: আগে cache, না পেলে database, তারপর cache-এ রাখা। কঠিন অংশ: product বদলালে পুরনো cache মোছা।",
+    "topic": "`Cache` interface, memory আর Redis (go-redis v9), TTL, লেখার সময় invalidate",
+    "pass": "দ্বিতীয় request database-এ যায় না দেখাতে পারো, আর দাম বদলের পর নতুন দাম আসে",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "rate-limit",
+    "t": "Rate limit",
+    "why": "Login-এ কেউ মিনিটে হাজারবার password চেষ্টা করলে আটকাতে হবে: 429 আর `Retry-After`।",
+    "topic": "fixed window বনাম token bucket, IP আর email ধরে key, Redis `INCR` + `EXPIRE`",
+    "pass": "ভুল password ৫ বার দিলে ষষ্ঠবার 429 আর `Retry-After` পাও",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "jobs",
+    "t": "Background job",
+    "why": "Email পাঠাতে ২ সেকেন্ড লাগলে user কেন অপেক্ষা করবে? কাজ queue-তে, পরে চলবে, ব্যর্থ হলে আবার। Queue থাকে PostgreSQL-এই (River)।",
+    "topic": "River, worker, retry, transaction-এর সাথে job, unpaid order auto cancel",
+    "pass": "Transaction rollback হলে email job-ও থাকে না দেখাতে পারো, আর পুরনো unpaid order নিজে cancel হয়",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "security",
+    "t": "Security checklist",
+    "why": "OWASP API Security Top 10 (2023) ধরে নিজের API-তে একবার ঘোরা: কোনটা আগেই সামলেছি, কোনটা বাকি।",
+    "topic": "BOLA, broken auth, mass assignment, resource limit, BFLA, SSRF, security header, `govulncheck`",
+    "pass": "১০টার প্রতিটার জন্য shopapi-র কোন code সেটা সামলায় দেখাতে পারো",
+    "folder": "`shopapi`",
+    "soon": true
+   },
+   {
+    "k": "observability",
+    "t": "Log, metrics, graceful shutdown",
+    "why": "Production-এ কী হচ্ছে চোখে দেখা: কত request, কত error, কত ধীর। আর থামার সময় চলমান request শেষ করে তবেই থামা।",
+    "topic": "Prometheus metrics (port 9095), latency, `signal.NotifyContext`, `Shutdown`",
+    "pass": "`/metrics`-এ request count বাড়ে দেখাতে পারো, আর `Ctrl+C`-এ চলমান request শেষ হয়ে তবে থামে",
+    "folder": "`shopapi`",
+    "soon": true
+   }
+  ]
+ },
+ {
+  "n": 6,
+  "name": "শেষ project",
+  "time": "সপ্তাহ ৭",
+  "after": true,
+  "lessons": [
+   {
+    "k": "final",
+    "t": "পুরো দোকান, শুরু থেকে শেষ",
+    "why": "সব একসাথে: এক script-এ customer কেনে, staff ship করে, manager refund করে, owner report দেখে। Swagger docs আর একটা `.exe`।",
+    "topic": "end-to-end script, report (GROUP BY), swag, `go build`",
+    "pass": "Script শুরু থেকে শেষ চালিয়ে প্রতিটা ধাপের status আর database মিলিয়ে দেখাতে পারো",
+    "folder": "`shopapi`",
+    "soon": true
+   }
+  ]
+ }
+];
+const BOSS = [["x1", "আগে test: Go রোডম্যাপের Lesson 10, তারপর shopapi-র handler-এ test", "../golang/roadmap.html#lesson-10"], ["x2", "shopapi-র Docker image: Docker রোডম্যাপ", "../docker/roadmap.html"], ["x3", "Push করলেই build: CI/CD রোডম্যাপ", "../cicd/roadmap.html"], ["x4", "Kubernetes-এ চালানো: Kubernetes রোডম্যাপ", "../k8s/roadmap.html"], ["x5", "Database আরও গভীরে: index, transaction, lock (Database রোডম্যাপ Level 3)", "../database/roadmap.html#level-3"]];
+const RESOURCES = [["Go standard library: net/http", "https://pkg.go.dev/net/http"], ["PostgreSQL 18 documentation", "https://www.postgresql.org/docs/18/"], ["GORM guides", "https://gorm.io/docs/"], ["OWASP API Security Top 10 (2023)", "https://owasp.org/API-Security/editions/2023/en/0x11-t10/"], ["MDN: HTTP", "https://developer.mozilla.org/en-US/docs/Web/HTTP"], ["Go by Example", "https://gobyexample.com/"]];
+
+const ALL = LEVELS.flatMap(lv => lv.lessons.map(x => Object.assign(x, { after: !!lv.after, lv })));
+ALL.forEach((l, i) => { l.n = i + 1; l.d = String(i + 1).padStart(2, "0") + "-" + l.k; });
+// The notes and documentation folders sit next to this page locally and on GitHub Pages. A lone copy shared anywhere else has neither, so their links stay off there.
+const LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname) || /\.github\.io$/i.test(location.hostname);
+const DOC = "documentation/";
+const LEVEL0 = [["niyom", "নিয়ম"], ["age-ja-jana-lagbe", "আগে যা জানা লাগবে"], ["setup", "Setup"], ["age-kichu-shikhecho", "আগে কিছু শিখেছ?"], ["porishkar-rakho", "পরিষ্কার রাখো"], ["cheat-sheet", "Cheat sheet"]];
+
+const KEY = "backend-roadmap-v1";
+let state = { done: {}, goal: "all" };
+let canSave = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && saved.done) state = { done: saved.done, goal: saved.goal === "fast" ? "fast" : "all" };
+} catch (e) { canSave = false; }
+const $ = id => document.getElementById(id);
+let toastTimer;
+const say = (m, keep) => {
+  clearTimeout(toastTimer);
+  $("toast").textContent = m;
+  if (!keep) toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 4000);
+};
+const NOSAVE = "এই browser progress save করতে দিচ্ছে না। Progress copy করে রাখো।";
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { say(NOSAVE, true); }
+}
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const full = u => /^https/.test(u) ? u : K + u;
+const link = (t, u, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const bnLink = (page, cls) => LOCAL ? link("বাংলায় পড়ো", DOC + page, cls) : "";
+const CHEV = `<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const codeHtml = (s, name) => `<div class="code">${name ? `<span class="fname">${esc(name)}</span>` : ""}<pre><code>${s.split("\n").map(x => /^\s*#/.test(x) ? `<span class="c">${esc(x)}</span>` : esc(x)).join("\n")}</code></pre><button class="copy" type="button">Copy</button></div>`;
+const check = ([id, text, url]) =>
+  `<li><label class="chk" for="c-${id}"><input class="box" type="checkbox" id="c-${id}" data-id="${id}"><span>${fmt(text)}${url ? " " + link("শেখো", url, "shekho") : ""}</span></label></li>`;
+
+function lessonHtml(l) {
+  const row = (k, v, c) => v ? `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>` : "";
+  const f = v => v && fmt(v);
+  const subs = l.subs && `<ul class="checks">${l.subs.map((s, i) => check([`${l.k}-${i}`, s])).join("")}</ul>`;
+  const read = [l.soon ? "" : bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
+  const notes = LOCAL && l.notes && l.notes.map(([t, u]) => link(t, "notes/" + u, "chip")).join("");
+  return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}">
+    <input class="tick" type="checkbox" id="c-${l.k}" data-id="${l.k}" aria-label="Lesson ${l.n}, ${esc(l.t)}: শেষ">
+    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3>${l.soon ? `<span class="tag soon">শীঘ্রই</span>` : ""}<span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
+      <div class="body"><dl>${row("কেন", f(l.why))}${row("বিষয়", f(l.topic))}${row("File", l.files && `<div class="files">${l.files.map(([n, c]) => codeHtml(c, n)).join("")}</div>`)}${row("Command", l.cmd && codeHtml(l.cmd))}${row("Lab", f(l.lab))}${row("তালিকা", subs)}${row("ভাঙো", f(l.brk))}${row("নোট", f(l.note))}${row("Code", f(l.ms))}${row("Pass", f(l.pass), "pass")}${row("Docs", read && `<div class="chips">${read}</div>`)}${row("Notes", notes && `<div class="chips">${notes}</div>`)}${row("Folder", l.folder ? f(l.folder) : `<code>${l.d}</code>`)}</dl></div>
+    </details></li>`;
+}
+
+function build() {
+  const sub = (id, title, inner, page) => `<div class="sub" id="${id}"><div class="sub-head"><h3>${title}</h3>${page === false ? "" : bnLink(page || `level-0/${id}.html`, "bnlink")}</div>${inner}</div>`;
+  let html = `<section class="lv" id="level-0"><div class="lv-head"><h2>Level 0: প্রস্তুতি</h2></div>
+    ${sub("niyom", "নিয়ম", `<ol class="rules">${RULES.map(r => `<li>${fmt(r)}</li>`).join("")}</ol>`)}
+    <div class="two">${sub("age-ja-jana-lagbe", "আগে যা জানা লাগবে", `<ul class="checks">${BASE.map(check).join("")}</ul>`)}${sub("setup", "Setup", `<ul class="checks">${SETUP.map(check).join("")}</ul>`)}</div>
+    ${sub("age-kichu-shikhecho", "আগে কিছু শিখেছ?", `<p class="muted">Docs না দেখে ৫টাই পারলে <code>backend/code/lesson-02</code> copy করে Lesson 3 থেকে শুরু করো।</p><ul class="checks" style="margin-top:.75rem">${QUICK.map(check).join("")}</ul>`)}
+    ${sub("porishkar-rakho", "পরিষ্কার রাখো", `<div class="clusters">${CLEAN.map(([t, c]) => `<div><p>${fmt(t)}</p>${codeHtml(c)}</div>`).join("")}</div>`)}
+    ${sub("cheat-sheet", "Cheat sheet", `<p class="muted">সব command, status code আর error-এর চেহারা এক পাতায়। ক্লান্ত দিনে শুধু এটুকু পড়লেও চলবে।</p>`)}
+  </section>`;
+  LEVELS.forEach(lv => {
+    const a = lv.lessons[0].n, b = lv.lessons[lv.lessons.length - 1].n;
+    html += `<section class="lv" id="level-${lv.n}" data-level="${lv.n}">
+      <div class="lv-head"><div><h2>Level ${lv.n}: ${esc(lv.name)}</h2><p class="meta">Lesson ${a}-${b}, ${esc(lv.time)}</p></div>
+        <div class="lv-prog"><span data-level-count="${lv.n}"></span><span class="bar"><i data-level-bar="${lv.n}"></i></span></div></div>
+      <ol class="lessons">${lv.lessons.map(lessonHtml).join("")}</ol></section>`;
+  });
+  html += `<section class="lv" id="er-por"><div class="lv-head"><div><h2>এরপর</h2><p class="meta">দরকার হলে</p></div></div>
+    <ul class="checks" style="margin-top:1.25rem">${BOSS.map(check).join("")}</ul>
+    ${sub("resources", "সব সময় কাজে লাগবে", `<div class="chips">${RESOURCES.map(([t, u]) => link(t, u, "chip")).join("")}</div>`, false)}</section>`;
+  $("levels").innerHTML = html;
+
+  let side = `<section><p class="gh"><span>Level 0: প্রস্তুতি</span></p><ul>${LEVEL0.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></section>`;
+  LEVELS.forEach(lv => {
+    side += `<section data-level="${lv.n}"><p class="gh"><span>Level ${lv.n}: ${esc(lv.name)}</span><span class="n" data-side-count="${lv.n}"></span></p><ul>${lv.lessons.map(l =>
+      `<li><a href="#lesson-${l.n}" data-open="${l.n}" data-side="${l.n}"><i class="mk"></i><span>${l.n}. ${esc(l.t)}</span></a></li>`).join("")}</ul></section>`;
+  });
+  side += `<section><p class="gh"><span>এরপর</span></p><ul><li><a href="#er-por">দরকার হলে</a></li><li><a href="#resources">সব সময় কাজে লাগবে</a></li></ul></section>`;
+  $("side").innerHTML = side;
+
+  $("track").innerHTML = LEVELS.map(lv => `<div class="tg" data-level="${lv.n}"><b>Level ${lv.n}</b><ol>${lv.lessons.map(l =>
+    `<li><a class="cell" href="#lesson-${l.n}" data-open="${l.n}" data-cell="${l.n}">${l.n}</a></li>`).join("")}</ol></div>`).join("") +
+    `<ul class="legend" aria-hidden="true"><li><i class="cell done"></i>শেষ</li><li><i class="cell next"></i>এখন</li><li><i class="cell"></i>বাকি</li></ul>`;
+}
+
+const nowHtml = l => `<p class="lbl">এখন</p><h2>Lesson ${l.n}: ${esc(l.t)}</h2><p class="meta">Level ${l.lv.n}: ${esc(l.lv.name)}</p>
+  <p class="why">${fmt(l.why)}</p><p class="pass"><b>Pass:</b> ${fmt(l.pass)}</p>
+  <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${l.soon ? "" : bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
+
+function paint() {
+  const mine = ALL.filter(l => state.goal === "all" || !l.after);
+  const isDone = l => !!state.done[l.k];
+  const next = mine.find(l => !isDone(l));
+  const done = mine.filter(isDone).length;
+  document.querySelectorAll("input[data-id]").forEach(c => { c.checked = !!state.done[c.dataset.id]; });
+  ALL.forEach(l => {
+    const st = isDone(l) ? "done" : l === next ? "next" : "";
+    const li = $("lesson-" + l.n);
+    li.classList.toggle("is-done", isDone(l));
+    li.classList.toggle("is-next", l === next);
+    li.querySelector("[data-now]").hidden = l !== next;
+    const cell = document.querySelector(`[data-cell="${l.n}"]`);
+    cell.className = "cell" + (st ? " " + st : "");
+    cell.setAttribute("aria-label", `Lesson ${l.n}, ${l.t}, ${isDone(l) ? "শেষ" : l === next ? "এখন" : "বাকি"}`);
+    cell.title = l.t;
+    const s = document.querySelector(`[data-side="${l.n}"]`);
+    s.classList.toggle("done", isDone(l));
+    s.classList.toggle("next", l === next);
+  });
+  LEVELS.forEach(lv => {
+    const hide = state.goal === "fast" && !!lv.after;
+    document.querySelectorAll(`[data-level="${lv.n}"]`).forEach(e => { e.hidden = hide; });
+    const d = lv.lessons.filter(isDone).length, t = lv.lessons.length;
+    document.querySelector(`[data-level-count="${lv.n}"]`).textContent = `${d} / ${t} শেষ`;
+    document.querySelector(`[data-level-bar="${lv.n}"]`).style.width = (100 * d / t) + "%";
+    document.querySelector(`[data-side-count="${lv.n}"]`).textContent = `${d}/${t}`;
+  });
+  $("count").textContent = `${done} / ${mine.length} lesson শেষ`;
+  $("bar").firstElementChild.style.width = (100 * done / mine.length) + "%";
+  $("bar").setAttribute("aria-valuemax", mine.length);
+  $("bar").setAttribute("aria-valuenow", done);
+  document.querySelectorAll("[data-goal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.goal === state.goal)));
+  const fast = state.goal === "fast";
+  $("now").innerHTML = next ? nowHtml(next)
+    : `<p class="lbl">সব শেষ</p><h2>${fast ? "শুরু, auth আর permission-এর সব lesson শেষ।" : "সব lesson শেষ।"}</h2>
+       <p class="why">${fast ? "Level 4-6 দেখতে উপরে “সব lesson” বাছো।" : "নিচের list থেকে পরের কাজ বাছো।"}</p>
+       <div class="acts"><a class="btn" href="#er-por">এরপর দেখো</a></div>`;
+  return next;
+}
+function openLesson(n) { const li = $("lesson-" + n); if (li) li.querySelector("details").open = true; }
+function setDone(id, on) { if (on) state.done[id] = true; else delete state.done[id]; save(); }
+
+async function copyCode(b) {
+  const pre = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Copy হয়েছে"; }
+  catch (err) {
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    b.textContent = "Select হয়েছে, Ctrl+C দাও";
+  }
+  setTimeout(() => { b.textContent = "Copy"; }, 1800);
+}
+
+// Code colors: prism.js from the documentation, the language from the file name above a block
+// (a block without one is a command). A copy of this page on its own stays plain.
+function colorCode() {
+  const codes = document.querySelectorAll(".code code");
+  if (!LOCAL || !codes.length) return;
+  window.Prism = window.Prism || { manual: true };
+  const s = document.createElement("script");
+  s.src = DOC + "assets/prism.js";
+  s.onload = () => {
+    const P = window.Prism;
+    if (!P || typeof P.languageOfLabel !== "function") return;
+    codes.forEach(c => {
+      const name = c.closest(".code").querySelector(".fname");
+      const lang = c.dataset.lang || (name ? P.languageOfLabel(name.textContent, c.textContent) : "bash");
+      if (!P.languages[lang]) return;
+      c.classList.add("language-" + lang);
+      P.highlightElement(c);
+    });
+  };
+  document.head.append(s);
+}
+
+build();
+colorCode();
+const first = paint();
+const fromHash = (location.hash.match(/^#lesson-(\d+)$/) || [])[1];
+if (fromHash) openLesson(fromHash); else if (first) openLesson(first.n);
+if (!canSave) say(NOSAVE, true);
+
+document.addEventListener("change", e => {
+  if (!e.target.matches("input[data-id]")) return;
+  setDone(e.target.dataset.id, e.target.checked);
+  const next = paint();
+  if (next) openLesson(next.n);
+});
+document.addEventListener("click", e => {
+  const open = e.target.closest("[data-open]");
+  if (open) openLesson(open.dataset.open);
+  const goal = e.target.closest("[data-goal]");
+  if (goal) { state.goal = goal.dataset.goal; save(); paint(); }
+  const fin = e.target.closest("[data-finish]");
+  if (fin) {
+    const l = ALL.find(x => x.k === fin.dataset.finish);
+    setDone(l.k, true);
+    const next = paint();
+    if (next) openLesson(next.n);
+    say(next ? `Lesson ${l.n} শেষ। এখন Lesson ${next.n}।` : `Lesson ${l.n} শেষ।`);
+    const again = $("now").querySelector("[data-finish], .btn");
+    if (again) again.focus();
+  }
+  const cp = e.target.closest(".copy");
+  if (cp) copyCode(cp);
+});
+$("toggle").addEventListener("click", () => {
+  const all = [...document.querySelectorAll(".lesson details")];
+  const open = all.some(d => !d.open);
+  all.forEach(d => { d.open = open; });
+  $("toggle").textContent = open ? "সব বন্ধ করো" : "সব খোলো";
+});
+$("copy").addEventListener("click", async () => {
+  const nums = ALL.filter(l => state.done[l.k]).map(l => l.n);
+  const other = [...BASE, ...SETUP, ...QUICK, ...BOSS].filter(([id]) => state.done[id]).map(([id]) => id);
+  const subs = ALL.flatMap(l => (l.subs || []).map((s, i) => `${l.k}-${i}`).filter(id => state.done[id]));
+  let text = `backend roadmap progress. Sesh lesson: ${nums.length ? nums.join(", ") : "ekhono na"}.`;
+  if (other.length) text += ` Aro: ${other.join(", ")}.`;
+  if (subs.length) text += ` Bhanga-thik: ${subs.join(", ")}.`;
+  try { await navigator.clipboard.writeText(text); say("Copy হয়েছে।"); }
+  catch (err) { say(text, true); }
+});
+
+// The sidebar marks the lesson or part that is on screen now.
+const side = $("side");
+const atBottom = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || atBottom()) return;
+    const a = side.querySelector(`a[href="#${e.target.id}"]`);
+    if (!a) return;
+    side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+    a.setAttribute("aria-current", "location");
+    if (side.offsetParent) {
+      const r = a.getBoundingClientRect(), sr = side.getBoundingClientRect();
+      if (r.top < sr.top + 48 || r.bottom > sr.bottom - 48) side.scrollTop += r.top - sr.top - sr.height / 3;
+    }
+  }), { rootMargin: "-25% 0px -70% 0px" });
+  document.querySelectorAll(".lesson, .sub, #er-por").forEach(el => io.observe(el));
+  // At the very bottom the last part never reaches the marked band, so mark it here.
+  addEventListener("scroll", () => {
+    if (!atBottom()) return;
+    const last = [...document.querySelectorAll(".sub, #er-por")].filter(el => el.getBoundingClientRect().top < innerHeight).pop();
+    const a = last && side.querySelector(`a[href="#${last.id}"]`);
+    if (a && !a.hasAttribute("aria-current")) {
+      side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+      a.setAttribute("aria-current", "location");
+    }
+  }, { passive: true });
+}
+</script>
+</body>
+</html>
