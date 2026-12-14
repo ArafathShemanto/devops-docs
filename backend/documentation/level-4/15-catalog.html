@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 15: Catalog: খোঁজা, filter, page | Backend রোডম্যাপ</title>
+<meta name="description" content="Level 4-এ দোকান সত্যিকারের দোকান হয়: product, ছবি, cart, order, টাকা। শুরু দোকানের মূল পাতা দিয়ে, product list। আজ product module: নামে খোঁজা, category আর দামে filter, তিন রকম sort, আর দুই রকম page: page নম্বর (offset) আর cursor। সাথে demo catalog-এ ১২টা product।">
+<meta name="theme-color" content="#030712">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="stylesheet" href="../assets/offline.css">
+<link rel="stylesheet" href="../assets/anim.css">
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/perfect-scrollbar.min.js" defer></script>
+<script src="../assets/docs.js" defer></script>
+<script src="../assets/anim.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a>
+<header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../index.html" aria-label="Backend রোডম্যাপ, প্রথম পাতা" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Backend</span><span class="text-[15px] text-gray-400">রোডম্যাপ</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">২৬টা lesson</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header>
+<div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">Level 4: দোকানের কাজ</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">Lesson 15</li></ol></div>
+<div class="grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0">
+<aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 0: প্রস্তুতি</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">শুরু</a></li><li class="-ms-px flex"><a href="../level-0/niyom.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">নিয়ম</a></li><li class="-ms-px flex"><a href="../level-0/age-ja-jana-lagbe.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে যা জানা লাগবে</a></li><li class="-ms-px flex"><a href="../level-0/setup.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Setup</a></li><li class="-ms-px flex"><a href="../level-0/age-kichu-shikhecho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে কিছু শিখেছ?</a></li><li class="-ms-px flex"><a href="../level-0/porishkar-rakho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">পরিষ্কার রাখো</a></li><li class="-ms-px flex"><a href="../level-0/cheat-sheet.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Cheat sheet</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 1: শুরু</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-1/01-first-api.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">1. খালি folder থেকে প্রথম API</a></li><li class="-ms-px flex"><a href="../level-1/02-layout-config.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">2. Folder সাজানো আর config</a></li><li class="-ms-px flex"><a href="../level-1/03-postgres.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">3. PostgreSQL-এর সাথে জোড়া</a></li><li class="-ms-px flex"><a href="../level-1/04-api-rules.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">4. API-র নিয়ম</a></li><li class="-ms-px flex"><a href="../level-1/05-db-design.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">5. দোকানের database design</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 2: Auth</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-2/06-register.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">6. Register: নতুন account</a></li><li class="-ms-px flex"><a href="../level-2/07-login.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">7. Login: access আর refresh token</a></li><li class="-ms-px flex"><a href="../level-2/08-refresh.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">8. Refresh, logout, চুরি ধরা</a></li><li class="-ms-px flex"><a href="../level-2/09-verify-reset.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">9. Email verify আর password reset</a></li><li class="-ms-px flex"><a href="../level-2/10-cookie-cors.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">10. Cookie, header, CORS</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 3: Permission</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-3/11-rbac.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">11. Role আর permission table</a></li><li class="-ms-px flex"><a href="../level-3/12-require-permission.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">12. RequirePermission: 401 বনাম 403</a></li><li class="-ms-px flex"><a href="../level-3/13-ownership.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">13. নিজের জিনিস: IDOR</a></li><li class="-ms-px flex"><a href="../level-3/14-user-admin.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">14. User management আর audit log</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 4: দোকানের কাজ</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-4/15-catalog.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">15. Catalog: খোঁজা, filter, page</a></li><li class="-ms-px flex"><a href="../level-4/16-upload.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">16. Product-এর ছবি upload</a></li><li class="-ms-px flex"><a href="../level-4/17-cart.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">17. Cart: রাখা, বদলানো, stock-এর চেক</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এরপর</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../er-por/er-por.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">দরকার হলে</a></li><li class="-ms-px flex"><a href="../er-por/resources.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">সব সময় কাজে লাগবে</a></li></ul></div></nav></div></div></aside>
+<div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div>
+<main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]">
+<article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 4: দোকানের কাজ</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Lesson 15: Catalog: খোঁজা, filter, page</h1><p class="mt-2 font-mono text-xs/6 text-gray-400">সপ্তাহ ৪-৫, folder <code>shopapi</code></p><p data-slot="docs-lead" class="mt-6 text-base/7 text-pretty text-gray-300">Level <span class="whitespace-nowrap">4-এ</span> দোকান সত্যিকারের দোকান হয়: product, ছবি, cart, order, টাকা। শুরু দোকানের মূল পাতা দিয়ে, product list। আজ <code>product</code> module: নামে খোঁজা, category আর দামে filter, তিন রকম sort, আর দুই রকম page: page নম্বর (offset) আর cursor। সাথে demo <span class="whitespace-nowrap">catalog-এ</span> ১২টা product।</p>
+<section id="ek-minute" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#ek-minute" aria-label="“এক মিনিটে” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>এক মিনিটে</h2><div data-slot="docs-prose" class="mt-4"><div class="rounded-xl bg-white/2.5 px-5 py-4 inset-ring inset-ring-white/10 docs-flow"><ul><li><code>GET /products</code> সবার জন্য খোলা: <code>q</code>, <code>category</code>, <code>min_price</code>, <code>max_price</code>, <code>in_stock</code>, <code>sort</code>, <code>order</code>, আর <code>page</code> অথবা <code>cursor</code>। ভুল <span class="whitespace-nowrap">query-তে</span> 400।</li><li>Offset: "প্রথম ৪০টা বাদ দিয়ে দাও", database সেগুলো পড়ে ফেলে দেয়। Cursor: "id <span class="whitespace-nowrap">6-এর</span> পরে থেকে দাও", index সোজা সেখানে যায়। <span class="whitespace-nowrap">Cursor-এ</span> <code>(দাম, id)</code>, তাই একই দামের দুটো <span class="whitespace-nowrap">product-ও</span> ঠিক ক্রমে আসে।</li><li><span class="whitespace-nowrap"><code>sort</code>-এর</span> মান <span class="whitespace-nowrap">SQL-এর</span> লেখায় বসে, তাই শুধু <span class="whitespace-nowrap">allowlist-এর</span> তিনটা নাম চলে। Product বদলায় <code>product:write</code>, মোছে <code>product:delete</code> (soft delete), stock বদলায় <code>stock:write</code>।</li></ul><p class="mt-3 text-gray-400">বইয়ের দোকানের তাক: "বাঁ থেকে ৪১ নম্বর বই" খুঁজতে প্রথম ৪০টা গুনতে হয় (offset)। কিন্তু শেষ যে বইটা দেখেছিলে, তার পাশে একটা bookmark রাখলে পরের বার সোজা সেখান থেকে শুরু (cursor)।</p></div></div></section>
+<section id="chokhe-dekho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#chokhe-dekho" aria-label="“চোখে দেখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>চোখে দেখো</h2><div data-slot="docs-prose" class="mt-4"><figure class="anim" data-slot="anim" tabindex="0" aria-label="Offset বনাম cursor: দামে সাজানো ১১টা product"><p class="anim-title">Offset বনাম cursor: দামে সাজানো ১১টা product</p><div class="anim-stage"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" role="img" aria-label="Offset বনাম cursor: দামে সাজানো ১১টা product"><defs><marker id="b15a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-acc"/></marker><marker id="b15o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-ok"/></marker><marker id="b15b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker><marker id="b15g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text x="12" y="32" class="ts">products, দামে সাজানো (sort=price): উপরে id, নিচে দাম টাকায়, বাঁয়ে সবচেয়ে সস্তা</text>
+<g data-c="1:hl;2:bad;3-6:dim"><rect x="12" y="46" width="56" height="54" rx="8"/><text x="40" y="69" text-anchor="middle" class="tm">id 8</text><text x="40" y="90" text-anchor="middle" class="ts">499</text></g>
+<g data-c="1:hl;2:bad;3-6:dim"><rect x="76" y="46" width="56" height="54" rx="8"/><text x="104" y="69" text-anchor="middle" class="tm">id 9</text><text x="104" y="90" text-anchor="middle" class="ts">899</text></g>
+<g data-c="1:hl;2:bad;3-6:dim"><rect x="140" y="46" width="56" height="54" rx="8"/><text x="168" y="69" text-anchor="middle" class="tm">id 5</text><text x="168" y="90" text-anchor="middle" class="ts">1999</text></g>
+<g data-c="1:hl;2:bad;3:dim;4:hl;5-6:dim"><rect x="204" y="46" width="56" height="54" rx="8"/><text x="232" y="69" text-anchor="middle" class="tm">id 6</text><text x="232" y="90" text-anchor="middle" class="ts">2499</text></g>
+<g data-c="1:warn;2:hl;3:ok;4:bad;5-6:dim"><rect x="268" y="46" width="56" height="54" rx="8"/><text x="296" y="69" text-anchor="middle" class="tm">id 7</text><text x="296" y="90" text-anchor="middle" class="ts">2499</text></g>
+<g data-c="1:dim;2:hl;3:ok;4-6:dim"><rect x="332" y="46" width="56" height="54" rx="8"/><text x="360" y="69" text-anchor="middle" class="tm">id 10</text><text x="360" y="90" text-anchor="middle" class="ts">4500</text></g>
+<g data-c="1:dim;2:hl;3:ok;4-6:dim"><rect x="396" y="46" width="56" height="54" rx="8"/><text x="424" y="69" text-anchor="middle" class="tm">id 11</text><text x="424" y="90" text-anchor="middle" class="ts">5200</text></g>
+<g data-c="1:dim;2:hl;3:ok;4-6:dim"><rect x="460" y="46" width="56" height="54" rx="8"/><text x="488" y="69" text-anchor="middle" class="tm">id 2</text><text x="488" y="90" text-anchor="middle" class="ts">9999</text></g>
+<g data-c="1:dim;2:warn;3:warn;4:dim;5:ok;6:dim"><rect x="524" y="46" width="56" height="54" rx="8"/><text x="552" y="69" text-anchor="middle" class="tm">id 1</text><text x="552" y="90" text-anchor="middle" class="ts">12999</text></g>
+<g data-c="1-4:dim;5:ok;6:dim"><rect x="588" y="46" width="56" height="54" rx="8"/><text x="616" y="69" text-anchor="middle" class="tm">id 4</text><text x="616" y="90" text-anchor="middle" class="ts">15499</text></g>
+<g data-c="1-4:dim;5:ok;6:dim"><rect x="652" y="46" width="56" height="54" rx="8"/><text x="680" y="69" text-anchor="middle" class="tm">id 3</text><text x="680" y="90" text-anchor="middle" class="ts">21999</text></g>
+
+<path d="M264,40 L264,108" class="ln acc" data-on="3-4"/>
+<text x="136" y="126" text-anchor="middle" class="ts tacc" data-on="1">page 1: পাঠানো</text>
+<text x="296" y="126" text-anchor="middle" class="ts twarn" data-on="1">+১: শুধু দেখা</text>
+<text x="136" y="126" text-anchor="middle" class="ts tbad" data-on="2">পড়ে ফেলে দেওয়া (OFFSET 4)</text>
+<text x="392" y="126" text-anchor="middle" class="ts tacc" data-on="2">page 2</text>
+<text x="552" y="126" text-anchor="middle" class="ts twarn" data-on="2-3">+১</text>
+<text x="186" y="126" text-anchor="middle" class="ts tacc" data-on="3">cursor: id 6-এর পরে</text>
+<text x="392" y="126" text-anchor="middle" class="ts tok-t" data-on="3">page 2, একই ৪টা</text>
+<text x="330" y="126" text-anchor="middle" class="ts tbad" data-on="4">id ছাড়া: Lego বাদ পড়ত</text>
+<text x="616" y="126" text-anchor="middle" class="ts tok-t" data-on="5">page 3: শেষ</text>
+<rect x="12" y="144" width="696" height="142" rx="10" class="hd"/>
+<g data-on="1">
+  <text x="28" y="174" class="tm">GET /api/v1/products?sort=price&amp;per_page=4</text>
+  <text x="28" y="202" class="tm">ORDER BY price_paisa ASC, id ASC LIMIT 5</text>
+  <text x="28" y="232" class="ts">৪টা চাই, আনি ৫টা। পঞ্চমটা এলে পরের page আছে; সেটা পাঠাই না, শুধু জানি।</text>
+  <text x="28" y="266" class="tm tok-t">"next_cursor": "cHJpY2V8YXNjfDZ8MjQ5OTAw"  =  price|asc|6|249900</text>
+</g>
+<g data-on="2">
+  <text x="28" y="174" class="tm">?page=2  →  ORDER BY price_paisa, id  LIMIT 5 OFFSET 4</text>
+  <text x="28" y="204" class="ts">Database প্রথম ৪টা row পড়ে, ফেলে দেয়, তারপর পরের ৪টা দেয়।</text>
+  <text x="28" y="232" class="ts">page 1000 হলে ৩৯৯৬টা row পড়ে ফেলে দেওয়া, প্রতিবার।</text>
+  <text x="28" y="260" class="ts">আর দেখার মাঝে নতুন product এলে সব row এক ঘর সরে: একই জিনিস দুই page-এ আসে।</text>
+</g>
+<g data-on="3">
+  <text x="28" y="174" class="tm">?cursor=cHJpY2V8…  →  WHERE (price_paisa, id) &gt; (249900, 6)</text>
+  <text x="28" y="204" class="ts">Index products_price_id সোজা id 6-এর পরের জায়গায় যায়। আগের row পড়তেই হয় না।</text>
+  <text x="28" y="232" class="ts">Page যত দূরেই হোক, খরচ একই। উত্তরে meta নেই: total গোনার COUNT লাগে না।</text>
+  <text x="28" y="266" class="tm tok-t">Lego, Go book, Database Internals, Symphony</text>
+</g>
+<g data-on="4">
+  <text x="28" y="174" class="tm tbad">WHERE price_paisa &gt; 249900        (id ছাড়া)</text>
+  <text x="28" y="204" class="ts">Lego-র দামও 249900, ঠিক Remote Control Car-এর মতো।</text>
+  <text x="28" y="232" class="ts">শুধু দাম দেখলে Lego কোনো page-এই আসত না। (দাম, id) জোড়া unique, ক্রম একটাই।</text>
+  <text x="28" y="266" class="tm tok-t">(price_paisa, id) &gt; (249900, 6)  →  id 7 Lego আসে</text>
+</g>
+<g data-on="5">
+  <text x="28" y="174" class="tm">?cursor=…  →  Walton, Xiaomi, Samsung</text>
+  <text x="28" y="202" class="tm tok-t">"next_cursor": null</text>
+  <text x="28" y="232" class="ts">৫টা চেয়ে ৩টা এল: পরের page নেই, তাই cursor-ও নেই। App এখানে আরও-বোতাম লুকায়।</text>
+</g>
+<g data-on="6">
+  <text x="28" y="174" class="tm">GET /api/v1/products?sort=password_hash</text>
+  <text x="28" y="202" class="tm tbad">400 {"error":"sort must be one of: created_at, price, name"}</text>
+  <text x="28" y="232" class="ts">ORDER BY-তে column-এর নাম $1 দিয়ে বসে না, SQL-এর লেখাতেই যায়।</text>
+  <text x="28" y="260" class="ts">তাই শুধু sortColumns map-এর তিনটা নাম চলে, বাকি সব 400। কেন, ভাঙো অংশে দেখবে।</text>
+</g></svg></div><ol class="anim-caps" aria-live="polite"><li>দামে সাজানো ১১টা product, প্রতি <span class="whitespace-nowrap">page-এ</span> ৪টা। Server আনে ৫টা: পঞ্চমটা বলে পরের page আছে। শেষ পাঠানো row থেকে cursor।</li><li>Page নম্বর দিয়ে (<code>page=2</code>): database প্রথম ৪টা পড়ে ফেলে দেয়। Page যত পেছনে, তত বেশি ফেলে দেওয়া।</li><li>Cursor দিয়ে: <code>WHERE (price_paisa, id) &gt; (249900, 6)</code>। Index সোজা id <span class="whitespace-nowrap">6-এর</span> পরে যায়, আর আসে একই চারটা product।</li><li><span class="whitespace-nowrap">Cursor-এ</span> id কেন: Lego আর Remote Control <span class="whitespace-nowrap">Car-এর</span> দাম একই। শুধু দাম দেখলে Lego হারিয়ে যেত।</li><li>শেষ page: ৩টা এল, <code>next_cursor</code> null।</li><li>ভুল <code>sort</code>: <span class="whitespace-nowrap">allowlist-এ</span> নেই, 400। <span class="whitespace-nowrap">Column-এর</span> নাম <span class="whitespace-nowrap">SQL-এর</span> লেখায় যায়, তাই পাহারাও এখানে।</li></ol></figure></div></section>
+<section id="bojho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bojho" aria-label="“বোঝো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>বোঝো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>মান কখনো <span class="whitespace-nowrap">SQL-এর</span> লেখায় না।</strong> <code>q</code>, <code>category</code>, দাম, সব <code>?</code> placeholder দিয়ে যায় (Lesson 3)। <span class="whitespace-nowrap"><code>q</code>-এর</span> <code>%</code> আর <code>_</code> <span class="whitespace-nowrap">ILIKE-এর</span> wildcard, তাই escape করি: <code>?q=100%</code> খোঁজে লেখা "100%", "100 আর তারপর যা খুশি" না। Category আসে slug দিয়ে (<code>toys</code>), id দিয়ে না: slug সবার <span class="whitespace-nowrap">database-এ</span> এক, id না।</p><p><strong><span class="whitespace-nowrap">Sort-এর</span> allowlist।</strong> <span class="whitespace-nowrap"><code>ORDER BY</code>-তে</span> <span class="whitespace-nowrap">column-এর</span> নাম <code>$1</code> দিয়ে বসানো যায় না: placeholder শুধু মান নেয়, নাম না। তাই নামটা <span class="whitespace-nowrap">SQL-এর</span> লেখাতেই যায়, আর সেই লেখা আসে শুধু <code>sortColumns</code> map থেকে: client বলে <code>price</code>, <span class="whitespace-nowrap">SQL-এ</span> যায় <code>price_paisa</code>। <span class="whitespace-nowrap">Map-এ</span> না থাকলে 400। Query parameter ভুল, তাই 400, 422 না (Lesson 4: 422 শুধু JSON <span class="whitespace-nowrap">body-র</span> নিয়ম ভাঙলে)।</p><p><strong><span class="whitespace-nowrap">Offset-এর</span> দাম।</strong> <code>LIMIT 20 OFFSET 4000</code> মানে database ৪০২০টা row পড়ে, প্রথম ৪০০০টা ফেলে দেয়। Page যত পেছনে, তত ধীর। আর দেখার মাঝে কেউ নতুন product যোগ করলে সব row এক ঘর সরে: page <span class="whitespace-nowrap">2-তে</span> page <span class="whitespace-nowrap">1-এর</span> শেষ জিনিস আবার আসে। তবু page নম্বরের দরকার আছে: "৪ <span class="whitespace-nowrap">page-এর</span> ৩ নম্বর" দেখানো যায়, যেকোনো <span class="whitespace-nowrap">page-এ</span> লাফানো যায়। তাই দুটোই রাখি।</p><p><strong>Cursor কী।</strong> শেষ পাঠানো <span class="whitespace-nowrap">row-এর</span> <span class="whitespace-nowrap">sort-এর</span> মান আর id, সাথে sort আর order, <span class="whitespace-nowrap">base64url-এ</span> মোড়া: <code>price|asc|6|249900</code>। পরের <span class="whitespace-nowrap">request-এ</span> <code>WHERE (price_paisa, id) &gt; (249900, 6)</code>, আর index <code>(price_paisa, id)</code> সোজা সেখানে যায়। Client cursor খুলে দেখে না, যেমন পেয়েছে তেমন ফেরত পাঠায়। অন্য <span class="whitespace-nowrap">sort-এর</span> cursor পাঠালে "এর পরে" কথাটার মানে থাকে না, তাই 400।</p><p><strong>id কেন সাথে।</strong> দুটো <span class="whitespace-nowrap">product-এর</span> দাম এক হতে পারে (Remote Control Car আর Lego, দুটোই 249900)। শুধু <code>price_paisa &gt; 249900</code> লিখলে Lego কোনো <span class="whitespace-nowrap">page-এই</span> আসত না। <code>(price_paisa, id)</code> জোড়া unique, তাই ক্রম একটাই: কিছু বাদ পড়ে না, কিছু দুবার আসে না। <span class="whitespace-nowrap">Index-গুলোতেও</span> তাই শেষে id।</p><p><strong>একটা বেশি আনা।</strong> <code>per_page</code> ৪ হলে <code>LIMIT 5</code>। পঞ্চম row এলে পরের page আছে: <code>next_cursor</code> দিই, <span class="whitespace-nowrap">row-টা</span> পাঠাই না। না এলে <code>next_cursor: null</code>। "আর আছে কি?" জানতে আলাদা <code>COUNT</code> লাগে না। Page নম্বরে <span class="whitespace-nowrap"><code>meta</code>-র</span> total লাগে, তাই সেখানে <code>COUNT</code> চলে; <span class="whitespace-nowrap">cursor-এ</span> চলে না।</p><p><strong>প্রতিটা index একটা কাজের জন্য।</strong> <code>ILIKE '%galaxy%'</code>: সাধারণ B-tree index শুধু শুরু থেকে মেলাতে পারে (<code>'galaxy%'</code>)। <code>pg_trgm</code> নাম কেটে তিন অক্ষরের টুকরো বানায় ("gal", "ala", ...), আর GIN index সেই টুকরো খোঁজে। বাকি তিনটা: category, <code>(created_at, id)</code>, <code>(price_paisa, id)</code>। নামের <span class="whitespace-nowrap">sort-এর</span> index নেই: যে index কেউ খুব একটা ব্যবহার করে না, সে শুধু প্রতিটা INSERT ধীর করে।</p><p><strong>কে কী বদলায়।</strong> বানানো আর বদলানো <code>product:write</code> (owner, manager), মোছা <code>product:delete</code> (শুধু owner), stock <code>stock:write</code> (<span class="whitespace-nowrap">staff-ও</span>)। Create আর PUT stock ছোঁয় না: শুরু 0, বদলায় শুধু <span class="whitespace-nowrap"><code>PATCH /stock</code>-এ</span>, row lock করে, <span class="whitespace-nowrap">audit-সহ</span> (Lesson <span class="whitespace-nowrap">14-এর</span> মতো)। গুদামের হিসাব কে কবে বদলাল, সব খাতায়।</p><p><strong>Soft delete আর বন্ধ product।</strong> <code>DELETE</code> row মোছে না, <span class="whitespace-nowrap"><code>deleted_at</code>-এ</span> সময় বসায়; GORM এরপর প্রতিটা <span class="whitespace-nowrap">query-তে</span> নিজেই <code>deleted_at IS NULL</code> যোগ করে। Row থাকে, কারণ পুরনো order সেই <span class="whitespace-nowrap">product-কে</span> দেখায় (Lesson 18)। বন্ধ (<code>is_active = false</code>) আলাদা জিনিস: বিক্রি থামানো, customer দেখে না, manager দেখে যাতে আবার চালু করতে পারে। Route খোলা, তাই <code>RequirePermission</code> না: <code>auth.Can</code> শুধু জিজ্ঞেস করে, token আর permission থাকলে বেশি দেখায়।</p></div></section>
+<section id="hate-koro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#hate-koro" aria-label="“হাতে করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>হাতে করো</h2><div data-slot="docs-prose" class="mt-4"><p>আজ নতুন module <code>product</code>, একটা migration, <span class="whitespace-nowrap"><code>httpx</code>-এ</span> <span class="whitespace-nowrap">page-এর</span> helper, আর <span class="whitespace-nowrap"><code>-seed-demo</code>-তে</span> একটা demo catalog।</p><p><strong>১. Index।</strong> List যেভাবে খোঁজে আর সাজায়, প্রতিটার জন্য একটা:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">migrations/00012_product_indexes.sql</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">-- +goose Up
+-- Indexes for the product list (Lesson 15). Each one matches a way the
+-- list is filtered or sorted; an index that nothing uses only slows writes.
+
+-- pg_trgm cuts text into 3-letter pieces ("gal", "ala", "lax", ...), so a
+-- GIN index can answer name ILIKE '%galaxy%'. A normal B-tree index only
+-- helps when the text starts the name ('galaxy%').
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX products_name_trgm ON products USING gin (name gin_trgm_ops);
+
+-- ?category= (PostgreSQL does not index a foreign key by itself)
+CREATE INDEX products_category_id ON products (category_id);
+
+-- Newest first, and by price. id comes last: (value, id) is unique, which
+-- the cursor needs.
+CREATE INDEX products_created_at_id ON products (created_at, id);
+CREATE INDEX products_price_id ON products (price_paisa, id);
+
+-- +goose Down
+DROP INDEX products_price_id;
+DROP INDEX products_created_at_id;
+DROP INDEX products_category_id;
+DROP INDEX products_name_trgm;
+DROP EXTENSION pg_trgm;</code></pre></div></figure><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p><code>pg_trgm</code> <span class="whitespace-nowrap">PostgreSQL-এর</span> সাথেই আসে, আর এটা trusted extension: <span class="whitespace-nowrap">database-এর</span> owner (<code>shop</code>) নিজেই চালু করতে পারে, superuser লাগে না। <span class="whitespace-nowrap">Migration-এর</span> নম্বর 00012, কারণ 00011 নিয়েছে permission (Lesson 11)।</p></div></div><p><strong>২. <span class="whitespace-nowrap">Page-এর</span> helper।</strong> <span class="whitespace-nowrap"><code>httpx</code>-এ</span>, যাতে পরে অন্য <span class="whitespace-nowrap">list-ও</span> নিতে পারে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/httpx/page.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package httpx
+
+import (
+	"net/http"
+	"strconv"
+)
+
+const (
+	defaultPerPage = 20
+	maxPerPage     = 100
+)
+
+// PageQuery is ?page= and ?per_page= from the URL.
+type PageQuery struct {
+	Page    int
+	PerPage int
+}
+
+// Offset is how many rows come before this page.
+func (q PageQuery) Offset() int {
+	return (q.Page - 1) * q.PerPage
+}
+
+// ParsePage reads ?page= (default 1) and ?per_page= (default 20, at most
+// 100). It answers 400 itself and returns false when a value is not a
+// positive number.
+func ParsePage(w http.ResponseWriter, r *http.Request) (PageQuery, bool) {
+	page, ok := QueryPositive(w, r, "page", 1)
+	if !ok {
+		return PageQuery{}, false
+	}
+	perPage, ok := QueryPositive(w, r, "per_page", defaultPerPage)
+	if !ok {
+		return PageQuery{}, false
+	}
+	return PageQuery{Page: int(min(page, 1_000_000)), PerPage: int(min(perPage, maxPerPage))}, true
+}
+
+// QueryPositive reads ?name= as a whole number of 1 or more; a missing one
+// gives def. Anything else is a malformed query: it answers 400 itself and
+// returns false.
+func QueryPositive(w http.ResponseWriter, r *http.Request, name string, def int64) (int64, bool) {
+	v := r.URL.Query().Get(name)
+	if v == "" {
+		return def, true
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || n &lt; 1 {
+		Error(w, http.StatusBadRequest, name+" must be a positive whole number")
+		return 0, false
+	}
+	return n, true
+}
+
+// Meta tells the client where a page sits in the whole list.
+type Meta struct {
+	Page     int   `json:"page"`
+	PerPage  int   `json:"per_page"`
+	Total    int64 `json:"total"`
+	LastPage int   `json:"last_page"`
+}
+
+func NewMeta(q PageQuery, total int64) Meta {
+	last := int((total + int64(q.PerPage) - 1) / int64(q.PerPage)) // round up
+	return Meta{Page: q.Page, PerPage: q.PerPage, Total: total, LastPage: max(last, 1)}
+}
+
+// FieldError answers 422 for one field that breaks a rule the validate
+// tags can't check, like "this category does not exist".
+func FieldError(w http.ResponseWriter, field, msg string) {
+	JSON(w, http.StatusUnprocessableEntity, ErrorResponse{
+		Error:  field + " " + msg,
+		Fields: map[string]string{field: msg},
+	})
+}</code></pre></div></figure><p><strong>৩. <code>auth.Can</code>।</strong> খোলা <span class="whitespace-nowrap">route-এ</span> token থাকলে দেখা, কিন্তু নিজে কখনো 401 বা 403 না দেওয়া:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/middleware.go (ClaimsFrom-এর আগে)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Can says whether the request carries a valid token whose role may do
+// perm. It never answers by itself: it is for public routes that show
+// more to some roles, like switched-off products to managers (Lesson 15).
+func (s *Service) Can(r *http.Request, perm string) bool {
+	raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return false
+	}
+	c, err := s.parseAccess(raw)
+	return err == nil &amp;&amp; s.perms.Can(c.Role, perm)
+}</code></pre></div></figure><p><strong>৪. Product module।</strong> আটটা file:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">model.go     Product, Fields, Filter, sortColumns (allowlist)
+slug.go      Slugify: নাম থেকে slug
+cursor.go    cursor বানানো আর পড়া
+service.go   List, Count, Get, Create, Update, SetStock, Delete
+dto.go       যা ঢোকে আর যা বেরোয়
+handler.go   HTTP: query পড়া, status code
+routes.go    URL আর কোন route-এ কোন permission
+demo.go      -seed-demo-র catalog</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">mkdir internal\product</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/model.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Package product is the shop's catalog: what is for sale, at what price,
+// and how many are left. Anyone may browse it; changing it needs a
+// permission.
+package product
+
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
+
+// Product is one row of the products table (00003_catalog.sql).
+type Product struct {
+	ID          int64
+	CategoryID  int64
+	Name        string
+	Slug        string
+	Description string
+	PricePaisa  int64
+	Stock       int
+	IsActive    bool // false: switched off, not shown to customers
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	// Soft delete: Delete only sets deleted_at, and every GORM query skips
+	// such rows. The row stays, because old orders still point to it.
+	DeletedAt gorm.DeletedAt
+}
+
+// Fields is what product:write may set. Stock is not here: it changes
+// only through PATCH /products/{id}/stock, so every change is audited.
+type Fields struct {
+	Category    string // category slug, like "toys"
+	Name        string
+	Slug        string
+	Description string
+	PricePaisa  int64
+	IsActive    bool
+}
+
+// Filter is what the list was asked for. Every field may be empty.
+type Filter struct {
+	Search     string // ?q=: part of the name
+	Category   string // ?category=: a category slug
+	MinPrice   int64  // ?min_price= in paisa; 0 = no limit
+	MaxPrice   int64  // ?max_price= in paisa; 0 = no limit
+	InStock    bool   // ?in_stock=true: only stock &gt; 0
+	Sort       string // ?sort=: a key of sortColumns
+	Order      string // ?order=: asc or desc
+	ShowHidden bool   // also switched-off products (product:write only)
+}
+
+// sortColumns is the allowlist for ?sort=: the only names it may use, and
+// the column each one means. ORDER BY can't take a $1 placeholder for a
+// column, so the column name goes into the SQL text itself, and only text
+// from this map may ever go there.
+var sortColumns = map[string]string{
+	"created_at": "created_at",
+	"price":      "price_paisa",
+	"name":       "name",
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/slug.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import "strings"
+
+// Slugify makes a URL name from a product name:
+//
+//	"Rubik's Cube 3x3" -&gt; "rubik-s-cube-3x3"
+//
+// Only a-z and 0-9 stay; every run of anything else becomes one hyphen. A
+// name with no such letters (all Bangla, say) gives "", and the request
+// then fails with "slug is required": send a slug yourself.
+func Slugify(name string) string {
+	var b strings.Builder
+	gap := false
+	for _, r := range strings.ToLower(name) {
+		if r &gt;= 'a' &amp;&amp; r &lt;= 'z' || r &gt;= '0' &amp;&amp; r &lt;= '9' {
+			if gap &amp;&amp; b.Len() &gt; 0 {
+				b.WriteByte('-')
+			}
+			b.WriteRune(r)
+			gap = false
+		} else {
+			gap = true
+		}
+	}
+	return b.String()
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/cursor.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var (
+	errBadCursor   = errors.New("invalid cursor")
+	errCursorOrder = errors.New("cursor was made for another sort; send the same sort and order as before")
+)
+
+// A cursor says where the last page ended, so the next page starts right
+// after it. It holds the sort, the last row's id and its sort value:
+//
+//	price|asc|4|249900  -&gt;  base64url  -&gt;  cHJpY2V8YXNjfDR8MjQ5OTAw
+//
+// The client sends it back as it is. The id breaks ties: two products with
+// the same price still have one fixed order, so none is skipped or shown
+// twice.
+type cursor struct {
+	id    int64
+	value any // int64 price, time.Time created_at or string name
+}
+
+// nextCursor is the cursor for the page after p, the last row sent.
+func nextCursor(f Filter, p Product) string {
+	var v string
+	switch f.Sort {
+	case "price":
+		v = strconv.FormatInt(p.PricePaisa, 10)
+	case "name":
+		v = p.Name
+	default:
+		v = p.CreatedAt.Format(time.RFC3339Nano)
+	}
+	s := fmt.Sprintf("%s|%s|%d|%s", f.Sort, f.Order, p.ID, v)
+	return base64.RawURLEncoding.EncodeToString([]byte(s))
+}
+
+// parseCursor reads a cursor back. It must come from the same sort and
+// order, or "after this row" would mean nothing.
+func parseCursor(raw string, f Filter) (cursor, error) {
+	b, err := base64.RawURLEncoding.DecodeString(raw)
+	parts := strings.SplitN(string(b), "|", 4) // the value last: a name may hold "|"
+	if err != nil || len(parts) != 4 {
+		return cursor{}, errBadCursor
+	}
+	if parts[0] != f.Sort || parts[1] != f.Order {
+		return cursor{}, errCursorOrder
+	}
+	c := cursor{value: parts[3]}
+	c.id, err = strconv.ParseInt(parts[2], 10, 64)
+	if err == nil {
+		switch f.Sort {
+		case "price":
+			c.value, err = strconv.ParseInt(parts[3], 10, 64)
+		case "created_at":
+			c.value, err = time.Parse(time.RFC3339Nano, parts[3])
+		}
+	}
+	if err != nil {
+		return cursor{}, errBadCursor
+	}
+	return c, nil
+}</code></pre></div></figure><p><strong>Service।</strong> <span class="whitespace-nowrap">Filter-এর</span> সব মান <code>?</code> দিয়ে; <span class="whitespace-nowrap">sort-এর</span> column আসে শুধু <code>sortColumns</code> থেকে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/service.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"shopapi/internal/audit"
+	"shopapi/internal/httpx"
+)
+
+var (
+	ErrNotFound   = errors.New("product not found")
+	ErrSlugTaken  = errors.New("slug already used by another product")
+	ErrNoCategory = errors.New("does not exist") // said about category
+)
+
+type Service struct {
+	db *gorm.DB
+}
+
+func NewService(db *gorm.DB) *Service {
+	return &amp;Service{db: db}
+}
+
+// In ILIKE, % and _ are wildcards. Escape them, so ?q=100% looks for the
+// text "100%" and not "100 followed by anything".
+var likeEscape = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// filtered is the products the filter asks for, before sort and page.
+// Values always go in as ? placeholders, never into the SQL text.
+func (s *Service) filtered(ctx context.Context, f Filter) *gorm.DB {
+	q := s.db.WithContext(ctx).Model(&amp;Product{})
+	if !f.ShowHidden {
+		q = q.Where("is_active")
+	}
+	if f.Search != "" {
+		q = q.Where("name ILIKE ?", "%"+likeEscape.Replace(f.Search)+"%")
+	}
+	if f.Category != "" {
+		q = q.Where("category_id = (SELECT id FROM categories WHERE slug = ?)", f.Category)
+	}
+	if f.MinPrice &gt; 0 {
+		q = q.Where("price_paisa &gt;= ?", f.MinPrice)
+	}
+	if f.MaxPrice &gt; 0 {
+		q = q.Where("price_paisa &lt;= ?", f.MaxPrice)
+	}
+	if f.InStock {
+		q = q.Where("stock &gt; 0")
+	}
+	return q
+}
+
+// List returns one page: rows after the cursor when there is one, else
+// the page number's rows (OFFSET). more says whether another page follows.
+func (s *Service) List(ctx context.Context, f Filter, after *cursor, pq httpx.PageQuery) (ps []Product, more bool, err error) {
+	col := sortColumns[f.Sort] // from the allowlist, never the raw ?sort=
+	dir, cmp := "ASC", "&gt;"
+	if f.Order == "desc" {
+		dir, cmp = "DESC", "&lt;"
+	}
+	// One row more than asked: if it comes back, there is a next page.
+	q := s.filtered(ctx, f).Order(col + " " + dir + ", id " + dir).Limit(pq.PerPage + 1)
+	if after != nil {
+		// (price_paisa, id) &gt; (249900, 6): the rows after the last one sent.
+		// The index on (price_paisa, id) jumps straight there.
+		q = q.Where("("+col+", id) "+cmp+" (?, ?)", after.value, after.id)
+	} else {
+		q = q.Offset(pq.Offset()) // reads and throws away every row before the page
+	}
+	if err := q.Find(&amp;ps).Error; err != nil {
+		return nil, false, err
+	}
+	if len(ps) &gt; pq.PerPage {
+		return ps[:pq.PerPage], true, nil
+	}
+	return ps, false, nil
+}
+
+// Count is how many products match f, for page numbers. A cursor walk
+// never needs it.
+func (s *Service) Count(ctx context.Context, f Filter) (int64, error) {
+	var n int64
+	err := s.filtered(ctx, f).Count(&amp;n).Error
+	return n, err
+}
+
+// Get finds a product by its slug. A switched-off one is found only with
+// showHidden; a deleted one never.
+func (s *Service) Get(ctx context.Context, slug string, showHidden bool) (Product, error) {
+	q := s.db.WithContext(ctx).Where("slug = ?", slug)
+	if !showHidden {
+		q = q.Where("is_active")
+	}
+	var p Product
+	err := q.First(&amp;p).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return Product{}, ErrNotFound
+	}
+	return p, err
+}
+
+func (s *Service) Create(ctx context.Context, f Fields) (Product, error) {
+	catID, err := s.categoryID(ctx, f.Category)
+	if err != nil {
+		return Product{}, err
+	}
+	p := Product{CategoryID: catID, Name: f.Name, Slug: f.Slug, Description: f.Description,
+		PricePaisa: f.PricePaisa, IsActive: f.IsActive}
+	err = s.db.WithContext(ctx).Create(&amp;p).Error // stock starts at 0
+	return p, translate(err)
+}
+
+func (s *Service) Update(ctx context.Context, id int64, f Fields) (Product, error) {
+	catID, err := s.categoryID(ctx, f.Category)
+	if err != nil {
+		return Product{}, err
+	}
+	var p Product
+	res := s.db.WithContext(ctx).Model(&amp;p).Clauses(clause.Returning{}).Where("id = ?", id).
+		Updates(map[string]any{"category_id": catID, "name": f.Name, "slug": f.Slug,
+			"description": f.Description, "price_paisa": f.PricePaisa, "is_active": f.IsActive})
+	if res.Error != nil {
+		return Product{}, translate(res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return Product{}, ErrNotFound
+	}
+	return p, nil
+}
+
+// SetStock sets how many are left and records who changed it, from what.
+func (s *Service) SetStock(ctx context.Context, actorID, id int64, stock int) (Product, error) {
+	var p Product
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Lock the row: two people changing the stock at once take turns,
+		// and "from" in the audit is the real old value.
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&amp;p, id).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		from := p.Stock
+		if err := tx.Model(&amp;p).Update("stock", stock).Error; err != nil {
+			return err
+		}
+		p.Stock = stock
+		return audit.Log(tx, audit.Entry{
+			ActorID: actorID, Action: "product.stock_changed", TargetType: "product", TargetID: p.ID,
+			Details: map[string]any{"from": from, "to": stock},
+		})
+	})
+	return p, err
+}
+
+// Delete is a soft delete (deleted_at = now), recorded in the audit log.
+func (s *Service) Delete(ctx context.Context, actorID, id int64) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		res := tx.Delete(&amp;Product{}, id)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return ErrNotFound
+		}
+		return audit.Log(tx, audit.Entry{ActorID: actorID, Action: "product.deleted", TargetType: "product", TargetID: id})
+	})
+}
+
+// categoryID turns a category slug into its id.
+func (s *Service) categoryID(ctx context.Context, slug string) (int64, error) {
+	var id int64
+	err := s.db.WithContext(ctx).Raw("SELECT id FROM categories WHERE slug = ?", slug).Scan(&amp;id).Error
+	if err == nil &amp;&amp; id == 0 {
+		return 0, ErrNoCategory
+	}
+	return id, err
+}
+
+func translate(err error) error {
+	switch {
+	case errors.Is(err, gorm.ErrDuplicatedKey): // UNIQUE (slug)
+		return ErrSlugTaken
+	case errors.Is(err, gorm.ErrForeignKeyViolated): // the category was just deleted
+		return ErrNoCategory
+	}
+	return err
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/dto.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	"strings"
+	"time"
+
+	"shopapi/internal/httpx"
+)
+
+type productRequest struct {
+	Category    string `json:"category" validate:"required,slug"` // a category slug, like "toys"
+	Name        string `json:"name" validate:"required,max=120"`
+	Slug        string `json:"slug" validate:"required,max=120,slug"` // empty: made from the name
+	Description string `json:"description" validate:"max=2000"`
+	PricePaisa  int64  `json:"price_paisa" validate:"required,gt=0"`
+	IsActive    *bool  `json:"is_active"` // missing: true, on sale at once
+}
+
+func (r *productRequest) Normalize() {
+	r.Name = strings.TrimSpace(r.Name)
+	r.Slug = strings.TrimSpace(r.Slug)
+	r.Description = strings.TrimSpace(r.Description)
+	if r.Slug == "" {
+		r.Slug = Slugify(r.Name)
+	}
+}
+
+func (r productRequest) fields() Fields {
+	active := r.IsActive == nil || *r.IsActive
+	return Fields{Category: r.Category, Name: r.Name, Slug: r.Slug, Description: r.Description,
+		PricePaisa: r.PricePaisa, IsActive: active}
+}
+
+// stockRequest is {"stock": 25}. A pointer, so a missing stock is "is
+// required" while 0 (sold out) is allowed.
+type stockRequest struct {
+	Stock *int `json:"stock" validate:"required,gte=0,lte=100000"`
+}
+
+type productResponse struct {
+	ID          int64     `json:"id"`
+	CategoryID  int64     `json:"category_id"`
+	Name        string    `json:"name"`
+	Slug        string    `json:"slug"`
+	Description string    `json:"description"`
+	PricePaisa  int64     `json:"price_paisa"`
+	Stock       int       `json:"stock"`
+	IsActive    bool      `json:"is_active"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+func toResponse(p Product) productResponse {
+	return productResponse{ID: p.ID, CategoryID: p.CategoryID, Name: p.Name, Slug: p.Slug,
+		Description: p.Description, PricePaisa: p.PricePaisa, Stock: p.Stock, IsActive: p.IsActive,
+		CreatedAt: p.CreatedAt}
+}
+
+// listResponse: meta only with page numbers; next_cursor is null on the
+// last page.
+type listResponse struct {
+	Data       []productResponse `json:"data"`
+	Meta       *httpx.Meta       `json:"meta,omitempty"`
+	NextCursor *string           `json:"next_cursor"`
+}</code></pre></div></figure><p><strong>Handler।</strong> <code>parseFilter</code> query পড়ে, ভুল হলে 400:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/handler.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"shopapi/internal/auth"
+	"shopapi/internal/httpx"
+	"shopapi/internal/rbac"
+)
+
+type Handler struct {
+	svc  *Service
+	auth *auth.Service
+}
+
+func NewHandler(svc *Service, authService *auth.Service) *Handler {
+	return &amp;Handler{svc: svc, auth: authService}
+}
+
+// list: GET /api/v1/products (anyone)
+//
+//	?q=galaxy &amp;category=toys &amp;min_price= &amp;max_price= (paisa) &amp;in_stock=true
+//	?sort=created_at|price|name &amp;order=asc|desc
+//	?page=2 &amp;per_page=20, or ?cursor=&lt;next_cursor of the page before&gt;
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	f, ok := parseFilter(w, r)
+	if !ok {
+		return
+	}
+	pq, ok := httpx.ParsePage(w, r)
+	if !ok {
+		return
+	}
+	// Managers also see switched-off products; everyone else sees what is
+	// on sale.
+	f.ShowHidden = h.auth.Can(r, rbac.ProductWrite)
+
+	var after *cursor
+	if raw := r.URL.Query().Get("cursor"); raw != "" {
+		if r.URL.Query().Has("page") {
+			httpx.Error(w, http.StatusBadRequest, "send page or cursor, not both")
+			return
+		}
+		c, err := parseCursor(raw, f)
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		after = &amp;c
+	}
+
+	ps, more, err := h.svc.List(r.Context(), f, after, pq)
+	if err != nil {
+		httpx.ServerError(w, r, err)
+		return
+	}
+	out := listResponse{Data: make([]productResponse, 0, len(ps))}
+	for _, p := range ps {
+		out.Data = append(out.Data, toResponse(p))
+	}
+	if more {
+		next := nextCursor(f, ps[len(ps)-1])
+		out.NextCursor = &amp;next
+	}
+	if after == nil { // page numbers need the total; a cursor walk never counts
+		total, err := h.svc.Count(r.Context(), f)
+		if err != nil {
+			httpx.ServerError(w, r, err)
+			return
+		}
+		meta := httpx.NewMeta(pq, total)
+		out.Meta = &amp;meta
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+// parseFilter reads the list's query. A value that can't be read is a
+// malformed request: 400.
+func parseFilter(w http.ResponseWriter, r *http.Request) (Filter, bool) {
+	q := r.URL.Query()
+	f := Filter{
+		Search:   strings.TrimSpace(q.Get("q")),
+		Category: q.Get("category"),
+		Sort:     q.Get("sort"),
+		Order:    q.Get("order"),
+	}
+	if f.Sort == "" {
+		f.Sort = "created_at"
+	}
+	if _, ok := sortColumns[f.Sort]; !ok {
+		httpx.Error(w, http.StatusBadRequest, "sort must be one of: created_at, price, name")
+		return Filter{}, false
+	}
+	switch f.Order {
+	case "": // newest first; price and name low to high
+		f.Order = "asc"
+		if f.Sort == "created_at" {
+			f.Order = "desc"
+		}
+	case "asc", "desc":
+	default:
+		httpx.Error(w, http.StatusBadRequest, "order must be asc or desc")
+		return Filter{}, false
+	}
+	var ok bool
+	if f.MinPrice, ok = httpx.QueryPositive(w, r, "min_price", 0); !ok {
+		return Filter{}, false
+	}
+	if f.MaxPrice, ok = httpx.QueryPositive(w, r, "max_price", 0); !ok {
+		return Filter{}, false
+	}
+	if v := q.Get("in_stock"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, "in_stock must be true or false")
+			return Filter{}, false
+		}
+		f.InStock = b
+	}
+	return f, true
+}
+
+// get: GET /api/v1/products/{slug} (anyone)
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	p, err := h.svc.Get(r.Context(), r.PathValue("slug"), h.auth.Can(r, rbac.ProductWrite))
+	answer(w, r, http.StatusOK, p, err)
+}
+
+// create: POST /api/v1/products (product:write)
+func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
+	var req productRequest
+	if !httpx.DecodeValid(w, r, &amp;req) {
+		return
+	}
+	p, err := h.svc.Create(r.Context(), req.fields())
+	answer(w, r, http.StatusCreated, p, err)
+}
+
+// update: PUT /api/v1/products/{id} (product:write)
+func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.PathID(w, r)
+	if !ok {
+		return
+	}
+	var req productRequest
+	if !httpx.DecodeValid(w, r, &amp;req) {
+		return
+	}
+	p, err := h.svc.Update(r.Context(), id, req.fields())
+	answer(w, r, http.StatusOK, p, err)
+}
+
+// setStock: PATCH /api/v1/products/{id}/stock {"stock": 25} (stock:write)
+func (h *Handler) setStock(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.PathID(w, r)
+	if !ok {
+		return
+	}
+	var req stockRequest
+	if !httpx.DecodeValid(w, r, &amp;req) {
+		return
+	}
+	c, _ := auth.ClaimsFrom(r.Context())
+	p, err := h.svc.SetStock(r.Context(), c.UserID, id, *req.Stock)
+	answer(w, r, http.StatusOK, p, err)
+}
+
+// delete: DELETE /api/v1/products/{id} (product:delete)
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	id, ok := httpx.PathID(w, r)
+	if !ok {
+		return
+	}
+	c, _ := auth.ClaimsFrom(r.Context())
+	if err := h.svc.Delete(r.Context(), c.UserID, id); err != nil {
+		answer(w, r, 0, Product{}, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func answer(w http.ResponseWriter, r *http.Request, status int, p Product, err error) {
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpx.Error(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, ErrSlugTaken):
+		httpx.Error(w, http.StatusConflict, err.Error())
+	case errors.Is(err, ErrNoCategory):
+		httpx.FieldError(w, "category", err.Error())
+	case err != nil:
+		httpx.ServerError(w, r, err)
+	default:
+		httpx.JSON(w, status, toResponse(p))
+	}
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/routes.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	"net/http"
+
+	"shopapi/internal/rbac"
+)
+
+func (h *Handler) Register(mux *http.ServeMux) {
+	canWrite := h.auth.RequirePermission(rbac.ProductWrite)
+
+	mux.HandleFunc("GET /api/v1/products", h.list)       // anyone
+	mux.HandleFunc("GET /api/v1/products/{slug}", h.get) // anyone
+	mux.HandleFunc("POST /api/v1/products", canWrite(h.create))
+	mux.HandleFunc("PUT /api/v1/products/{id}", canWrite(h.update))
+	mux.HandleFunc("DELETE /api/v1/products/{id}", h.auth.RequirePermission(rbac.ProductDelete)(h.delete))
+	mux.HandleFunc("PATCH /api/v1/products/{id}/stock", h.auth.RequirePermission(rbac.StockWrite)(h.setStock))
+}</code></pre></div></figure><p><strong>Demo catalog।</strong> ৩টা category আর ১২টা product: দুটোর stock 0, একটা বন্ধ, আর দুটোর দাম হুবহু এক (<span class="whitespace-nowrap">cursor-এর</span> জন্য):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/demo.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package product
+
+import (
+	"log/slog"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+// The demo catalog: 3 categories and 12 products, two out of stock, one
+// switched off, and two at the same price (to see how a cursor breaks the
+// tie by id).
+var demoCategories = [][2]string{{"mobile-phones", "Mobile Phones"}, {"toys", "Toys"}, {"books", "Books"}}
+
+var demoProducts = []struct {
+	category    string
+	name        string
+	description string
+	price       int64 // paisa
+	stock       int
+	active      bool
+}{
+	{"mobile-phones", "Walton Primo R10", "6.6 inch, 128 GB", 1299900, 25, true},
+	{"mobile-phones", "Symphony Z60", "6.5 inch, 64 GB", 999900, 40, true},
+	{"mobile-phones", "Samsung Galaxy A15", "6.5 inch, 128 GB", 2199900, 12, true},
+	{"mobile-phones", "Xiaomi Redmi 13C", "6.7 inch, 128 GB", 1549900, 0, true},
+	{"mobile-phones", "Nokia 105", "Button phone, long battery", 199900, 60, true},
+	{"toys", "Remote Control Car", "Rechargeable, 2.4 GHz", 249900, 15, true},
+	{"toys", "Lego Classic Box", "484 pieces", 249900, 8, true},
+	{"toys", "Rubik's Cube 3x3", "Speed cube", 49900, 30, true},
+	{"toys", "Teddy Bear", "40 cm", 89900, 0, true},
+	{"books", "The Go Programming Language", "Donovan and Kernighan", 450000, 5, true},
+	{"books", "Database Internals", "Alex Petrov", 520000, 3, true},
+	{"books", "Clean Code", "Robert C. Martin", 380000, 7, false},
+}
+
+// DemoSeeder adds the demo catalog. Like the demo accounts it is for
+// development only (-seed-demo), and a second run adds nothing.
+func DemoSeeder(tx *gorm.DB) error {
+	ids := map[string]int64{}
+	for _, c := range demoCategories {
+		err := tx.Exec("INSERT INTO categories (slug, name) VALUES (?, ?) ON CONFLICT (slug) DO NOTHING", c[0], c[1]).Error
+		if err != nil {
+			return err
+		}
+		var id int64
+		if err := tx.Raw("SELECT id FROM categories WHERE slug = ?", c[0]).Scan(&amp;id).Error; err != nil {
+			return err
+		}
+		ids[c[0]] = id
+	}
+	added := 0
+	for _, d := range demoProducts {
+		p := Product{CategoryID: ids[d.category], Name: d.name, Slug: Slugify(d.name), Description: d.description,
+			PricePaisa: d.price, Stock: d.stock, IsActive: d.active}
+		// The slug is already there (second run): do nothing.
+		res := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&amp;p)
+		if res.Error != nil {
+			return res.Error
+		}
+		added += int(res.RowsAffected)
+	}
+	if added &gt; 0 {
+		slog.Info("demo catalog added", "categories", len(demoCategories), "products", added)
+	}
+	return nil
+}</code></pre></div></figure><p><strong>৫. <code>main</code>।</strong> <span class="whitespace-nowrap">import-এ</span> <code>"shopapi/internal/product"</code>:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">cmd/api/main.go (বদলানো অংশ)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">		seeders = append(seeders, auth.DemoSeeder(cfg.DemoPassword), product.DemoSeeder)
+
+// ...
+
+	productModule := product.NewHandler(product.NewService(db), authService)
+
+// ...
+
+		Handler:           server.New(sqlDB.PingContext, cfg.CORSOrigins, infoModule, authModule, categoryModule, addressModule, userModule, auditModule, productModule),</code></pre></div></figure><p><strong>৬. Request file।</strong></p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/product-train.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"category": "toys", "name": "Wooden Train Set", "description": "12 pieces", "price_paisa": 129900}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/product-bangla.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"category": "toys", "name": "মাটির পুতুল", "price_paisa": 35000}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/product-lego.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"category": "toys", "name": "Lego Classic Box", "price_paisa": 259900}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/product-garden.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"category": "garden", "name": "Flower Pot", "price_paisa": 25000}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/stock-12.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"stock": 12}</code></pre></div></figure><p><strong>চালাও।</strong> আগে migration আর demo catalog (চালিয়ে নিজেই থামে), তারপর server:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 1</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/api -seed-demo</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:12:49.3822629+06:00","level":"INFO","msg":"migration applied","file":"00012_product_indexes.sql","duration":"108.6003ms"}
+{"time":"2026-12-14T14:12:49.3833445+06:00","level":"INFO","msg":"database schema ready","version":12}
+{"time":"2026-12-14T14:12:49.7003706+06:00","level":"INFO","msg":"demo catalog added","categories":3,"products":12}</code></pre></div></figure><p><code>mobile-phones</code> আর <code>toys</code> আগে থেকেই ছিল (Lesson 12, 14), নতুন শুধু <code>books</code>। Demo <span class="whitespace-nowrap">account-ও</span> আগে থেকে আছে, তাই তার লাইন নেই।</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 1</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/api</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:14:10.6441188+06:00","level":"INFO","msg":"database schema ready","version":12}
+{"time":"2026-12-14T14:14:10.6519426+06:00","level":"INFO","msg":"server listening","addr":"http://localhost:8095","env":"dev"}</code></pre></div></figure><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p>এখানে demo <span class="whitespace-nowrap">product-এর</span> id 1 থেকে 12 (products table খালি ছিল)। তোমার id আলাদা হলে নিচের <span class="whitespace-nowrap">command-এ</span> id বদলে নিও; slug সবার একই।</p></div></div><p><strong>খোঁজা: login ছাড়াই।</strong> নতুনগুলো আগে, প্রতি <span class="whitespace-nowrap">page-এ</span> ৩টা:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s "http://localhost:8095/api/v1/products?per_page=3"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":11,"category_id":8,"name":"Database Internals","slug":"database-internals","description":"Alex Petrov","price_paisa":520000,"stock":3,"is_active":true,"created_at":"2026-12-14T14:12:49.699847+06:00"},{"id":10,"category_id":8,"name":"The Go Programming Language","slug":"the-go-programming-language","description":"Donovan and Kernighan","price_paisa":450000,"stock":5,"is_active":true,"created_at":"2026-12-14T14:12:49.699847+06:00"},{"id":9,"category_id":5,"name":"Teddy Bear","slug":"teddy-bear","description":"40 cm","price_paisa":89900,"stock":0,"is_active":true,"created_at":"2026-12-14T14:12:49.699847+06:00"}],"meta":{"page":1,"per_page":3,"total":11,"last_page":4},"next_cursor":"Y3JlYXRlZF9hdHxkZXNjfDl8MjAyNi0xMi0xNFQxNDoxMjo0OS42OTk4NDcrMDY6MDA"}</code></pre></div></figure><p>মোট ১১টা: Clean Code বন্ধ, তাই নেই। ১২টা product প্রায় একই মুহূর্তে বানানো, কয়েকটার <code>created_at</code> হুবহু এক; তখন id ঠিক করে কে আগে (11, 10, 9)। এবার filter: mobile phone, stock আছে, ১৫০০০ টাকার মধ্যে, সস্তা আগে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s "http://localhost:8095/api/v1/products?category=mobile-phones&amp;in_stock=true&amp;max_price=1500000&amp;sort=price"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":5,"category_id":4,"name":"Nokia 105","slug":"nokia-105","description":"Button phone, long battery","price_paisa":199900,"stock":60,"is_active":true,"created_at":"2026-12-14T14:12:49.698626+06:00"},{"id":2,"category_id":4,"name":"Symphony Z60","slug":"symphony-z60","description":"6.5 inch, 64 GB","price_paisa":999900,"stock":40,"is_active":true,"created_at":"2026-12-14T14:12:49.697068+06:00"},{"id":1,"category_id":4,"name":"Walton Primo R10","slug":"walton-primo-r10","description":"6.6 inch, 128 GB","price_paisa":1299900,"stock":25,"is_active":true,"created_at":"2026-12-14T14:12:49.690545+06:00"}],"meta":{"page":1,"per_page":20,"total":3,"last_page":1},"next_cursor":null}</code></pre></div></figure><p>Xiaomi বাদ (stock 0), Samsung বাদ (দাম বেশি)। নামের ভেতরের অংশ দিয়ে খোঁজা:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s "http://localhost:8095/api/v1/products?q=galaxy"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":3,"category_id":4,"name":"Samsung Galaxy A15","slug":"samsung-galaxy-a15","description":"6.5 inch, 128 GB","price_paisa":2199900,"stock":12,"is_active":true,"created_at":"2026-12-14T14:12:49.698076+06:00"}],"meta":{"page":1,"per_page":20,"total":1,"last_page":1},"next_cursor":null}</code></pre></div></figure><p><strong>Page নম্বর বনাম cursor।</strong> দামে সাজানো, প্রতি <span class="whitespace-nowrap">page-এ</span> ৪টা। আগে page নম্বর দিয়ে page 2:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s "http://localhost:8095/api/v1/products?sort=price&amp;per_page=4&amp;page=2"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":7,"category_id":5,"name":"Lego Classic Box","slug":"lego-classic-box","description":"484 pieces","price_paisa":249900,"stock":8,"is_active":true,"created_at":"2026-12-14T14:12:49.699314+06:00"},{"id":10,"category_id":8,"name":"The Go Programming Language","slug":"the-go-programming-language","description":"Donovan and Kernighan","price_paisa":450000,"stock":5,"is_active":true,"created_at":"2026-12-14T14:12:49.699847+06:00"},{"id":11,"category_id":8,"name":"Database Internals","slug":"database-internals","description":"Alex Petrov","price_paisa":520000,"stock":3,"is_active":true,"created_at":"2026-12-14T14:12:49.699847+06:00"},{"id":2,"category_id":4,"name":"Symphony Z60","slug":"symphony-z60","description":"6.5 inch, 64 GB","price_paisa":999900,"stock":40,"is_active":true,"created_at":"2026-12-14T14:12:49.697068+06:00"}],"meta":{"page":2,"per_page":4,"total":11,"last_page":3},"next_cursor":"cHJpY2V8YXNjfDJ8OTk5OTAw"}</code></pre></div></figure><p>এবার শুরু থেকে cursor দিয়ে। প্রথম page:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$r1 = curl.exe -s "http://localhost:8095/api/v1/products?sort=price&amp;per_page=4"
+$r1</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":8,"category_id":5,"name":"Rubik's Cube 3x3","slug":"rubik-s-cube-3x3","description":"Speed cube","price_paisa":49900,"stock":30,"is_active":true,"created_at":"2026-12-14T14:12:49.699314+06:00"},{"id":9,"category_id":5,"name":"Teddy Bear","slug":"teddy-bear","description":"40 cm","price_paisa":89900,"stock":0,"is_active":true,"created_at":"2026-12-14T14:12:49.699847+06:00"},{"id":5,"category_id":4,"name":"Nokia 105","slug":"nokia-105","description":"Button phone, long battery","price_paisa":199900,"stock":60,"is_active":true,"created_at":"2026-12-14T14:12:49.698626+06:00"},{"id":6,"category_id":5,"name":"Remote Control Car","slug":"remote-control-car","description":"Rechargeable, 2.4 GHz","price_paisa":249900,"stock":15,"is_active":true,"created_at":"2026-12-14T14:12:49.698626+06:00"}],"meta":{"page":1,"per_page":4,"total":11,"last_page":3},"next_cursor":"cHJpY2V8YXNjfDZ8MjQ5OTAw"}</code></pre></div></figure><p><span class="whitespace-nowrap"><code>next_cursor</code>-এর</span> ভেতরে কী? base64url খুলে দেখি (শুধু দেখার জন্য; <span class="whitespace-nowrap">client-এর</span> এটা জানার দরকার নেই):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$next = ($r1 | ConvertFrom-Json).next_cursor
+$next
+$b = $next.Replace('-', '+').Replace('_', '/'); $b += '=' * ((4 - $b.Length % 4) % 4)
+[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b))</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">cHJpY2V8YXNjfDZ8MjQ5OTAw
+price|asc|6|249900</code></pre></div></figure><p>sort, order, শেষ <span class="whitespace-nowrap">row-এর</span> id (Remote Control Car, 6) আর তার দাম। Cursor ফেরত পাঠাও:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$r2 = curl.exe -s "http://localhost:8095/api/v1/products?sort=price&amp;per_page=4&amp;cursor=$next"
+$r2</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":7,"category_id":5,"name":"Lego Classic Box","slug":"lego-classic-box","description":"484 pieces","price_paisa":249900,"stock":8,"is_active":true,"created_at":"2026-12-14T14:12:49.699314+06:00"},{"id":10,"category_id":8,"name":"The Go Programming Language","slug":"the-go-programming-language","description":"Donovan and Kernighan","price_paisa":450000,"stock":5,"is_active":true,"created_at":"2026-12-14T14:12:49.699847+06:00"},{"id":11,"category_id":8,"name":"Database Internals","slug":"database-internals","description":"Alex Petrov","price_paisa":520000,"stock":3,"is_active":true,"created_at":"2026-12-14T14:12:49.699847+06:00"},{"id":2,"category_id":4,"name":"Symphony Z60","slug":"symphony-z60","description":"6.5 inch, 64 GB","price_paisa":999900,"stock":40,"is_active":true,"created_at":"2026-12-14T14:12:49.697068+06:00"}],"next_cursor":"cHJpY2V8YXNjfDJ8OTk5OTAw"}</code></pre></div></figure><p><span class="whitespace-nowrap"><code>page=2</code>-এর</span> হুবহু একই চারটা, Lego (id 7, একই দাম 249900) ঠিক id <span class="whitespace-nowrap">6-এর</span> পরে। তফাত ভেতরে: <code>page=2</code> প্রথম ৪টা পড়ে ফেলে দিয়েছে, cursor সোজা সেখানে গেছে। আর উত্তরে <code>meta</code> নেই: total গোনা হয়নি। পরের cursor দিয়ে শেষ page:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$next2 = ($r2 | ConvertFrom-Json).next_cursor
+curl.exe -s "http://localhost:8095/api/v1/products?sort=price&amp;per_page=4&amp;cursor=$next2"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":1,"category_id":4,"name":"Walton Primo R10","slug":"walton-primo-r10","description":"6.6 inch, 128 GB","price_paisa":1299900,"stock":25,"is_active":true,"created_at":"2026-12-14T14:12:49.690545+06:00"},{"id":4,"category_id":4,"name":"Xiaomi Redmi 13C","slug":"xiaomi-redmi-13c","description":"6.7 inch, 128 GB","price_paisa":1549900,"stock":0,"is_active":true,"created_at":"2026-12-14T14:12:49.698076+06:00"},{"id":3,"category_id":4,"name":"Samsung Galaxy A15","slug":"samsung-galaxy-a15","description":"6.5 inch, 128 GB","price_paisa":2199900,"stock":12,"is_active":true,"created_at":"2026-12-14T14:12:49.698076+06:00"}],"next_cursor":null}</code></pre></div></figure><p><strong>ভুল query: 400।</strong> অচেনা sort, সংখ্যার জায়গায় লেখা, আর দামের cursor নামের <span class="whitespace-nowrap">sort-এ</span>:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" "http://localhost:8095/api/v1/products?sort=password_hash"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"sort must be one of: created_at, price, name"}
+HTTP 400</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" "http://localhost:8095/api/v1/products?min_price=abc"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"min_price must be a positive whole number"}
+HTTP 400</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" "http://localhost:8095/api/v1/products?sort=name&amp;per_page=4&amp;cursor=$next"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"cursor was made for another sort; send the same sort and order as before"}
+HTTP 400</code></pre></div></figure><p><strong>Index কাজ করছে?</strong> <span class="whitespace-nowrap"><code>q=galaxy</code>-এর</span> query PostgreSQL কীভাবে চালায়:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "EXPLAIN SELECT id, name FROM products WHERE name ILIKE '%galaxy%' AND is_active AND deleted_at IS NULL;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">                                   QUERY PLAN                                   
+--------------------------------------------------------------------------------
+ Seq Scan on products  (cost=0.00..15.75 rows=1 width=40)
+   Filter: (is_active AND (deleted_at IS NULL) AND (name ~~* '%galaxy%'::text))
+(2 rows)</code></pre></div></figure><p>Seq Scan: পুরো table পড়া। ভুল না: ১২টা <span class="whitespace-nowrap">row-এর</span> table এক নিমেষে পড়া যায়, index খোঁজার চেয়ে সস্তা, তাই planner index নেয়নি। হাজার হাজার product হলে নেবে। শুধু দেখার জন্য এই একটা psql <span class="whitespace-nowrap">session-এ</span> seq scan বন্ধ করি:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SET enable_seqscan = off;" -c "EXPLAIN SELECT id, name FROM products WHERE name ILIKE '%galaxy%' AND is_active AND deleted_at IS NULL;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">SET
+                                    QUERY PLAN                                    
+----------------------------------------------------------------------------------
+ Bitmap Heap Scan on products  (cost=26.09..30.10 rows=1 width=40)
+   Recheck Cond: (name ~~* '%galaxy%'::text)
+   Filter: (is_active AND (deleted_at IS NULL))
+   -&gt;  Bitmap Index Scan on products_name_trgm  (cost=0.00..26.09 rows=1 width=0)
+         Index Cond: (name ~~* '%galaxy%'::text)
+(5 rows)</code></pre></div></figure><p><code>products_name_trgm</code>: trigram index <span class="whitespace-nowrap"><code>%galaxy%</code>-এর</span> মতো মাঝের লেখাও খুঁজতে পারে। আর <span class="whitespace-nowrap">cursor-এর</span> query:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SET enable_seqscan = off;" -c "EXPLAIN SELECT * FROM products WHERE is_active AND deleted_at IS NULL AND (price_paisa, id) &gt; (249900, 6) ORDER BY price_paisa, id LIMIT 5;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">SET
+                                          QUERY PLAN                                          
+----------------------------------------------------------------------------------------------
+ Limit  (cost=17.60..17.61 rows=1 width=149)
+   -&gt;  Sort  (cost=17.60..17.61 rows=1 width=149)
+         Sort Key: price_paisa, id
+         -&gt;  Bitmap Heap Scan on products  (cost=5.30..17.59 rows=1 width=149)
+               Recheck Cond: (ROW(price_paisa, id) &gt; ROW(249900, 6))
+               Filter: (is_active AND (deleted_at IS NULL))
+               -&gt;  Bitmap Index Scan on products_price_id  (cost=0.00..5.29 rows=153 width=0)
+                     Index Cond: (ROW(price_paisa, id) &gt; ROW(249900, 6))
+(8 rows)</code></pre></div></figure><p><code>Index Cond: (ROW(price_paisa, id) &gt; ROW(249900, 6))</code>: <code>(price_paisa, id)</code> index সোজা সেই জায়গা থেকে শুরু করে।</p><p><strong>কে কী বদলায়।</strong> Terminal <span class="whitespace-nowrap">2-তে</span> token (Lesson <span class="whitespace-nowrap">11-এর</span> <code>Get-Token</code> function; নতুন terminal হলে <span class="whitespace-nowrap">function-এর</span> লাইনও আবার):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$owner = Get-Token owner
+$manager = Get-Token manager
+$staff = Get-Token staff</code></pre></div></figure><p>Staff stock বদলাতে পারে (Teddy Bear, এতদিন 0), কিন্তু product বানাতে পারে না:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X PATCH http://localhost:8095/api/v1/products/9/stock -H "Authorization: Bearer $staff" -H "Content-Type: application/json" -d "@requests/stock-12.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":9,"category_id":5,"name":"Teddy Bear","slug":"teddy-bear","description":"40 cm","price_paisa":89900,"stock":12,"is_active":true,"created_at":"2026-12-14T14:12:49.699847+06:00"}
+HTTP 200</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/products -H "Authorization: Bearer $staff" -H "Content-Type: application/json" -d "@requests/product-train.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"you don't have permission: product:write"}
+HTTP 403</code></pre></div></figure><p>Manager পারে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/products -H "Authorization: Bearer $manager" -H "Content-Type: application/json" -d "@requests/product-train.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":13,"category_id":5,"name":"Wooden Train Set","slug":"wooden-train-set","description":"12 pieces","price_paisa":129900,"stock":0,"is_active":true,"created_at":"2026-12-14T14:14:15.199634+06:00"}
+HTTP 201</code></pre></div></figure><p>Slug পাঠাইনি, নাম থেকে বানানো <code>wooden-train-set</code>। Stock 0: বাড়বে শুধু <span class="whitespace-nowrap"><code>PATCH /stock</code>-এ</span>। এবার তিনটা ভুল: পুরো বাংলা নাম (slug বানানোর মতো অক্ষর নেই), <span class="whitespace-nowrap">demo-র</span> একটা নাম আবার, আর এমন category যেটা নেই:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/products -H "Authorization: Bearer $manager" -H "Content-Type: application/json" -d "@requests/product-bangla.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"slug is required","fields":{"slug":"is required"}}
+HTTP 422</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/products -H "Authorization: Bearer $manager" -H "Content-Type: application/json" -d "@requests/product-lego.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"slug already used by another product"}
+HTTP 409</code></pre></div></figure><p>Terminal <span class="whitespace-nowrap">1-এ</span> <span class="whitespace-nowrap">GORM-এর</span> ERROR লাইন: আটকেছে <span class="whitespace-nowrap">database-এর</span> UNIQUE, আমরা সেটা 409 বানিয়েছি।</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal 1</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:14:15.3800596+06:00","level":"ERROR","msg":"SQL executed","trace":{"duration":"97.935ms","sql":"INSERT INTO \"products\" (\"category_id\",\"name\",\"slug\",\"description\",\"price_paisa\",\"stock\",\"is_active\",\"created_at\",\"updated_at\",\"deleted_at\") VALUES ($1$,$2$,$3$,$4$,$5$,$6$,$7$,$8$,$9$,$10$) RETURNING \"id\"","rows":0,"error":"duplicated key not allowed: ERROR: duplicate key value violates unique constraint \"products_slug_key\" (SQLSTATE 23505)"}}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/products -H "Authorization: Bearer $manager" -H "Content-Type: application/json" -d "@requests/product-garden.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"category does not exist","fields":{"category":"does not exist"}}
+HTTP 422</code></pre></div></figure><p><strong>বন্ধ product।</strong> Clean Code <code>is_active = false</code>। Login ছাড়া, তারপর manager:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/products/clean-code</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"product not found"}
+HTTP 404</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/products/clean-code -H "Authorization: Bearer $manager"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":12,"category_id":8,"name":"Clean Code","slug":"clean-code","description":"Robert C. Martin","price_paisa":380000,"stock":7,"is_active":false,"created_at":"2026-12-14T14:12:49.70037+06:00"}
+HTTP 200</code></pre></div></figure><p><strong>মোছা।</strong> Train <span class="whitespace-nowrap">set-এর</span> id নিয়ে, আগে manager, তারপর owner:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$train = (curl.exe -s http://localhost:8095/api/v1/products/wooden-train-set | ConvertFrom-Json).id
+curl.exe -s -w "HTTP %{http_code}\n" -X DELETE http://localhost:8095/api/v1/products/$train -H "Authorization: Bearer $manager"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"you don't have permission: product:delete"}
+HTTP 403</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" -X DELETE http://localhost:8095/api/v1/products/$train -H "Authorization: Bearer $owner"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">HTTP 204</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/products/wooden-train-set</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"product not found"}
+HTTP 404</code></pre></div></figure><p><span class="whitespace-nowrap">Stock-এর</span> বদল আর মোছা, দুটোই <span class="whitespace-nowrap">audit-এ</span>:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s "http://localhost:8095/api/v1/audit-logs?target_type=product" -H "Authorization: Bearer $owner"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"data":[{"id":3,"actor_id":1,"action":"product.deleted","target_type":"product","target_id":13,"details":{},"created_at":"2026-12-14T14:14:15.630352+06:00"},{"id":2,"actor_id":9,"action":"product.stock_changed","target_type":"product","target_id":9,"details":{"from":0,"to":12},"created_at":"2026-12-14T14:14:15.090504+06:00"}]}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SELECT id, name, stock, is_active, deleted_at FROM products WHERE id IN (9, 12, $train) ORDER BY id;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"> id |       name       | stock | is_active |          deleted_at           
+----+------------------+-------+-----------+-------------------------------
+  9 | Teddy Bear       |    12 | t         | 
+ 12 | Clean Code       |     7 | f         | 
+ 13 | Wooden Train Set |     0 | t         | 2026-12-14 14:14:15.629321+06
+(3 rows)</code></pre></div></figure><p>Train <span class="whitespace-nowrap">set-এর</span> row আছে, শুধু <span class="whitespace-nowrap"><code>deleted_at</code>-এ</span> সময়: soft delete। API আর কাউকে দেখায় না।</p><p>শেষে commit (server চললে আগে তার <span class="whitespace-nowrap">terminal-এ</span> <code>Ctrl+C</code>):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">git add .
+git commit -m "lesson 15: product catalog"</code></pre></div></figure><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p>মিলিয়ে দেখো: এই lesson শেষের পুরো code এই <span class="whitespace-nowrap">repo-র</span> <code>backend/code/lesson-15</code> <span class="whitespace-nowrap">folder-এ</span>।</p></div></div></div></section>
+<section id="bhango" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bhango" aria-label="“ভাঙো আর ঠিক করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>ভাঙো আর ঠিক করো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>Allowlist তুলে দেওয়া।</strong> কেউ ভাবল <span class="whitespace-nowrap">map-টা</span> বাড়তি ঝামেলা: client যা পাঠায়, সেটাই <span class="whitespace-nowrap">column-এর</span> নাম। দুটো বদল। <span class="whitespace-nowrap"><code>handler.go</code>-র</span> <span class="whitespace-nowrap"><code>parseFilter</code>-এ</span> এই চার লাইন মুছে দাও:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/handler.go (মুছে দাও)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	if _, ok := sortColumns[f.Sort]; !ok {
+		httpx.Error(w, http.StatusBadRequest, "sort must be one of: created_at, price, name")
+		return Filter{}, false
+	}</code></pre></div></figure><p>আর <span class="whitespace-nowrap"><code>service.go</code>-র</span> <span class="whitespace-nowrap"><code>List</code>-এর</span> প্রথম লাইন এমন করো:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/product/service.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	col := f.Sort</code></pre></div></figure><p>Server আবার চালাও। এখন <code>?sort=price_paisa</code> চলে, কিন্তু চলে আরও অনেক কিছু। <span class="whitespace-nowrap"><code>sort</code>-এর</span> জায়গায় একটা <span class="whitespace-nowrap">SQL-এর</span> টুকরো:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -o NUL -G "http://localhost:8095/api/v1/products" --data-urlencode "sort=(SELECT 1 FROM pg_sleep(3))" -w "HTTP %{http_code} after %{time_total}s\n"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">HTTP 200 after 3.032604s</code></pre></div></figure><p>৩ সেকেন্ড পরে 200। Terminal <span class="whitespace-nowrap">1-এ</span> <span class="whitespace-nowrap">GORM-এর</span> ধীর <span class="whitespace-nowrap">query-র</span> WARN, আর তাতে আমাদের <span class="whitespace-nowrap">query-র</span> ভেতরে অন্যের লেখা SQL:</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label out-bad">Terminal 1</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T14:14:22.561215+06:00","level":"WARN","msg":"SQL executed","trace":{"duration":"3023.236ms","sql":"SELECT * FROM \"products\" WHERE is_active AND \"products\".\"deleted_at\" IS NULL ORDER BY (SELECT 1 FROM pg_sleep(3)) ASC, id ASC LIMIT $1$","rows":11}}</code></pre></div></figure><p>ঘুম পাড়ানো শুধু শুরু। এবার একটা হ্যাঁ/না প্রশ্ন: <span class="whitespace-nowrap">owner-এর</span> password hash কি <code>$2a$</code> দিয়ে শুরু? হ্যাঁ হলে দাম বাড়তি ক্রমে, না হলে উল্টো:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">(curl.exe -s -G "http://localhost:8095/api/v1/products" -d per_page=3 --data-urlencode 'sort=CASE WHEN (SELECT substr(password_hash, 1, 4) FROM users WHERE id = 1) = ''$2a$'' THEN price_paisa ELSE -price_paisa END' | ConvertFrom-Json).data.name</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">Rubik's Cube 3x3
+Teddy Bear
+Nokia 105</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">(curl.exe -s -G "http://localhost:8095/api/v1/products" -d per_page=3 --data-urlencode 'sort=CASE WHEN (SELECT substr(password_hash, 1, 4) FROM users WHERE id = 1) = ''$2b$'' THEN price_paisa ELSE -price_paisa END' | ConvertFrom-Json).data.name</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">Samsung Galaxy A15
+Xiaomi Redmi 13C
+Walton Primo R10</code></pre></div></figure><p>প্রথমটায় সবচেয়ে সস্তা তিনটা (হ্যাঁ), দ্বিতীয়টায় সবচেয়ে দামি তিনটা (না)। প্রতিটা request একটা হ্যাঁ/না উত্তর; কয়েকশো <span class="whitespace-nowrap">request-এ</span> পুরো hash, অক্ষর ধরে ধরে। কোনো error নেই, <span class="whitespace-nowrap">log-এ</span> সাধারণ 200। এর নাম blind SQL injection, আর দরজাটা খুলেছে একটা মাত্র লাইন।</p><p><strong>ঠিক করা।</strong> মোছা চার লাইন ফেরাও, <code>col := sortColumns[f.Sort]</code> ফেরাও, server আবার চালাও। একই ঘুমের request:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -G "http://localhost:8095/api/v1/products" --data-urlencode "sort=(SELECT 1 FROM pg_sleep(3))" -w "HTTP %{http_code} after %{time_total}s\n"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"sort must be one of: created_at, price, name"}
+HTTP 400 after 0.062244s</code></pre></div></figure><p>0.06 সেকেন্ডে 400, database পর্যন্ত যায়ইনি। নিয়মটা <span class="whitespace-nowrap">OWASP-এর</span> SQL Injection cheat <span class="whitespace-nowrap">sheet-এও</span>: table বা <span class="whitespace-nowrap">column-এর</span> নাম placeholder দিয়ে বসানো যায় না, তাই <span class="whitespace-nowrap">user-এর</span> পছন্দকে নিজের ঠিক করা ছোট একটা তালিকার সাথে মেলাও, বাকি সব ফেরাও।</p></div></section>
+<section id="mone-rakho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#mone-rakho" aria-label="“মনে রাখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>মনে রাখো</h2><div data-slot="docs-prose" class="mt-4"><p class="keep">মান যায় <code>?</code> দিয়ে, <span class="whitespace-nowrap">sort-এর</span> নাম allowlist থেকে: <span class="whitespace-nowrap">client-এর</span> লেখা কখনো <span class="whitespace-nowrap">SQL-এর</span> লেখায় না। দূরের <span class="whitespace-nowrap">page-এ</span> offset ধীর; cursor <code>(মান, id)</code> দিয়ে সোজা সেখানে যায়।</p></div></section>
+<section id="pass" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#pass" aria-label="“পাসের শর্ত” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>পাসের শর্ত</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-callout" data-tone="tip" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-emerald-400/10 inset-ring-emerald-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-emerald-300" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p class="font-semibold text-emerald-300">Pass</p><p>দামে sort করে <code>next_cursor</code> দিয়ে শেষ page পর্যন্ত যাও আর দেখাও <code>page=2</code> আর cursor একই row দেয়, ভুল <span class="whitespace-nowrap"><code>sort</code>-এ</span> 400 পাও আর বলতে পারো allowlist ছাড়া কী হয়, <span class="whitespace-nowrap"><code>EXPLAIN</code>-এ</span> trigram index দেখাও, আর <span class="whitespace-nowrap">staff-এর</span> stock বদল (200) আর product বানানো (403) দেখাও</p></div></div></div></section>
+<section id="aro-poro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#aro-poro" aria-label="“আরও পড়ো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>আরও পড়ো</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-cards"><ul class="grid list-none grid-cols-1 gap-3 ps-0 sm:grid-cols-2"><li><a data-slot="docs-card" href="https://www.postgresql.org/docs/18/pgtrgm.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">PostgreSQL: pg_trgm</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">postgresql.org</span></a></li><li><a data-slot="docs-card" href="https://www.postgresql.org/docs/18/queries-limit.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">PostgreSQL: LIMIT and OFFSET</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">postgresql.org</span></a></li><li><a data-slot="docs-card" href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">OWASP: SQL Injection Prevention Cheat Sheet</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">cheatsheetseries.owasp.org</span></a></li><li><a data-slot="docs-card" href="https://gorm.io/docs/delete.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">GORM: Delete (soft delete)</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">gorm.io</span></a></li></ul></div></div></section>
+<nav aria-label="আরও পাতা" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের: Lesson 14: User management আর audit log" href="../level-3/14-user-admin.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 14: User management আর audit log</span></a><a rel="next" aria-label="পরের: Lesson 16: Product-এর ছবি upload" href="../level-4/16-upload.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 16: Product-এর ছবি upload</span></a></nav></article>
+<aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#ek-minute" aria-current="location" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-primary font-semibold text-(--site-ink)">এক মিনিটে</a></li><li><a href="#chokhe-dekho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">চোখে দেখো</a></li><li><a href="#bojho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">বোঝো</a></li><li><a href="#hate-koro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">হাতে করো</a></li><li><a href="#bhango" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">ভাঙো আর ঠিক করো</a></li><li><a href="#mone-rakho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">মনে রাখো</a></li><li><a href="#pass" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">পাসের শর্ত</a></li><li><a href="#aro-poro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">আরও পড়ো</a></li></ul></nav></div></aside></div>
+<footer class="mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Backend রোডম্যাপ: খালি folder থেকে একটা আসল e-commerce API, ধাপে ধাপে।</footer></main>
+</body>
+</html>
+
