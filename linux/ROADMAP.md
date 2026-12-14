@@ -4,7 +4,7 @@ DevOps er kaje jotutuku Linux lage: terminal e ghora theke service chalano, netw
 
 > **Amar tier (2026-12-14, office DevOps er jonno):** protita lesson e `Amar tier` line ache. **Must** = 2-5, 7-9, 11, 14-17, 20. **Kaj e lagle** = 1, 6, 10, 12-13. **Ekhon na** = 18-19. Browser e `roadmap.html` e eki badge dekhabe.
 
-Ekta i niyom: tara nei. Klanto din e shudhu `documentation/level-0/cheat-sheet.html` dekho. Shudhu roj-kar server er kaj chaile Level 1 ar 2 (Lesson 1-12) koro.
+Ekta i niyom: tara nei. Klanto din e shudhu `documentation/level-0/cheat-sheet.html` dekho. Taratari chaile shudhu **Must** er 13 ta lesson koro: `roadmap.html` er "shudhu dorkari" button shudhu eigulo dekhay.
 
 Sob lab nijer machine e: WSL er Ubuntu 24.04, home e `~/lab` folder (`lab/make-lab.sh` banay). Lesson gulo krome cholo: Lesson 9 er `lab-app` service porer lesson gulote lage.
 

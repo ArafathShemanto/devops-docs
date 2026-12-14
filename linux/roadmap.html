@@ -290,7 +290,7 @@
     <div class="inner">
       <section class="hero" id="top">
         <h1 lang="bn">Linux রোডম্যাপ</h1>
-        <p class="lede">DevOps-এর কাজে যতটুকু Linux লাগে: terminal-এ ঘোরা থেকে service চালানো, network-এর গোলমাল ধরা, আর শেষে container-এর নিচের namespace আর cgroup। প্রতিটা lesson ১৫-৩০ মিনিট: ধাপে ধাপে নড়া ছবি, আসল ফলসহ command, ভাঙার কাজ আর pass করার শর্ত। তাড়া নেই: দিনে একটা lesson, ক্লান্ত দিনে শুধু cheat sheet। “শুধু দরকারি” বাছলে Level 1 আর 2-এর ১২টা lesson থাকে।</p>
+        <p class="lede">DevOps-এর কাজে যতটুকু Linux লাগে: terminal-এ ঘোরা থেকে service চালানো, network-এর গোলমাল ধরা, আর শেষে container-এর নিচের namespace আর cgroup। প্রতিটা lesson ১৫-৩০ মিনিট: ধাপে ধাপে নড়া ছবি, আসল ফলসহ command, ভাঙার কাজ আর pass করার শর্ত। তাড়া নেই: দিনে একটা lesson, ক্লান্ত দিনে শুধু cheat sheet। “শুধু দরকারি” বাছলে শুধু Must-এর ১৩টা lesson থাকে।</p>
         <nav class="track" id="track" aria-label="সব lesson"></nav>
         <div class="now" id="now"></div>
       </section>
@@ -409,7 +409,9 @@ const nowHtml = l => `<p class="lbl">এখন</p><h2>Lesson ${l.n}: ${esc(l.t)}
   <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
 
 function paint() {
-  const mine = ALL.filter(l => state.goal === "all" || !l.after);
+  // "শুধু দরকারি" = only the Must tier
+  const shown = l => state.goal === "all" || tierOf(l.n) === "must";
+  const mine = ALL.filter(shown);
   const isDone = l => !!state.done[l.k];
   const next = mine.find(l => !isDone(l));
   const done = mine.filter(isDone).length;
@@ -427,11 +429,12 @@ function paint() {
     const s = document.querySelector(`[data-side="${l.n}"]`);
     s.classList.toggle("done", isDone(l));
     s.classList.toggle("next", l === next);
+    li.hidden = cell.parentElement.hidden = s.parentElement.hidden = !shown(l);
   });
   LEVELS.forEach(lv => {
-    const hide = state.goal === "fast" && !!lv.after;
-    document.querySelectorAll(`[data-level="${lv.n}"]`).forEach(e => { e.hidden = hide; });
-    const d = lv.lessons.filter(isDone).length, t = lv.lessons.length;
+    const vis = lv.lessons.filter(shown);
+    document.querySelectorAll(`[data-level="${lv.n}"]`).forEach(e => { e.hidden = !vis.length; });
+    const d = vis.filter(isDone).length, t = vis.length || 1;
     document.querySelector(`[data-level-count="${lv.n}"]`).textContent = `${d} / ${t} শেষ`;
     document.querySelector(`[data-level-bar="${lv.n}"]`).style.width = (100 * d / t) + "%";
     document.querySelector(`[data-side-count="${lv.n}"]`).textContent = `${d}/${t}`;
@@ -444,7 +447,7 @@ function paint() {
   const ci = state.goal === "fast";
   $("now").innerHTML = next ? nowHtml(next)
     : `<p class="lbl">সব শেষ</p><h2>${ci ? "দরকারি সব lesson শেষ।" : "সব lesson শেষ।"}</h2>
-       <p class="why">${ci ? "Network আর container-এর ভেতরটা দেখতে উপরে “সব lesson” বাছো।" : "নিচের list থেকে পরের কাজ বাছো।"}</p>
+       <p class="why">${ci ? "বাকি lesson (Kaj e lagle, Ekhon na) দেখতে উপরে “সব lesson” বাছো।" : "নিচের list থেকে পরের কাজ বাছো।"}</p>
        <div class="acts"><a class="btn" href="#er-por">এরপর দেখো</a></div>`;
   return next;
 }
