@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="bn" dir="ltr" class="bg-gray-950" data-docs-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 7: Login: access আর refresh token | Backend রোডম্যাপ</title>
+<meta name="description" content="প্রতিটা request-এ password পাঠানো চলে না। Login একবার, তারপর দুটো token: ছোট মেয়াদের access token (JWT, ১৫ মিনিট), যেটা প্রতিটা request-এ যায়; আর লম্বা মেয়াদের refresh token (৭ দিন), যেটা শুধু নতুন access token আনতে। সাথে প্রথম protected route: GET /api/v1/auth/me।">
+<meta name="theme-color" content="#030712">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="stylesheet" href="../assets/offline.css">
+<link rel="stylesheet" href="../assets/anim.css">
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/perfect-scrollbar.min.js" defer></script>
+<script src="../assets/docs.js" defer></script>
+<script src="../assets/anim.js" defer></script>
+</head>
+<body class="bg-gray-950 font-sans text-gray-300 antialiased"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-gray-900 focus:px-3 focus:py-2 focus:text-sm focus:text-white">মূল লেখায় যাও</a>
+<header class="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-gray-950/90 backdrop-blur-sm print:static"><div class="flex h-14 items-center justify-between gap-6 px-4 sm:px-6"><div class="flex min-w-0 items-center gap-3"><a href="../index.html" aria-label="Backend রোডম্যাপ, প্রথম পাতা" class="flex shrink-0 items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="text-[15px] font-semibold tracking-tight text-white">Backend</span><span class="text-[15px] text-gray-400">রোডম্যাপ</span></a><span class="inline-flex shrink-0 items-center rounded-2xl bg-white/10 px-2.5 text-xs/5 font-medium text-white">২৬টা lesson</span></div><div class="flex items-center gap-2"><button type="button" aria-label="Search the documentation" class="hidden w-64 items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-start text-sm/5 text-gray-400 inset-ring inset-ring-white/10 transition-colors hover:bg-white/10 hover:text-white md:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span class="flex-1">খুঁজুন</span><kbd class="font-sans text-xs/4 text-gray-500">Ctrl K</kbd></button><button type="button" aria-label="Search the documentation" class="inline-grid size-8 place-items-center rounded-md text-white hover:bg-white/10 md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button></div></div></header>
+<div class="fixed inset-x-0 top-14 z-20 flex h-14 items-center gap-3 border-b border-white/10 bg-gray-950 px-4 sm:px-6 lg:hidden print:hidden"><button type="button" aria-label="Browse the documentation" class="-ms-1.5 inline-grid size-8 shrink-0 place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h16"></path></svg><span class="sr-only">মেনু</span></button><ol aria-label="পাতার পথ" class="flex min-w-0 items-center gap-2 text-sm/6 whitespace-nowrap"><li class="shrink-0 text-gray-400">Level 2: Auth</li><li aria-hidden="true" class="shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></li><li class="truncate text-white" aria-current="page">Lesson 7</li></ol></div>
+<div class="grid min-h-dvh grid-cols-1 pt-28 lg:grid-cols-[18rem_2.5rem_minmax(0,1fr)_2.5rem] lg:pt-14 print:block print:pt-0">
+<aside class="relative col-start-1 row-start-1 max-lg:hidden print:hidden"><div class="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col"><div data-scrollbar="y" class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 pb-16"><nav aria-label="Documentation" data-slot="docs-sidebar" class="flex flex-col gap-8"><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 0: প্রস্তুতি</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../index.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">শুরু</a></li><li class="-ms-px flex"><a href="../level-0/niyom.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">নিয়ম</a></li><li class="-ms-px flex"><a href="../level-0/age-ja-jana-lagbe.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে যা জানা লাগবে</a></li><li class="-ms-px flex"><a href="../level-0/setup.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Setup</a></li><li class="-ms-px flex"><a href="../level-0/age-kichu-shikhecho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">আগে কিছু শিখেছ?</a></li><li class="-ms-px flex"><a href="../level-0/porishkar-rakho.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">পরিষ্কার রাখো</a></li><li class="-ms-px flex"><a href="../level-0/cheat-sheet.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">Cheat sheet</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 1: শুরু</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-1/01-first-api.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">1. খালি folder থেকে প্রথম API</a></li><li class="-ms-px flex"><a href="../level-1/02-layout-config.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">2. Folder সাজানো আর config</a></li><li class="-ms-px flex"><a href="../level-1/03-postgres.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">3. PostgreSQL-এর সাথে জোড়া</a></li><li class="-ms-px flex"><a href="../level-1/04-api-rules.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">4. API-র নিয়ম</a></li><li class="-ms-px flex"><a href="../level-1/05-db-design.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">5. দোকানের database design</a></li></ul></div><div class="flex flex-col gap-3"><h3 class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 2: Auth</h3><ul class="flex flex-col gap-2 border-s border-white/15"><li class="-ms-px flex"><a href="../level-2/06-register.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">6. Register: নতুন account</a></li><li class="-ms-px flex"><a href="../level-2/07-login.html" aria-current="page" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">7. Login: access আর refresh token</a></li><li class="-ms-px flex"><a href="../level-2/08-refresh.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">8. Refresh, logout, চুরি ধরা</a></li><li class="-ms-px flex"><a href="../level-2/09-verify-reset.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">9. Email verify আর password reset</a></li><li class="-ms-px flex"><a href="../level-2/10-cookie-cors.html" class="inline-block border-s border-transparent ps-4 text-sm/6 text-gray-300 transition-colors hover:border-white/25 hover:text-white aria-[current]:border-white aria-[current]:font-semibold aria-[current]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">10. Cookie, header, CORS</a></li></ul></div></nav></div></div></aside>
+<div aria-hidden="true" class="col-start-2 row-start-1 border-x border-white/10 bg-[repeating-linear-gradient(315deg,var(--pattern-fg)_0,var(--pattern-fg)_1px,transparent_0,transparent_50%)] bg-size-[10px_10px] bg-fixed [--pattern-fg:rgb(255_255_255/0.08)] max-lg:hidden"></div>
+<main id="main-content" class="relative col-start-1 row-start-1 min-w-0 lg:col-start-3"><div class="mx-auto grid w-full max-w-2xl grid-cols-1 gap-10 px-4 pt-10 pb-24 sm:px-6 xl:max-w-5xl xl:grid-cols-[minmax(0,1fr)_13rem]">
+<article data-slot="docs-article" lang="bn" dir="ltr" class="min-w-0"><p class="font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">Level 2: Auth</p><h1 class="mt-2 text-3xl/10 font-medium tracking-tight text-pretty text-white sm:text-4xl/12">Lesson 7: Login: access আর refresh token</h1><p class="mt-2 font-mono text-xs/6 text-gray-400">সপ্তাহ ২, folder <code>shopapi</code></p><p data-slot="docs-lead" class="mt-6 text-base/7 text-pretty text-gray-300">প্রতিটা <span class="whitespace-nowrap">request-এ</span> password পাঠানো চলে না। Login একবার, তারপর দুটো token: ছোট মেয়াদের access token (JWT, ১৫ মিনিট), যেটা প্রতিটা <span class="whitespace-nowrap">request-এ</span> যায়; আর লম্বা মেয়াদের refresh token (৭ দিন), যেটা শুধু নতুন access token আনতে। সাথে প্রথম protected route: <code>GET /api/v1/auth/me</code>।</p>
+<section id="ek-minute" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#ek-minute" aria-label="“এক মিনিটে” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>এক মিনিটে</h2><div data-slot="docs-prose" class="mt-4"><div class="rounded-xl bg-white/2.5 px-5 py-4 inset-ring inset-ring-white/10 docs-flow"><ul><li>Access token = JWT: <code>header.payload.signature</code>। Payload যে কেউ পড়তে পারে, কিন্তু <code>JWT_SECRET</code> ছাড়া বদলাতে পারে না। তাই server database না দেখেই বিশ্বাস করে।</li><li>Refresh token = ৪৩ অক্ষরের random লেখা। <span class="whitespace-nowrap">Database-এ</span> (<code>sessions</code>) থাকে শুধু তার SHA-256 hash।</li><li><code>RequireLogin</code> middleware: token নেই → 401 <code>login required</code>, মেয়াদ শেষ → <code>token expired</code>, বদলানো → <code>invalid token</code>। ঠিক থাকলে কে পাঠাল, সেটা <span class="whitespace-nowrap">context-এ</span> রাখে।</li></ul><p class="mt-3 text-gray-400">অফিসের reception: একবার ID দেখালে গলায় ঝোলানোর card দেয়, আজ সন্ধ্যা পর্যন্ত চলে। প্রতিটা দরজার গার্ড card দেখেই ছাড়ে, <span class="whitespace-nowrap">reception-এ</span> ফোন করে না। <span class="whitespace-nowrap">Card-এ</span> সিল আছে, তাই কেউ নিজে লিখে বানাতে পারে না।</p></div></div></section>
+<section id="chokhe-dekho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#chokhe-dekho" aria-label="“চোখে দেখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>চোখে দেখো</h2><div data-slot="docs-prose" class="mt-4"><figure class="anim" data-slot="anim" tabindex="0" aria-label="Login থেকে দুটো token, তারপর /me"><p class="anim-title">Login থেকে দুটো token, তারপর /me</p><div class="anim-stage"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" role="img" aria-label="Login থেকে দুটো token, তারপর /me"><defs><marker id="b7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-acc"/></marker><marker id="b7o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-ok"/></marker><marker id="b7b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah-bad"/></marker><marker id="b7g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><g data-c="1:hl;4:ok;5-7:hl">
+  <rect x="12" y="40" width="150" height="128" rx="10"/>
+  <text x="87" y="70" text-anchor="middle" class="th">client</text>
+  <text x="87" y="92" text-anchor="middle" class="ts">curl.exe, app</text>
+</g>
+<text x="87" y="128" text-anchor="middle" class="tm ts tacc" data-on="4-">access · 15m</text>
+<text x="87" y="150" text-anchor="middle" class="tm ts tacc" data-on="4-">refresh · 7d</text>
+<rect x="216" y="24" width="288" height="162" rx="10" class="zone"/>
+<text x="232" y="44" class="tl">API</text>
+<g data-c="1-4:hl">
+  <rect x="232" y="56" width="256" height="48" rx="8"/>
+  <text x="246" y="77" class="tm">POST /auth/login</text>
+  <text x="246" y="96" class="ts">password মেলায়, token বানায়</text>
+</g>
+<g data-c="5:ok;6:bad;7:warn">
+  <rect x="232" y="122" width="256" height="48" rx="8"/>
+  <text x="246" y="143" class="tm">RequireLogin → /me</text>
+  <text x="246" y="162" class="ts">signature আর exp দেখে</text>
+</g>
+<rect x="554" y="24" width="154" height="162" rx="10" class="zone"/>
+<text x="570" y="44" class="tl">PostgreSQL</text>
+<g data-c="2:hl;5:hl">
+  <rect x="570" y="56" width="122" height="48" rx="8"/>
+  <text x="631" y="85" text-anchor="middle" class="tm">users</text>
+</g>
+<g data-c="3:hl">
+  <rect x="570" y="122" width="122" height="48" rx="8"/>
+  <text x="631" y="151" text-anchor="middle" class="tm">sessions</text>
+</g>
+<path d="M162,70 L228,70" class="ln acc" marker-end="url(#b7a)" data-on="1-3"/>
+<path d="M488,80 L566,80" class="ln acc" marker-end="url(#b7a)" data-on="2"/>
+<path d="M488,96 L566,140" class="ln acc" marker-end="url(#b7a)" data-on="3"/>
+<path d="M232,92 L166,92" class="ln okl" marker-end="url(#b7o)" data-on="4"/>
+<path d="M162,140 L228,140" class="ln acc" marker-end="url(#b7a)" data-on="5-7"/>
+<path d="M488,140 L566,90" class="ln acc" marker-end="url(#b7a)" data-on="5"/>
+<path d="M232,160 L166,160" class="ln okl" marker-end="url(#b7o)" data-on="5"/>
+<path d="M232,160 L166,160" class="ln badl" marker-end="url(#b7b)" data-on="6-7"/>
+<rect x="12" y="200" width="696" height="118" rx="10" class="hd"/>
+<g data-on="1">
+  <text x="28" y="228" class="tm">POST /api/v1/auth/login</text>
+  <text x="28" y="252" class="tm">{"email": "rahim@example.com", "password": "rahim-pass-123"}</text>
+  <text x="28" y="288" class="ts">Email না পেলেও একটা নকল bcrypt চলে, যাতে উত্তর আসতে একই সময় লাগে</text>
+</g>
+<g data-on="2">
+  <text x="28" y="228" class="tm">SELECT * FROM users WHERE lower(email) = 'rahim@example.com'</text>
+  <text x="28" y="252" class="tm">bcrypt: $2a$12$IG/Nji… ↔ "rahim-pass-123"  ✓</text>
+  <text x="28" y="288" class="ts">না মিললে 401 "wrong email or password": email ভুল হোক বা password, একই কথা</text>
+</g>
+<g data-on="3">
+  <text x="28" y="228" class="tm">INSERT INTO sessions (user_id, family, token_hash, expires_at, …)</text>
+  <text x="28" y="252" class="tm">family PF2IWPJTVD5Y…   token_hash 8989cd54fd47df10…</text>
+  <text x="28" y="288" class="ts">Client পায় refresh token, database রাখে শুধু তার SHA-256</text>
+</g>
+<g data-on="4">
+  <text x="28" y="228" class="tm"><tspan class="tacc">eyJhbGciOiJIUzI1NiIs…</tspan>.<tspan class="tok-t">eyJyb2xlIjoiY3VzdG9t…</tspan>.<tspan class="twarn">RFx8f5TVESCufWAz…</tspan></text>
+  <text x="28" y="252" class="ts">header . payload . signature</text>
+  <text x="28" y="288" class="tm">{"role":"customer","fam":"PF2I…","sub":"2","exp":1797230624,"iat":…}</text>
+</g>
+<g data-on="5">
+  <text x="28" y="228" class="tm">GET /api/v1/auth/me   Authorization: Bearer eyJhbGciOi…</text>
+  <text x="28" y="252" class="ts">Signature আর exp ঠিক: context-এ Claims{UserID: 2}। Token-এর জন্য database লাগেনি</text>
+  <text x="28" y="288" class="tm tok-t">200 {"id":2,"name":"Rahim Uddin","role":"customer",…}</text>
+</g>
+<g data-on="6">
+  <text x="28" y="228" class="tm">payload-এ "customer" → "owner", signature আগেরটাই</text>
+  <text x="28" y="252" class="ts">JWT_SECRET ছাড়া নতুন signature বানানো যায় না</text>
+  <text x="28" y="288" class="tm tbad">401 {"error":"invalid token"}</text>
+</g>
+<g data-on="7">
+  <text x="28" y="228" class="tm">exp পার হয়ে গেছে</text>
+  <text x="28" y="252" class="ts">Client এখন refresh token দিয়ে নতুন access token আনবে (Lesson 8)</text>
+  <text x="28" y="288" class="tm twarn">401 {"error":"token expired"}</text>
+</g></svg></div><ol class="anim-caps" aria-live="polite"><li>Client email আর password পাঠায় <span class="whitespace-nowrap"><code>POST /auth/login</code>-এ</span>। এই একবারই password যায়।</li><li>API <span class="whitespace-nowrap"><code>users</code>-এ</span> email খোঁজে, bcrypt দিয়ে password মেলায়। ভুল হলে 401, email ভুল হোক বা password।</li><li><span class="whitespace-nowrap"><code>sessions</code>-এ</span> নতুন row: নতুন family, আর refresh <span class="whitespace-nowrap">token-এর</span> hash। Token নিজে <span class="whitespace-nowrap">database-এ</span> থাকে না।</li><li>Access token sign হয় (JWT, ১৫ মিনিট)। Client পায় দুটো token: access আর refresh।</li><li><code>GET /me</code> + <code>Authorization: Bearer ...</code>: <code>RequireLogin</code> শুধু signature আর মেয়াদ দেখে, database না। তারপর handler user load করে।</li><li>কেউ <span class="whitespace-nowrap">payload-এ</span> role বদলে owner লিখল: signature আর মেলে না। 401 <code>invalid token</code>।</li><li>১৫ মিনিট পার: 401 <code>token expired</code>। Client বোঝে, এখন refresh token দিয়ে নতুন token আনতে হবে।</li></ol></figure></div></section>
+<section id="bojho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bojho" aria-label="“বোঝো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>বোঝো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>দুটো token কেন।</strong> একটা token ৭ দিন চললে আর চুরি হলে, চোর ৭ দিন তুমি। ১৫ মিনিট চললে প্রতি ১৫ মিনিটে আবার password চাইতে হয়। তাই ভাগ: যেটা প্রতিটা <span class="whitespace-nowrap">request-এ</span> ঘোরে, সেটা অল্প সময়ের। যেটা অনেক দিনের, সেটা কালেভদ্রে শুধু এক জায়গায় যায়, আর <span class="whitespace-nowrap">database-এ</span> থাকায় বাতিল করা যায় (Lesson 8)।</p><p><strong><span class="whitespace-nowrap">JWT-র</span> ভেতর।</strong> তিন ভাগ, প্রতিটা base64url: header (কোন algorithm), payload (কে, কোন role, কখন শেষ), signature = HMAC-SHA256(header.payload, <code>JWT_SECRET</code>)। <span class="whitespace-nowrap">Payload-এ</span> কখনো গোপন কিছু রাখবে না: পড়তে কোনো চাবি লাগে না, নিচে নিজেই পড়বে।</p><p><strong><span class="whitespace-nowrap">Payload-এর</span> field।</strong> <code>sub</code> = user id, <code>exp</code> = কখন শেষ, <code>iat</code> = কখন বানানো (দুটোই Unix সেকেন্ড), <code>fam</code> = কোন login (Lesson <span class="whitespace-nowrap">8-এ</span> কাজে লাগবে), <code>role</code> = Lesson <span class="whitespace-nowrap">12-এ</span> প্রতিবার database না দেখে permission মেলাতে।</p><p><strong>শুধু HS256।</strong> পুরনো একটা আক্রমণ: <span class="whitespace-nowrap">header-এ</span> <code>"alg":"none"</code> লিখে signature ছাড়া token পাঠানো, আর কিছু library মেনে নিত। <code>jwt.WithValidMethods([]string{"HS256"})</code>: আমরা একটা <span class="whitespace-nowrap">algorithm-ই</span> মানি, বাকি সব বাতিল। <code>WithExpirationRequired()</code>: <code>exp</code> ছাড়া <span class="whitespace-nowrap">token-ও</span> বাতিল।</p><p><strong>Refresh <span class="whitespace-nowrap">token-এর</span> hash কেন SHA-256।</strong> Token নিজেই ২৫৬ bit random, আন্দাজ করার কিছু নেই, তাই দ্রুত <span class="whitespace-nowrap">hash-ই</span> যথেষ্ট। bcrypt লাগে মানুষের বানানো <span class="whitespace-nowrap">password-এ</span>, যেটা আন্দাজ করা যায়। কেউ <code>sessions</code> table চুরি করলে hash পায়, hash দিয়ে refresh হয় না।</p><p><strong>ভুল email আর ভুল password: একই উত্তর, একই সময়।</strong> "এই email নেই" বললে চোর জেনে যায় কোন <span class="whitespace-nowrap">email-এর</span> account আছে। শুধু message এক হলেও হয় না: email না থাকলে bcrypt চলত না, উত্তর আসত ১ <span class="whitespace-nowrap">ms-এ</span>, password ভুল হলে ২০০ <span class="whitespace-nowrap">ms-এ</span>। তাই email না পেলেও <code>dummyHash</code> মেলাই: <span class="whitespace-nowrap">log-এ</span> দুটোই প্রায় ২০০ ms।</p><p><strong><span class="whitespace-nowrap">401-এর</span> সাথে <code>WWW-Authenticate: Bearer</code>।</strong> 401 মানে "তুমি কে জানি না"। <span class="whitespace-nowrap">Header-টা</span> standard উপায়ে বলে "Bearer token পাঠাও"। <code>token expired</code> আর <code>invalid token</code> আলাদা রাখি, যাতে client জানে: প্রথমটায় refresh করলেই চলবে, দ্বিতীয়টায় আবার login।</p><p><strong>Middleware শুধু এক <span class="whitespace-nowrap">route-এ</span>।</strong> Lesson <span class="whitespace-nowrap">4-এর</span> middleware সব <span class="whitespace-nowrap">request-এ</span> চলে। <code>RequireLogin</code> শুধু সেখানে, যেখানে মুড়ে দাও: <code>h.svc.RequireLogin(h.me)</code>। Register আর <span class="whitespace-nowrap">login-এ</span> লাগে না, ওগুলো <span class="whitespace-nowrap">login-এর</span> আগের কাজ।</p></div></section>
+<section id="hate-koro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#hate-koro" aria-label="“হাতে করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>হাতে করো</h2><div data-slot="docs-prose" class="mt-4"><p>আজ চারটা নতুন file (<code>token.go</code>, <code>jwt.go</code>, <code>middleware.go</code>, আর একটা migration), বাকিগুলোয় যোগ।</p><p><strong>১. <code>sessions</code> table।</strong> প্রতিটা refresh <span class="whitespace-nowrap">token-এর</span> একটা row:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">migrations/00009_sessions.sql</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">-- +goose Up
+-- One row per refresh token. A login starts a family; every refresh
+-- (Lesson 8) adds a row to the same family and marks the old row used.
+CREATE TABLE sessions (
+    id         BIGSERIAL   PRIMARY KEY,
+    user_id    BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    family     TEXT        NOT NULL,
+    token_hash BYTEA       NOT NULL UNIQUE, -- SHA-256 of the token, never the token itself
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at    TIMESTAMPTZ, -- swapped for a new token (Lesson 8)
+    revoked_at TIMESTAMPTZ, -- ended by logout, or because theft was seen
+    user_agent TEXT        NOT NULL DEFAULT '',
+    ip         TEXT        NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX sessions_family_idx ON sessions (family);
+CREATE INDEX sessions_user_id_idx ON sessions (user_id);
+
+-- +goose Down
+DROP TABLE sessions;</code></pre></div></figure><p><span class="whitespace-nowrap"><code>model.go</code>-এর</span> শেষে তার struct:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/model.go (শেষে যোগ করো)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// Session is one row of the sessions table: one refresh token.
+type Session struct {
+	ID        int64
+	UserID    int64
+	Family    string
+	TokenHash []byte
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+	RevokedAt *time.Time
+	UserAgent string
+	IP        string
+	CreatedAt time.Time
+}</code></pre></div></figure><p><strong>২. Random token আর তার hash।</strong></p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/token.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package auth
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+)
+
+// newToken returns 32 random bytes as 43 URL-safe characters. That is 256
+// bits: nobody guesses it.
+func newToken() string {
+	b := make([]byte, 32)
+	rand.Read(b) // never fails on supported platforms
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+// hashToken is what the database keeps instead of the token, so a leaked
+// sessions table gives nobody a working token. SHA-256 is enough here:
+// bcrypt is for passwords people choose; this token is already random.
+func hashToken(token string) []byte {
+	h := sha256.Sum256([]byte(token))
+	return h[:]
+}
+
+// newFamily names one login: 26 random characters.
+func newFamily() string {
+	return rand.Text()
+}</code></pre></div></figure><p><strong>৩. JWT।</strong> Access token বানানো আর পরীক্ষা:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/jwt.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package auth
+
+import (
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+// Claims says who sent a request. RequireLogin puts it in the request's
+// context; a handler gets it with ClaimsFrom.
+type Claims struct {
+	UserID int64
+	Role   string
+	Family string // the login this token belongs to
+}
+
+// accessClaims is the inside of an access token:
+//
+//	{"role":"customer","fam":"QJ3V…","sub":"2","exp":1797312000,"iat":1797311100}
+//
+// Anyone holding the token can read this: it is base64, not encrypted. What
+// nobody can do without JWT_SECRET is change it: the signature would break.
+type accessClaims struct {
+	Role   string `json:"role"`
+	Family string `json:"fam"`
+	jwt.RegisteredClaims
+}
+
+// signAccess makes an access token for u that ends AccessTTL from now.
+func (s *Service) signAccess(u User, family string, now time.Time) (string, time.Time, error) {
+	exp := now.Add(s.cfg.AccessTTL)
+	c := accessClaims{
+		Role:   roleNames[u.RoleID],
+		Family: family,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   strconv.FormatInt(u.ID, 10),
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(exp),
+		},
+	}
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, c).SignedString(s.cfg.JWTSecret)
+	return token, exp, err
+}
+
+// parseAccess checks the signature and the expiry, then says who the token
+// is for.
+func (s *Service) parseAccess(raw string) (Claims, error) {
+	var c accessClaims
+	_, err := jwt.ParseWithClaims(raw, &amp;c,
+		func(*jwt.Token) (any, error) { return s.cfg.JWTSecret, nil },
+		jwt.WithValidMethods([]string{"HS256"}), // refuse "alg":"none" and every other algorithm
+		jwt.WithExpirationRequired(),
+	)
+	if err != nil {
+		return Claims{}, err
+	}
+	id, err := strconv.ParseInt(c.Subject, 10, 64)
+	if err != nil {
+		return Claims{}, fmt.Errorf("bad subject %q", c.Subject)
+	}
+	return Claims{UserID: id, Role: c.Role, Family: c.Family}, nil
+}</code></pre></div></figure><p><strong>৪. Middleware।</strong> যে <span class="whitespace-nowrap">route-এ</span> login লাগবে, সেখানে বসবে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/middleware.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package auth
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/golang-jwt/jwt/v5"
+
+	"shopapi/internal/httpx"
+)
+
+type ctxKey int
+
+const claimsKey ctxKey = 0
+
+// RequireLogin lets a request through only with a valid access token:
+//
+//	Authorization: Bearer eyJhbGciOi...
+//
+// It has the httpx.Middleware shape, so a route uses it like this:
+//
+//	mux.HandleFunc("GET /api/v1/auth/me", svc.RequireLogin(h.me))
+func (s *Service) RequireLogin(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if !ok || raw == "" {
+			unauthorized(w, "login required")
+			return
+		}
+		c, err := s.parseAccess(raw)
+		if errors.Is(err, jwt.ErrTokenExpired) {
+			unauthorized(w, "token expired") // the client gets a new one and tries again
+			return
+		}
+		if err != nil {
+			unauthorized(w, "invalid token")
+			return
+		}
+		next(w, r.WithContext(context.WithValue(r.Context(), claimsKey, c)))
+	}
+}
+
+// ClaimsFrom returns who sent the request. ok is false outside RequireLogin.
+func ClaimsFrom(ctx context.Context) (Claims, bool) {
+	c, ok := ctx.Value(claimsKey).(Claims)
+	return c, ok
+}
+
+// unauthorized answers 401. WWW-Authenticate is the standard way to say
+// "send a Bearer token" (RFC 6750).
+func unauthorized(w http.ResponseWriter, msg string) {
+	w.Header().Set("WWW-Authenticate", "Bearer")
+	httpx.Error(w, http.StatusUnauthorized, msg)
+}</code></pre></div></figure><p><strong>৫. Service।</strong> <code>Config</code>, <code>Login</code>, <code>User</code>, <code>newSession</code> যোগ হলো, <code>NewService</code> এখন <span class="whitespace-nowrap">config-ও</span> নেয়। পুরো file:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/service.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package auth
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"gorm.io/gorm"
+)
+
+var (
+	ErrEmailTaken = errors.New("email already registered")
+	ErrBadLogin   = errors.New("wrong email or password")
+	ErrNoUser     = errors.New("user not found")
+)
+
+// Config is what auth needs from the app's settings.
+type Config struct {
+	JWTSecret  []byte        // signs access tokens; at least 32 bytes
+	AccessTTL  time.Duration // how long an access token works (15m)
+	RefreshTTL time.Duration // how long a refresh token works (168h = 7 days)
+}
+
+// Service holds the rules of auth and talks to the database. The handler
+// only turns HTTP into calls to it and its errors into status codes.
+type Service struct {
+	db  *gorm.DB
+	cfg Config
+}
+
+func NewService(db *gorm.DB, cfg Config) *Service {
+	return &amp;Service{db: db, cfg: cfg}
+}
+
+// Tokens is what a login gives back.
+type Tokens struct {
+	Access         string
+	AccessExpires  time.Time
+	Refresh        string
+	RefreshExpires time.Time
+}
+
+// Register makes a new customer account. Everyone who signs up is a
+// customer; other roles are given by the owner (Lesson 14).
+func (s *Service) Register(ctx context.Context, name, email, password string) (User, error) {
+	hash, err := hashPassword(password)
+	if err != nil {
+		return User{}, err
+	}
+	u := User{Name: name, Email: email, PasswordHash: hash, RoleID: RoleCustomer}
+
+	// No "is this email free?" SELECT first: two sign-ups at the same moment
+	// would both see "free". The UNIQUE index decides, and GORM turns its
+	// error into ErrDuplicatedKey (TranslateError, Lesson 3).
+	err = s.db.WithContext(ctx).Create(&amp;u).Error
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return User{}, ErrEmailTaken
+	}
+	return u, err
+}
+
+// Login checks the password and starts a new login: an access token and a
+// refresh token of a new family. Wrong email and wrong password get the same
+// error, so the answer doesn't tell which emails have accounts.
+func (s *Service) Login(ctx context.Context, email, password, userAgent, ip string) (User, Tokens, error) {
+	var u User
+	err := s.db.WithContext(ctx).Where("lower(email) = ?", email).First(&amp;u).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		checkPassword(dummyHash, password) // take as long as a real check
+		return User{}, Tokens{}, ErrBadLogin
+	}
+	if err != nil {
+		return User{}, Tokens{}, err
+	}
+	if !checkPassword(u.PasswordHash, password) {
+		return User{}, Tokens{}, ErrBadLogin
+	}
+	t, err := s.newSession(s.db.WithContext(ctx), u, newFamily(), userAgent, ip)
+	return u, t, err
+}
+
+// User loads one user by id.
+func (s *Service) User(ctx context.Context, id int64) (User, error) {
+	var u User
+	err := s.db.WithContext(ctx).First(&amp;u, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return User{}, ErrNoUser
+	}
+	return u, err
+}
+
+// newSession signs an access token and stores a new refresh token in the
+// family. The client gets the token; the database keeps only its hash.
+func (s *Service) newSession(tx *gorm.DB, u User, family, userAgent, ip string) (Tokens, error) {
+	now := time.Now()
+	access, accessExp, err := s.signAccess(u, family, now)
+	if err != nil {
+		return Tokens{}, err
+	}
+	refresh := newToken()
+	sess := Session{
+		UserID:    u.ID,
+		Family:    family,
+		TokenHash: hashToken(refresh),
+		ExpiresAt: now.Add(s.cfg.RefreshTTL),
+		UserAgent: userAgent,
+		IP:        ip,
+	}
+	if err := tx.Create(&amp;sess).Error; err != nil {
+		return Tokens{}, err
+	}
+	return Tokens{Access: access, AccessExpires: accessExp, Refresh: refresh, RefreshExpires: sess.ExpiresAt}, nil
+}</code></pre></div></figure><p><span class="whitespace-nowrap"><code>password.go</code>-এর</span> শেষে নকল hash, আর <span class="whitespace-nowrap"><code>dto.go</code>-এর</span> শেষে <span class="whitespace-nowrap">login-এর</span> দুটো struct:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/password.go (শেষে যোগ করো)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">// dummyHash is checked when nobody has the email, so a wrong email takes as
+// long as a wrong password. Made once, when the program starts.
+var dummyHash, _ = hashPassword("no-such-user-password")</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/dto.go (শেষে যোগ করো)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">type loginRequest struct {
+	Email    string `json:"email" validate:"required,email,max=254"`
+	Password string `json:"password" validate:"required,max=72"`
+}
+
+func (r *loginRequest) Normalize() {
+	r.Email = strings.ToLower(strings.TrimSpace(r.Email))
+}
+
+type tokenResponse struct {
+	AccessToken      string       `json:"access_token"`
+	AccessExpiresAt  time.Time    `json:"access_expires_at"`
+	RefreshToken     string       `json:"refresh_token"`
+	RefreshExpiresAt time.Time    `json:"refresh_expires_at"`
+	User             userResponse `json:"user"`
+}
+
+func toTokenResponse(u User, t Tokens) tokenResponse {
+	return tokenResponse{
+		AccessToken:      t.Access,
+		AccessExpiresAt:  t.AccessExpires,
+		RefreshToken:     t.Refresh,
+		RefreshExpiresAt: t.RefreshExpires,
+		User:             toUserResponse(u),
+	}
+}</code></pre></div></figure><p><strong>৬. Handler আর route।</strong> <code>login</code>, <code>me</code>, আর request কোন address থেকে এল (<code>clientIP</code>)। পুরো handler (<span class="whitespace-nowrap">import-এ</span> <code>"net"</code> এসেছে):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/handler.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package auth
+
+import (
+	"errors"
+	"net"
+	"net/http"
+
+	"shopapi/internal/httpx"
+)
+
+type Handler struct {
+	svc *Service
+}
+
+func NewHandler(svc *Service) *Handler {
+	return &amp;Handler{svc: svc}
+}
+
+// register: POST /api/v1/auth/register
+func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
+	var req registerRequest
+	if !httpx.DecodeValid(w, r, &amp;req) {
+		return
+	}
+	u, err := h.svc.Register(r.Context(), req.Name, req.Email, req.Password)
+	switch {
+	case errors.Is(err, ErrEmailTaken):
+		httpx.Error(w, http.StatusConflict, err.Error())
+	case errors.Is(err, ErrPasswordTooLong):
+		httpx.JSON(w, http.StatusUnprocessableEntity, httpx.ErrorResponse{
+			Error:  "password must be at most 72 bytes",
+			Fields: map[string]string{"password": "must be at most 72 bytes"},
+		})
+	case err != nil:
+		httpx.ServerError(w, r, err)
+	default:
+		httpx.JSON(w, http.StatusCreated, toUserResponse(u))
+	}
+}
+
+// login: POST /api/v1/auth/login
+func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
+	var req loginRequest
+	if !httpx.DecodeValid(w, r, &amp;req) {
+		return
+	}
+	u, t, err := h.svc.Login(r.Context(), req.Email, req.Password, r.UserAgent(), clientIP(r))
+	switch {
+	case errors.Is(err, ErrBadLogin):
+		httpx.Error(w, http.StatusUnauthorized, err.Error())
+	case err != nil:
+		httpx.ServerError(w, r, err)
+	default:
+		httpx.JSON(w, http.StatusOK, toTokenResponse(u, t))
+	}
+}
+
+// me: GET /api/v1/auth/me (login required). Who am I?
+func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
+	c, _ := ClaimsFrom(r.Context())
+	u, err := h.svc.User(r.Context(), c.UserID)
+	switch {
+	case errors.Is(err, ErrNoUser): // deleted after the token was made
+		unauthorized(w, "login required")
+	case err != nil:
+		httpx.ServerError(w, r, err)
+	default:
+		httpx.JSON(w, http.StatusOK, toUserResponse(u))
+	}
+}
+
+// clientIP is the address the request came from, without the port.
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/auth/routes.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">package auth
+
+import "net/http"
+
+// Register adds the auth routes. (Register with a capital R is the Module
+// method from Lesson 2; register is the sign-up handler.)
+func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/v1/auth/register", h.register)
+	mux.HandleFunc("POST /api/v1/auth/login", h.login)
+	mux.HandleFunc("GET /api/v1/auth/me", h.svc.RequireLogin(h.me))
+}</code></pre></div></figure><p><strong>৭. Setting।</strong> <span class="whitespace-nowrap">Config-এ</span> তিনটা নতুন (<span class="whitespace-nowrap">import-এ</span> <code>"time"</code> যোগ করো):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">internal/config/config.go (নতুন অংশ)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	// Login tokens (Lesson 7).
+	JWTSecret  string        // JWT_SECRET: signs access tokens, 32+ characters
+	AccessTTL  time.Duration // ACCESS_TTL: how long an access token works
+	RefreshTTL time.Duration // REFRESH_TTL: how long a refresh token works
+
+// ...
+
+	duration := func(key, def string) time.Duration {
+		v := getenv(key, def)
+		d, err := time.ParseDuration(v)
+		if err != nil || d &lt;= 0 {
+			errs = append(errs, fmt.Errorf("%s must be a duration like 15m or 168h, got %q", key, v))
+		}
+		return d
+	}
+
+// ...
+
+		JWTSecret:   required("JWT_SECRET"),
+		AccessTTL:   duration("ACCESS_TTL", "15m"),
+		RefreshTTL:  duration("REFRESH_TTL", "168h"),
+
+// ...
+
+	if cfg.JWTSecret != "" &amp;&amp; len(cfg.JWTSecret) &lt; 32 {
+		errs = append(errs, errors.New("JWT_SECRET must be at least 32 characters"))
+	}
+	if cfg.Env == "prod" &amp;&amp; strings.HasPrefix(cfg.JWTSecret, "change-me") {
+		errs = append(errs, errors.New("JWT_SECRET still has the example value; make a new one for prod"))
+	}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">.env.example (শেষে যোগ করো)</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"># Login tokens (Lesson 7). Make your own secret (PowerShell):
+#   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+JWT_SECRET=change-me-to-32-or-more-random-characters
+ACCESS_TTL=15m
+REFRESH_TTL=168h</code></pre></div></figure><p><span class="whitespace-nowrap"><code>.env</code>-এ</span> নিজের secret বসাও, <span class="whitespace-nowrap">example-এরটা</span> না। <span class="whitespace-nowrap">PowerShell-এ</span> ৩২টা random byte:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">PowerShell</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">1SRYjR16lgRea74dzMIZGYGWnnBmDvgW2BQlIw8Quas=</code></pre></div></figure><p>এই লেখাটা <span class="whitespace-nowrap"><code>.env</code>-এ</span> <span class="whitespace-nowrap"><code>JWT_SECRET=</code>-এর</span> পরে। এরপর <span class="whitespace-nowrap"><code>main.go</code>-তে</span> auth module বানানোর লাইন বদলাও:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">cmd/api/main.go</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">	authService := auth.NewService(db, auth.Config{
+		JWTSecret:  []byte(cfg.JWTSecret),
+		AccessTTL:  cfg.AccessTTL,
+		RefreshTTL: cfg.RefreshTTL,
+	})
+	authModule := auth.NewHandler(authService)</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go mod tidy</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go: downloading github.com/golang-jwt/jwt/v5 v5.3.1</code></pre></div></figure><p><strong>চালাও।</strong> নতুন migration নিজে চলে:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 1</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">go run ./cmd/api</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T12:28:42.7478531+06:00","level":"INFO","msg":"migration applied","file":"00009_sessions.sql","duration":"39.6479ms"}
+{"time":"2026-12-14T12:28:42.7494101+06:00","level":"INFO","msg":"database schema ready","version":9}
+{"time":"2026-12-14T12:28:42.7524418+06:00","level":"INFO","msg":"server listening","addr":"http://localhost:8095","env":"dev"}</code></pre></div></figure><p><strong>Login।</strong> তিনটা request file:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/login-rahim.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"email": "rahim@example.com", "password": "rahim-pass-123"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/login-wrong.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"email": "rahim@example.com", "password": "wrong-pass-123"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">requests/login-nobody.json</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"email": "nobody@example.com", "password": "rahim-pass-123"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H "Content-Type: application/json" -d "@requests/login-rahim.json"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"access_token":"eyJhbGciOi…","access_expires_at":"2026-12-14T12:43:44.9237331+06:00","refresh_token":"TI3SXxlOaH5ypsPCZ61XCs359CbiHj-u7KYLWXfG0h8","refresh_expires_at":"2026-12-21T12:28:44.9237331+06:00","user":{"id":2,"name":"Rahim Uddin","email":"rahim@example.com","role":"customer","email_verified":false,"created_at":"2026-12-14T12:25:00.164196+06:00"}}</code></pre></div></figure><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p>Access token অনেক লম্বা (প্রায় ২০০ অক্ষর), তাই এই পাতায় <code>eyJhbGciOi…</code> পর্যন্ত দেখানো। তোমার <span class="whitespace-nowrap">screen-এ</span> পুরোটা আসবে।</p></div></div><p>প্রতিবার token copy-paste না করে PowerShell <span class="whitespace-nowrap">variable-এ</span> রাখো। <code>ConvertFrom-Json</code> <span class="whitespace-nowrap">JSON-কে</span> object বানায়, তারপর <code>.access_token</code> দিয়ে field:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$r = curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H "Content-Type: application/json" -d "@requests/login-rahim.json" | ConvertFrom-Json
+$token = $r.access_token
+$refresh = $r.refresh_token
+$r.user</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">id             : 2
+name           : Rahim Uddin
+email          : rahim@example.com
+role           : customer
+email_verified : False
+created_at     : 2026-12-14T12:25:00.164196+06:00</code></pre></div></figure><p><strong>প্রথম protected route।</strong> <span class="whitespace-nowrap">Token-সহ</span> আর token ছাড়া:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -i http://localhost:8095/api/v1/auth/me -H "Authorization: Bearer $token"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">HTTP/1.1 200 OK
+Content-Type: application/json
+X-Request-Id: fa98c1651b9b519611817bde5e0298e4
+Date: Mon, 14 Dec 2026 06:28:45 GMT
+Content-Length: 147
+
+{"id":2,"name":"Rahim Uddin","email":"rahim@example.com","role":"customer","email_verified":false,"created_at":"2026-12-14T12:25:00.164196+06:00"}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -i http://localhost:8095/api/v1/auth/me</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+Www-Authenticate: Bearer
+X-Request-Id: 97901f096c8ed6fd8e77cc3d1a7d2ae7
+Date: Mon, 14 Dec 2026 06:28:45 GMT
+Content-Length: 27
+
+{"error":"login required"}</code></pre></div></figure><p><strong>ভুল login।</strong> ভুল password, আর এমন email যার account নেই:</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">login-wrong.json</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"wrong email or password"}
+HTTP 401</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">login-nobody.json</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"wrong email or password"}
+HTTP 401</code></pre></div></figure><p>একই উত্তর। সময়ও প্রায় এক: Terminal <span class="whitespace-nowrap">1-এর</span> <span class="whitespace-nowrap">log-এ</span> দুটোর <code>duration_ms</code>:</p><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Terminal <span class="whitespace-nowrap">1-এর</span> log</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"time":"2026-12-14T12:28:46.3608978+06:00","level":"INFO","msg":"request","request_id":"8335d67f12459bf12a157e7a05bbd11d","method":"POST","path":"/api/v1/auth/login","status":401,"duration_ms":227.412}
+{"time":"2026-12-14T12:28:46.7951076+06:00","level":"INFO","msg":"request","request_id":"02e7870f238748b3134adc813f67b8a8","method":"POST","path":"/api/v1/auth/login","status":401,"duration_ms":196.784}</code></pre></div></figure><p><strong><span class="whitespace-nowrap">Token-এর</span> ভেতরে।</strong> <span class="whitespace-nowrap">JWT-র</span> তিন ভাগ <code>.</code> দিয়ে আলাদা, প্রতিটা base64url। পড়ার জন্য একটা ছোট PowerShell function:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">function Read-Part($s) { $s = $s.Replace('-', '+').Replace('_', '/'); $s += '=' * ((4 - $s.Length % 4) % 4); [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($s)) }
+Read-Part $token.Split(".")[0]
+Read-Part $token.Split(".")[1]</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"alg":"HS256","typ":"JWT"}
+{"role":"customer","fam":"QTYCFLC3PPUDIPTB3KGVLGD5JM","sub":"2","exp":1797230625,"iat":1797229725}</code></pre></div></figure><p>কোনো চাবি ছাড়াই পড়া গেল। <code>sub</code> 2 = <span class="whitespace-nowrap">Rahim-এর</span> id, <code>exp</code> = শেষ হওয়ার সময় (Unix সেকেন্ড)। <span class="whitespace-nowrap">Database-এ</span> refresh <span class="whitespace-nowrap">token-এর</span> দিক:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">psql -U shop -d shop -c "SELECT id, user_id, family, left(encode(token_hash, 'hex'), 16) AS hash_start, expires_at, user_agent, ip FROM sessions;"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]"> id | user_id |           family           |    hash_start    |          expires_at           | user_agent  |    ip     
+----+---------+----------------------------+------------------+-------------------------------+-------------+-----------
+  1 |       2 | PF2IWPJTVD5Y2UILPO6BCV5VDQ | 8989cd54fd47df10 | 2026-12-21 12:28:44.923733+06 | curl/8.11.0 | 127.0.0.1
+  2 |       2 | QTYCFLC3PPUDIPTB3KGVLGD5JM | 705e19e1bc57645f | 2026-12-21 12:28:45.378786+06 | curl/8.11.0 | 127.0.0.1
+(2 rows)</code></pre></div></figure><p>দুটো login, দুটো family, ৭ দিন পরের মেয়াদ। কোথাও token নিজে নেই।</p><p>শেষে commit (server চললে আগে তার <span class="whitespace-nowrap">terminal-এ</span> <code>Ctrl+C</code>):</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">git add .
+git commit -m "lesson 7: login with access and refresh tokens"</code></pre></div></figure><div data-slot="docs-callout" data-tone="note" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-sky-400/10 inset-ring-sky-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p>মিলিয়ে দেখো: এই lesson শেষের পুরো code এই <span class="whitespace-nowrap">repo-র</span> <code>backend/code/lesson-07</code> <span class="whitespace-nowrap">folder-এ</span>।</p></div></div></div></section>
+<section id="bhango" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#bhango" aria-label="“ভাঙো আর ঠিক করো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>ভাঙো আর ঠিক করো</h2><div data-slot="docs-prose" class="mt-4"><p><strong>Payload বদলে owner হওয়া।</strong> Payload তো পড়া গেল; বদলালে? <span class="whitespace-nowrap"><code>customer</code>-কে</span> <code>owner</code> বানিয়ে আবার জুড়ে দাও, signature আগেরটাই:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">function Write-Part($t) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
+$parts = $token.Split(".")
+$parts[1] = Write-Part ((Read-Part $parts[1]).Replace('"customer"', '"owner"'))
+$fake = $parts -join "."
+Read-Part $fake.Split(".")[1]</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"role":"owner","fam":"QTYCFLC3PPUDIPTB3KGVLGD5JM","sub":"2","exp":1797230625,"iat":1797229725}</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/auth/me -H "Authorization: Bearer $fake"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"error":"invalid token"}
+HTTP 401</code></pre></div></figure><p>Signature বানানো হয়েছিল পুরনো payload আর <code>JWT_SECRET</code> দিয়ে। নতুন <span class="whitespace-nowrap">payload-এর</span> signature বানাতে secret লাগে, যেটা শুধু server জানে। এজন্যই <code>JWT_SECRET</code> কখনো <span class="whitespace-nowrap">git-এ</span> যায় না, আর অন্তত ৩২ অক্ষর।</p><p><strong>মেয়াদ শেষ।</strong> ১৫ মিনিট অপেক্ষা না করে মেয়াদ ১০ সেকেন্ড করো। Terminal <span class="whitespace-nowrap">1-এ</span> <code>Ctrl+C</code>, তারপর:</p><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 1</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$env:ACCESS_TTL = "10s"
+go run ./cmd/api</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">$r = curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H "Content-Type: application/json" -d "@requests/login-rahim.json" | ConvertFrom-Json
+$token = $r.access_token
+$refresh = $r.refresh_token
+$r.access_expires_at</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">2026-12-14T12:28:59.6226183+06:00</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">curl.exe -s -w "HTTP %{http_code}\n" http://localhost:8095/api/v1/auth/me -H "Authorization: Bearer $token"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">{"id":2,"name":"Rahim Uddin","email":"rahim@example.com","role":"customer","email_verified":false,"created_at":"2026-12-14T12:25:00.164196+06:00"}
+HTTP 200</code></pre></div></figure><figure data-slot="docs-code" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 text-white/50">Terminal 2</span><button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs/5 font-medium text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><span aria-live="polite">Copy</span></button></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">Start-Sleep 11
+curl.exe -i http://localhost:8095/api/v1/auth/me -H "Authorization: Bearer $token"</code></pre></div></figure><figure data-slot="docs-out" class="rounded-xl bg-white/5 p-1 inset-ring inset-ring-white/10"><figcaption class="flex items-center justify-between gap-3 ps-3 pe-1 pt-0.5 pb-1"><span class="truncate font-mono text-xs/5 out-label">Output</span></figcaption><div data-scrollbar="x" class="relative overflow-x-auto overflow-y-hidden rounded-lg bg-white/5 inset-ring inset-ring-white/5"><pre class="w-max min-w-full p-5"><code class="font-mono text-[13.5px]/[1.7] text-gray-200 [overflow-wrap:normal]">HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+Www-Authenticate: Bearer
+X-Request-Id: 78543f2cde47ebf4b4fe86f750f5317a
+Date: Mon, 14 Dec 2026 06:29:01 GMT
+Content-Length: 26
+
+{"error":"token expired"}</code></pre></div></figure><p><code>invalid token</code> না, <code>token expired</code>: client বোঝে, login না, শুধু refresh লাগবে। পরে কাজের মধ্যে হঠাৎ 401 <code>token expired</code> পেলে ভয় নেই, <span class="whitespace-nowrap">login-এর</span> তিন লাইন আবার চালাও (Lesson <span class="whitespace-nowrap">8-এর</span> পর refresh)।</p><p><strong>ঠিক করা।</strong> Terminal <span class="whitespace-nowrap">1-এ</span> <code>Ctrl+C</code>, তারপর <code>Remove-Item Env:ACCESS_TTL</code> আর আবার <code>go run ./cmd/api</code>।</p></div></section>
+<section id="mone-rakho" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#mone-rakho" aria-label="“মনে রাখো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>মনে রাখো</h2><div data-slot="docs-prose" class="mt-4"><p class="keep">Password একবার, তারপর token। Access token ছোট মেয়াদের, database ছাড়াই যাচাই। Refresh token লম্বা মেয়াদের, <span class="whitespace-nowrap">database-এ</span> শুধু hash। Payload পড়া যায়, বদলানো যায় না।</p></div></section>
+<section id="pass" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#pass" aria-label="“পাসের শর্ত” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>পাসের শর্ত</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-callout" data-tone="tip" class="flex gap-3 rounded-xl px-4 py-3.5 inset-ring bg-emerald-400/10 inset-ring-emerald-400/20"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-[18px] shrink-0 text-emerald-300" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg><div class="docs-flow min-w-0 flex-1 text-[15px]/7 text-gray-200"><p class="font-semibold text-emerald-300">Pass</p><p>Login করে <code>$token</code> দিয়ে <code>/me</code> পাও, token ছাড়া 401 পাও, নিজের <span class="whitespace-nowrap">token-এর</span> payload পড়ে প্রতিটা <span class="whitespace-nowrap">field-এর</span> মানে বলতে পারো, আর payload বদলালে কেন 401 আসে বলতে পারো</p></div></div></div></section>
+<section id="aro-poro" class="mt-14 scroll-mt-32 lg:scroll-mt-20"><h2 class="group relative text-xl/8 font-semibold tracking-tight text-white"><a href="#aro-poro" aria-label="“আরও পড়ো” অংশের link" class="absolute -start-6 top-0 hidden h-8 items-center text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-sky-400 focus-visible:opacity-100 sm:flex print:hidden">#</a>আরও পড়ো</h2><div data-slot="docs-prose" class="mt-4"><div data-slot="docs-cards"><ul class="grid list-none grid-cols-1 gap-3 ps-0 sm:grid-cols-2"><li><a data-slot="docs-card" href="https://www.rfc-editor.org/rfc/rfc7519" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">RFC 7519: JSON Web Token</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">rfc-editor.org</span></a></li><li><a data-slot="docs-card" href="https://pkg.go.dev/github.com/golang-jwt/jwt/v5" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">golang-jwt/jwt v5</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">pkg.go.dev</span></a></li><li><a data-slot="docs-card" href="https://www.rfc-editor.org/rfc/rfc6750" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">RFC 6750: Bearer Token Usage</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">rfc-editor.org</span></a></li><li><a data-slot="docs-card" href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html" class="group flex h-full flex-col rounded-xl bg-white/2.5 px-4 py-3.5 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-start justify-between gap-3 text-[15px]/6 font-semibold text-white"><span class="min-w-0">OWASP: Authentication Cheat Sheet</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-1 size-4 shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-sky-400" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-sm/6 text-gray-400">cheatsheetseries.owasp.org</span></a></li></ul></div></div></section>
+<nav aria-label="আরও পাতা" data-slot="docs-pager" class="mt-16 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2 print:hidden"><a rel="prev" aria-label="আগের: Lesson 6: Register: নতুন account" href="../level-2/06-register.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>আগের</span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 6: Register: নতুন account</span></a><a rel="next" aria-label="পরের: Lesson 8: Refresh, logout, চুরি ধরা" href="../level-2/08-refresh.html" class="group flex flex-col rounded-xl px-5 py-4 inset-ring inset-ring-white/10 transition-colors hover:bg-white/5 hover:inset-ring-white/20 items-end text-end sm:col-start-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"><span class="flex items-center gap-1.5 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">পরের<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span><span class="mt-1 text-[15px]/6 font-semibold text-white">Lesson 8: Refresh, logout, চুরি ধরা</span></a></nav></article>
+<aside class="max-xl:hidden print:hidden"><div class="sticky top-24"><nav aria-label="এই পাতায়" data-slot="docs-toc" class="text-sm/6"><p aria-hidden="true" class="mb-3 font-mono text-xs/6 font-medium uppercase tracking-widest text-gray-400">এই পাতায়</p><ul class="border-s border-white/10"><li><a href="#ek-minute" aria-current="location" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-primary font-semibold text-(--site-ink)">এক মিনিটে</a></li><li><a href="#chokhe-dekho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">চোখে দেখো</a></li><li><a href="#bojho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">বোঝো</a></li><li><a href="#hate-koro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">হাতে করো</a></li><li><a href="#bhango" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">ভাঙো আর ঠিক করো</a></li><li><a href="#mone-rakho" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">মনে রাখো</a></li><li><a href="#pass" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">পাসের শর্ত</a></li><li><a href="#aro-poro" class="-ms-px block border-s py-1.5 ps-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary border-transparent text-(--site-graphite) hover:border-(--site-graphite)/50 hover:text-(--site-ink)">আরও পড়ো</a></li></ul></nav></div></aside></div>
+<footer class="mx-auto w-full max-w-2xl border-t border-white/10 px-4 py-10 text-sm/6 text-gray-400 sm:px-6 xl:max-w-5xl print:hidden">Backend রোডম্যাপ: খালি folder থেকে একটা আসল e-commerce API, ধাপে ধাপে।</footer></main>
+</body>
+</html>
+

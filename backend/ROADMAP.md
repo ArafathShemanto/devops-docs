@@ -2,7 +2,7 @@
 
 Ekta khali folder theke shuru kore ekta asol e-commerce API: dokan er 4 ta role (owner, manager, staff, customer), login, permission, cart, order, payment. Shudhu backend, Go ar PostgreSQL diye, nijer PC te, Docker chara. Protita lesson 20-40 minute: ek minute er sarkotha, chokhe dekhar animation, puro code ar asol output. Browser e dekhte `roadmap.html` kholo, lesson er alada page `documentation/index.html` e. Lesson page e animation ache, tai ogulo browser ei poro.
 
-Ekhon Level 0 ar Level 1 (Lesson 1-5) toiri. Baki level er list niche ache, page pore ashbe. Druto chaile shudhu Level 1-3 (Lesson 1-14): shuru, auth ar permission.
+Ekhon Level 0 theke Level 2 (Lesson 1-10) toiri: shuru ar auth. Baki level er list niche ache, page pore ashbe. Druto chaile shudhu Level 1-3 (Lesson 1-14): shuru, auth ar permission.
 
 Protita lesson sheshe puro code: `code/lesson-01`, `code/lesson-02` ... Atke gele nijer file er sathe milao.
 
@@ -170,13 +170,100 @@ psql -U shop -d shop -c "\dt"
 psql -U shop -d shop -c "\d products"
 ```
 
-## Level 2: Auth: tumi ke? (Shoptaho 2, page pore ashbe)
+## Level 2: Auth: tumi ke? (Shoptaho 2)
 
-- [ ] Lesson 6: Register: bcrypt, email unique (409), body te `role` dhukano jay na (mass assignment)
-- [ ] Lesson 7: Login: access token (JWT, 15 minute) ar refresh token (7 din, DB te hash)
-- [ ] Lesson 8: Refresh rotation, logout, churi kora refresh token dhora
-- [ ] Lesson 9: Email verify ar password reset: ek-bar er token, dev e email terminal e
-- [ ] Lesson 10: Cookie bonam header, CORS allowlist, kokhon CSRF lage
+### [ ] Lesson 6: Register: notun account
+
+Folder: `shopapi`
+
+- **Keno:** Login er age account. Password kokhono database e jay na, jay tar bcrypt hash; ar body te `role` pathiye keu nijeke owner banate pare na.
+- **Topic:** `internal/auth` module, `POST /api/v1/auth/register`, bcrypt (cost 12, salt, 72 byte), DTO (`registerRequest`, `userResponse`), mass assignment, email UNIQUE theke 409, prothom owner seeder, log e SQL er value na (`ParameterizedQueries`)
+- **Bhango:** body shoja `User` struct e pora (`register-lazy`), ek request e nijeke owner banano
+- **Pass:** register kore database e hash dekhate paro, eki email e 409 pao, `"role":"owner"` pathiye 400 pao, ar bolte paro body keno `User` struct e pora hoy na
+- **Code:** [code/lesson-06](code/lesson-06)
+- **Page:** [documentation/level-2/06-register.html](documentation/level-2/06-register.html)
+
+```
+mkdir internal\auth
+mkdir requests
+go mod tidy
+go run ./cmd/api
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/auth/register -H "Content-Type: application/json" -d "@requests/register-rahim.json"
+psql -U shop -d shop -c "SELECT id, email, role_id, password_hash FROM users;"
+```
+
+### [ ] Lesson 7: Login: access ar refresh token
+
+Folder: `shopapi`
+
+- **Keno:** Protita request e password pathano chole na. Login ekbar, tarpor chhoto meyader access token (JWT, 15 minute) ar lomba meyader refresh token (7 din, database e shudhu hash).
+- **Topic:** `POST /api/v1/auth/login`, JWT (golang-jwt v5, shudhu HS256), `sessions` table, refresh token er SHA-256, `RequireLogin` middleware, `GET /api/v1/auth/me`, 401 + `WWW-Authenticate`, bhul email eo eki shomoy (`dummyHash`), `JWT_SECRET`
+- **Bhango:** payload e `customer` bodle `owner` lekha (401 invalid token), `ACCESS_TTL=10s` diye meyad shesh dekha
+- **Pass:** login kore `$token` diye `/me` pao, token chara 401 pao, nijer token er payload pore protita field er mane bolte paro, ar payload bodlale keno 401 ashe bolte paro
+- **Code:** [code/lesson-07](code/lesson-07)
+- **Page:** [documentation/level-2/07-login.html](documentation/level-2/07-login.html)
+
+```
+go mod tidy
+go run ./cmd/api
+$r = curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H "Content-Type: application/json" -d "@requests/login-rahim.json" | ConvertFrom-Json
+$token = $r.access_token
+curl.exe -i http://localhost:8095/api/v1/auth/me -H "Authorization: Bearer $token"
+```
+
+### [ ] Lesson 8: Refresh, logout, churi dhora
+
+Folder: `shopapi`
+
+- **Keno:** Refresh token churi hole chor 7 din chalabe. Protita refresh e notun token, puronota batil: puronota abar ele bojha jay churi, puro login bondho.
+- **Topic:** `POST /auth/refresh`, rotation, family, reuse detection, `SELECT ... FOR UPDATE`, `POST /auth/logout` (204), `POST /auth/logout-all`, logout er poro access token keno chole
+- **Bhango:** transaction er bhitore `return ErrRefreshReused`: rollback e family batil o muche jay, chor chaliye jay
+- **Pass:** refresh e notun token pao, puronota abar pathiye puro login bondho hote dekhao, logout ar logout-all chaliye psql e `revoked_at` dekhao, ar bolte paro logout er poro access token keno chole
+- **Code:** [code/lesson-08](code/lesson-08)
+- **Page:** [documentation/level-2/08-refresh.html](documentation/level-2/08-refresh.html)
+
+```
+$old = $refresh
+$r = @{ refresh_token = $refresh } | ConvertTo-Json -Compress | curl.exe -s -X POST http://localhost:8095/api/v1/auth/refresh -H "Content-Type: application/json" -d "@-" | ConvertFrom-Json
+@{ refresh_token = $old } | ConvertTo-Json -Compress | curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/auth/refresh -H "Content-Type: application/json" -d "@-"
+```
+
+### [ ] Lesson 9: Email verify ar password reset
+
+Folder: `shopapi`
+
+- **Keno:** Email shotti tomar kina, ar password bhule gele ki. Duto i ek-bar er token diye, database e hash hoye, meyad soho. Dev e email terminal e chhapa hoy.
+- **Topic:** `one_time_tokens` table, `mail.Sender` interface (`Console`), verify, forgot (shobai ke eki 202), reset, ek `UPDATE ... RETURNING` e "ekbar", `purpose`, reset er por shob session batil
+- **Bhango:** duto reset link er puronota, verify er token diye password reset
+- **Pass:** terminal er email theke token niye email verify korte paro, eki token ditiyobar 400 dekhao, account ola ar account chara email e forgot er uttor miliye dekhao, ar reset er por puronno refresh token keno 401 pay bolte paro
+- **Code:** [code/lesson-09](code/lesson-09)
+- **Page:** [documentation/level-2/09-verify-reset.html](documentation/level-2/09-verify-reset.html)
+
+```
+mkdir internal\platform\mail
+go run ./cmd/api
+curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/auth/verify-email/request -H "Authorization: Bearer $token"
+$t = "<Terminal 1 er email theke token>"
+@{ token = $t } | ConvertTo-Json -Compress | curl.exe -s -w "HTTP %{http_code}\n" -X POST http://localhost:8095/api/v1/auth/verify-email -H "Content-Type: application/json" -d "@-"
+```
+
+### [ ] Lesson 10: Cookie, header, CORS
+
+Folder: `shopapi`
+
+- **Keno:** Browser theke API dakle token kothay thakbe, onno origin er page tomar API dakte parbe kina, ar kokhon CSRF niye bhabte hoy.
+- **Topic:** CORS middleware ar allowlist (`CORS_ORIGINS`), preflight (`OPTIONS`), `HttpOnly` + `SameSite=Strict` cookie te refresh token, cookie ele Origin dekha (CSRF), `COOKIE_SECURE`, Bearer header e CSRF keno nei
+- **Bhango:** prod e `CORS_ORIGINS=*`: example er secret, `*`, `COOKIE_SECURE` tinta error, server chalu i hoy na
+- **Pass:** allowlist er origin e preflight 204 ar ochena origin e 403 dekhao, `cookies.txt` diye refresh kore Origin chara 403 ar Origin soho 200 pao, ar bolte paro Bearer header e keno CSRF hoy na
+- **Code:** [code/lesson-10](code/lesson-10)
+- **Page:** [documentation/level-2/10-cookie-cors.html](documentation/level-2/10-cookie-cors.html)
+
+```
+go run ./cmd/api
+curl.exe -i -X OPTIONS http://localhost:8095/api/v1/auth/me -H "Origin: http://localhost:3000" -H "Access-Control-Request-Method: GET"
+curl.exe -i -c cookies.txt -X POST http://localhost:8095/api/v1/auth/login -H "Origin: http://localhost:3000" -H "Content-Type: application/json" -d "@requests/login-rahim.json"
+curl.exe -i -b cookies.txt -c cookies.txt -X POST http://localhost:8095/api/v1/auth/refresh -H "Origin: http://localhost:3000"
+```
 
 ## Level 3: Permission: tumi ki korte paro? (Shoptaho 3, page pore ashbe)
 

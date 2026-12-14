@@ -423,47 +423,107 @@ const LEVELS = [
    {
     "k": "register",
     "t": "Register: নতুন account",
-    "why": "Login-এর আগে account। Password কখনো সরাসরি রাখা হয় না, bcrypt hash হয়; আর body-তে `role` পাঠিয়ে কেউ নিজেকে owner বানাতে পারে না।",
-    "topic": "`auth` module, `POST /api/v1/auth/register`, bcrypt, email unique (409), GORM-এ প্রথম INSERT, mass assignment, `201 Created`",
-    "pass": "একই email দুবার register করলে 409 পাও, `\"role\":\"owner\"` পাঠালে আটকায়, আর database-এ password-এর জায়গায় hash দেখাতে পারো",
+    "why": "Login-এর আগে account। Password কখনো database-এ যায় না, যায় তার bcrypt hash; আর body-তে `role` পাঠিয়ে কেউ নিজেকে owner বানাতে পারে না।",
+    "topic": "`internal/auth` module, `POST /api/v1/auth/register`, bcrypt (cost 12, salt, ৭২ byte), DTO (`registerRequest`, `userResponse`), mass assignment, email UNIQUE → 409, প্রথম owner seeder, log-এ SQL-এর মান না (`ParameterizedQueries`)",
+    "cmd": "mkdir internal\\auth\nmkdir requests\ngo mod tidy\ngo run ./cmd/api\n# arek terminal e:\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/auth/register -H \"Content-Type: application/json\" -d \"@requests/register-rahim.json\"\npsql -U shop -d shop -c \"SELECT id, email, role_id, password_hash FROM users;\"",
+    "brk": "Body সরাসরি `User` struct-এ পড়ে (`register-lazy`) একটা request-এ নিজেকে owner বানানো",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-06`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "Register করে database-এ hash দেখাতে পারো, একই email-এ 409 পাও, `\"role\":\"owner\"` পাঠিয়ে 400 পাও, আর বলতে পারো body কেন `User` struct-এ পড়া হয় না",
+    "docs": [
+     [
+      "OWASP: Password Storage Cheat Sheet",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+     ],
+     [
+      "golang.org/x/crypto/bcrypt",
+      "https://pkg.go.dev/golang.org/x/crypto/bcrypt"
+     ]
+    ]
    },
    {
     "k": "login",
     "t": "Login: access আর refresh token",
-    "why": "প্রতিটা request-এ password পাঠানো চলে না। Login একবার, তারপর ছোট মেয়াদের access token (JWT, ১৫ মিনিট) আর লম্বা মেয়াদের refresh token (৭ দিন, database-এ hash হয়ে)।",
-    "topic": "`POST /api/v1/auth/login`, JWT (golang-jwt v5), `sessions` table, random refresh token, `RequireAuth` middleware, `GET /api/v1/me`, 401",
-    "pass": "Login করে token দিয়ে `/me` পাও, token ছাড়া বা মেয়াদ শেষে 401, আর বলতে পারো দুই রকম token কেন",
+    "why": "প্রতিটা request-এ password পাঠানো চলে না। Login একবার, তারপর ছোট মেয়াদের access token (JWT, ১৫ মিনিট) আর লম্বা মেয়াদের refresh token (৭ দিন, database-এ শুধু hash)।",
+    "topic": "`POST /api/v1/auth/login`, JWT (golang-jwt v5, শুধু HS256), `sessions` table, refresh token-এর SHA-256, `RequireLogin` middleware, `GET /api/v1/auth/me`, 401 + `WWW-Authenticate`, ভুল email-এও একই সময় (`dummyHash`), `JWT_SECRET`",
+    "cmd": "go mod tidy\ngo run ./cmd/api\n# arek terminal e:\n$r = curl.exe -s -X POST http://localhost:8095/api/v1/auth/login -H \"Content-Type: application/json\" -d \"@requests/login-rahim.json\" | ConvertFrom-Json\n$token = $r.access_token\ncurl.exe -i http://localhost:8095/api/v1/auth/me -H \"Authorization: Bearer $token\"",
+    "brk": "Payload-এ `customer` বদলে `owner` লেখা (401 invalid token), `ACCESS_TTL=10s` দিয়ে মেয়াদ শেষ দেখা",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-07`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "Login করে `$token` দিয়ে `/me` পাও, token ছাড়া 401 পাও, নিজের token-এর payload পড়ে প্রতিটা field-এর মানে বলতে পারো, আর payload বদলালে কেন 401 আসে বলতে পারো",
+    "docs": [
+     [
+      "RFC 7519: JSON Web Token",
+      "https://www.rfc-editor.org/rfc/rfc7519"
+     ],
+     [
+      "golang-jwt/jwt v5",
+      "https://pkg.go.dev/github.com/golang-jwt/jwt/v5"
+     ]
+    ]
    },
    {
     "k": "refresh",
     "t": "Refresh, logout, চুরি ধরা",
-    "why": "Refresh token চুরি হলে চোর ৭ দিন চালাবে। প্রতি refresh-এ নতুন token, পুরনোটা বাতিল: পুরনোটা আবার এলে বোঝা যায় চুরি, পুরো session বন্ধ।",
-    "topic": "`POST /auth/refresh`, rotation, reuse detection, `POST /auth/logout`, সব device থেকে logout",
-    "pass": "একই refresh token দুবার ব্যবহার করলে দ্বিতীয়বার সব session বাতিল হয় দেখাতে পারো",
+    "why": "Refresh token চুরি হলে চোর ৭ দিন চালাবে। প্রতি refresh-এ নতুন token, পুরনোটা বাতিল: পুরনোটা আবার এলে বোঝা যায় চুরি, পুরো login বন্ধ।",
+    "topic": "`POST /auth/refresh`, rotation, family, reuse detection, `SELECT ... FOR UPDATE`, `POST /auth/logout` (204), `POST /auth/logout-all`, logout-এর পরও access token কেন চলে",
+    "cmd": "$old = $refresh\n$r = @{ refresh_token = $refresh } | ConvertTo-Json -Compress | curl.exe -s -X POST http://localhost:8095/api/v1/auth/refresh -H \"Content-Type: application/json\" -d \"@-\" | ConvertFrom-Json\n@{ refresh_token = $old } | ConvertTo-Json -Compress | curl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/auth/refresh -H \"Content-Type: application/json\" -d \"@-\"",
+    "brk": "Transaction-এর ভেতরে `return ErrRefreshReused`: rollback-এ family বাতিলও মুছে যায়, চোর চালিয়ে যায়",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-08`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "Refresh-এ নতুন token পাও, পুরনোটা আবার পাঠিয়ে পুরো login বন্ধ হতে দেখাও, logout আর logout-all চালিয়ে psql-এ `revoked_at` দেখাও, আর বলতে পারো logout-এর পরও access token কেন চলে",
+    "docs": [
+     [
+      "RFC 9700: OAuth 2.0 Security Best Current Practice",
+      "https://www.rfc-editor.org/rfc/rfc9700"
+     ],
+     [
+      "GORM: Transactions",
+      "https://gorm.io/docs/transactions.html"
+     ]
+    ]
    },
    {
     "k": "verify-reset",
     "t": "Email verify আর password reset",
     "why": "Email সত্যিই তোমার কিনা, আর password ভুলে গেলে কী। দুটোই এক-বারের token দিয়ে, database-এ hash হয়ে, মেয়াদসহ। Dev-এ email terminal-এ ছাপা হয়।",
-    "topic": "`one_time_tokens` table, `Mailer` interface (console), verify, forgot, reset, user enumeration এড়ানো, reset-এর পর সব session বাতিল",
-    "pass": "Terminal-এর email থেকে verify করতে পারো, একই token দ্বিতীয়বার কাজ করে না, আর নেই এমন email-এ forgot দিলেও একই উত্তর আসে",
+    "topic": "`one_time_tokens` table, `mail.Sender` interface (`Console`), verify, forgot (সবাইকে একই 202), reset, এক `UPDATE ... RETURNING`-এ \"একবার\", `purpose`, reset-এর পর সব session বাতিল",
+    "cmd": "mkdir internal\\platform\\mail\ngo run ./cmd/api\n# arek terminal e:\ncurl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/auth/verify-email/request -H \"Authorization: Bearer $token\"\n$t = \"<Terminal 1-er email theke token>\"\n@{ token = $t } | ConvertTo-Json -Compress | curl.exe -s -w \"HTTP %{http_code}\\n\" -X POST http://localhost:8095/api/v1/auth/verify-email -H \"Content-Type: application/json\" -d \"@-\"",
+    "brk": "দুটো reset link-এর পুরনোটা, verify-এর token দিয়ে password reset",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-09`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "Terminal-এর email থেকে token নিয়ে email verify করতে পারো, একই token দ্বিতীয়বার 400 দেখাও, account-ওয়ালা আর account-ছাড়া email-এ forgot-এর উত্তর মিলিয়ে দেখাও, আর reset-এর পর পুরনো refresh token কেন 401 পায় বলতে পারো",
+    "docs": [
+     [
+      "OWASP: Forgot Password Cheat Sheet",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+     ],
+     [
+      "PostgreSQL: UPDATE ... RETURNING",
+      "https://www.postgresql.org/docs/18/sql-update.html"
+     ]
+    ]
    },
    {
     "k": "cookie-cors",
     "t": "Cookie, header, CORS",
-    "why": "Browser থেকে API ডাকলে token কোথায় থাকবে, অন্য domain-এর page তোমার API ডাকতে পারবে কিনা, আর কখন CSRF নিয়ে ভাবতে হয়।",
-    "topic": "`Authorization: Bearer` বনাম `HttpOnly` cookie, `SameSite`, CORS allowlist, preflight (`OPTIONS`), CSRF কখন লাগে",
-    "pass": "Allowlist-এর বাইরের origin-এর preflight আটকায় দেখাতে পারো, আর বলতে পারো Bearer header-এ CSRF কেন লাগে না",
+    "why": "Browser থেকে API ডাকলে token কোথায় থাকবে, অন্য origin-এর page তোমার API ডাকতে পারবে কিনা, আর কখন CSRF নিয়ে ভাবতে হয়।",
+    "topic": "CORS middleware আর allowlist (`CORS_ORIGINS`), preflight (`OPTIONS`), `HttpOnly` + `SameSite=Strict` cookie-তে refresh token, cookie এলে Origin দেখা (CSRF), `COOKIE_SECURE`, Bearer header-এ CSRF কেন নেই",
+    "cmd": "go run ./cmd/api\n# arek terminal e:\ncurl.exe -i -X OPTIONS http://localhost:8095/api/v1/auth/me -H \"Origin: http://localhost:3000\" -H \"Access-Control-Request-Method: GET\"\ncurl.exe -i -c cookies.txt -X POST http://localhost:8095/api/v1/auth/login -H \"Origin: http://localhost:3000\" -H \"Content-Type: application/json\" -d \"@requests/login-rahim.json\"\ncurl.exe -i -b cookies.txt -c cookies.txt -X POST http://localhost:8095/api/v1/auth/refresh -H \"Origin: http://localhost:3000\"",
+    "brk": "Prod-এ `CORS_ORIGINS=*`: example-এর secret, `*`, `COOKIE_SECURE` তিনটা error, server চালুই হয় না",
+    "ms": "পুরো code: এই repo-র `backend/code/lesson-10`",
     "folder": "`shopapi`",
-    "soon": true
+    "pass": "Allowlist-এর origin-এ preflight 204 আর অচেনা origin-এ 403 দেখাও, `cookies.txt` দিয়ে refresh করে Origin ছাড়া 403 আর Origin-সহ 200 পাও, আর বলতে পারো Bearer header-এ কেন CSRF হয় না",
+    "docs": [
+     [
+      "MDN: Cross-Origin Resource Sharing (CORS)",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
+     ],
+     [
+      "OWASP: CSRF Prevention Cheat Sheet",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+     ]
+    ]
    }
   ]
  },
