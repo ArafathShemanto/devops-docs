@@ -317,7 +317,7 @@ code{background:#252b38;color:#d5dbe5}
     <p class="ek-sub">ক্লান্ত লাগলে শুধু এটুকু পড়ো, এখানেই থামতে পারো। বাকি পাতা এই ছয় লাইনেরই বিস্তার।</p>
     <ul>
       <li><code>docker</code> CLI নিজে কিছু চালায় না। সে REST API দিয়ে <code>dockerd</code>-কে বলে, <code>dockerd</code> বলে <code>containerd</code>-কে, <code>containerd</code> প্রতি container-এ একটা <code>shim</code> চালায়, আর <code>runc</code> আসল process চালু করে বেরিয়ে যায়।</li>
-      <li><b>Image</b> = read-only রেসিপি (layer + config)। <b>Container</b> = সেই image + নিজের পাতলা লেখার layer + config + একটা process।</li>
+      <li><b>Image</b> = read-only ছাঁচ (layer + config)। <b>Container</b> = সেই image + নিজের পাতলা লেখার layer + config + একটা process।</li>
       <li>জীবনের ধাপ: <code>created → running ⇄ paused → exited → removed</code>। <code>stop</code>-এর পর ভেতরে লেখা ফাইল থাকে, <code>rm</code>-এর পর যায় (named volume বাদে)।</li>
       <li>Exit code: 125 = Docker নিজেই পারেনি, 126/127 = command চালানো যায়নি বা পাওয়া যায়নি, 137 = SIGKILL বা OOM, 143 = SIGTERM, বাকিটা app-এর নিজের।</li>
       <li>Windows-এ engine চলে একটা ছোট Linux VM-এ (WSL 2)। <code>--net=host</code> বা <code>--pid=host</code> মানে সেই VM, তোমার Windows না।</li>
@@ -475,7 +475,7 @@ Server: Docker Desktop 4.71.0 (225177)
     </div>
   </header>
 
-  <p>Image হলো রেসিপি, container হলো সেই রেসিপিতে রান্না করা একটা প্লেট। একই রেসিপি থেকে যত খুশি প্লেট হয়, আর কোনো এক প্লেটে লবণ বেশি পড়লে রেসিপি বদলায় না।</p>
+  <p>অফিসের IT টিমের কথা ভাবো। নতুন PC সাজাতে তাদের হাতে একটা ready ছাঁচ থাকে: OS, দরকারি software, settings, সব আগে থেকে বসানো। Image হলো সেই ছাঁচ, container হলো সেই ছাঁচে সাজানো একটা চালু PC। একই ছাঁচ থেকে যত খুশি PC সাজানো যায়, আর কোনো এক PC-তে কেউ file মুছে ফেললে ছাঁচ বদলায় না।</p>
 
   <figure class="diagram">
     <div class="dg-scroll">

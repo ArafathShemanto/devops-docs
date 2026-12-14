@@ -341,7 +341,7 @@ code{background:#252b38;color:#d5dbe5}
     <div class="tile" style="--lc:var(--l2)"><b>১</b><span>Namespace</span></div>
     <div>
       <h2><a class="h-anchor" href="#namespaces" aria-hidden="true" tabindex="-1">#</a>Namespace: container কী দেখতে পায়</h2>
-      <p class="analog">এক বাড়ি, এক রান্নাঘর (kernel), কিন্তু প্রত্যেকের আলাদা ঘর</p>
+      <p class="analog">এক অফিস বিল্ডিং, এক বিদ্যুৎ লাইন (kernel), কিন্তু প্রত্যেক টিমের আলাদা রুম</p>
     </div>
   </header>
 
@@ -583,12 +583,12 @@ docker run --rm --cap-drop ALL --cap-add CHOWN alpine:3.24 sh -c "touch /f; chow
     <div class="tile" style="--lc:var(--l3)"><b>৪</b><span>Data</span></div>
     <div>
       <h2><a class="h-anchor" href="#volumes" aria-hidden="true" tabindex="-1">#</a>Data কোথায় থাকে: volume, bind mount, tmpfs</h2>
-      <p class="analog">হোটেলের ঘর, রিসেপশনের লকার আর নিজের ব্যাগ</p>
+      <p class="analog">অফিসের অস্থায়ী ডেস্ক, স্টাফ লকার আর নিজের ব্যাগ</p>
     </div>
   </header>
 
   <p class="ask">container মুছে দিলে তার data কোথায় যায়, আর কীভাবে বাঁচাবে?</p>
-  <p>প্রতিটা container image-এর ওপর একটা পাতলা লেখার স্তর পায়, নাম <b>writable layer</b>। ভেতরে যা লেখো, সেখানে যায়। <code>stop</code> আর <code>start</code>-এ টিকে থাকে, কিন্তু <code>docker rm</code> দিলে স্তরটাসহ মুছে যায়। হোটেলের ঘরের মতো: checkout করলে ঘর পরিষ্কার। যা রাখতে চাও, সেটা ঘরের বাইরে রাখো। জায়গা দুটো: রিসেপশনের লকার (named volume, Docker সামলায়) আর নিজের ব্যাগ (bind mount, তোমার host-এর folder)। তৃতীয়টা, tmpfs, উল্টো কাজের: যা একদমই রাখতে চাও না, সেটা RAM-এ রাখে, <code>stop</code> করলেই যায়।</p>
+  <p>প্রতিটা container image-এর ওপর একটা পাতলা লেখার স্তর পায়, নাম <b>writable layer</b>। ভেতরে যা লেখো, সেখানে যায়। <code>stop</code> আর <code>start</code>-এ টিকে থাকে, কিন্তু <code>docker rm</code> দিলে স্তরটাসহ মুছে যায়। অফিসের অস্থায়ী ডেস্কের মতো: ছেড়ে গেলেই ডেস্ক খালি করে দেওয়া হয়। যা রাখতে চাও, সেটা ডেস্কের বাইরে রাখো। জায়গা দুটো: অফিসের স্টাফ লকার (named volume, Docker সামলায়) আর নিজের ব্যাগ (bind mount, তোমার host-এর folder)। তৃতীয়টা, tmpfs, উল্টো কাজের: যা একদমই রাখতে চাও না, সেটা RAM-এ রাখে, <code>stop</code> করলেই যায়।</p>
 
   <figure class="diagram wide">
     <div class="dg-scroll">

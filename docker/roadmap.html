@@ -335,7 +335,7 @@ const CLEAN = [
 ];
 const LEVELS = [
  { n: 1, name: "Core recap", time: "সপ্তাহ ১", lessons: [
-  { k: "container", t: "Image + Container", why: "Image হলো রেসিপি, container হলো সেই রেসিপি থেকে চলা process। এই পার্থক্য পরিষ্কার থাকলে Docker-এর বাকিটা সহজ।",
+  { k: "container", t: "Image + Container", why: "Image হলো PC সাজানোর ready ছাঁচ, container হলো সেই ছাঁচ থেকে চালু একটা process। এই পার্থক্য পরিষ্কার থাকলে Docker-এর বাকিটা সহজ।",
     topic: "image, container, registry, `docker run`-এর `-d`, `--name`, `--rm`, `-it`, container-এর জীবন: created, running, exited",
     cmd: "docker pull nginx:1.29-alpine\ndocker images\ndocker run -d --name web -p 8080:80 nginx:1.29-alpine\ndocker ps\ndocker logs web\ndocker exec -it web sh\n# ভেতর থেকে বের হতে: exit\ndocker stop web\ndocker ps -a\ndocker start web\ndocker rm -f web\ndocker run --rm -it alpine:3.24 sh",
     lab: "Browser-এ `http://localhost:8080` খোলো। `docker exec web sh -c \"echo hello > /usr/share/nginx/html/index.html\"` দিয়ে পাতা বদলাও, refresh করো। এবার `stop` আর `start` করো: বদলটা আছে। তারপর `docker rm -f web` করে আবার `run` করো: বদলটা নেই।",
