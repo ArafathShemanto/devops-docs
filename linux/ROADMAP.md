@@ -2,6 +2,8 @@
 
 DevOps er kaje jotutuku Linux lage: terminal e ghora theke service chalano, network er gondogol dhora, ar sheshe container er nicher namespace ar cgroup. Protita lesson 15-30 minute. Browser e dekhte `roadmap.html` kholo, lesson er alada page (dhape dhape nora chobi shoho) `documentation/index.html` e.
 
+> **Amar tier (2026-12-14, office DevOps er jonno):** protita lesson e `Amar tier` line ache. **Must** = 2-5, 7-9, 11, 14-17, 20. **Kaj e lagle** = 1, 6, 10, 12-13. **Ekhon na** = 18-19. Browser e `roadmap.html` e eki badge dekhabe.
+
 Ekta i niyom: tara nei. Klanto din e shudhu `documentation/level-0/cheat-sheet.html` dekho. Shudhu roj-kar server er kaj chaile Level 1 ar 2 (Lesson 1-12) koro.
 
 Sob lab nijer machine e: WSL er Ubuntu 24.04, home e `~/lab` folder (`lab/make-lab.sh` banay). Lesson gulo krome cholo: Lesson 9 er `lab-app` service porer lesson gulote lage.
@@ -90,6 +92,7 @@ File, process, service, network er command ar chena error er mane ek page e: `do
 
 ### [ ] Lesson 1: Linux ki: kernel, shell ar file tree
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Server, container, Kubernetes er node: DevOps er prae sob kichu Linux e chole. Shurute bujhe nao Linux ashole ki, terminal e ke ki kore, ar file gulo kothay thake.
 - **Topic:** kernel ar distro, shell (`bash`), terminal, WSL, `whoami`, `hostname`, `pwd`, `uname -r`, `/etc/os-release`, file tree (`/etc`, `/var/log`, `/home`, `/tmp`, `/proc`), `type`
 - **Lab:** `whoami`, `hostname`, `pwd`, `uname -r`, `head -2 /etc/os-release`, `ls /`, `type cd`, `type cat`.
@@ -107,6 +110,7 @@ type cd
 
 ### [ ] Lesson 2: File ar folder: ghora, banano, pora
 
+- **Amar tier:** **Must**
 - **Keno:** Server e kajer ordhek i holo thik folder e giye thik file khola. Ekhane ghora, banano, copy, shorano, mochha ar log pora shekho.
 - **Topic:** `pwd`, `ls -la`, `cd` (`..`, `~`), absolute ar relative path, `mkdir -p`, `touch`, `cp`, `mv`, `rm`, `rm -r`, `cat`, `less`, `head`, `tail`, `tail -f`, `wc -l`, hidden file
 - **Lab:** `~/play` baniye `touch`, `cp`, `mv`, `cd ..`, `head`, `tail`, `tail -f`, sheshe `rm -r ~/play`.
@@ -126,6 +130,7 @@ tail -f ~/lab/logs/app.log
 
 ### [ ] Lesson 3: Permission: ke porbe, ke likhbe, ke chalabe
 
+- **Amar tier:** **Must**
 - **Keno:** `Permission denied` DevOps er shobcheye chena error. Ke file porte, likhte, chalate pare, Linux sheta protita file e likhe rakhe. Porte shikhle error ta ar bhoyer thake na.
 - **Topic:** user ar group, `id`, `ls -l` er `rwx`, owner/group/others, `chmod +x`, `chmod 600`/`644`/`755`, `chown`, `sudo`, root, `sudo tee`
 - **Lab:** `./hello.sh` (denied), `chmod +x`, `secret.txt` e `600`, `cat /etc/shadow` bonam `sudo head`, `chown`.
@@ -143,6 +148,7 @@ echo hello | sudo tee /etc/motd-lab
 
 ### [ ] Lesson 4: Pipe ar redirect: choto command jure boro kaj
 
+- **Amar tier:** **Must**
 - **Keno:** Linux er ashol jor ekhane: choto choto command, prottekey ekta kaj bhalo pare. `|` diye jurle 60 line er log theke ek line e uttor.
 - **Topic:** stdin, stdout, stderr, `|`, `>`, `>>`, `2>`, `2>&1`, `/dev/null`, `tee`, `grep`, `grep -c`, `wc -l`, `cut -d -f`, `sort`, `sort -rn`, `uniq -c`, `head`
 - **Lab:** access.log e `wc -l`, `grep`, `cut`, IP ar status gona, `>`/`>>`, `2>&1`, `2>/dev/null`, `tee`.
@@ -160,6 +166,7 @@ ls ~/lab nothing-here > out.txt 2>&1
 
 ### [ ] Lesson 5: Khoja ar bodlano: find, grep -r, vim
 
+- **Amar tier:** **Must**
 - **Keno:** Server e config kothay, kon file e kon lekha, ar sheta kivabe bodlabe, mouse chara. `find` nam diye khoje, `grep` bhitorer lekhay, ar bodlao vim diye (CKA exam eo vim).
 - **Topic:** `find -name`, `-type`, `-size`, `-mtime`, `2>/dev/null`, `grep -rn`, `-i`, `-v`, `^`, vim er mode (`i`, `Esc`, `:wq`, `:q!`, `/khoja`, `dd`, `u`), `nano`
 - **Lab:** `find` nam, dhoron, size diye; `grep -rn`, `-i`, `-v`; vim e `LOG_LEVEL` bodle `:wq`.
@@ -177,6 +184,7 @@ vim ~/lab/config/app.conf
 
 ### [ ] Lesson 6: Project 1: log theke ghotonar golpo
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Level 1 er sob ek jaygay. Ek shokaler web log ar app log dekhe ber koro ashole ki hoyechilo: ke beshi aghat koreche, kothay error, ar keu dhuke poreche kina.
 - **Topic:** pipe diye proshner uttor: mot request, shirsho IP, 5xx, dui log shomoy diye melano, ghonta onujayi bhag, brute force chena, `{ ... } > report.txt`
 - **Lab:** 7 ta proshner uttor pipe diye, tarpor `report.txt`.
@@ -196,6 +204,7 @@ grep 203.0.113.7 access.log | cut -d' ' -f9 | sort | uniq -c
 
 ### [ ] Lesson 7: Process: cholmaan program dekha ar thamano
 
+- **Amar tier:** **Must**
 - **Keno:** App cholche kina, konta CPU khacche, atke gele kivabe thamabe. Ar Kubernetes pod thamanor shomoy app ke je signal pathay, shetao ekhanei bojha jay.
 - **Topic:** process ar PID, `&`, `jobs`, `ps -ef`, `pgrep -a`, `top`, `kill`, SIGTERM (15), SIGKILL (9), SIGINT (Ctrl+C), exit code, `$?`, 143 ar 137
 - **Lab:** `server.py` pechone chalao, `jobs`, `ps`, `pgrep`, `top`, `kill` diye log e SIGTERM dekho, `kill -9`, exit code 143 ar 137.
@@ -215,6 +224,7 @@ echo $?
 
 ### [ ] Lesson 8: Package ar PATH: tool bosano, khuje pawa
 
+- **Amar tier:** **Must**
 - **Keno:** Notun server e prothom kaj dorkari tool bosano. `apt` diye bosao, ar bojho shell kivabe program khuje pay, jate `command not found` dekhe ghabre na jao.
 - **Topic:** `apt update`, `apt install`, `apt remove`, `apt search`, `dpkg -l`, `dpkg -L`, `which`, `type`, `$PATH`, `/usr/local/bin`, `~/.local/bin`, `~/.profile`, `curl -LO` diye binary bosano
 - **Lab:** `which`, `$PATH`, `apt install tree jq`, `dpkg -l`/`-L`, `jq`, `kubectl` binary `/usr/local/bin` e, nijer script `~/.local/bin` e.
@@ -232,6 +242,7 @@ which kubectl
 
 ### [ ] Lesson 9: systemd: app ke service banano
 
+- **Amar tier:** **Must**
 - **Keno:** Terminal bondho korle `&` diye chalano app more jay, crash korle keu abar chalay na. systemd app ke service banay: boot e chalu, morle abar chalu, log ek jaygay. kubelet, containerd, docker sobai evabei chole.
 - **Topic:** systemd (PID 1), unit file, `systemctl start`/`stop`/`restart`/`status`/`enable`, `daemon-reload`, `Restart=always`, `journalctl -u -n -f`, `203/EXEC`, `reset-failed`
 - **Lab:** `lab-app.service` lekho, `daemon-reload`, `start`, `status`, `kill -9` diye restart dekho, `enable`, `stop`.
@@ -249,6 +260,7 @@ systemctl --failed
 
 ### [ ] Lesson 10: Bash script: hater kaj jontro ke dewa
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Ekoi command barbar likhcho? Script banao. Deploy, backup, health check: DevOps er onek automation ashole choto bash script. Ekhane variable, if, loop, ar shobcheye joruri jinish: bhul hole script jeno thame.
 - **Topic:** shebang, `chmod +x`, variable ar quote, `export`, `$(...)`, `$1`, `${1:-default}`, `if [ ]`, `for`, exit code, `&&`, `||`, `set -euo pipefail`, CRLF
 - **Lab:** variable, `export`, `$(...)`, if, for, `check.sh` (retry ar exit code), `&&`/`||`.
@@ -265,6 +277,7 @@ if curl -sf "$URL" > /dev/null; then echo OK; else exit 1; fi
 
 ### [ ] Lesson 11: Disk: jayga dekha, bhore gele khoja
 
+- **Amar tier:** **Must**
 - **Keno:** `No space left on device` production er khub chena bipod: log ba purono file disk bhoriye dey, tarpor app, database sob theme jay. Kothay jayga gelo khuje ber kora, ar mount ashole ki, ekhane.
 - **Topic:** `df -h`, `du -sh`, `sort -rh`, `lsblk`, `mount`, `umount`, tmpfs, `No space left on device`, `target is busy`, `find -size`, `df -i`
 - **Lab:** `df`, `du`, `lsblk`, 20 MB tmpfs mount kore bhorao, boro file khuje mochho, umount.
@@ -283,6 +296,7 @@ sudo umount ~/lab/data
 
 ### [ ] Lesson 12: Project 2: health check ar cron
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Level 2 er sob ek jaygay: ekta script jeta disk, service ar URL dekhe, shomossha pele exit 1 dey, ar cron sheta proti minute e chalay. Chotto ekta monitoring, nijer hate.
 - **Topic:** health check script, `df --output`, `systemctl is-active --quiet`, `curl -sf`, exit code, `crontab -e`/`-l`/`-r`, cron er shomoy lekha, cron er choto PATH, `>> log 2>&1`
 - **Lab:** `health.sh` lekho (disk, service, URL), app thamiye FAIL dekho, cron e proti minute e chalao, `health.log` poro.
@@ -302,6 +316,7 @@ crontab -r
 
 ### [ ] Lesson 13: IP, interface ar route: machine er thikana
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** App chalu, kintu onno jayga theke pawa jay na? Praei karon tintar ekta: bhul IP te shunche, poth nei, ba firewall. Prothom duto bujhte jante hobe machine er koyta interface, kon IP, ar packet kon pothe jay.
 - **Topic:** interface (`lo`, `eth0`), IP ar `/20`, `ip -br a`, `ip a`, `ip r`, default gateway, `ip route get`, `ping`, `hostname -I`, `127.0.0.1` bonam `0.0.0.0`
 - **Lab:** `ip -br a`, `ip a show eth0`, `ip r`, `ip route get`, `ping`; app `127.0.0.1` ar `0.0.0.0` e chaliye dui thikanay `curl`.
@@ -319,6 +334,7 @@ hostname -I
 
 ### [ ] Lesson 14: DNS: nam theke IP
 
+- **Amar tier:** **Must**
 - **Keno:** Manush nam mone rakhe, machine IP. Kubernetes e Service khoja, database er host, baire er API: sob nam diye. Nam bhul IP dile ba na mille app bhange, ar error dekhe bojha kothin. Tai Linux kothay kothay nam khoje, sheta jano.
 - **Topic:** `/etc/hosts`, `/etc/resolv.conf`, `/etc/nsswitch.conf`, `getent hosts`, `dig`, `dig +short`, A ar CNAME record, TTL, `Could not resolve host`
 - **Lab:** Tin file poro, `getent`, `dnsutils` boshiye `dig`, `/etc/hosts` e `shop.local`.
@@ -336,6 +352,7 @@ echo "127.0.0.1 shop.local" | sudo tee -a /etc/hosts
 
 ### [ ] Lesson 15: Port: ke kon dorjay shunche
 
+- **Amar tier:** **Must**
 - **Keno:** IP jodi building er thikana hoy, port holo flat number. App thik port e shunche kina, kon process port dhore ache, ar connect byartho hole error dekhe bojha kothay atkalo: network debug er ordhek eta i.
 - **Topic:** port, TCP, LISTEN, `ss -tlnp`, `curl -v`, `curl -w '%{http_code}'`, `nc -zv`, `Connection refused`, `timed out`, `Could not resolve host`, `Address already in use`, chena port
 - **Lab:** `ss -tlnp` poro, `curl -v`, status code, `nc -zv`; refused, timeout, resolve tinta nije banao; port er maramari.
@@ -352,6 +369,7 @@ nc -zv 127.0.0.1 8080
 
 ### [ ] Lesson 16: SSH: durer machine e nirapode dhoka
 
+- **Amar tier:** **Must**
 - **Keno:** Server e kaj mane i SSH: login, file pathano, emonki baire bondho port e pouchano (tunnel). Password er bodole key diye dhoka nirapod, ar automation er jonno dorkar: CI, Ansible sobai key diyei dhoke.
 - **Topic:** `openssh-server`, `ssh-keygen -t ed25519`, private ar public key, `~/.ssh/authorized_keys`, `ssh-copy-id`, `known_hosts`, `~/.ssh/config`, `ssh host command`, `scp`, `ssh -L` tunnel, key er permission
 - **Lab:** `openssh-server`, `ssh-keygen`, `authorized_keys`, `ssh localhost`, `~/.ssh/config` e `lab`, `scp`, `ssh -L` tunnel.
@@ -369,6 +387,7 @@ ssh -L 9000:127.0.0.1:8080 user@server
 
 ### [ ] Lesson 17: Project 3: app chole, browser e ashe na
 
+- **Amar tier:** **Must**
 - **Keno:** Level 3 er sob ek jaygay. Ekta script machine er network ichche kore tin jaygay noshto korbe. Lokkho: `curl http://shop.local:8090` jeno uttor dey, ar `shop.local` jeno ei machine er nijer IP hoy. Dhape dhape khujbe, onumane na.
 - **Topic:** debug er shiri: nam (`getent`), poth (timeout na refused), port (`ss -tlnp`), bind (`127.0.0.1` bonam `0.0.0.0`), `/etc/hosts` thik kora, systemd unit bodlano
 - **Lab:** `break-net.sh` chalao, tarpor nam, poth, port, bind dhape dhape thik koro.
@@ -388,6 +407,7 @@ curl -v http://shop.local:8090
 
 ### [ ] Lesson 18: Namespace: container ashole ki (1)
 
+- **Amar tier:** Ekhon na
 - **Keno:** Container kono choto virtual machine na. Eta shadharon Linux process, shudhu kernel take alada choshma poriye dey: nijer process er talika, nijer hostname, nijer network. Ei choshmar nam namespace. Hate baniye dekhle Docker ar Pod er network e ar rohoshyo thake na.
 - **Topic:** namespace (pid, net, uts, mnt), `unshare`, `/proc/$$/ns`, `ip netns`, veth pair, `ip netns exec`, `lsns`, Pod IP, namespace kokhon moche
 - **Lab:** pid ar uts namespace `unshare` diye, net namespace baniye veth jure ping, bhitore app chaliye host theke `curl`, sheshe porishkar.
@@ -406,6 +426,7 @@ sudo ip netns del lab-ns
 
 ### [ ] Lesson 19: cgroup: container ashole ki (2)
 
+- **Amar tier:** Ekhon na
 - **Keno:** Namespace thik kore container ki dekhbe; cgroup thik kore kotota khabe: koto memory, koto CPU. Kubernetes er `resources.limits` ashole cgroup er shongkha, ar `OOMKilled` mane cgroup er memory shima chhoya. Nije shima boshiye dekho.
 - **Topic:** cgroup v2, `/sys/fs/cgroup`, `memory.max`, `memory.current`, `cpu.max`, `systemd-run -p MemoryMax`, `CPUQuota`, OOM killer, exit 137, `dmesg`, `systemctl set-property`, `reset-failed`
 - **Lab:** lab-app er cgroup poro, shima chara ar 100 MB shimay `memhog.py`, 20% CPU, cholmaan service e `set-property`.
@@ -422,6 +443,7 @@ sudo systemctl set-property lab-app MemoryMax=200M
 
 ### [ ] Lesson 20: Triage: ochena machine e prothom 5 minute
 
+- **Amar tier:** **Must**
 - **Keno:** Raat dutoy alert: "server slow". Kotha theke shuru korbe? Ekta thik kora krom thakle ghabranor shomoy thake na. Ei lesson puro set er command ek talikay ane, ar ekta ichche kore bhanga machine e chalay.
 - **Topic:** triage er krom: `uptime`, `free -h`, `df -h`, `top`, `ps --sort`, `systemctl --failed`, `journalctl -u`, `journalctl -p err -b`, `ss -tlnp`, `dmesg -T`, load average pora, ek shomossha ek shomadhan
 - **Lab:** `trouble.sh` chalao, talika dhore tinta shomossha khojo, ekta ekta kore thik koro, sheshe abar miliye nao.

@@ -2,6 +2,8 @@
 
 GitHub Actions diye nijer app er CI/CD: push korle test, image build, `ghcr.io` te push, tarpor minikube e deploy. Protita lesson 15-25 minute. Browser e dekhte `roadmap.html` kholo, lesson er alada page `documentation/index.html` e.
 
+> **Amar tier (2026-12-14, office DevOps er jonno):** protita lesson e `Amar tier` line ache. **Must** = 1-5. **Kaj e lagle** = 6-10. Browser e `roadmap.html` e eki badge dekhabe.
+
 Ekta i niyom: tara nei. Klanto din e shudhu `documentation/level-0/cheat-sheet.html` dekho. Shudhu CI chaile Level 1 (Lesson 1-5) koro.
 
 Sob lab ek practice repo te: GitHub er private `counter-ci`, protita lesson ekta branch. Prothome nijer PC r runner diye deploy (Level 2), sheshe Argo CD diye GitOps (Level 3).
@@ -87,6 +89,7 @@ Workflow er kathamo, context, kajer action, deploy ar Argo CD r command, ar shad
 
 Branch: `01-recap`
 
+- **Amar tier:** **Must**
 - **Keno:** CI r sob kaj sheshe ekta proshne ashe: lal X keno? Workflow er gothon ar log pora hate thakle baki lesson gulo shohoj.
 - **Topic:** `on` (push, pull_request, workflow_dispatch), job, step, `runs-on`, `uses` bonam `run`, `actions/checkout`, default env var (`$GITHUB_SHA`), Actions tab er log, actionlint
 - **Lab:** Age repo te counter app rakho: Docker roadmap er Lesson 2 er `app.py`, `requirements.txt`, `.dockerignore` ar Lesson 10 er `Dockerfile`. Tarpor workflow push koro. Actions tab e run kholo, protita step khule dekho: checkout er por `ls -la` te tomar file ache. PR khule main e merge koro, tarpor Actions, hello, "Run workflow" chapo: `workflow_dispatch` hate chalay.
@@ -129,6 +132,7 @@ docker run --rm -v ${PWD}:/repo -w /repo rhysd/actionlint:latest
 
 Branch: `02-test`
 
+- **Amar tier:** **Must**
 - **Keno:** Test hate chalale kono din bhule jabe. Protita PR e CI nije test chalale bhanga code main e dhokar agei lal X dekhay.
 - **Topic:** `pull_request` event, `actions/setup-python`, pip cache, pytest, PR er check, ruleset (public repo ba Pro te)
 - **Lab:** GitHub e `02-test` theke PR kholo. PR er niche check cholte dekho, shobuj hole merge koro. Porer run e setup-python er log e cache er line khojo: pip abar sob namay na.
@@ -197,6 +201,7 @@ git push -u origin 02-test
 
 Branch: `03-image`
 
+- **Amar tier:** **Must**
 - **Keno:** Docker roadmap er Lesson 16 e CI image baniyechilo. Ebar aro paka: PR e shudhu build hoy, tai bhanga Dockerfile agei dhora pore. Push hoy shudhu main e, ar tag e puro commit SHA.
 - **Topic:** `docker/metadata-action` (tag ar label), `docker/login-action`, `docker/build-push-action`, `push: ${{ github.event_name == 'push' }}`, `permissions: packages: write`, gha cache, `ghcr.io`, Git context
 - **Lab:** PR er run e image build hoy, kintu login er dhap skip (dhusor) ar push hoy na. Merge er por main er run e push hoy. Repo r page e dan dike Packages e `counter-ci` dekho: tag puro commit SHA. Nijer machine e pull kore `docker run --rm -p 8000:8000 ghcr.io/YOURNAME/counter-ci:COMMIT_SHA` chalao.
@@ -268,6 +273,7 @@ docker pull ghcr.io/YOURNAME/counter-ci:COMMIT_SHA
 
 Branch: `04-secrets`
 
+- **Amar tier:** **Must**
 - **Keno:** CI r hate registry r, pore cluster er chabi thake. Kon chabi kothay rakhbe, ke kotota pabe, ar bairer lekha kivabe tomar command e dhuke porte pare: etuku janle boro bhul gulo erano jay.
 - **Topic:** secret bonam variable (`secrets.X`, `vars.X`), log e `***`, `permissions` (kom diye shuru), `GITHUB_TOKEN`, fork PR e secret nei, `pull_request` bonam `pull_request_target`, script injection, action ke SHA te pin, Dependabot
 - **Lab:** Settings, Secrets and variables, Actions e ekta secret `DEMO_TOKEN` (jekono lekha) ar ekta variable `GREETING` banao. PR kholo: log e variable puro dekhay, secret dekhay `***`, kintu length thiki ashe. Tarpor test.yml er `actions/checkout` ke SHA te pin koro: release page theke v7 er puro commit SHA niye lekho `uses: actions/checkout@SHA # v7`. Notun version ele Dependabot nijei PR khulbe.
@@ -329,6 +335,7 @@ docker run --rm -v ${PWD}:/repo -w /repo rhysd/actionlint:latest
 
 Branch: `05-project-1`
 
+- **Amar tier:** **Must**
 - **Keno:** Level 1 er sob ek workflow e: PR e test ar build, main e test pass korle tobei image push. Baki dui level er opor ei darabe.
 - **Lab:** test.yml ar image.yml muche ei `ci.yml` rakho, tahole ekoi kaj dubar cholbe na. Nicher sob gulo hole tick dao.
   - [ ] PR e `test` ar `image` duto job chole, image push hoy na
@@ -415,6 +422,7 @@ git push -u origin 05-project-1
 
 Branch: `06-kind-test`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Bhanga manifest nijer cluster e pouchanor agei dhora bhalo. CI r bhitorei ekta choto cluster (kind) baniye app chaliye dekha jay, kaj sheshe sheta muche jay.
 - **Topic:** `k8s/` folder, kustomize (`kubectl apply -k`), `images` diye image er naam ar tag, `helm/kind-action`, `kind load docker-image`, `rollout status --timeout`, smoke test, `if: failure()`
 - **Lab:** `kustomization.yaml` e `yourname` bodlao. PR er run e `kind` job kholo: cluster toiri, image load, apply, duto rollout, tarpor smoke test e `counter: 1 hits`. Ei job image registry theke ane na, nije build kore kind e dhokay, tai PR eo chole.
@@ -590,6 +598,7 @@ git push -u origin 06-kind-test
 
 Branch: `07-self-hosted`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** GitHub er runner cloud e chole, tomar PC r minikube dekhte pay na. Tomar PC tei ekta runner chalale she nijer machine er kubectl diye deploy korte pare: push korlei app minikube e bodlay.
 - **Topic:** self-hosted runner (Windows), label, `runs-on: [self-hosted, minikube]`, `needs: [image, kind]`, `if: github.event_name == 'push'`, `kubectl set image`, `--context minikube`, private image er `imagePullSecrets`, runner er nirapotta
 - **Lab:** Repo r Settings, Actions, Runners, New self-hosted runner, Windows bachho. Je command dekhay, shegulo PowerShell e repo r baire ekta alada folder e (jemon `C:\actions-runner`) chalao. `config.cmd` er proshno gulote Enter, shudhu service er proshne `N`. `./run.cmd` chola terminal e `Listening for Jobs` dekho. Tarpor `07-self-hosted` branch e deploy job ar `.github/actionlint.yaml` jog kore main e merge koro (ei file chara actionlint `minikube` label chene na): runner er terminal e job ashe, ar `kubectl -n counter get pods -o wide` e notun Pod, image e shei commit er SHA.
@@ -638,6 +647,7 @@ kubectl --context minikube -n counter get pods
 
 Branch: `08-safe-rollout`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Push e deploy chalu holo. Ebar kharap version ele? Deploy er por dekho app shotti chalu holo kina, na hole ageratay fero. Ar purono jekono version hate beche chalanor ekta button rakho.
 - **Topic:** `rollout status --timeout` diye deploy er fol, `if: failure()` step, `rollout undo`, `concurrency` (ekshathe duto deploy na), `workflow_dispatch` er `inputs`, env var diye input, environment approval (public repo te; private repo te shudhu Enterprise plan e)
 - **Lab:** Merge er por Actions, deploy, Run workflow e ager kono commit er puro SHA dao: app shei version e fere. `kubectl -n counter get deploy counter -o wide` e image dekho. Tarpor abar notun ta dao.
@@ -722,6 +732,7 @@ kubectl --context minikube -n counter rollout history deployment/counter
 
 Branch: `09-argocd`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Etokkhon CI cluster e dhuke deploy korto, tai tomar PC te runner lagto. GitOps e ulto: CI shudhu Git e lekhe kon image cholbe, ar cluster er bhitorer Argo CD Git dekhe nijei miliye ney. Runner lage na, ar cluster e ki cholche Git dekhei bola jay.
 - **Topic:** Argo CD, Application, `repoURL` + `path`, automated sync, `prune`, `selfHeal`, deploy key (shudhu porar), CI theke `newTag` bodle commit, `contents: write`, `paths-ignore`, `GITHUB_TOKEN` er push notun run chalay na
 - **Lab:** Sob Pod `Running` hole app.yaml apply koro, `get applications` e `Synced` ar `Healthy` asha porjonto dekho. Tarpor `09-argocd` branch e ci.yml theke deploy job ar deploy.yml muche notun `on` ar bump job bosao, main e merge koro. bump job `k8s/kustomization.yaml` e notun SHA likhe commit kore, ar koyek minute er moddhe Argo CD notun Pod chalay (Argo CD koyek minute porpor Git dekhe; tara thakle UI te Refresh). Sheshe runner shorao: Settings, Actions, Runners, Remove, ar PC te runner er folder muche felo. UI dekhte chaile `kubectl -n argocd port-forward svc/argocd-server 8080:443`, tarpor `https://localhost:8080`, user `admin`.
@@ -808,6 +819,7 @@ kubectl --context minikube -n argocd get applications
 
 Branch: `10-project-2`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Sob ek jaygay, nijer app e. Sheshe tomar hate thakbe emon ekta repo ja interview e khule dekhano jay: PR e test, main e image, Git diye deploy, Git diyei rollback.
 - **Lab:** Nijer app (na thakle counter) niye puro poth ta dar korao. Nicher sob gulo hole tick dao.
   - [ ] PR e test, build ar kind e smoke test

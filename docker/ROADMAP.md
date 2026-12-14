@@ -2,6 +2,8 @@
 
 Bhule jaoa Docker abar hate anar recap. Protita lesson 15-25 minute. Browser e dekhte `roadmap.html` kholo, lesson er alada page `documentation/index.html` e.
 
+> **Amar tier (2026-12-14, office DevOps er jonno):** protita lesson e `Amar tier` line ache. **Must** = 1-12. **Kaj e lagle** = 16-17. **Ekhon na** = 13-15. Browser e `roadmap.html` e eki badge dekhabe.
+
 Ekta i niyom: tara nei. Klanto din e shudhu `documentation/level-0/cheat-sheet.html` dekho. Druto recap chaile shudhu Level 1-2 (Lesson 1-12) koro.
 
 ## Level 0: Prostuti
@@ -85,6 +87,7 @@ Sob dorkari command, Dockerfile er instruction ar exit code er mane ek page e: `
 
 Folder: `01-container`
 
+- **Amar tier:** **Must**
 - **Keno:** Image holo recipe, container holo shei recipe theke chola process. Ei farak porishkar thakle Docker er bakita shohoj.
 - **Topic:** image, container, registry, `docker run` er `-d`, `--name`, `--rm`, `-it`, container er jibon: created, running, exited
 - **Lab:** Browser e `http://localhost:8080` kholo. `docker exec web sh -c "echo hello > /usr/share/nginx/html/index.html"` diye page bodlao, refresh koro. Ebar `stop` ar `start` koro: bodol ta ache. Tarpor `docker rm -f web` kore abar `run` koro: bodol ta nei.
@@ -113,6 +116,7 @@ docker run --rm -it alpine:3.24 sh
 
 Folder: `02-dockerfile`
 
+- **Amar tier:** **Must**
 - **Keno:** Nijer app ke image banate Dockerfile lage. Protita line ekta dhap, ar line er krom thik thakle ditiyo bar build koyek second e shesh hoy.
 - **Topic:** FROM, WORKDIR, COPY, RUN, ENV, EXPOSE, CMD bonam ENTRYPOINT, build context, layer cache, `.dockerignore`, `docker history`
 - **Lab:** Charta file ekta folder e rakho. Ditiyo build er output e pip er dhape `CACHED` khojo. Tarpor `docker run --rm counter:v1 python -c "print(1+1)"` chalao: sheshe command dile CMD bodle jay.
@@ -203,6 +207,7 @@ docker build -t counter:v2 .
 
 Folder: `03-network`
 
+- **Amar tier:** **Must**
 - **Keno:** Protita container er nijer network ache. Baire theke dhukte `-p` lage, ar container ra ek onno ke naam diye khuje pay shudhu nijer banano network e.
 - **Topic:** `-p host:container`, EXPOSE (shudhu lekha, port khole na), default bridge, nijer banano bridge network, naam diye DNS, `docker network`
 - **Lab:** `counter:v1` chalao `appnet` e, naam `app`, `-p 8000:8000` diye. Browser e `localhost:8000` kholo, ar onno container theke dako: `docker run --rm --network appnet alpine:3.24 wget -qO- http://app:8000`.
@@ -225,6 +230,7 @@ docker port pub
 
 Folder: `04-volume`
 
+- **Amar tier:** **Must**
 - **Keno:** Container muchle tar bhitore lekha sob haray. Database er data bachate volume, ar nijer folder container ke dekhate bind mount.
 - **Topic:** named volume, bind mount, tmpfs, `-v` bonam `--mount`, read-only mount (`:ro`)
 - **Lab:** Redis er data volume e rakho: `docker run -d --name db -v redisdata:/data redis:8-alpine`, tarpor `docker exec db redis-cli set name docker`. `docker stop db` ar `docker rm db` kore eki volume diye abar chalao, `docker exec db redis-cli get name` dao: data ache. Bind mount er `site/index.html` bodle browser refresh koro.
@@ -248,6 +254,7 @@ docker run -d --name site -p 8080:80 -v ${PWD}/site:/usr/share/nginx/html:ro ngi
 
 Folder: `05-env`
 
+- **Amar tier:** **Must**
 - **Keno:** Eki image dev, test ar production e chole, farak shudhu config e. Tai config image er bhitore na rekhe baire theke env var diye dao.
 - **Topic:** `-e`, `--env-file`, Dockerfile er ENV ar ARG, `--build-arg`, `docker inspect` e env dekha, secret keno image e na
 - **Lab:** `app.env` e `APP_NAME` bodlao, tarpor container muche abar chalao: env bodlate notun container lage, `restart` e puronota i thake.
@@ -285,6 +292,7 @@ docker run --rm counter:py312 python --version
 
 Folder: `06-project-1`
 
+- **Amar tier:** **Must**
 - **Keno:** Level 1 er sob kichu nijer app e. Ei image ta i pore Kubernetes e jabe.
 - **Lab:** Nijer ekta app nao (na thakle counter), ar nicher sob kichu koro. Sob file app er repo te rakho.
   - [ ] Dockerfile lekha, `docker build` chole
@@ -302,6 +310,7 @@ Folder: `06-project-1`
 
 Folder: `07-compose`
 
+- **Amar tier:** **Must**
 - **Keno:** Onekgulo `docker run` mone rakha kothin. Compose ek file e sob container, network ar volume likhe rakhe, ar ek command e chalay.
 - **Topic:** `compose.yaml`, services, build, image, ports, environment, volumes, `depends_on` + `condition: service_healthy`, healthcheck, default network
 - **Lab:** Koyekbar `curl` koro, tarpor `down` ar `up`: gona ager jayga theke chole. `down -v` er por abar 1 theke shuru.
@@ -354,6 +363,7 @@ docker compose down -v
 
 Folder: `08-registry`
 
+- **Amar tier:** **Must**
 - **Keno:** Image onno machine e (server, CI, Kubernetes) nite registry lage. Tag thik na rakhle kon version cholche bojha jay na.
 - **Topic:** image er puro naam (`registry/user/repo:tag`), Docker Hub, `ghcr.io`, `docker login`, tag, push, pull, digest, `latest` er bipod
 - **Lab:** Ebar ashol registry te: `docker login` (Docker Hub), tarpor `docker tag counter:v1 YOURNAME/counter:1.0.0` ar `docker push YOURNAME/counter:1.0.0`. YOURNAME er jaygay nijer username. ghcr.io te hole `docker login ghcr.io`, password er jaygay GitHub token.
@@ -376,6 +386,7 @@ curl http://localhost:5000/v2/_catalog
 
 Folder: `09-small-image`
 
+- **Amar tier:** **Must**
 - **Keno:** Boro image mane dhir pull, ar bhitore beshi jinish ja kaje lage na. Multi-stage build shudhu chalanor jinish tuku rakhe, ar non-root user thakle container bhangleo khoti kom.
 - **Topic:** multi-stage build, `--target`, `slim`, `alpine`, `distroless`, `USER`, image er size tulona
 - **Lab:** counter er Dockerfile e `COPY . .` er pore dui line jog koro: `RUN useradd --create-home app` ar `USER app`. `counter:v3` name e build koro: `docker run --rm counter:v3 whoami` dile `app` ashbe.
@@ -429,6 +440,7 @@ docker run --rm counter:v1 whoami
 
 Folder: `10-limits`
 
+- **Amar tier:** **Must**
 - **Keno:** Chalu container manei thik container na. Healthcheck bole app shotti shara dicche kina, limit ekta container ke puro machine khete dey na, ar restart policy pore gele abar tole.
 - **Topic:** HEALTHCHECK, `--memory`, `--cpus`, OOM kill (exit code 137), `--restart` (`no`, `on-failure`, `unless-stopped`, `always`), `docker stats`
 - **Lab:** `docker ps` e status `health: starting` theke `healthy` hote dekho (10 second er moto). `docker exec app cat /sys/fs/cgroup/memory.max` diye limit ta container er bhitor theke dekho. 20 second por `crash` er RestartCount 3.
@@ -471,6 +483,7 @@ docker inspect crash --format '{{.RestartCount}}'
 
 Folder: `11-debug`
 
+- **Amar tier:** **Must**
 - **Keno:** Container chalu hoy na, ba chalu hoyei bondho hoye jay: etai shobcheye beshi hoy. Ekta nirdishto krome dekhle beshirbhag shomossha 5 minute e dhora pore.
 - **Topic:** `docker ps -a` ar exit code (0, 1, 125, 126, 127, 137, 255), `logs`, `inspect`, `exec`, `events`, shell chara image debug, `system df`, `prune`
 - **Lab:** Nicher protita bhanga container nije banao, tarpor shudhu `ps -a`, `logs` ar `inspect` diye karon khojo.
@@ -501,6 +514,7 @@ docker system df
 
 Folder: `12-project-2`
 
+- **Amar tier:** **Must**
 - **Keno:** Level 2 er sob ek jaygay. Ei app ta i pore Kubernetes e jabe (Kubernetes roadmap er Lesson 6: web + Redis).
 - **Lab:** counter (ba nijer app) ar Redis ekta `compose.yaml` e. Nicher shobgulo hole tick dao.
   - [ ] `docker compose up -d` ek command e sob chalu
@@ -520,6 +534,7 @@ Folder: `12-project-2`
 
 Folder: `13-namespaces`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Container choto VM na, host er ekta shadharon process. Namespace take alada chokhe dekhay, ar cgroup tar khoroch er shima tane. Eta bujhle Kubernetes er Pod bojha shohoj.
 - **Topic:** PID, network, mount, UTS namespace, cgroup v2, `docker top`, `State.Pid`, `/proc/PID/ns`, `nsenter`
 - **Lab:** `docker top` e nginx er PID boro ekta shongkha, `docker exec web ps` e shei eki process PID 1: eki process, dui chokhe. Tarpor `docker run -d --name lim --memory 100m nginx:1.29-alpine` chaliye `docker exec lim cat /sys/fs/cgroup/memory.max` dekho.
@@ -546,6 +561,7 @@ nsenter -t PID -u hostname
 
 Folder: `14-network-inside`
 
+- **Amar tier:** Ekhon na
 - **Keno:** `-p 8080:80` ashole ekta iptables niyom, ar container ra kotha bole veth ar bridge diye. Kubernetes er Pod network ar kube-proxy ei jinish er i boro rup.
 - **Topic:** bridge (`docker0`), veth pair, container er `eth0`, default route, NAT (MASQUERADE), port publish er DNAT, embedded DNS `127.0.0.11`
 - **Lab:** `iflink` er shongkha ta mone rakho, tarpor host er shell e `ip link | grep '^NUM:'` dao (NUM er jaygay shei shongkha): otai container er veth er onno matha. `iptables -t nat -S DOCKER` e `--dport 8080 -j DNAT --to-destination 172.17.0.x:80` khojo.
@@ -573,6 +589,7 @@ iptables -t nat -S DOCKER
 
 Folder: `15-layers`
 
+- **Amar tier:** Ekhon na
 - **Keno:** Image ashole koyekta read-only layer er stup, ar container tar upor ekta patla lekhar layer. Ejonnoi eki image er 10 ta container chalaleo disk 10 gun lage na.
 - **Topic:** layer, overlay filesystem (lowerdir, upperdir), copy-on-write, `docker diff`, `docker ps -s`, image index, manifest ar digest, containerd image store
 - **Lab:** `/proc/mounts` er prothom line e `lowerdir=` (image er layer gulo, `:` diye alada) ar `upperdir=` (container er lekha) khojo. `docker diff` e A mane notun, C mane bodlano, D mane mocha.
@@ -600,6 +617,7 @@ docker info --format '{{.Driver}}'
 
 Folder: `16-ci`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Hate build ar push korle bhul hoy, ar kon commit theke kon image holo mone thake na. Push korlei CI nije build kore, commit SHA diye tag dey.
 - **Topic:** GitHub Actions workflow, `docker/login-action`, `docker/build-push-action`, `ghcr.io`, `GITHUB_TOKEN`, `permissions`, commit SHA tag
 - **Lab:** Nijer app er repo te workflow rakho, `main` e push koro. GitHub er Packages e image dekho, tarpor nijer machine e pull kore chalao. `git log -1 --format=%H` diye SHA miliye dekho.
@@ -650,6 +668,7 @@ docker pull ghcr.io/YOURNAME/REPO:COMMIT_SHA
 
 Folder: `17-to-k8s`
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Kubernetes container chalay containerd diye, Docker diye na. Tobu tomar banano image hubohu chole, karon duitai eki OCI format bojhe. Compose er protita jinish er Kubernetes e ekta jora ache.
 - **Topic:** OCI image, containerd, CRI, Compose theke Kubernetes, `minikube image load`, `imagePullPolicy`, `imagePullSecrets`, stdout e log, SIGTERM e thama
 - **Lab:** Browser e `localhost:8000` kholo. Tarpor nicher mil gulo nijer chokhe khojo: Compose er service -> Deployment + Service, `ports` -> Service, `environment` -> ConfigMap ba Secret, `volumes` -> PVC, `healthcheck` -> probe, `deploy.resources` -> requests ar limits, `restart` -> controller nijei.

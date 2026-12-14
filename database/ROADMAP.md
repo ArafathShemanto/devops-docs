@@ -2,6 +2,8 @@
 
 PostgreSQL diye database: prothom SELECT theke table design, index, transaction, ar sheshe nijer app er database chalano. Protita lesson 15-25 minute. Browser e dekhte `roadmap.html` kholo, lesson er alada page (dhape dhape nora chobi shoho) `documentation/index.html` e.
 
+> **Amar tier (2026-12-14, office DevOps er jonno):** protita lesson e `Amar tier` line ache. **Must** = 1-4, 17-19. **Kaj e lagle** = 5, 7-8, 13-16. **Ekhon na** = 6, 9-12, 20. Browser e `roadmap.html` e eki badge dekhabe.
+
 Ekta i niyom: tara nei. Klanto din e shudhu `documentation/level-0/cheat-sheet.html` dekho. Shudhu SQL chaile Level 1 ar 2 (Lesson 1-12) koro.
 
 Sob lab ek Docker container e: `dblab` (Postgres 16, port 5433), bhitore `shop` database, `lab/shop.sql` er data diye. Lesson gulo krome cholo: ek lesson er bodol porer lesson e lage.
@@ -81,6 +83,7 @@ SQL er chena rup, psql er `\` command, chena type ar error er mane ek page e: `d
 
 ### [ ] Lesson 1: Database ki, keno
 
+- **Amar tier:** **Must**
 - **Keno:** Prae sob app er pechone ekta database thake: user, order, message sob shekhane. Shurute bujhe nao database ashole ki, tarpor nijer machine e ekta chaliye prothom proshno ta koro.
 - **Topic:** database ar DBMS, server-client, table, row, column, SQL, PostgreSQL, `psql`, `\dt`, `SELECT * FROM`
 - **Lab:** `docker exec -it dblab psql -U postgres -d shop`, tarpor `\dt`, `SELECT * FROM customers;`, sheshe `\q`.
@@ -98,6 +101,7 @@ SELECT * FROM customers;
 
 ### [ ] Lesson 2: Table banano: CREATE TABLE ar INSERT
 
+- **Amar tier:** **Must**
 - **Keno:** Lab er table age thekei banano. Ebar nije ekta banao: column er nam ar type dao, tarpor row dhokao. Type thik dile bhul data database nijei atkay.
 - **Topic:** `CREATE TABLE`, data type (`integer`, `text`, `numeric`, `boolean`, `date`, `timestamptz`, `serial`), `NOT NULL`, `DEFAULT`, `NULL`, `INSERT INTO ... VALUES`, `\d`
 - **Lab:** `reviews` table banao, `\d reviews` dekho, tinta row INSERT koro.
@@ -124,6 +128,7 @@ VALUES (1, 5, 'Very smooth'),
 
 ### [ ] Lesson 3: Data pora: SELECT, WHERE, ORDER BY, LIMIT
 
+- **Amar tier:** **Must**
 - **Keno:** Database er shobcheye beshi kaj pora. Puro table na, thik jetuku dorkar: kon column, kon row, kon krome, koyta.
 - **Topic:** `SELECT` column, `WHERE` (`=`, `<>`, `>`, `AND`, `OR`, `IN`, `BETWEEN`, `LIKE`, `ILIKE`, `IS NULL`), `ORDER BY ... DESC`, `LIMIT`, `AS`
 - **Lab:** WHERE, ORDER BY, LIMIT, IN, ILIKE, IS NULL diye 7 ta query.
@@ -141,6 +146,7 @@ SELECT name, price FROM products ORDER BY price DESC LIMIT 3;
 
 ### [ ] Lesson 4: Bodlano ar mochha: UPDATE, DELETE
 
+- **Amar tier:** **Must**
 - **Keno:** Data bodlay: dam bare, stock kome, bhul row muchte hoy. Ekhane ekta bhuler dam onek: WHERE bhule gele puro table bodle jay. Tai kajer sathe nirapod obhyash tao shekho.
 - **Topic:** `UPDATE ... SET ... WHERE`, `DELETE FROM ... WHERE`, `RETURNING`, WHERE chara bipod, `BEGIN` / `ROLLBACK` / `COMMIT` diye nirapode chalano
 - **Lab:** BEGIN er bhitore UPDATE ar RETURNING, `stars < 5` review DELETE, WHERE chara UPDATE tarpor ROLLBACK.
@@ -165,6 +171,7 @@ ROLLBACK;
 
 ### [ ] Lesson 5: Hishab: COUNT, SUM, AVG, GROUP BY
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** "Kotojon?", "Mot koto?", "Gore koto?" ei proshno gulo i report er pran. Onek row theke ekta shongkha banano, ar dol bhag kore protita doler shongkha.
 - **Topic:** `count(*)`, `sum`, `avg`, `min`, `max`, `round`, `GROUP BY`, `HAVING`, WHERE bonam HAVING, hishaber opor `ORDER BY`
 - **Lab:** count, GROUP BY city, category r hishab, HAVING diye 3000 er beshi order.
@@ -185,6 +192,7 @@ ORDER BY category;
 
 ### [ ] Lesson 6: Project 1: dokaner report
 
+- **Amar tier:** Ekhon na
 - **Keno:** Level 1 er sob ek jaygay. Dokaner malik koyekta proshno korche, protitar uttor ekta query. Sheshe bujhbe SQL kon krome chole, tate onek error er mane nijei dhorte parbe.
 - **Topic:** Level 1 er sob: SELECT, WHERE, ORDER BY, LIMIT, GROUP BY, HAVING; SQL cholar ashol krom; `::date` diye tarikh
 - **Lab:** Nicher talikar sob gulo hole tick dao.
@@ -208,6 +216,7 @@ SELECT city, count(*) AS customers FROM customers GROUP BY city ORDER BY custome
 
 ### [ ] Lesson 7: Key ar niyom: PRIMARY KEY, FOREIGN KEY, CHECK
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Table eka thake na: order jane she kon kretar, item jane she kon ponner. Key diye table jora lage, ar niyom (constraint) diye database nijei bhul jora atkay, app er code bhul korleo.
 - **Topic:** `PRIMARY KEY`, `FOREIGN KEY ... REFERENCES`, `UNIQUE`, `NOT NULL`, `CHECK`, `ALTER TABLE ... ADD CONSTRAINT`, `ON DELETE CASCADE` / `RESTRICT`, `\d` e constraint pora, `GENERATED ALWAYS AS IDENTITY`
 - **Lab:** `\d orders` poro, reviews e FOREIGN KEY ar CHECK bosao, tinta bhanga INSERT, CASCADE dekhe ROLLBACK.
@@ -229,6 +238,7 @@ INSERT INTO reviews (product_id, stars) VALUES (99, 5);
 
 ### [ ] Lesson 8: JOIN: dui table pashapashi
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Order table e shudhu customer_id, nam nei. Nam ache customers e. JOIN dui table ke key miliye pashapashi bosay, tate ek query te puro chobi: ke, ki, koto.
 - **Topic:** `JOIN ... ON` (INNER), `LEFT JOIN`, table alias (`orders o`), tin-char table er JOIN, JOIN er por GROUP BY, jara nei tader khoja (`IS NULL`), cross join er bipod, ambiguous column
 - **Lab:** order ar nam, LEFT JOIN, jara kenini, char table er JOIN, ke koto kinche, kon ponno bikri hoyni.
@@ -255,6 +265,7 @@ WHERE o.id IS NULL;
 
 ### [ ] Lesson 9: Shomporko: ek-theke-onek, onek-theke-onek
 
+- **Amar tier:** Ekhon na
 - **Keno:** Table design er ashol proshno: duto jinisher shomporko kemon? Ekjon kretar onek order. Ekta order e onek ponno, ekta ponno onek order e. Shomporko chinle kothay kon key bosbe, nijei bujhbe.
 - **Topic:** one-to-many (foreign key "onek" er dike), many-to-many (junction table, dui dike foreign key, composite primary key), one-to-one (`UNIQUE` foreign key), ER diagram pora
 - **Lab:** `\d order_items`, order proti line, ponno proti order, `customer_profiles` baniye dubar INSERT.
@@ -280,6 +291,7 @@ ORDER BY orders DESC, p.name;
 
 ### [ ] Lesson 10: Normalization: ek tottho, ek jayga
 
+- **Amar tier:** Ekhon na
 - **Keno:** Ekoi tottho dui jaygay lekha thakle ekdin duto alada hoye jabei. Normalization mane protita tottho ek jaygay rakha. Nam gulo bhari (1NF, 2NF, 3NF), bhabna ta shoja.
 - **Topic:** duplicate data r tin shomossa (update, insert, delete anomaly), 1NF (ek ghore ek man), 2NF ar 3NF (tottho nijer key r opor), kokhon ichchha kore nokol rakha jay (itihash, report, `JSONB`)
 - **Lab:** `sales_flat` banao, ek row e shohor bodle dui shohor dekho, customers e ekoi kaj pencil e, tarpor DROP.
@@ -303,6 +315,7 @@ SELECT DISTINCT customer, city FROM sales_flat WHERE customer = 'Rahim';
 
 ### [ ] Lesson 11: Subquery, CTE ar View
 
+- **Amar tier:** Ekhon na
 - **Keno:** Kichu proshner uttor dui dhape: age ekta hishab, tarpor sheta diye ashol proshno. "Gorer cheye dami ponno" bolte age gor ta lage. Subquery ar CTE dui dhap ek query te lekhe, view sheta nam diye rekhe dey.
 - **Topic:** scalar subquery, `IN (SELECT ...)`, `EXISTS` / `NOT EXISTS`, CTE (`WITH ... AS`), `CREATE VIEW`, view bonam materialized view
 - **Lab:** Gorer cheye dami, IN, NOT EXISTS, CTE diye boro 3 ta order, `order_totals` view.
@@ -325,6 +338,7 @@ WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);
 
 ### [ ] Lesson 12: Project 2: JSON er order theke thikthak table
 
+- **Amar tier:** Ekhon na
 - **Keno:** Nije design koro. Onek choto app order er sob ponno ek ghore JSON hishebe rakhe. Chole, kintu "kon ponno kotobar bikri holo" ba "ei ponno muchle ki hobe" jiggesh korlei atkay. Ekhane shei rokom ekta table theke normalized design banabe ar data shoriye anbe.
 - **Topic:** Level 2 er sob: design age kagoje, `CREATE TABLE` (PK, FK, CHECK), `jsonb_array_elements`, `->>` ar `::int`, `INSERT ... SELECT` diye data shorano, mot miliye jachai
 - **Lab:** Nicher talikar sob gulo hole tick dao.
@@ -362,6 +376,7 @@ CREATE TABLE mini_order_items (
 
 ### [ ] Lesson 13: Query kivabe chole: planner, page, EXPLAIN
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Etodin query likhecho, uttor esheche. Ebar dhakna kholo: query hate peye Postgres ki ki kore, data disk e kivabe thake, ar EXPLAIN diye tar porikolpona kivabe porbe. Porer lesson er index bujhte etuku lagbe.
 - **Topic:** parser, planner, executor; 8 KB page, `pg_class.relpages`, shared buffers (memory cache); `EXPLAIN`, `EXPLAIN ANALYZE`, `BUFFERS`; Seq Scan, Hash Join; cost ar rows pora; `ANALYZE` (statistics)
 - **Lab:** EXPLAIN, EXPLAIN ANALYZE, `relpages`, JOIN er plan, `BUFFERS`.
@@ -383,6 +398,7 @@ ORDER BY relname;
 
 ### [ ] Lesson 14: Index: khojar shortcut
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** 12 ta row e shob i druto. 2 lakh row e ekta khujte puro table porle shomoy lage, ar hajar manush eksathe khujle server hapay. Index holo khojar shortcut. Kothay dile kaje lage ar kothay shudhu bojha, ekhane duto i dekhbe.
 - **Topic:** B-tree index, `CREATE INDEX`, Seq Scan bonam Index Scan, `EXPLAIN ANALYZE` diye age-pore, `generate_series` diye boro data, index er akar ar lekhar khoroch, kokhon index kaje lage na (`lower(email)`, kom bachai), expression index, composite index, foreign key column e index
 - **Lab:** 2 lakh row er `users_big`, index er age-pore EXPLAIN ANALYZE, index er akar, city te okajer index.
@@ -405,6 +421,7 @@ CREATE INDEX users_big_email_idx ON users_big (email);
 
 ### [ ] Lesson 15: Transaction: hoy sob, noy kichui na
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Taka pathano ashole dui kaj: ek account theke komano, arekta y barano. Majhkhane biddut gele? Taka udhao. Transaction bole: hoy duto i hobe, noy ektao na. Database er shobcheye boro protishruti eta i.
 - **Topic:** `BEGIN` / `COMMIT` / `ROLLBACK`, ACID, error hole puro transaction batil (`current transaction is aborted`), connection kete gele, `SAVEPOINT`, WAL (write-ahead log), autocommit
 - **Lab:** `accounts` banao, thikthak transfer, CHECK bhanga transfer, COMMIT chara connection kata.
@@ -435,6 +452,7 @@ COMMIT;
 
 ### [ ] Lesson 16: Eksathe duijon: lock, isolation, deadlock
 
+- **Amar tier:** Kaj e lagle
 - **Keno:** Database e eksathe onekei lekhe. Duijon ekoi muhurte shesh jinish ta kinle ki hobe? Lock ar isolation ei dour shamlay. Na bujhle stock minus e jay, ba app okarone atke thake.
 - **Topic:** lost update, row lock, `SELECT ... FOR UPDATE`, opekkha ar deadlock, isolation level (Read Committed, Repeatable Read, Serializable), MVCC: pora lekha ke atkay na, `ctid` ar `xmin`, dead tuple ar VACUUM
 - **Lab:** Dui window: FOR UPDATE ar opekkha, `ctid`/`xmin`, Repeatable Read er chobi.
@@ -475,6 +493,7 @@ UPDATE products SET stock = 25 WHERE id = 2;
 
 ### [ ] Lesson 17: App theke database: connection, pool, injection
 
+- **Amar tier:** **Must**
 - **Keno:** Etodin psql e hate SQL likhecho. Ashol beboharkari ashe app diye: app connect kore, query pathay, fol dekhay. Ekhane tinta jinish thik na hole bipod: connection er thikana, connection kotogulo, ar beboharkarir lekha SQL e kivabe dhoke.
 - **Topic:** connection string (`postgres://user:pass@host:port/db`), connection pool ar `max_connections`, `pg_stat_activity`, SQL injection, parameter (`$1`), `PREPARE` / `EXECUTE`, driver, query builder, ORM, sqlc
 - **Lab:** `max_connections`, `pg_stat_activity`, jora dewa SQL e `OR '1'='1`, `PREPARE` ar `EXECUTE`.
@@ -494,6 +513,7 @@ SELECT id, name, email FROM customers WHERE email = 'rahim@example.com';
 
 ### [ ] Lesson 18: Migration: schema bodlanor khata
 
+- **Amar tier:** **Must**
 - **Keno:** App boro hoy, table e notun column lage. Kintu database ekta na: tomar laptop, bondhur laptop, test server, ashol server. Hate ALTER chalale kothao bad porbei. Migration holo kromik nombor dewa SQL file ar ekta khata, jate sob jaygay ekoi bodol, ekoi krome, ekbar i chole.
 - **Topic:** versioned migration file, `schema_migrations` khata, transaction er bhitore migration, chalano migration na bodlano, nirapod `ALTER TABLE` (column jog, `NOT NULL` dhape dhape), expand ar contract, `CREATE INDEX CONCURRENTLY`, tool (golang-migrate, Flyway, Prisma migrate)
 - **Lab:** `schema_migrations` khata, 002 (`active`), 003 ar 004 (phone tin dhape), `CREATE INDEX CONCURRENTLY`.
@@ -518,6 +538,7 @@ ALTER TABLE customers ADD COLUMN phone text NOT NULL;
 
 ### [ ] Lesson 19: User, odhikar ar backup
 
+- **Amar tier:** **Must**
 - **Keno:** Etodin sob korecho `postgres` hoye, je sob pare: table muchte, database muchte. App ke ei khomota dile ekta choto bug ba injection sob shesh korte pare. App pabe shudhu ja dorkar. Ar joto shabdhan i thako, ekdin kichu muchbei: tokhon backup, jeta age ekbar firiye dekha.
 - **Topic:** `CREATE ROLE ... LOGIN`, `GRANT` / `REVOKE`, schema ar sequence er odhikar, `\du`, `SET ROLE` diye porikkha, least privilege; `pg_dump -Fc`, `pg_restore`, ekta table ferano, restore porikkha, logical bonam physical backup
 - **Lab:** `\du`, `shop_app` role ar GRANT, `SET ROLE` diye char porikkha, `pg_dump`, `docker cp`, `shop_restore` e ferano.
@@ -545,6 +566,7 @@ RESET ROLE;
 
 ### [ ] Lesson 20: Project 3: nijer app er database
 
+- **Amar tier:** Ekhon na
 - **Keno:** Shesh kaj: ja shikhle, nijer ekta app e lagao. App er database khule dekho, design er durbolota khojo, migration diye thik koro, index dao, app ke kom khomotar user dao, ar backup niye firiye dekho. Prothome lab e mohora, tarpor nijer app.
 - **Topic:** Puro set: `\d`, ER diagram, normalization (JSONB theke table), migration, foreign key r index, `EXPLAIN`, role ar `GRANT`, `pg_dump`/`pg_restore`, k8s e database (StatefulSet, PVC, Secret)
 - **Lab:** Nicher talikar sob gulo hole tick dao.
