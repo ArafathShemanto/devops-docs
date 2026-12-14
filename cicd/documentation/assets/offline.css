@@ -109,3 +109,18 @@ html[data-docs-locked] body {
   color: #79c0ff;
   font-weight: 600;
 }
+
+/*
+ * A code block keeps its own line height inside the taller Bangla prose, so
+ * a YAML file reads as one block instead of spaced-out lines.
+ */
+[data-slot="docs-code"] pre,
+[data-slot="docs-out"] pre {
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+/* A command or a YAML line in a table stays on one line. */
+[data-slot="docs-table"] code {
+  white-space: nowrap;
+}

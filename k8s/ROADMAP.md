@@ -19,7 +19,7 @@ Zero theke CKA, tarpor production. Browser e dekhte `roadmap.html` kholo.
 
 - [ ] Linux: file, permission, process, `curl`, `grep`, `systemctl`, `journalctl`
 - [ ] Docker: image, container, Dockerfile, port, volume ([Docker recap](../docker/roadmap.html), [shekho](https://docs.docker.com/get-started/))
-- [ ] YAML: list, map, indentation ([shekho](https://learnxinyminutes.com/yaml/))
+- [ ] YAML: list, map, indentation ([YAML porte shekho](documentation/level-0/yaml.html), [aro](https://learnxinyminutes.com/yaml/))
 - [ ] Network: IP, CIDR, port, DNS, HTTP ([shekho](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview))
 
 ### Setup
@@ -83,7 +83,7 @@ Folder: `01-pod`
 - **Amar tier:** **Must**
 - **Keno:** Kubernetes e container shorashori chole na, Pod er bhitore chole. Baki sob kichu Pod er upor dariye.
 - **Topic:** API server, etcd, scheduler, controller manager, kubelet, kube-proxy, Pod, `kubectl` basic, `kubectl explain`
-- **Lab:** Browser e `http://localhost:8080` kholo. Tarpor Pod ta delete kore nijer lekha `pod.yaml` diye abar banao: field mone na thakle `kubectl explain` dekho.
+- **Lab:** Browser e `http://localhost:8080` kholo. Tarpor Pod ta delete koro, ar `pod.yaml` ebar na dekhe nije likhe apply koro: field mone na thakle `kubectl explain` dekho.
 - **Bhango:** `kubectl exec web -- kill 1` diye RESTARTS dekho. Tarpor `kubectl delete pod web`. Sheshe `kubectl run bad --image=nginx:bhul` dao, `kubectl describe pod bad` er Events poro.
 - **Pass:** Container restart ar Pod delete er farak bojhate paro
 - **Docs:** [Components](https://kubernetes.io/docs/concepts/overview/components/), [Pod](https://kubernetes.io/docs/concepts/workloads/pods/)
@@ -92,7 +92,7 @@ Folder: `01-pod`
 ```
 kubectl get nodes
 kubectl get pods -A
-kubectl run web --image=nginx:1.29-alpine
+kubectl apply -f pod.yaml
 kubectl get pod web -o wide
 kubectl describe pod web
 kubectl logs web
@@ -107,18 +107,19 @@ Folder: `02-deployment`
 - **Amar tier:** **Must**
 - **Keno:** Ekta Pod more gele keu ferot ane na. Deployment shob shomoy thik koyta Pod chalay, ar downtime chara version bodlay.
 - **Topic:** Label, selector, ReplicaSet, Deployment, scale, rolling update, rollback
-- **Lab:** Eki jinish nijer lekha `deployment.yaml` diye koro.
-- **Bhango:** Ekta Pod delete koro, ki hoy dekho. Image `nginx:bhul` dao, rollout atke jabe, `undo` diye ferao.
-- **Note:** Nije YAML likhte atke gele `kubectl create deployment web --image=nginx:1.29-alpine --dry-run=client -o yaml` diye kathamo nao, tarpor nije bodlao. CKA te eibhabei druto YAML banano hoy.
+- **Lab:** `deployment.yaml` nije type kore banao. Tarpor `replicas: 5` kore abar apply koro, `kubectl get pods` e 5 ta Pod dekho.
+- **Bhango:** Ekta Pod delete koro, ki hoy dekho. File e image `nginx:bhul` diye apply koro, rollout atke jabe, `undo` diye ferao, tarpor file tao thik koro. Sheshe shudhu template er label `app: webb` kore apply dao, error poro.
+- **Note:** Nije YAML likhte atke gele `kubectl create deployment web --image=nginx:1.29-alpine --dry-run=client -o yaml` diye kathamo nao, tarpor nije bodlao. CKA te eibhabei druto YAML banano hoy. Druto test e `kubectl set image deployment/web nginx=nginx:1.28-alpine` o chole, kintu tate file ar cluster alada hoye jay.
 - **Pass:** Pod delete korle keno abar ashe, ReplicaSet er kaj shoho bojhate paro
 - **Docs:** [Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
 - **Notes:** [Controller pattern](notes/03-k8s-workloads.html#loop), [Rollout](notes/03-k8s-workloads.html#rollout), [Incident 9: kharap deploy](notes/06-k8s-incidents.html#inc-9)
 
 ```
-kubectl create deployment web --image=nginx:1.29-alpine --replicas=3
+kubectl apply -f deployment.yaml
 kubectl rollout status deployment/web
 kubectl get deploy,rs,pods
-kubectl set image deployment/web nginx=nginx:1.28-alpine
+# deployment.yaml e image nginx:1.28-alpine koro, tarpor:
+kubectl apply -f deployment.yaml
 kubectl rollout history deployment/web
 kubectl rollout undo deployment/web
 ```
@@ -130,19 +131,19 @@ Folder: `03-service`
 - **Amar tier:** **Must**
 - **Keno:** Pod notun holei IP bodlay. Service ekta sthir naam ar IP dey, pichone Pod bodlaleo.
 - **Topic:** ClusterIP, NodePort, LoadBalancer, EndpointSlice, cluster DNS
-- **Lab:** `client` Pod theke naam diye dako, ar browser e NodePort er URL kholo.
-- **Bhango:** `kubectl set selector service web app=webb` dao, endpoint khali hobe. `app=web` diye thik koro.
+- **Lab:** `service.yaml` ar `service-nodeport.yaml` nije likhe apply koro. `client` Pod theke naam diye dako, ar browser e NodePort er URL kholo.
+- **Bhango:** `service.yaml` e selector `app: webb` kore apply koro, endpoint khali hobe. `app: web` firiye abar apply koro.
 - **Pass:** Pod er IP diye na deke Service lage keno, ar Service Pod khuje pay kivabe, bojhate paro
 - **Docs:** [Service](https://kubernetes.io/docs/concepts/services-networking/service/), [DNS](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 - **Notes:** [Service + CoreDNS](notes/04-k8s-networking.html#l2), [Incident 1: Pod Running, site bondho](notes/06-k8s-incidents.html#inc-1)
 
 ```
-kubectl expose deployment web --port=80
+kubectl apply -f service.yaml
 kubectl get svc web
 kubectl get endpointslices -l kubernetes.io/service-name=web
 kubectl run client --image=busybox:1.36 -- sleep 1d
 kubectl exec client -- wget -qO- -T 3 http://web
-kubectl expose deployment web --name=web-np --type=NodePort --port=80
+kubectl apply -f service-nodeport.yaml
 minikube service web-np --url
 ```
 
@@ -153,15 +154,14 @@ Folder: `04-namespace`
 - **Amar tier:** **Must**
 - **Keno:** Ek cluster e dev ar prod alada rakhte, ar bhul cluster e command na chalate.
 - **Topic:** Namespace, `-n`, kubeconfig, context, onno namespace er DNS naam
-- **Lab:** `dev` ar `staging` e eki app chalao, duita alada replica shongkha diye.
+- **Lab:** `dev.yaml` copy kore `staging.yaml` banao: tin jaygay `dev` bodle `staging`, ar `replicas: 2`. Duitai apply koro, `kubectl get deploy -n dev` ar `-n staging` e replica shongkha milao.
 - **Bhango:** `client` theke shudhu `http://web` dako, kon namespace er web uttor dey dekho.
 - **Pass:** Ekhon kon cluster ar namespace e acho, ek command e bolte paro
 - **Docs:** [Namespace](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/)
 
 ```
-kubectl create namespace dev
-kubectl create deployment web -n dev --image=nginx:1.29-alpine
-kubectl expose deployment web -n dev --port=80
+kubectl apply -f dev.yaml
+kubectl get deploy,svc,pods -n dev
 kubectl exec client -- wget -qO- -T 3 http://web.dev.svc.cluster.local
 kubectl config get-contexts
 kubectl config set-context --current --namespace=dev
@@ -175,17 +175,16 @@ Folder: `05-config`
 - **Amar tier:** **Must**
 - **Keno:** Config image er bhitore thakle protita poribesh er jonno alada image lage. Baire thakle ek image sobkhane chole.
 - **Topic:** env hishebe, file hishebe mount, Secret base64 (eta encryption na)
-- **Lab:** Eki ConfigMap ekbar env, ekbar volume hishebe mount koro.
-- **Bhango:** ConfigMap bodlao: env bodlay na, volume er file bodlay. Bhul naam diye `CreateContainerConfigError` dekho.
+- **Lab:** Eki ConfigMap ebar volume hishebe `/etc/app` e mount koro: container e `volumeMounts`, Pod e `volumes`. `kubectl exec deploy/web -- cat /etc/app/MODE` e `dev` ele holo.
+- **Bhango:** `configmap.yaml` e `MODE: prod` kore apply koro: env bodlay na, volume er file ek minute er moto pore bodlay. Bhul naam diye `CreateContainerConfigError` dekho. Purono Pod gulo keno tokhono cholche, bhabo.
 - **Pass:** env ar volume mount er update er farak bolte paro
 - **Docs:** [ConfigMap](https://kubernetes.io/docs/concepts/configuration/configmap/), [Secret](https://kubernetes.io/docs/concepts/configuration/secret/)
 
 ```
-kubectl create configmap app-config --from-literal=MODE=dev
-kubectl create secret generic db-secret --from-literal=PASSWORD=lab-only
-kubectl set env deployment/web --from=configmap/app-config
+kubectl apply -f configmap.yaml -f secret.yaml
+kubectl apply -f deployment.yaml
 kubectl rollout status deployment/web
-kubectl exec deploy/web -- printenv MODE
+kubectl exec deploy/web -- printenv MODE DB_PASSWORD
 kubectl get secret db-secret -o yaml
 ```
 
@@ -195,11 +194,20 @@ Folder: `06-project-1`
 
 - **Amar tier:** **Must**
 - **Keno:** Level 1 er sob kichu ek jaygay.
-- **Lab:** Ekta web app + Redis banao (nijer app na thakle docs er Guestbook example dekho): duita Deployment, duita Service, ConfigMap, Secret, alada Namespace. Sob YAML ek folder e rakho.
-- **Bhango:** Namespace ta delete koro.
+- **Lab:** Docker roadmap er counter app (Lesson 2 er `app.py`, `requirements.txt`, `Dockerfile`) minikube e chalao: Redis ar counter er duita Deployment, duita Service, ekta ConfigMap (`APP_NAME`, `REDIS_HOST`), sob `counter` Namespace e. Sob YAML ek folder e rakho. Ei app e password nei, tai Secret lagbe na.
+- **Bhango:** Namespace ta delete koro, tarpor `kubectl apply -f .` diye ferao. Gona abar 1 theke shuru hoy keno? (uttor Lesson 7 e)
 - **Note:** Namespace er file er naam `00-namespace.yaml` dao, jate `kubectl apply -f .` e Namespace age toiri hoy.
 - **Pass:** `kubectl apply -f .` diye sob abar dar korate paro
 - **Docs:** [Guestbook + Redis](https://kubernetes.io/docs/tutorials/stateless-application/guestbook/)
+
+```
+cd app
+minikube image build -t counter:v1 .
+cd ../k8s
+kubectl apply -f .
+kubectl get pods -n counter
+kubectl port-forward -n counter svc/counter 8000:8000
+```
 
 ## Level 2: Real app (Week 3-4)
 

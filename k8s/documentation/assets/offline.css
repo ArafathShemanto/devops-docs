@@ -108,3 +108,88 @@ html[data-docs-locked] body {
   color: #79c0ff;
   font-weight: 600;
 }
+
+/*
+ * Output blocks (docs-out): what a command printed. Muted text under a green
+ * label; a red label when the output is an error.
+ */
+[data-slot="docs-out"] pre code {
+  color: var(--color-gray-400);
+}
+.out-label {
+  color: #34d399;
+}
+.out-label.out-bad {
+  color: #fb7185;
+}
+
+/*
+ * YAML tree (level-0/yaml.html). Each box is one step of indentation: what
+ * sits inside a box is two more spaces to the right in the file.
+ */
+.ytree {
+  min-width: max-content;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--color-gray-200, #e5e7eb);
+}
+.ytree .yk {
+  color: #7ee787;
+}
+.ytree .yv {
+  color: #a5d6ff;
+}
+.ytree .ydash {
+  color: #ff7b72;
+  font-weight: 700;
+}
+.ytree .ytag {
+  margin-inline-start: 0.375rem;
+  border-radius: 0.25rem;
+  padding: 0 0.375rem;
+  font-size: 11px;
+  color: var(--color-gray-400);
+  background: rgb(255 255 255 / 0.06);
+}
+.ytree .yb {
+  margin-top: 0.25rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 0.5rem;
+  padding: 0.125rem 0.625rem 0.375rem;
+  background: rgb(255 255 255 / 0.025);
+}
+.ytree .yb > .yrow,
+.ytree .yb > .yb {
+  margin-inline-start: 1rem;
+}
+.ytree .yitem {
+  border-color: rgb(255 123 114 / 0.35);
+}
+
+/*
+ * A code block keeps its own line height inside the taller Bangla prose, so
+ * a YAML file reads as one block instead of spaced-out lines.
+ */
+[data-slot="docs-code"] pre,
+[data-slot="docs-out"] pre {
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+/*
+ * An error is one long line. Let it wrap, so the reason at its end shows
+ * without scrolling sideways.
+ */
+[data-slot="docs-out"]:has(.out-bad) pre {
+  width: auto;
+  white-space: pre-wrap;
+}
+[data-slot="docs-out"]:has(.out-bad) pre code {
+  overflow-wrap: anywhere;
+}
+
+/* A command or a YAML line in a table stays on one line. */
+[data-slot="docs-table"] code {
+  white-space: nowrap;
+}
