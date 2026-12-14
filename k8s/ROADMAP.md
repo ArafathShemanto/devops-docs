@@ -546,11 +546,31 @@ Folder: `21-statefulset`
 - **Amar tier:** Kaj e lagle
 - **Keno:** Database er protita Pod er nijer naam ar nijer disk lage.
 - **Topic:** Sthir naam, headless Service, volumeClaimTemplates, ordered start
-- **Lab:** 3 replica er StatefulSet banao, Pod er naam ar PVC dekho.
-- **Bhango:** Namer sheshe `-1` wala Pod ta delete koro, eki naam ar eki PVC niye ferot ashe kina dekho.
+- **Lab:** 3 replica er StatefulSet banao, Pod er naam ar PVC dekho. Tarpor `kubectl scale` diye replicas 1 koro: `web-2` age jay, tin ta PVC i theke jay.
+- **Bhango:** Namer sheshe `-1` wala Pod ta delete koro: eki naam, eki PVC (`www-web-1`) ar purono lekha niye ferot ashe, shudhu IP bodlay.
 - **Pass:** Database e Deployment na diye StatefulSet keno, bojhate paro
 - **Docs:** [StatefulSet](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/)
 - **Notes:** [StatefulSet](notes/03-k8s-workloads.html#statefulset)
+
+```
+# ek terminal e
+kubectl get pods -l app=web -w
+# onno terminal e
+kubectl apply -f service.yaml -f statefulset.yaml
+kubectl rollout status statefulset/web
+kubectl get statefulset,pods,pvc
+kubectl run client --image=busybox:1.36 -- sleep 1d
+kubectl exec client -- nslookup web
+kubectl exec client -- ping -c 1 web-0.web
+kubectl exec web-0 -- sh -c 'hostname > /usr/share/nginx/html/index.html'
+kubectl exec client -- wget -qO- http://web-0.web
+kubectl delete pod web-1
+kubectl describe pod web-1
+kubectl scale statefulset web --replicas=1
+kubectl get pods,pvc -l app=web
+kubectl delete -f statefulset.yaml -f service.yaml
+kubectl delete pvc -l app=web
+```
 
 ### [ ] Lesson 22: DaemonSet, Job, CronJob
 
@@ -559,18 +579,30 @@ Folder: `22-jobs`
 - **Amar tier:** Kaj e lagle
 - **Keno:** Sob kaj shob shomoy chole na. Kichu protita node e, kichu ekbar, kichu protidin.
 - **Topic:** DaemonSet, Job, backoffLimit, CronJob, concurrencyPolicy
-- **Bhango:** Job er command `false` dao, koybar retry hoy dekho. `backoffLimit: 1` diye abar.
+- **Lab:** CronJob er kaj `sleep 90` koro, `concurrencyPolicy` tin bhabe (`Allow`, `Forbid`, `Replace`) chaliye `kubectl get jobs -w` e dekho koyta Job ekshathe chole, konta bad pore. Job e `completions: 6`, `parallelism: 3` diye age hishab koro koto dofay shesh hobe.
+- **Bhango:** Job er command `false` dao: default `backoffLimit` 6 e 7 ta Pod fail kore, birti dwigun hote hote share dosh minute er moto pore Job `Failed` (`BackoffLimitExceeded`). `backoffLimit: 1` dile 2 ta Pod ei shesh.
 - **Pass:** Fail kora Job er retry control korte paro
 - **Docs:** [DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/), [Job](https://kubernetes.io/docs/concepts/workloads/controllers/job/), [CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/)
 - **Notes:** [DaemonSet](notes/03-k8s-workloads.html#daemonset), [Job, CronJob](notes/03-k8s-workloads.html#job)
 
 ```
 kubectl get daemonset -A
-kubectl create job hello --image=busybox:1.36 -- echo hi
-kubectl logs job/hello
-kubectl create cronjob tick --image=busybox:1.36 --schedule="* * * * *" -- date
+kubectl apply -f daemonset.yaml
+kubectl get pods -l app=node-logger -o wide
+kubectl logs daemonset/node-logger
+kubectl apply -f job.yaml
+kubectl get pods -l job-name=report
+kubectl wait --for=condition=complete job/report --timeout=120s
+kubectl get job report
+kubectl logs job/report
+kubectl apply -f cronjob.yaml
+kubectl get cronjob tick
 kubectl get jobs
-kubectl delete cronjob tick
+kubectl delete -f cronjob.yaml
+kubectl apply -f fail.yaml
+kubectl get pods -l job-name=fail --sort-by=.metadata.creationTimestamp
+kubectl get job fail
+kubectl describe job fail
 ```
 
 ### [ ] Lesson 23: Init + sidecar container
@@ -580,11 +612,27 @@ Folder: `23-multi-container`
 - **Amar tier:** Ekhon na
 - **Keno:** App er age kichu kaj, ba app er pashe shohojogi container lagle.
 - **Topic:** initContainers, native sidecar (`restartPolicy: Always`), shared volume, localhost
-- **Lab:** Init container diye database er jonno wait koro. Sidecar diye app er log file poro.
-- **Bhango:** Init container ke emon Service er jonno wait korao ja nai. Pod `Init:0/1` e atke thakbe.
+- **Lab:** `kubectl logs app -c log-reader -f` khola rekhe sidecar theke `localhost` e bhul path e request pathao. Tarpor `pod-lab.yaml` e `error.log` er jonno ditiyo sidecar jog koro: cholonto Pod e container jog hoy na, Pod muche apply korle READY `3/3`.
+- **Bhango:** `db` Service chara Pod chalao: `wait-db` shesh hoy na, Pod `Init:0/2` e atke thake (sidecar o init er talikay gona hoy). `kubectl logs app -c wait-db` dekho, tarpor Service banao.
 - **Pass:** Duita container ek Pod e kokhon rakhbe, kokhon rakhbe na, bolte paro
 - **Docs:** [Init container](https://kubernetes.io/docs/concepts/workloads/pods/init-containers/), [Sidecar](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)
 - **Notes:** [Init + sidecar](notes/00-k8s-architecture.html#pod)
+
+```
+kubectl apply -f service.yaml -f pod.yaml
+kubectl get pod app -w
+kubectl logs app -c wait-db
+kubectl exec app -c log-reader -- wget -qO- http://localhost
+kubectl logs app -c log-reader
+kubectl exec app -c log-reader -- ls /logs
+kubectl exec app -c app -- ls /var/log/nginx
+kubectl delete -f pod.yaml -f service.yaml
+kubectl apply -f pod.yaml
+kubectl get pod app
+kubectl logs app -c wait-db
+kubectl apply -f service.yaml
+kubectl get pod app -w
+```
 
 ### [ ] Lesson 24: HPA
 
@@ -593,8 +641,9 @@ Folder: `24-hpa`
 - **Amar tier:** Kaj e lagle
 - **Keno:** Bhir barle Pod nije barbe, komle komabe.
 - **Topic:** metrics-server, HPA, target utilization, requests er shathe shomporko
-- **Bhango:** requests chara ekta Deployment e HPA dao, `<unknown>` dekhabe.
-- **Note:** Purono `kubectl` e `--cpu=50%` na chole `--cpu-percent=50` dao.
+- **Lab:** `hpa.yaml` na dekhe nije likho, load dao, protibar `REPLICAS` bodlanor age hishab koro HPA koyta chaibe. Tarpor `kubectl autoscale deployment hpa-web --cpu=50% --min=1 --max=5 --dry-run=client -o yaml` er shathe nijer file milao.
+- **Bhango:** `deployment.yaml` theke `resources` muche apply koro: HPA dekhay `cpu: <unknown>/50%`, `describe` e `missing request for cpu`. Shurur ek minute er `<unknown>` alada, seta nijei thik hoy.
+- **Note:** Je Deployment ke HPA chalay, tar file e `replicas` likho na: noile protita `kubectl apply` e Pod er shongkha file er shongkhay fire jay.
 - **Pass:** HPA koyta Pod chaibe, hishab kore bolte paro
 - **Docs:** [HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
 - **Notes:** [Incident 7: traffic 10 gun](notes/06-k8s-incidents.html#inc-7)
@@ -602,13 +651,14 @@ Folder: `24-hpa`
 ```
 kubectl config use-context minikube
 minikube addons enable metrics-server
-kubectl create deployment hpa-web --image=registry.k8s.io/hpa-example
-kubectl set resources deployment hpa-web --requests=cpu=200m
-kubectl expose deployment hpa-web --port=80
-kubectl autoscale deployment hpa-web --cpu=50% --min=1 --max=5
-kubectl run load --image=busybox:1.36 -- sh -c 'while true; do wget -qO- http://hpa-web > /dev/null; done'
+kubectl apply -f deployment.yaml -f service.yaml -f hpa.yaml
+kubectl get hpa
+kubectl top pod
 kubectl get hpa hpa-web -w
-kubectl delete pod load
+# onno terminal e
+kubectl run load --image=busybox:1.36 -- sh -c 'while true; do wget -qO- http://hpa-web > /dev/null; done'
+kubectl describe hpa hpa-web
+kubectl delete pod load --now
 ```
 
 ### [ ] Lesson 25: Scheduling + PDB
@@ -618,25 +668,35 @@ Folder: `25-scheduling`
 - **Amar tier:** Ekhon na
 - **Keno:** Kon Pod kon node e boshbe, ar node bondho korar shomoy app jeno na pore.
 - **Topic:** nodeSelector, taint, toleration, affinity, topology spread, drain, PodDisruptionBudget
-- **Lab:** Toleration likho jate shudhu ekta Deployment `multi-m02` te boshte pare. Tarpor `spread` er PDB rekhe `multi-m02` drain koro: Pod onno node e jay, kintu 3 tar kom kokhono chalu thake na.
-- **Bhango:** Emon CPU request dao ja kono node e nai, `FailedScheduling` event poro.
+- **Lab:** File gulo nije likho. `db.yaml` theke `nodeSelector` muche dekho toleration shudhu onumoti dey, tarpor `kubectl get pdb -w` chalu rekhe `multi-m02` drain koro, ar `minAvailable: 4` dile drain keno shesh hoy na dekho.
+- **Bhango:** `big.yaml` e `cpu: "100"` request dao: Pod `Pending`. `describe` er `FailedScheduling` event poro (`2 Insufficient cpu`), tarpor request komiye Pod muche abar apply koro.
 - **Note:** Toleration shudhu boshar onumoti dey, oi node e pathay na. Pathate `nodeSelector` ba affinity lage.
 - **Pass:** Pod `Pending` hole event pore karon bolte paro
 - **Docs:** [Taint](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), [Node assign](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/), [PDB](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)
 - **Notes:** [Incident 7: drain ar PDB](notes/06-k8s-incidents.html#inc-7)
 
 ```
-minikube start -p multi
+minikube start -p multi --nodes 2 --cni=calico
 kubectl config current-context
+kubectl label nodes multi-m02 team=db
 kubectl taint nodes multi-m02 team=db:NoSchedule
-kubectl create deployment spread --image=nginx:1.29-alpine --replicas=4
+kubectl get nodes -L team
+kubectl apply -f spread.yaml
+kubectl apply -f db.yaml
 kubectl get pods -o wide
 kubectl taint nodes multi-m02 team=db:NoSchedule-
 kubectl rollout restart deployment spread
-kubectl create pdb spread-pdb --selector=app=spread --min-available=3
+kubectl apply -f pdb.yaml
+kubectl get pdb
 kubectl drain multi-m02 --ignore-daemonsets --delete-emptydir-data
 kubectl get pods -o wide
+kubectl get events --field-selector reason=FailedScheduling
 kubectl uncordon multi-m02
+kubectl apply -f big.yaml
+kubectl describe pod big
+# kaj sheshe (multi ar lagbe na)
+minikube delete -p multi
+kubectl config use-context minikube
 ```
 
 ## Level 5: Security + extension (Week 10-11)
