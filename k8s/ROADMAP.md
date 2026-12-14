@@ -465,13 +465,20 @@ Folder: `17-gateway`
 - **Amar tier:** Ekhon na
 - **Keno:** Ingress er notun uttorshuri. CKA te ache.
 - **Topic:** GatewayClass, Gateway, HTTPRoute
-- **Lab:** Gateway API support kore emon ekta controller (Envoy Gateway, Traefik ba Cilium) er official guide dhore boshao. Ager lesson er Ingress ta HTTPRoute diye koro.
-- **Bhango:** HTTPRoute er `parentRefs` bhul dao, `kubectl describe httproute` er status poro.
+- **Lab:** Envoy Gateway boshao (install file e Gateway API er CRD o ache). Lesson 16 er Ingress ta (`shop.local`, `/api` ar `/web`, TLS shoho) Gateway ar HTTPRoute diye koro.
+- **Bhango:** HTTPRoute er `parentRefs` e `name: egg` dao: status puronoi thake (`Observed Generation` pichiye), Gateway er `Attached Routes` hoy 0. `backendRefs` bhul dile status nijei bole `BackendNotFound`.
 - **Pass:** Gateway ar HTTPRoute ke likhe (infra team na app team), bojhate paro
 - **Docs:** [Gateway API](https://kubernetes.io/docs/concepts/services-networking/gateway/), [Project site](https://gateway-api.sigs.k8s.io/)
 
 ```
+kubectl apply --server-side -f https://github.com/envoyproxy/gateway/releases/download/v1.10.0/install.yaml
+kubectl wait --timeout=5m -n envoy-gateway-system deployment/envoy-gateway --for=condition=Available
 kubectl api-resources --api-group=gateway.networking.k8s.io
+kubectl apply -f gateway.yaml -f httproute.yaml
+kubectl get gatewayclass,gateway,httproute
+kubectl get svc -n envoy-gateway-system -l gateway.envoyproxy.io/owning-gateway-name=eg
+# Service er naam nijer output theke
+kubectl port-forward -n envoy-gateway-system svc/envoy-default-eg-e41e7b31 8089:80 8444:443
 ```
 
 ### [ ] Lesson 18: NetworkPolicy
