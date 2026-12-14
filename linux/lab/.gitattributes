@@ -1,0 +1,2 @@
+# make-lab.sh runs in Linux: keep LF line endings even when git converts on Windows
+*.sh text eol=lf

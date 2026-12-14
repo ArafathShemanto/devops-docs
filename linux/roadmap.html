@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linux রোডম্যাপ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030712">
+<style>
+  /* The look of the documentation (Tailwind docs, dark): gray-950 page, white/10 rings, emerald-400 for done.
+     "Now" is this set's accent: orange for Linux (Database teal, CI/CD fuchsia, Kubernetes periwinkle, Docker sky). The documentation itself
+     uses a softer "Dim" slate surface for reading (documentation/assets/offline.css), so the two look different.
+     Inter comes from the documentation's own font file; without it the system font takes over. */
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("documentation/assets/fonts/inter-latin.woff2") format("woff2");
+  }
+  :root {
+    --bg: #030712;
+    --panel: rgb(255 255 255 / 0.025);
+    --panel-2: rgb(255 255 255 / 0.05);
+    --ring: rgb(255 255 255 / 0.1);
+    --ring-2: rgb(255 255 255 / 0.2);
+    --text: #e5e7eb;
+    --text-2: #d1d5db;
+    --mute: #9ca3af;
+    --faint: #6b7280;
+    --sky: #fb923c;
+    --sky-2: #fdba74;
+    --done: #34d399;
+    --done-2: #6ee7b7;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    --head: 3.5rem;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--head) + 1rem); background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ul, ol, pre, dl, dd { margin: 0; }
+  a { color: inherit; }
+  ::selection { background: rgb(251 146 60 / 0.3); }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+  code { font: 400 0.875em var(--mono); color: #f3f4f6; background: rgb(255 255 255 / 0.08); padding: 0.125rem 0.3rem; border-radius: 0.25rem; overflow-wrap: anywhere; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 1rem; top: 0.75rem; z-index: 60; background: #111827; color: #fff; padding: 0.5rem 0.75rem; border-radius: 0.375rem; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 40; height: var(--head);
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0 max(1.5rem, env(safe-area-inset-right, 0px)) 0 max(1.5rem, env(safe-area-inset-left, 0px));
+    background: rgb(3 7 18 / 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--ring);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .home { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; height: 2rem; margin-right: -0.5rem; border-radius: 0.5rem; color: var(--mute); text-decoration: none; box-shadow: inset 0 0 0 1px var(--ring); }
+  .home:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .home svg { width: 1rem; height: 1rem; }
+  .badge { display: inline-flex; align-items: center; border-radius: 1rem; background: rgb(255 255 255 / 0.1); padding: 0 0.625rem; font-size: 12px; line-height: 20px; font-weight: 500; }
+  .prog { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; font-size: 13px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar { display: block; width: 7rem; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--done); transition: width 0.3s ease; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring); }
+  .seg button { font: 500 13px/1 var(--sans); color: var(--mute); background: transparent; border: 0; border-radius: 0.375rem; padding: 0.5rem 0.7rem; cursor: pointer; }
+  .seg button:hover { color: #fff; }
+  .seg button[aria-pressed="true"] { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font: 500 13px/1 var(--sans); color: #fff; text-decoration: none; white-space: nowrap;
+    background: transparent; border: 0; border-radius: 0.5rem; padding: 0.6rem 0.8rem; cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .btn:hover { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .btn.primary { background: var(--sky); color: var(--bg); font-weight: 600; box-shadow: none; }
+  .btn.primary:hover { background: var(--sky-2); }
+  .btn.bn { color: var(--sky-2); box-shadow: inset 0 0 0 1px rgb(251 146 60 / 0.35); }
+  @media (max-width: 1199px) { .prog .bar { display: none; } }
+
+  /* ---------- page: sidebar, striped gutters, main column ---------- */
+  .shell { display: grid; grid-template-columns: 17.5rem 1.5rem minmax(0, 1fr) 1.5rem; max-width: 92rem; margin: 0 auto; }
+  .side { position: sticky; top: var(--head); height: calc(100dvh - var(--head)); overflow-y: auto; padding: 2rem 1.25rem 4rem 1.5rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+  .gutter { border-inline: 1px solid var(--ring); background-image: repeating-linear-gradient(315deg, rgb(255 255 255 / 0.05) 0 1px, transparent 0 50%); background-size: 10px 10px; }
+  main { min-width: 0; padding: 2.75rem clamp(1rem, 4vw, 3rem) 6rem; }
+  .inner { max-width: 48rem; margin: 0 auto; }
+
+  .side section + section { margin-top: 1.75rem; }
+  .gh { display: flex; justify-content: space-between; gap: 0.75rem; font: 500 12px/24px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+  .gh .n { letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--faint); }
+  .side ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; border-left: 1px solid rgb(255 255 255 / 0.15); }
+  .side a { margin-left: -1px; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.2rem 0 0.2rem 1rem; border-left: 1px solid transparent; font-size: 14px; line-height: 1.5rem; color: var(--text-2); text-decoration: none; }
+  .side a:hover { color: #fff; border-left-color: rgb(255 255 255 / 0.3); }
+  .side a[aria-current] { color: #fff; font-weight: 600; border-left-color: #fff; }
+  .side a.done { color: var(--mute); }
+  .mk { flex: none; align-self: flex-start; margin-top: 0.45rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #4b5563; }
+  .done .mk { background: var(--done); box-shadow: none; }
+  .next .mk { background: var(--sky); box-shadow: 0 0 0 3px rgb(251 146 60 / 0.25); }
+  .side a.next { color: #fff; }
+
+  @media (max-width: 1023px) {
+    .top { position: static; height: auto; flex-wrap: wrap; row-gap: 0.75rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .tools { width: 100%; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side, .gutter { display: none; }
+    html { scroll-padding-top: 1rem; }
+  }
+  @media (max-width: 479px) { .badge { display: none; } .top { column-gap: 0.75rem; } }
+
+  /* ---------- hero: title, the 40-step track, the "now" card ---------- */
+  .hero h1 { font-size: clamp(1.9rem, 4.2vw, 2.5rem); line-height: 1.2; font-weight: 500; letter-spacing: -0.025em; color: #fff; text-wrap: balance; }
+  .lede { margin-top: 1rem; max-width: 40rem; font-size: 16px; line-height: 1.75rem; color: var(--text-2); text-wrap: pretty; }
+
+  .track { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; padding: 1.1rem 1.25rem 1rem; border-radius: 0.75rem; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .tg { display: flex; flex-direction: column; gap: 0.4rem; }
+  .tg b { font-size: 12px; line-height: 1rem; font-weight: 500; color: var(--mute); }
+  .tg ol, .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .cell {
+    display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.375rem;
+    font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mute); text-decoration: none;
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  a.cell:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .cell.done { color: var(--done-2); background: rgb(52 211 153 / 0.15); box-shadow: inset 0 0 0 1px rgb(52 211 153 / 0.35); }
+  .cell.next { color: #fff; background: rgb(251 146 60 / 0.15); box-shadow: inset 0 0 0 2px var(--sky); }
+  .legend { flex-basis: 100%; gap: 0.4rem 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--ring); font-size: 13px; color: var(--mute); }
+  .legend li { display: flex; align-items: center; gap: 0.5rem; }
+  .legend .cell { width: 0.875rem; height: 0.875rem; border-radius: 0.2rem; }
+
+  .now { margin-top: 1.25rem; padding: 1.25rem 1.5rem 1.4rem; border-radius: 0.75rem; background: rgb(251 146 60 / 0.05); box-shadow: inset 0 0 0 1px rgb(251 146 60 / 0.3); }
+  .now .lbl { font-size: 13px; font-weight: 600; color: var(--sky-2); }
+  .now h2 { margin-top: 0.2rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; color: #fff; text-wrap: balance; }
+  .now .meta { font-size: 13px; color: var(--mute); }
+  .now .why { margin-top: 0.75rem; color: var(--text-2); }
+  .now .pass { margin-top: 0.5rem; color: var(--text-2); }
+  .now .pass b { color: #fff; font-weight: 600; }
+  .acts { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  /* On a phone the next lesson comes before the 40-step track. */
+  @media (max-width: 767px) {
+    .hero { display: flex; flex-direction: column; }
+    .now { order: 1; margin-top: 1.75rem; }
+    .track { order: 2; margin-top: 1.25rem; }
+  }
+
+  /* ---------- levels ---------- */
+  .lv { margin-top: 4.5rem; }
+  .lv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ring); }
+  .lv-head h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+  .lv-head .meta { margin-top: 0.15rem; font-size: 14px; color: var(--mute); }
+  .lv-prog { display: flex; align-items: center; gap: 0.65rem; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lv-prog .bar { width: 6rem; }
+
+  .lessons { list-style: none; margin: 0; padding: 0; }
+  .lesson { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 0.9rem; padding: 0.85rem 0; border-bottom: 1px solid var(--ring); }
+  .tick {
+    appearance: none; -webkit-appearance: none; margin: 0.2rem 0 0; width: 1.625rem; height: 1.625rem; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; background: transparent;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.25); transition: background 0.15s, box-shadow 0.15s;
+  }
+  .tick:hover { box-shadow: inset 0 0 0 2px var(--sky); }
+  .is-next .tick:not(:checked) { box-shadow: inset 0 0 0 2px var(--sky); }
+  .tick::after, .box::after { content: ""; border: solid var(--bg); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform 0.15s ease-out; }
+  .tick::after { width: 0.35rem; height: 0.7rem; }
+  .tick:checked, .box:checked { background: var(--done); box-shadow: none; }
+  .tick:checked::after, .box:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+
+  details { min-width: 0; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; border-radius: 0.375rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.65rem; font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  summary .num { flex: none; min-width: 1.4rem; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .is-done summary h3 { color: var(--mute); font-weight: 500; }
+  summary:hover h3 { color: #fff; }
+  .tag { flex: none; font-size: 12px; line-height: 20px; font-weight: 500; padding: 0 0.55rem; border-radius: 1rem; color: var(--sky-2); background: rgb(251 146 60 / 0.1); box-shadow: inset 0 0 0 1px rgb(251 146 60 / 0.3); }
+  .chev { flex: none; width: 1rem; height: 1rem; color: var(--faint); transition: transform 0.2s ease; }
+  summary:hover .chev { color: #fff; }
+  details[open] .chev { transform: rotate(180deg); }
+
+  .body { padding: 0.9rem 0 0.4rem; }
+  .body dl { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 0.7rem 1rem; }
+  .body dt { font-size: 13px; line-height: 1.625rem; font-weight: 500; color: var(--mute); }
+  .body dd { min-width: 0; color: var(--text-2); }
+  .body dd.pass { color: #fff; padding: 0.45rem 0.85rem; border-left: 2px solid var(--sky); border-radius: 0 0.375rem 0.375rem 0; background: rgb(251 146 60 / 0.06); }
+  @media (max-width: 639px) {
+    .body { margin-left: -2.65rem; }
+    .body dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+    .body dd { margin-bottom: 0.7rem; }
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip { display: inline-flex; align-items: center; font-size: 13px; line-height: 1.25rem; padding: 0.25rem 0.6rem; border-radius: 0.375rem; color: var(--text); text-decoration: none; background: var(--panel); box-shadow: inset 0 0 0 1px var(--ring); }
+  .chip:hover { color: #fff; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--ring-2); }
+  .chip.bn { color: var(--sky-2); background: rgb(251 146 60 / 0.06); box-shadow: inset 0 0 0 1px rgb(251 146 60 / 0.35); }
+
+  .code { position: relative; border-radius: 0.5rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05); }
+  .code pre { overflow-x: auto; padding: 0.85rem 4.75rem 0.85rem 1rem; font: 400 13px/1.7 var(--mono); color: var(--text); }
+  .code code { all: unset; }
+  .code .c { color: var(--faint); }
+  /* Code colors from documentation/assets/prism.js: GitHub's dark theme, as in the documentation. */
+  .code .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--mute); }
+  .code .token:is(.keyword, .operator, .rule, .deleted) { color: #ff7b72; }
+  .code .token:is(.string, .char, .regex, .url, .attr-value) { color: #a5d6ff; }
+  .code .token:is(.function, .decorator) { color: #d2a8ff; }
+  .code .token:is(.builtin, .class-name, .variable, .assign-left) { color: #ffa657; }
+  .code .token:is(.number, .boolean, .constant, .important, .parameter, .attr-name, .symbol) { color: #79c0ff; }
+  .code .token:is(.property, .key, .tag, .selector, .inserted) { color: #7ee787; }
+  .code .token.title { color: #79c0ff; font-weight: 600; }
+  .copy { position: absolute; top: 0.45rem; right: 0.45rem; font: 500 12px/1 var(--sans); color: var(--mute); background: #111827; border: 0; border-radius: 0.375rem; padding: 0.45rem 0.6rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+  .copy:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--ring-2); }
+
+  /* ---------- Level 0 and "Er por" ---------- */
+  .sub { margin-top: 2.25rem; }
+  .sub-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
+  .sub-head h3 { font-size: 16px; line-height: 1.5rem; font-weight: 600; color: #fff; }
+  .bnlink { font-size: 13px; font-weight: 500; color: var(--sky-2); text-decoration: none; }
+  .bnlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rules { padding-left: 1.3rem; display: grid; gap: 0.45rem; color: var(--text-2); }
+  .rules li::marker { color: var(--faint); }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; }
+  @media (max-width: 767px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .checks { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
+  .checks li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 1rem; }
+  .chk { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; cursor: pointer; color: var(--text-2); }
+  .box {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0.25rem 0 0; width: 1.125rem; height: 1.125rem; border-radius: 0.3rem;
+    display: grid; place-items: center; cursor: pointer; background: transparent; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.3);
+  }
+  .box:hover { box-shadow: inset 0 0 0 1.5px var(--sky); }
+  .box::after { width: 0.28rem; height: 0.56rem; }
+  .box:checked + span { color: var(--mute); }
+  .box:checked + span .shekho { color: var(--sky-2); }
+  .shekho { margin-left: 0.35rem; font-size: 13px; color: var(--sky-2); text-decoration: underline; text-decoration-color: rgb(251 146 60 / 0.4); text-underline-offset: 3px; }
+  .shekho:hover { text-decoration-color: var(--sky-2); }
+  .muted { color: var(--mute); }
+  .files .code + .code { margin-top: 0.6rem; }
+  .fname { display: block; padding: 0.55rem 1rem 0; font: 500 12px/1.5 var(--mono); color: var(--mute); }
+  .clusters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .clusters p { margin-bottom: 0.45rem; color: var(--text-2); }
+
+  .toast:empty { display: none; }
+  .toast {
+    position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50;
+    max-width: min(36rem, calc(100vw - 2rem)); padding: 0.65rem 1rem; border-radius: 0.5rem;
+    background: #111827; color: #fff; font-size: 14px; line-height: 1.5; user-select: text;
+    box-shadow: inset 0 0 0 1px var(--ring-2), 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যাও</a>
+
+<header class="top">
+  <a class="home" href="../index.html" lang="bn" aria-label="সব রোডম্যাপ" title="সব রোডম্যাপ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+  <a class="brand" href="#top" lang="bn">Linux রোডম্যাপ <span class="badge">২০টা lesson</span></a>
+  <div class="prog">
+    <span id="count"></span>
+    <span class="bar" id="bar" role="progressbar" aria-label="মোট progress" aria-valuemin="0"><i></i></span>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Goal">
+      <button type="button" data-goal="all" aria-pressed="true">সব lesson</button>
+      <button type="button" data-goal="fast" aria-pressed="false">শুধু দরকারি</button>
+    </div>
+    <button class="btn" type="button" id="toggle">সব খোলো</button>
+    <button class="btn" type="button" id="copy">Progress copy করো</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="Lesson-এর list"></nav>
+  <div class="gutter" aria-hidden="true"></div>
+  <main id="main">
+    <div class="inner">
+      <section class="hero" id="top">
+        <h1 lang="bn">Linux রোডম্যাপ</h1>
+        <p class="lede">DevOps-এর কাজে যতটুকু Linux লাগে: terminal-এ ঘোরা থেকে service চালানো, network-এর গোলমাল ধরা, আর শেষে container-এর নিচের namespace আর cgroup। প্রতিটা lesson ১৫-৩০ মিনিট: ধাপে ধাপে নড়া ছবি, আসল ফলসহ command, ভাঙার কাজ আর pass করার শর্ত। তাড়া নেই: দিনে একটা lesson, ক্লান্ত দিনে শুধু cheat sheet। “শুধু দরকারি” বাছলে Level 1 আর 2-এর ১২টা lesson থাকে।</p>
+        <nav class="track" id="track" aria-label="সব lesson"></nav>
+        <div class="now" id="now"></div>
+      </section>
+      <div id="levels"></div>
+    </div>
+  </main>
+  <div class="gutter" aria-hidden="true"></div>
+</div>
+
+<p class="toast" id="toast" role="status" lang="bn"></p>
+
+<script>
+const K = "https://man7.org/linux/man-pages/";
+const BASE = [["b1", "Windows 10 বা 11-এ WSL চলে, বা হাতে যেকোনো Ubuntu machine বা VM"], ["b2", "keyboard-এ command লেখা আর copy-paste; Linux আগে না দেখলেও চলবে"], ["b3", "Level 4-এর জন্য: Docker বা Kubernetes একটু চেনা (না জানলেও পড়া যায়)", "../docker/roadmap.html"]];
+const SETUP = [["s1", "`wsl --install -d Ubuntu-24.04`, Ubuntu খোলে", "https://learn.microsoft.com/windows/wsl/install"], ["s2", "prompt `$` দিয়ে শেষ (root না), `id`-এ `sudo` group আছে"], ["s3", "`ps -p 1 -o comm=` বলে `systemd`"], ["s4", "`sudo apt update` চলে"], ["s5", "`lab` folder থেকে `bash make-lab.sh`, তারপর `ls ~/lab`-এ `app config data logs scripts`"]];
+const QUICK = [["q1", "`ls -l`-এর লাইন দেখে owner, group আর বাকিরা কী পারে বলতে পারো, আর file-কে `640` করতে পারো"], ["q2", "`access.log` থেকে কোন status code কতবার, এক লাইনের pipe-এ (`cut`, `sort`, `uniq -c`)"], ["q3", "`>`, `>>` আর `2>&1`-এর তফাত বলতে পারো"], ["q4", "`find` দিয়ে গত এক দিনে বদলানো `.log` file, `grep -rn` দিয়ে একটা লেখা কোন লাইনে"], ["q5", "vim-এ একটা লাইন বদলে save করে বের হতে পারো, আর save না করেও"]];
+const RULES = ["দিনে একটা lesson, ১৫-৩০ মিনিট। ক্লান্ত দিনে শুধু cheat sheet-এ চোখ বুলাও, সেটাও গোনা হবে। নিয়ম একটাই: পরপর ২ দিন বাদ না।", "আগে ছবি, তারপর হাত: lesson-এর পাতায় “চোখে দেখো”-র ছবিটা ধাপে ধাপে চালাও, তারপর command।", "Command নিজে type করো, copy না। Tab দিয়ে নাম পূরণ, ↑ দিয়ে আগের command।", "`sudo` আর `rm`-এর আগে থামো: Enter দেওয়ার আগে পুরো লাইন আরেকবার পড়ো।", "প্রতিটা lesson-এ ৩টা কাজ: বানাও, ভাঙো, ঠিক করো।", "Pass-এর কাজটা না দেখে পারলে তবেই tick দাও।", "Error দেখলে আগে তার শেষ অংশ পড়ো, তারপর cheat sheet-এর error table। নিজে ১০ মিনিট; তারপরও না হলে পরের lesson ধরো, পরে ফিরে এসো।"];
+const CLEAN = [["Lab নতুন করে: `lab` folder থেকে", "rm -rf ~/lab\nbash make-lab.sh\nsudo systemctl restart lab-app"], ["বিরতির আগে থামাও: file সব থাকে", "sudo systemctl disable --now lab-app shop\ncrontab -r"], ["সব মুছে ফেলো: lab আর তার service", "sudo systemctl disable --now lab-app shop\nsudo rm -f /etc/systemd/system/lab-app.service /etc/systemd/system/shop.service\nsudo systemctl daemon-reload\nsudo sed -i '/shop.local/d' /etc/hosts\nsudo rm -f /etc/motd-lab\ncrontab -r\nrm -rf ~/lab ~/.local/bin/hello"]];
+const LEVELS = [{"n": 1, "name": "Terminal-এ হাঁটা", "time": "সপ্তাহ ১", "lessons": [{"k": "linux-ki", "t": "Linux কী: kernel, shell আর file tree", "why": "Server, container, Kubernetes-এর node: DevOps-এর প্রায় সব কিছু Linux-এ চলে। শুরুতে বুঝে নাও Linux আসলে কী, terminal-এ কে কী করে, আর file-গুলো কোথায় থাকে।", "topic": "kernel আর distro, shell (`bash`), terminal, WSL, `whoami`, `hostname`, `pwd`, `uname -r`, `/etc/os-release`, file tree (`/etc`, `/var/log`, `/home`, `/tmp`, `/proc`), `type`", "cmd": "whoami\nhostname\nuname -r\nls /\ntype cd", "lab": "`whoami`, `hostname`, `pwd`, `uname -r`, `head -2 /etc/os-release`, `ls /`, `type cd`, `type cat`।", "brk": "`Ls` লেখো: `command not found`। `cd /nope`: `No such file or directory`।", "docs": [["Ubuntu: The Linux command line for beginners", "https://ubuntu.com/tutorials/command-line-for-beginners"], ["Filesystem Hierarchy Standard", "https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html"]], "pass": "না দেখে kernel, distro আর shell-এর তফাত বলতে পারো, আর `/etc`, `/var/log`, `~` কোনটায় কী থাকে বলতে পারো"}, {"k": "files", "t": "File আর folder: ঘোরা, বানানো, পড়া", "why": "Server-এ কাজের অর্ধেকই হলো ঠিক folder-এ গিয়ে ঠিক file খোলা। এখানে ঘোরা, বানানো, copy, সরানো, মোছা আর log পড়া শেখো।", "topic": "`pwd`, `ls -la`, `cd` (`..`, `~`), absolute আর relative path, `mkdir -p`, `touch`, `cp`, `mv`, `rm`, `rm -r`, `cat`, `less`, `head`, `tail`, `tail -f`, `wc -l`, hidden file", "cmd": "pwd\nls -la\nmkdir -p ~/play/notes\ncp a.txt b.txt\nmv b.txt notes/\nrm -r ~/play\ntail -f ~/lab/logs/app.log", "lab": "`~/play` বানিয়ে `touch`, `cp`, `mv`, `cd ..`, `head`, `tail`, `tail -f`, শেষে `rm -r ~/play`।", "brk": "`rm notes`: `Is a directory`। `cd file.log`: `Not a directory`। `cat nothing.log`: `No such file or directory`।", "docs": [["Ubuntu tutorial: folders and files", "https://ubuntu.com/tutorials/command-line-for-beginners#4-creating-folders-and-files"], ["GNU coreutils manual", "https://www.gnu.org/software/coreutils/manual/html_node/index.html"]], "pass": "না দেখে `~/play/a/b` বানিয়ে তাতে file copy করতে, নাম বদলাতে, শেষে পুরো `~/play` মুছতে পারো, আর একটা log-এর শেষ ২০ লাইন দেখাতে পারো"}, {"k": "permission", "t": "Permission: কে পড়বে, কে লিখবে, কে চালাবে", "why": "`Permission denied` DevOps-এর সবচেয়ে চেনা error। কে file পড়তে, লিখতে, চালাতে পারে, Linux সেটা প্রতিটা file-এ লিখে রাখে। পড়তে শিখলে error-টা আর ভয়ের থাকে না।", "topic": "user আর group, `id`, `ls -l`-এর `rwx`, owner/group/others, `chmod +x`, `chmod 600`/`644`/`755`, `chown`, `sudo`, root, `sudo tee`", "cmd": "ls -l\nchmod +x hello.sh\nchmod 600 secret.txt\nsudo chown $USER: /tmp/report.txt\necho hello | sudo tee /etc/motd-lab", "lab": "`./hello.sh` (denied), `chmod +x`, `secret.txt`-এ `600`, `cat /etc/shadow` বনাম `sudo head`, `chown`।", "brk": "`chmod 000` নিজের file: owner হয়েও denied। `sudo echo hi > /etc/x`: denied, কারণ `>` তোমার shell-এর।", "docs": [["chmod (GNU coreutils)", "https://www.gnu.org/software/coreutils/manual/html_node/chmod-invocation.html"], ["Ubuntu Server: User management", "https://documentation.ubuntu.com/server/how-to/security/user-management/"]], "pass": "না দেখে একটা script চালানোর যোগ্য করতে পারো, একটা secret file শুধু নিজের জন্য (`600`) করতে পারো, আর `750`-এর মানে বলতে পারো"}, {"k": "pipe", "t": "Pipe আর redirect: ছোট command জুড়ে বড় কাজ", "why": "Linux-এর আসল জোর এখানে: ছোট ছোট command, প্রত্যেকে একটা কাজ ভালো পারে। `|` দিয়ে জুড়লে ৬০ লাইনের log থেকে এক লাইনে উত্তর।", "topic": "stdin, stdout, stderr, `|`, `>`, `>>`, `2>`, `2>&1`, `/dev/null`, `tee`, `grep`, `grep -c`, `wc -l`, `cut -d -f`, `sort`, `sort -rn`, `uniq -c`, `head`", "cmd": "cd ~/lab/logs\ngrep \" 500 \" access.log\ncut -d' ' -f1 access.log | sort | uniq -c | sort -rn\ngrep \" 500 \" access.log > errors.txt\nls ~/lab nothing-here > out.txt 2>&1", "lab": "access.log-এ `wc -l`, `grep`, `cut`, IP আর status গোনা, `>`/`>>`, `2>&1`, `2>/dev/null`, `tee`।", "brk": "`>>`-এর জায়গায় `>`: আগের লেখা হাওয়া। `sort` ছাড়া `uniq -c`: গোনা ভুল।", "docs": [["Bash manual: Pipelines", "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html"], ["Bash manual: Redirections", "https://www.gnu.org/software/bash/manual/html_node/Redirections.html"]], "pass": "না দেখে access.log থেকে status code অনুযায়ী গোনা বের করতে পারো, আর একটা command-এর error চুপ করিয়ে শুধু ফল file-এ রাখতে পারো"}, {"k": "find-edit", "t": "খোঁজা আর বদলানো: find, grep -r, vim", "why": "Server-এ config কোথায়, কোন file-এ কোন লেখা, আর সেটা কীভাবে বদলাবে, mouse ছাড়া। `find` নাম দিয়ে খোঁজে, `grep` ভেতরের লেখায়, আর বদলাও vim দিয়ে (CKA exam-এও vim)।", "topic": "`find -name`, `-type`, `-size`, `-mtime`, `2>/dev/null`, `grep -rn`, `-i`, `-v`, `^`, vim-এর mode (`i`, `Esc`, `:wq`, `:q!`, `/খোঁজা`, `dd`, `u`), `nano`", "cmd": "find ~/lab -name \"*.log\"\nfind /etc -name \"*.conf\" 2>/dev/null | head -5\ngrep -rn \"db.internal\" ~/lab\ngrep -v \"^#\" ~/lab/config/app.conf\nvim ~/lab/config/app.conf", "lab": "`find` নাম, ধরন, size দিয়ে; `grep -rn`, `-i`, `-v`; vim-এ `LOG_LEVEL` বদলে `:wq`।", "brk": "`find /root`: `Permission denied`, তাই `2>/dev/null`। vim-এ বদলে `:q`: `E37`।", "docs": [["GNU find manual", "https://www.gnu.org/software/findutils/manual/html_mono/find.html"], ["GNU grep manual", "https://www.gnu.org/software/grep/manual/grep.html"], ["Vim user manual: first steps", "https://vimhelp.org/usr_02.txt.html"]], "pass": "না দেখে `~/lab`-এর সব `.log` file আর `db.internal` লেখা সব লাইন খুঁজে বের করতে পারো, আর vim দিয়ে একটা লাইন বদলে save করতে পারো"}, {"k": "project-1", "t": "Project 1: log থেকে ঘটনার গল্প", "why": "Level 1-এর সব এক জায়গায়। এক সকালের web log আর app log দেখে বের করো আসলে কী হয়েছিল: কে বেশি আঘাত করেছে, কোথায় error, আর কেউ ঢুকে পড়েছে কিনা।", "topic": "pipe দিয়ে প্রশ্নের উত্তর: মোট request, শীর্ষ IP, 5xx, দুই log সময় দিয়ে মেলানো, ঘণ্টা অনুযায়ী ভাগ, brute force চেনা, `{ ... } > report.txt`", "cmd": "cd ~/lab/logs\nwc -l < access.log\ngrep \" 500 \" access.log | cut -d' ' -f7 | sort | uniq -c\ngrep ERROR app.log\ngrep 203.0.113.7 access.log | cut -d' ' -f9 | sort | uniq -c", "lab": "৭টা প্রশ্নের উত্তর pipe দিয়ে, তারপর `report.txt`।", "brk": "ভুল field (`-f8`): সব লাইনে `HTTP/1.1\"`। আগে `head -1 | tr ' ' '\\n' | cat -n`।", "docs": [["nginx: log format", "https://nginx.org/en/docs/http/ngx_http_log_module.html"], ["HTTP status codes (MDN)", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status"]], "pass": "না দেখে নিজের ৩টা প্রশ্ন বানিয়ে (যেমন কোন path-এ সবচেয়ে বেশি 404) pipe দিয়ে উত্তর বের করে `report.txt` বানাতে পারো"}]}, {"n": 2, "name": "Machine চালানো", "time": "সপ্তাহ ২", "lessons": [{"k": "process", "t": "Process: চলমান program দেখা আর থামানো", "why": "App চলছে কিনা, কোনটা CPU খাচ্ছে, আটকে গেলে কীভাবে থামাবে। আর Kubernetes pod থামানোর সময় app-কে যে signal পাঠায়, সেটাও এখানেই বোঝা যায়।", "topic": "process আর PID, `&`, `jobs`, `ps -ef`, `pgrep -a`, `top`, `kill`, SIGTERM (15), SIGKILL (9), SIGINT (Ctrl+C), exit code, `$?`, 143 আর 137", "cmd": "python3 server.py &\npgrep -a python3\nps -ef | grep server\ntop\nkill <PID>\nkill -9 <PID>\necho $?", "lab": "`server.py` পেছনে চালাও, `jobs`, `ps`, `pgrep`, `top`, `kill` দিয়ে log-এ SIGTERM দেখো, `kill -9`, exit code 143 আর 137।", "brk": "`kill 99999`: `No such process`। একই app দুবার: `Address already in use`।", "docs": [["Kubernetes: Pod termination", "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination"], ["signal(7) manual", "https://man7.org/linux/man-pages/man7/signal.7.html"]], "pass": "না দেখে একটা process পেছনে চালিয়ে তার PID বের করতে, ভদ্রভাবে থামাতে পারো, আর 137 আর 143-এর মানে বলতে পারো"}, {"k": "package", "t": "Package আর PATH: tool বসানো, খুঁজে পাওয়া", "why": "নতুন server-এ প্রথম কাজ দরকারি tool বসানো। `apt` দিয়ে বসাও, আর বোঝো shell কীভাবে program খুঁজে পায়, যাতে `command not found` দেখে ঘাবড়ে না যাও।", "topic": "`apt update`, `apt install`, `apt remove`, `apt search`, `dpkg -l`, `dpkg -L`, `which`, `type`, `$PATH`, `/usr/local/bin`, `~/.local/bin`, `~/.profile`, `curl -LO` দিয়ে binary বসানো", "cmd": "sudo apt update\nsudo apt install -y tree jq\ndpkg -L tree\necho $PATH | tr ':' '\\n'\nwhich kubectl", "lab": "`which`, `$PATH`, `apt install tree jq`, `dpkg -l`/`-L`, `jq`, `kubectl` binary `/usr/local/bin`-এ, নিজের script `~/.local/bin`-এ।", "brk": "`apt install` sudo ছাড়া: lock `Permission denied`। নতুন `~/.local/bin`: `command not found` যতক্ষণ না `source ~/.profile`।", "docs": [["Ubuntu Server: Package management", "https://documentation.ubuntu.com/server/how-to/software/package-management/"], ["Install kubectl on Linux", "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/"]], "pass": "না দেখে একটা package বসিয়ে তার file কোথায় গেল বলতে পারো, আর নিজের script `~/.local/bin`-এ রেখে নাম ধরে চালাতে পারো"}, {"k": "systemd", "t": "systemd: app-কে service বানানো", "why": "Terminal বন্ধ করলে `&` দিয়ে চালানো app মরে যায়, crash করলে কেউ আবার চালায় না। systemd app-কে service বানায়: boot-এ চালু, মরলে আবার চালু, log এক জায়গায়। kubelet, containerd, docker সবাই এভাবেই চলে।", "topic": "systemd (PID 1), unit file, `systemctl start`/`stop`/`restart`/`status`/`enable`, `daemon-reload`, `Restart=always`, `journalctl -u -n -f`, `203/EXEC`, `reset-failed`", "cmd": "sudo systemctl daemon-reload\nsudo systemctl enable --now lab-app\nsystemctl status lab-app\njournalctl -u lab-app -n 20\nsystemctl --failed", "lab": "`lab-app.service` লেখো, `daemon-reload`, `start`, `status`, `kill -9` দিয়ে restart দেখো, `enable`, `stop`।", "brk": "`daemon-reload` ভুলে যাও: পুরনো unit চলে। `ExecStart`-এ বানান ভুল: `203/EXEC`, তারপর `Start request repeated too quickly`।", "docs": [["systemd.service manual", "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html"], ["journalctl manual", "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"]], "pass": "না দেখে একটা script-কে service বানিয়ে চালু আর enable করতে পারো, আর `status`-এ `203/EXEC` দেখে কারণ বলতে পারো"}, {"k": "script", "t": "Bash script: হাতের কাজ যন্ত্রকে দেওয়া", "why": "একই command বারবার লিখছ? Script বানাও। Deploy, backup, health check: DevOps-এর অনেক automation আসলে ছোট bash script। এখানে variable, if, loop, আর সবচেয়ে জরুরি জিনিস: ভুল হলে script যেন থামে।", "topic": "shebang, `chmod +x`, variable আর quote, `export`, `$(...)`, `$1`, `${1:-default}`, `if [ ]`, `for`, exit code, `&&`, `||`, `set -euo pipefail`, CRLF", "cmd": "#!/usr/bin/env bash\nset -euo pipefail\nURL=\"${1:-http://localhost:8080/healthz}\"\nif curl -sf \"$URL\" > /dev/null; then echo OK; else exit 1; fi", "lab": "variable, `export`, `$(...)`, if, for, `check.sh` (retry আর exit code), `&&`/`||`।", "brk": "`NAME = x`: `command not found`। `set -e` ছাড়া ব্যর্থ `cd`-এর পরও চলে। `-u` বানান ভুল ধরে। CRLF: `bash\\r`।", "docs": [["Bash reference manual", "https://www.gnu.org/software/bash/manual/bash.html"], ["ShellCheck", "https://www.shellcheck.net/"]], "pass": "না দেখে একটা script লিখতে পারো যেটা argument নেয়, না পেলে default ধরে, আর ব্যর্থ হলে exit 1 দেয়"}, {"k": "disk", "t": "Disk: জায়গা দেখা, ভরে গেলে খোঁজা", "why": "`No space left on device` production-এর খুব চেনা বিপদ: log বা পুরনো file disk ভরিয়ে দেয়, তারপর app, database সব থেমে যায়। কোথায় জায়গা গেল খুঁজে বের করা, আর mount আসলে কী, এখানে।", "topic": "`df -h`, `du -sh`, `sort -rh`, `lsblk`, `mount`, `umount`, tmpfs, `No space left on device`, `target is busy`, `find -size`, `df -i`", "cmd": "df -h\ndu -sh ~/lab/*\nsudo du -h /var --max-depth=1 | sort -rh | head -5\nlsblk\nsudo mount -t tmpfs -o size=20M tmpfs ~/lab/data\nsudo umount ~/lab/data", "lab": "`df`, `du`, `lsblk`, ২০ MB tmpfs mount করে ভরাও, বড় file খুঁজে মোছো, umount।", "brk": "ভরা disk: `No space left on device`। ভেতরে দাঁড়িয়ে umount: `target is busy`।", "docs": [["df (GNU coreutils)", "https://www.gnu.org/software/coreutils/manual/html_node/df-invocation.html"], ["Kubernetes: Node-pressure eviction", "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/"]], "pass": "না দেখে একটা machine-এর সবচেয়ে বড় ৫টা folder বের করতে পারো, আর `No space left on device` দেখে কী করবে বলতে পারো"}, {"k": "project-2", "t": "Project 2: health check আর cron", "why": "Level 2-এর সব এক জায়গায়: একটা script যেটা disk, service আর URL দেখে, সমস্যা পেলে exit 1 দেয়, আর cron সেটা প্রতি মিনিটে চালায়। ছোট্ট একটা monitoring, নিজের হাতে।", "topic": "health check script, `df --output`, `systemctl is-active --quiet`, `curl -sf`, exit code, `crontab -e`/`-l`/`-r`, cron-এর সময় লেখা, cron-এর ছোট PATH, `>> log 2>&1`", "cmd": "~/lab/scripts/health.sh; echo $?\ncrontab -e\n* * * * * $HOME/lab/scripts/health.sh >> $HOME/lab/logs/health.log 2>&1\ncrontab -l\ncrontab -r", "lab": "`health.sh` লেখো (disk, service, URL), app থামিয়ে FAIL দেখো, cron-এ প্রতি মিনিটে চালাও, `health.log` পড়ো।", "brk": "cron-এ `hello`: `hello: not found`, কারণ cron-এর PATH ছোট। পুরো path দিলে ঠিক।", "docs": [["crontab(5) manual", "https://man7.org/linux/man-pages/man5/crontab.5.html"], ["Kubernetes: Liveness, Readiness and Startup Probes", "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"], ["crontab.guru", "https://crontab.guru/"]], "pass": "না দেখে health.sh-এ নিজের একটা পরীক্ষা যোগ করে (যেমন `/var/log` ১ GB-এর বেশি কিনা) cron দিয়ে প্রতি ৫ মিনিটে চালাতে পারো"}]}, {"n": 3, "name": "Network", "time": "সপ্তাহ ৩", "after": true, "lessons": [{"k": "ip-route", "t": "IP, interface আর route: machine-এর ঠিকানা", "why": "App চালু, কিন্তু অন্য জায়গা থেকে পাওয়া যায় না? প্রায়ই কারণ তিনটার একটা: ভুল IP-তে শুনছে, পথ নেই, বা firewall। প্রথম দুটো বুঝতে জানতে হবে machine-এর কয়টা interface, কোন IP, আর packet কোন পথে যায়।", "topic": "interface (`lo`, `eth0`), IP আর `/20`, `ip -br a`, `ip a`, `ip r`, default gateway, `ip route get`, `ping`, `hostname -I`, `127.0.0.1` বনাম `0.0.0.0`", "cmd": "ip -br a\nip r\nip route get 8.8.8.8\nping -c 2 <gateway>\nhostname -I", "lab": "`ip -br a`, `ip a show eth0`, `ip r`, `ip route get`, `ping`; app `127.0.0.1` আর `0.0.0.0`-এ চালিয়ে দুই ঠিকানায় `curl`।", "brk": "App `127.0.0.1`-এ: নিজের IP দিয়ে `Couldn't connect`। `0.0.0.0` দিলে ঠিক।", "docs": [["ip(8) manual", "https://man7.org/linux/man-pages/man8/ip.8.html"], ["Kubernetes: Cluster networking", "https://kubernetes.io/docs/concepts/cluster-administration/networking/"]], "pass": "না দেখে নিজের machine-এর IP আর gateway বলতে পারো, আর একটা app কেন নিজের IP দিয়ে পাওয়া যাচ্ছে না সেটা `ss` দেখে ধরতে পারো"}, {"k": "dns", "t": "DNS: নাম থেকে IP", "why": "মানুষ নাম মনে রাখে, machine IP। Kubernetes-এ Service খোঁজা, database-এর host, বাইরের API: সব নাম দিয়ে। নাম ভুল IP দিলে বা না মিললে app ভাঙে, আর error দেখে বোঝা কঠিন। তাই Linux কোথায় কোথায় নাম খোঁজে, সেটা জানো।", "topic": "`/etc/hosts`, `/etc/resolv.conf`, `/etc/nsswitch.conf`, `getent hosts`, `dig`, `dig +short`, A আর CNAME record, TTL, `Could not resolve host`", "cmd": "cat /etc/hosts\ncat /etc/resolv.conf\ngetent hosts github.com\ndig +short github.com\necho \"127.0.0.1 shop.local\" | sudo tee -a /etc/hosts", "lab": "তিন file পড়ো, `getent`, `dnsutils` বসিয়ে `dig`, `/etc/hosts`-এ `shop.local`।", "brk": "`dig shop.local`: কিছু না, কারণ dig hosts দেখে না। নেই এমন নাম: `Could not resolve host`।", "docs": [["Kubernetes: DNS for Services and Pods", "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"], ["hosts(5) manual", "https://man7.org/linux/man-pages/man5/hosts.5.html"]], "pass": "না দেখে একটা নামের IP দুই উপায়ে বের করতে পারো, `/etc/hosts`-এ নিজের নাম যোগ করতে পারো, আর `getent` আর `dig`-এর উত্তর কেন আলাদা হয় বলতে পারো"}, {"k": "port", "t": "Port: কে কোন দরজায় শুনছে", "why": "IP যদি বিল্ডিংয়ের ঠিকানা হয়, port হলো ফ্ল্যাট নম্বর। App ঠিক port-এ শুনছে কিনা, কোন process port ধরে আছে, আর connect ব্যর্থ হলে error দেখে বোঝা কোথায় আটকাল: network debug-এর অর্ধেক এটাই।", "topic": "port, TCP, LISTEN, `ss -tlnp`, `curl -v`, `curl -w '%{http_code}'`, `nc -zv`, `Connection refused`, `timed out`, `Could not resolve host`, `Address already in use`, চেনা port", "cmd": "sudo ss -tlnp\ncurl -v localhost:8080/healthz\ncurl -s -o /dev/null -w \"%{http_code}\\n\" localhost:8080\nnc -zv 127.0.0.1 8080", "lab": "`ss -tlnp` পড়ো, `curl -v`, status code, `nc -zv`; refused, timeout, resolve তিনটা নিজে বানাও; port-এর মারামারি।", "brk": "`curl 127.0.0.1:9999`: refused। `curl -m 3 192.0.2.1`: timeout। একই port-এ দুই app: `Address already in use`।", "docs": [["ss(8) manual", "https://man7.org/linux/man-pages/man8/ss.8.html"], ["libcurl error codes", "https://curl.se/libcurl/c/libcurl-errors.html"]], "pass": "না দেখে বলতে পারো কোন process কোন port-এ শুনছে, আর curl-এর তিন রকম error দেখে কোথায় খুঁজবে বলতে পারো"}, {"k": "ssh", "t": "SSH: দূরের machine-এ নিরাপদে ঢোকা", "why": "Server-এ কাজ মানেই SSH: login, file পাঠানো, এমনকি বাইরে বন্ধ port-এ পৌঁছানো (tunnel)। Password-এর বদলে key দিয়ে ঢোকা নিরাপদ, আর automation-এর জন্য দরকার: CI, Ansible সবাই key দিয়েই ঢোকে।", "topic": "`openssh-server`, `ssh-keygen -t ed25519`, private আর public key, `~/.ssh/authorized_keys`, `ssh-copy-id`, `known_hosts`, `~/.ssh/config`, `ssh host command`, `scp`, `ssh -L` tunnel, key-এর permission", "cmd": "ssh-keygen -t ed25519\nssh-copy-id user@server\nssh user@server 'uptime'\nscp file user@server:/tmp/\nssh -L 9000:127.0.0.1:8080 user@server", "lab": "`openssh-server`, `ssh-keygen`, `authorized_keys`, `ssh localhost`, `~/.ssh/config`-এ `lab`, `scp`, `ssh -L` tunnel।", "brk": "`chmod 644` private key: `UNPROTECTED PRIVATE KEY FILE`, key বাতিল।", "docs": [["OpenSSH manual pages", "https://www.openssh.com/manual.html"], ["ssh_config(5) manual", "https://man7.org/linux/man-pages/man5/ssh_config.5.html"]], "pass": "না দেখে key বানিয়ে password ছাড়া login করতে পারো, `~/.ssh/config`-এ ছোট নাম দিতে পারো, আর tunnel দিয়ে server-এর ভেতরের port দেখতে পারো"}, {"k": "project-3", "t": "Project 3: app চলে, browser-এ আসে না", "why": "Level 3-এর সব এক জায়গায়। একটা script machine-এর network ইচ্ছে করে তিন জায়গায় নষ্ট করবে। লক্ষ্য: `curl http://shop.local:8090` যেন উত্তর দেয়, আর `shop.local` যেন এই machine-এর নিজের IP হয়। ধাপে ধাপে খুঁজবে, অনুমানে না।", "topic": "debug-এর সিঁড়ি: নাম (`getent`), পথ (timeout না refused), port (`ss -tlnp`), bind (`127.0.0.1` বনাম `0.0.0.0`), `/etc/hosts` ঠিক করা, systemd unit বদলানো", "cmd": "getent hosts shop.local\nhostname -I\nsudo ss -tlnp\nsudo systemctl daemon-reload && sudo systemctl restart shop\ncurl -v http://shop.local:8090", "lab": "`break-net.sh` চালাও, তারপর নাম, পথ, port, bind ধাপে ধাপে ঠিক করো।", "brk": "ভুল IP-তে নাম: timeout। ভুল port: refused। `127.0.0.1`-এ bind: নিজের IP থেকে refused।", "docs": [["Kubernetes: Debug Services", "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"]], "pass": "না দেখে `break-net.sh`-এর তিনটা সমস্যা ১০ মিনিটের মধ্যে খুঁজে ঠিক করতে পারো, আর প্রতিটা ধাপে কোন command কেন চালালে বলতে পারো"}]}, {"n": 4, "name": "Container-এর নিচে", "time": "সপ্তাহ ৪", "after": true, "lessons": [{"k": "namespace", "t": "Namespace: container আসলে কী (১)", "why": "Container কোনো ছোট virtual machine না। এটা সাধারণ Linux process, শুধু kernel তাকে আলাদা চশমা পরিয়ে দেয়: নিজের process-এর তালিকা, নিজের hostname, নিজের network। এই চশমার নাম namespace। হাতে বানিয়ে দেখলে Docker আর Pod-এর network-এ আর রহস্য থাকে না।", "topic": "namespace (pid, net, uts, mnt), `unshare`, `/proc/$$/ns`, `ip netns`, veth pair, `ip netns exec`, `lsns`, Pod IP, namespace কখন মোছে", "cmd": "sudo unshare --pid --fork --mount-proc ps -ef\nsudo ip netns add lab-ns\nsudo ip link add veth-host type veth peer name veth-pod\nsudo ip link set veth-pod netns lab-ns\nsudo ip netns exec lab-ns ip -br a\nsudo ip netns del lab-ns", "lab": "pid আর uts namespace `unshare` দিয়ে, net namespace বানিয়ে veth জুড়ে ping, ভেতরে app চালিয়ে host থেকে `curl`, শেষে পরিষ্কার।", "brk": "নতুন namespace-এ `ping 127.0.0.1`: `Network is unreachable`। ভেতরে process রেখে namespace মোছো: veth থেকে যায়।", "docs": [["namespaces(7) manual", "https://man7.org/linux/man-pages/man7/namespaces.7.html"], ["ip-netns(8) manual", "https://man7.org/linux/man-pages/man8/ip-netns.8.html"]], "pass": "না দেখে একটা net namespace বানিয়ে veth দিয়ে host-এর সাথে জুড়ে ping করাতে পারো, আর শেষে কিছু না রেখে পরিষ্কার করতে পারো"}, {"k": "cgroup", "t": "cgroup: container আসলে কী (২)", "why": "Namespace ঠিক করে container কী দেখবে; cgroup ঠিক করে কতটা খাবে: কত memory, কত CPU। Kubernetes-এর `resources.limits` আসলে cgroup-এর সংখ্যা, আর `OOMKilled` মানে cgroup-এর memory সীমা ছোঁয়া। নিজে সীমা বসিয়ে দেখো।", "topic": "cgroup v2, `/sys/fs/cgroup`, `memory.max`, `memory.current`, `cpu.max`, `systemd-run -p MemoryMax`, `CPUQuota`, OOM killer, exit 137, `dmesg`, `systemctl set-property`, `reset-failed`", "cmd": "cat /sys/fs/cgroup/system.slice/lab-app.service/memory.current\nsudo systemd-run --scope -p MemoryMax=100M python3 memhog.py\nsudo dmesg | grep -i \"killed process\"\nsudo systemctl set-property lab-app MemoryMax=200M", "lab": "lab-app-এর cgroup পড়ো, সীমা ছাড়া আর ১০০ MB সীমায় `memhog.py`, ২০% CPU, চলমান service-এ `set-property`।", "brk": "১০০ MB সীমায় memory-খেকো: `Killed`, exit 137, `dmesg`-এ `Memory cgroup out of memory`।", "docs": [["Linux kernel: Control Group v2", "https://docs.kernel.org/admin-guide/cgroup-v2.html"], ["Kubernetes: Resource Management for Pods and Containers", "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"]], "pass": "না দেখে একটা command memory সীমা দিয়ে চালাতে পারো, OOM-এর প্রমাণ `dmesg`-এ দেখাতে পারো, আর `OOMKilled` দেখলে কী করবে বলতে পারো"}, {"k": "triage", "t": "Triage: অচেনা machine-এ প্রথম ৫ মিনিট", "why": "রাত দুটোয় alert: \"server slow\"। কোথা থেকে শুরু করবে? একটা ঠিক করা ক্রম থাকলে ঘাবড়ানোর সময় থাকে না। এই lesson পুরো set-এর command এক তালিকায় আনে, আর একটা ইচ্ছে করে ভাঙা machine-এ চালায়।", "topic": "triage-এর ক্রম: `uptime`, `free -h`, `df -h`, `top`, `ps --sort`, `systemctl --failed`, `journalctl -u`, `journalctl -p err -b`, `ss -tlnp`, `dmesg -T`, load average পড়া, এক সমস্যা এক সমাধান", "cmd": "uptime\nfree -h\ndf -h\nps aux --sort=-%cpu | head\nsystemctl --failed\njournalctl -p err -b | tail\nsudo ss -tlnp\nsudo dmesg -T | tail", "lab": "`trouble.sh` চালাও, তালিকা ধরে তিনটা সমস্যা খোঁজো, একটা একটা করে ঠিক করো, শেষে আবার মিলিয়ে নাও।", "brk": "প্রথমেই restart: প্রমাণ শেষ। ঠিক করার পরও load বেশি দেখে ঘাবড়ানো: ওটা গড়, ধীরে নামে।", "docs": [["Netflix: Linux Performance Analysis in 60,000 Milliseconds", "https://netflixtechblog.com/linux-performance-analysis-in-60-000-milliseconds-accc10403c55"], ["Kubernetes: Troubleshooting Clusters", "https://kubernetes.io/docs/tasks/debug/debug-cluster/"]], "pass": "না দেখে `trouble.sh`-এর তিনটা সমস্যা ৫ মিনিটে খুঁজে বের করতে পারো, আর প্রতিটা কোন command-এ ধরা পড়ল বলতে পারো"}]}];
+const BOSS = [["x1", "Firewall: `ufw`, তার নিচে `nftables`/`iptables`; kube-proxy-ও এগুলো দিয়েই চলে"], ["x2", "User আর `sudoers`: একই server-এ অনেক মানুষ"], ["x3", "`logrotate` আর journald-এর সীমা; অনেক server-এর log এক জায়গায় (Loki, ELK)"], ["x4", "গভীর debug: `strace`, `lsof`, `tcpdump`"], ["x5", "Disk-এর বড় কাজ: partition, `mkfs`, `/etc/fstab`, LVM"], ["x6", "অনেক server একসাথে: Ansible (SSH key দিয়ে), Terraform"], ["x7", "Kubernetes রোডম্যাপ: Level 3 আর 4 এর ভিত্তি", "../k8s/roadmap.html"]];
+const RESOURCES = [["OverTheWire: Bandit", "https://overthewire.org/wargames/bandit/"], ["Linux Upskill Challenge", "https://linuxupskillchallenge.org/"], ["Killercoda", "https://killercoda.com/"], ["The Linux Command Line (book)", "https://linuxcommand.org/tlcl.php"], ["Brendan Gregg: Linux Performance", "https://www.brendangregg.com/linuxperf.html"], ["man7.org man pages", "https://man7.org/linux/man-pages/"], ["WSL docs", "https://learn.microsoft.com/windows/wsl/"]];
+
+const ALL = LEVELS.flatMap(lv => lv.lessons.map(x => Object.assign(x, { after: !!lv.after, lv })));
+ALL.forEach((l, i) => { l.n = i + 1; l.d = String(i + 1).padStart(2, "0") + "-" + l.k; });
+// The documentation folder sits next to this page locally and on GitHub Pages. A lone copy shared anywhere else lacks it, so its links stay off there.
+const LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname) || /\.github\.io$/i.test(location.hostname);
+const DOC = "documentation/";
+const LEVEL0 = [["niyom", "নিয়ম"], ["age-ja-jana-lagbe", "আগে যা জানা লাগবে"], ["setup", "Setup"], ["age-kichu-shikhecho", "আগে কিছু শিখেছ?"], ["porishkar-rakho", "পরিষ্কার রাখো"], ["cheat-sheet", "Cheat sheet"]];
+
+const KEY = "linux-roadmap-v1";
+let state = { done: {}, goal: "all" };
+let canSave = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && saved.done) state = { done: saved.done, goal: saved.goal === "fast" ? "fast" : "all" };
+} catch (e) { canSave = false; }
+const $ = id => document.getElementById(id);
+let toastTimer;
+const say = (m, keep) => {
+  clearTimeout(toastTimer);
+  $("toast").textContent = m;
+  if (!keep) toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 4000);
+};
+const NOSAVE = "এই browser progress save করতে দিচ্ছে না। Progress copy করে রাখো।";
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { say(NOSAVE, true); }
+}
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const full = u => /^(https|\.)/.test(u) ? u : K + u;
+const link = (t, u, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+const bnLink = (page, cls) => LOCAL ? link("বাংলায় পড়ো", DOC + page, cls) : "";
+const CHEV = `<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const codeHtml = (s, name, lang) => `<div class="code">${name ? `<span class="fname">${esc(name)}</span>` : ""}<pre><code${lang ? ` data-lang="${lang}"` : ""}>${s.split("\n").map(x => /^\s*#/.test(x) ? `<span class="c">${esc(x)}</span>` : esc(x)).join("\n")}</code></pre><button class="copy" type="button">Copy</button></div>`;
+const check = ([id, text, url]) =>
+  `<li><label class="chk" for="c-${id}"><input class="box" type="checkbox" id="c-${id}" data-id="${id}"><span>${fmt(text)}${url ? " " + link("শেখো", url, "shekho") : ""}</span></label></li>`;
+
+function lessonHtml(l) {
+  const row = (k, v, c) => v ? `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>` : "";
+  const f = v => v && fmt(v);
+  const subs = l.subs && `<ul class="checks">${l.subs.map((s, i) => check([`${l.k}-${i}`, s])).join("")}</ul>`;
+  const read = [bnLink(`level-${l.lv.n}/${l.d}.html`, "chip bn"), ...(l.docs || []).map(([t, u]) => link(t, full(u), "chip"))].join("");
+  const notes = LOCAL && l.notes && l.notes.map(([t, u]) => link(t, "notes/" + u, "chip")).join("");
+  return `<li class="lesson" id="lesson-${l.n}" data-lesson="${l.n}">
+    <input class="tick" type="checkbox" id="c-${l.k}" data-id="${l.k}" aria-label="Lesson ${l.n}, ${esc(l.t)}: শেষ">
+    <details><summary><h3><span class="num">${l.n}</span><span>${esc(l.t)}</span></h3><span class="tag" data-now hidden>এখন</span>${CHEV}</summary>
+      <div class="body"><dl>${row("কেন", f(l.why))}${row("বিষয়", f(l.topic))}${row("File", l.files && `<div class="files">${l.files.map(([n, c]) => codeHtml(c, n)).join("")}</div>`)}${row("Command", l.cmd && codeHtml(l.cmd, "", "bash"))}${row("Lab", f(l.lab))}${row("তালিকা", subs)}${row("ভাঙো", f(l.brk))}${row("নোট", f(l.note))}${row("Pass", f(l.pass), "pass")}${row("Docs", read && `<div class="chips">${read}</div>`)}${row("Notes", notes && `<div class="chips">${notes}</div>`)}</dl></div>
+    </details></li>`;
+}
+
+function build() {
+  const sub = (id, title, inner, page) => `<div class="sub" id="${id}"><div class="sub-head"><h3>${title}</h3>${bnLink(page || `level-0/${id}.html`, "bnlink")}</div>${inner}</div>`;
+  let html = `<section class="lv" id="level-0"><div class="lv-head"><h2>Level 0: প্রস্তুতি</h2></div>
+    ${sub("niyom", "নিয়ম", `<ol class="rules">${RULES.map(r => `<li>${fmt(r)}</li>`).join("")}</ol>`)}
+    <div class="two">${sub("age-ja-jana-lagbe", "আগে যা জানা লাগবে", `<ul class="checks">${BASE.map(check).join("")}</ul>`)}${sub("setup", "Setup", `<ul class="checks">${SETUP.map(check).join("")}</ul>`)}</div>
+    ${sub("age-kichu-shikhecho", "আগে কিছু শিখেছ?", `<p class="muted">Docs না দেখে ৫টাই পারলে Lesson 7 থেকে শুরু করো, আগে Setup-এর lab বানিয়ে।</p><ul class="checks" style="margin-top:.75rem">${QUICK.map(check).join("")}</ul>`)}
+    ${sub("porishkar-rakho", "পরিষ্কার রাখো", `<div class="clusters">${CLEAN.map(([t, c]) => `<div><p>${fmt(t)}</p>${codeHtml(c)}</div>`).join("")}</div>`)}
+    ${sub("cheat-sheet", "Cheat sheet", `<p class="muted">File, process, service, network-এর command আর চেনা error-এর মানে এক পাতায়। ক্লান্ত দিনে শুধু এটুকু পড়লেও চলবে।</p>`)}
+  </section>`;
+  LEVELS.forEach(lv => {
+    const a = lv.lessons[0].n, b = lv.lessons[lv.lessons.length - 1].n;
+    html += `<section class="lv" id="level-${lv.n}" data-level="${lv.n}">
+      <div class="lv-head"><div><h2>Level ${lv.n}: ${esc(lv.name)}</h2><p class="meta">Lesson ${a}-${b}, ${esc(lv.time)}</p></div>
+        <div class="lv-prog"><span data-level-count="${lv.n}"></span><span class="bar"><i data-level-bar="${lv.n}"></i></span></div></div>
+      <ol class="lessons">${lv.lessons.map(lessonHtml).join("")}</ol></section>`;
+  });
+  html += `<section class="lv" id="er-por"><div class="lv-head"><div><h2>এরপর</h2><p class="meta">দরকার হলে</p></div>${bnLink("er-por/er-por.html", "bnlink")}</div>
+    <ul class="checks" style="margin-top:1.25rem">${BOSS.map(check).join("")}</ul>
+    ${sub("resources", "সব সময় কাজে লাগবে", `<div class="chips">${RESOURCES.map(([t, u]) => link(t, u, "chip")).join("")}</div>`, "er-por/resources.html")}</section>`;
+  $("levels").innerHTML = html;
+
+  let side = `<section><p class="gh"><span>Level 0: প্রস্তুতি</span></p><ul>${LEVEL0.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></section>`;
+  LEVELS.forEach(lv => {
+    side += `<section data-level="${lv.n}"><p class="gh"><span>Level ${lv.n}: ${esc(lv.name)}</span><span class="n" data-side-count="${lv.n}"></span></p><ul>${lv.lessons.map(l =>
+      `<li><a href="#lesson-${l.n}" data-open="${l.n}" data-side="${l.n}"><i class="mk"></i><span>${l.n}. ${esc(l.t)}</span></a></li>`).join("")}</ul></section>`;
+  });
+  side += `<section><p class="gh"><span>এরপর</span></p><ul><li><a href="#er-por">দরকার হলে</a></li><li><a href="#resources">সব সময় কাজে লাগবে</a></li></ul></section>`;
+  $("side").innerHTML = side;
+
+  $("track").innerHTML = LEVELS.map(lv => `<div class="tg" data-level="${lv.n}"><b>Level ${lv.n}</b><ol>${lv.lessons.map(l =>
+    `<li><a class="cell" href="#lesson-${l.n}" data-open="${l.n}" data-cell="${l.n}">${l.n}</a></li>`).join("")}</ol></div>`).join("") +
+    `<ul class="legend" aria-hidden="true"><li><i class="cell done"></i>শেষ</li><li><i class="cell next"></i>এখন</li><li><i class="cell"></i>বাকি</li></ul>`;
+}
+
+const nowHtml = l => `<p class="lbl">এখন</p><h2>Lesson ${l.n}: ${esc(l.t)}</h2><p class="meta">Level ${l.lv.n}: ${esc(l.lv.name)}</p>
+  <p class="why">${fmt(l.why)}</p><p class="pass"><b>Pass:</b> ${fmt(l.pass)}</p>
+  <div class="acts"><button class="btn primary" type="button" data-finish="${l.k}">শেষ করেছি</button><a class="btn" href="#lesson-${l.n}" data-open="${l.n}">Lesson খোলো</a>${bnLink(`level-${l.lv.n}/${l.d}.html`, "btn bn")}</div>`;
+
+function paint() {
+  const mine = ALL.filter(l => state.goal === "all" || !l.after);
+  const isDone = l => !!state.done[l.k];
+  const next = mine.find(l => !isDone(l));
+  const done = mine.filter(isDone).length;
+  document.querySelectorAll("input[data-id]").forEach(c => { c.checked = !!state.done[c.dataset.id]; });
+  ALL.forEach(l => {
+    const st = isDone(l) ? "done" : l === next ? "next" : "";
+    const li = $("lesson-" + l.n);
+    li.classList.toggle("is-done", isDone(l));
+    li.classList.toggle("is-next", l === next);
+    li.querySelector("[data-now]").hidden = l !== next;
+    const cell = document.querySelector(`[data-cell="${l.n}"]`);
+    cell.className = "cell" + (st ? " " + st : "");
+    cell.setAttribute("aria-label", `Lesson ${l.n}, ${l.t}, ${isDone(l) ? "শেষ" : l === next ? "এখন" : "বাকি"}`);
+    cell.title = l.t;
+    const s = document.querySelector(`[data-side="${l.n}"]`);
+    s.classList.toggle("done", isDone(l));
+    s.classList.toggle("next", l === next);
+  });
+  LEVELS.forEach(lv => {
+    const hide = state.goal === "fast" && !!lv.after;
+    document.querySelectorAll(`[data-level="${lv.n}"]`).forEach(e => { e.hidden = hide; });
+    const d = lv.lessons.filter(isDone).length, t = lv.lessons.length;
+    document.querySelector(`[data-level-count="${lv.n}"]`).textContent = `${d} / ${t} শেষ`;
+    document.querySelector(`[data-level-bar="${lv.n}"]`).style.width = (100 * d / t) + "%";
+    document.querySelector(`[data-side-count="${lv.n}"]`).textContent = `${d}/${t}`;
+  });
+  $("count").textContent = `${done} / ${mine.length} lesson শেষ`;
+  $("bar").firstElementChild.style.width = (100 * done / mine.length) + "%";
+  $("bar").setAttribute("aria-valuemax", mine.length);
+  $("bar").setAttribute("aria-valuenow", done);
+  document.querySelectorAll("[data-goal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.goal === state.goal)));
+  const ci = state.goal === "fast";
+  $("now").innerHTML = next ? nowHtml(next)
+    : `<p class="lbl">সব শেষ</p><h2>${ci ? "দরকারি সব lesson শেষ।" : "সব lesson শেষ।"}</h2>
+       <p class="why">${ci ? "Network আর container-এর ভেতরটা দেখতে উপরে “সব lesson” বাছো।" : "নিচের list থেকে পরের কাজ বাছো।"}</p>
+       <div class="acts"><a class="btn" href="#er-por">এরপর দেখো</a></div>`;
+  return next;
+}
+function openLesson(n) { const li = $("lesson-" + n); if (li) li.querySelector("details").open = true; }
+function setDone(id, on) { if (on) state.done[id] = true; else delete state.done[id]; save(); }
+
+async function copyCode(b) {
+  const pre = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Copy হয়েছে"; }
+  catch (err) {
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    b.textContent = "Select হয়েছে, Ctrl+C দাও";
+  }
+  setTimeout(() => { b.textContent = "Copy"; }, 1800);
+}
+
+// Code colors: prism.js from the documentation, the language from the file name above a block
+// (a block without one is a command). A copy of this page on its own stays plain.
+function colorCode() {
+  const codes = document.querySelectorAll(".code code");
+  if (!LOCAL || !codes.length) return;
+  window.Prism = window.Prism || { manual: true };
+  const s = document.createElement("script");
+  s.src = DOC + "assets/prism.js";
+  s.onload = () => {
+    const P = window.Prism;
+    if (!P || typeof P.languageOfLabel !== "function") return;
+    codes.forEach(c => {
+      const name = c.closest(".code").querySelector(".fname");
+      const lang = c.dataset.lang || (name ? P.languageOfLabel(name.textContent, c.textContent) : "bash");
+      if (!P.languages[lang]) return;
+      c.classList.add("language-" + lang);
+      P.highlightElement(c);
+    });
+  };
+  document.head.append(s);
+}
+
+build();
+colorCode();
+const first = paint();
+const fromHash = (location.hash.match(/^#lesson-(\d+)$/) || [])[1];
+if (fromHash) openLesson(fromHash); else if (first) openLesson(first.n);
+if (!canSave) say(NOSAVE, true);
+
+document.addEventListener("change", e => {
+  if (!e.target.matches("input[data-id]")) return;
+  setDone(e.target.dataset.id, e.target.checked);
+  const next = paint();
+  if (next) openLesson(next.n);
+});
+document.addEventListener("click", e => {
+  const open = e.target.closest("[data-open]");
+  if (open) openLesson(open.dataset.open);
+  const goal = e.target.closest("[data-goal]");
+  if (goal) { state.goal = goal.dataset.goal; save(); paint(); }
+  const fin = e.target.closest("[data-finish]");
+  if (fin) {
+    const l = ALL.find(x => x.k === fin.dataset.finish);
+    setDone(l.k, true);
+    const next = paint();
+    if (next) openLesson(next.n);
+    say(next ? `Lesson ${l.n} শেষ। এখন Lesson ${next.n}।` : `Lesson ${l.n} শেষ।`);
+    const again = $("now").querySelector("[data-finish], .btn");
+    if (again) again.focus();
+  }
+  const cp = e.target.closest(".copy");
+  if (cp) copyCode(cp);
+});
+$("toggle").addEventListener("click", () => {
+  const all = [...document.querySelectorAll(".lesson details")];
+  const open = all.some(d => !d.open);
+  all.forEach(d => { d.open = open; });
+  $("toggle").textContent = open ? "সব বন্ধ করো" : "সব খোলো";
+});
+$("copy").addEventListener("click", async () => {
+  const nums = ALL.filter(l => state.done[l.k]).map(l => l.n);
+  const other = [...BASE, ...SETUP, ...QUICK, ...BOSS].filter(([id]) => state.done[id]).map(([id]) => id);
+  const subs = ALL.flatMap(l => (l.subs || []).map((s, i) => `${l.k}-${i}`).filter(id => state.done[id]));
+  let text = `linux roadmap progress. Sesh lesson: ${nums.length ? nums.join(", ") : "ekhono na"}.`;
+  if (other.length) text += ` Aro: ${other.join(", ")}.`;
+  if (subs.length) text += ` Bhanga-thik: ${subs.join(", ")}.`;
+  try { await navigator.clipboard.writeText(text); say("Copy হয়েছে।"); }
+  catch (err) { say(text, true); }
+});
+
+// The sidebar marks the lesson or part that is on screen now.
+const side = $("side");
+const atBottom = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || atBottom()) return;
+    const a = side.querySelector(`a[href="#${e.target.id}"]`);
+    if (!a) return;
+    side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+    a.setAttribute("aria-current", "location");
+    if (side.offsetParent) {
+      const r = a.getBoundingClientRect(), sr = side.getBoundingClientRect();
+      if (r.top < sr.top + 48 || r.bottom > sr.bottom - 48) side.scrollTop += r.top - sr.top - sr.height / 3;
+    }
+  }), { rootMargin: "-25% 0px -70% 0px" });
+  document.querySelectorAll(".lesson, .sub, #er-por").forEach(el => io.observe(el));
+  // At the very bottom the last part never reaches the marked band, so mark it here.
+  addEventListener("scroll", () => {
+    if (!atBottom()) return;
+    const last = [...document.querySelectorAll(".sub, #er-por")].filter(el => el.getBoundingClientRect().top < innerHeight).pop();
+    const a = last && side.querySelector(`a[href="#${last.id}"]`);
+    if (a && !a.hasAttribute("aria-current")) {
+      side.querySelectorAll("a[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+      a.setAttribute("aria-current", "location");
+    }
+  }, { passive: true });
+}
+</script>
+</body>
+</html>

@@ -89,6 +89,7 @@ Prism.languages.json={property:{pattern:/(^|[^\\])"(?:\\.|[^\\"\r\n])*"(?=\s*:)/
     if (/makefile/.test(name)) return "makefile";
     if (/\.md\b/.test(name)) return "markdown";
     if (/\.env\b/.test(name)) return "bash";
+    if (/\.sh\b|^crontab\b/.test(name)) return "bash";
     if (/\.json\b/.test(name)) return "json";
     if (/^\s*(?:select|create|insert|update|delete|alter|drop|begin|explain)\b/i.test(text || "")) return "sql";
     return "";

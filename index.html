@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DevOps রোডম্যাপ</title>
-<meta name="description" content="Kubernetes, Docker, CI/CD, Database আর Go: পাঁচটা রোডম্যাপ, ১১১টা lesson।">
+<meta name="description" content="Linux, Kubernetes, Docker, CI/CD, Database আর Go: ছয়টা রোডম্যাপ, ১৩১টা lesson।">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#030712">
 <style>
@@ -147,7 +147,7 @@
 <body>
 <div class="glow" aria-hidden="true"></div>
 <header class="top">
-  <a class="brand" href="./">DevOps রোডম্যাপ <span class="badge">৫টা রোডম্যাপ</span></a>
+  <a class="brand" href="./">DevOps রোডম্যাপ <span class="badge">৬টা রোডম্যাপ</span></a>
   <button class="find" type="button" id="open-search" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     খোঁজো <kbd id="kbd">Ctrl K</kbd>
@@ -156,12 +156,18 @@
 
 <main class="wrap" id="top">
   <section class="hero">
-    <div class="spectrum" aria-hidden="true"><i style="background:#8ea2ff"></i><i style="background:#38bdf8"></i><i style="background:#e879f9"></i><i style="background:#2dd4bf"></i><i style="background:#a3e635"></i></div>
+    <div class="spectrum" aria-hidden="true"><i style="background:#fb923c"></i><i style="background:#8ea2ff"></i><i style="background:#38bdf8"></i><i style="background:#e879f9"></i><i style="background:#2dd4bf"></i><i style="background:#a3e635"></i></div>
     <h1>DevOps রোডম্যাপ</h1>
-    <p class="lede">Kubernetes, Docker, CI/CD, Database আর Go: <b>পাঁচটা রোডম্যাপ, মোট ১১১টা lesson</b>। প্রতিটা lesson-এ command, হাতে করার lab, ইচ্ছা করে ভাঙা আর ঠিক করা। Tick তোমার browser-এই থাকে, কোনো server লাগে না।</p>
+    <p class="lede">Linux, Kubernetes, Docker, CI/CD, Database আর Go: <b>ছয়টা রোডম্যাপ, মোট ১৩১টা lesson</b>। প্রতিটা lesson-এ command, হাতে করার lab, ইচ্ছা করে ভাঙা আর ঠিক করা। Tick তোমার browser-এই থাকে, কোনো server লাগে না।</p>
   </section>
 
   <ul class="sets">
+    <li class="set" style="--c:#fb923c;--c2:#fdba74;--c-rgb:251 146 60">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="m7 10 3 2.5L7 15"/><path d="M12.5 15H17"/></svg></span>
+      <h2 class="name"><a href="linux/roadmap.html">Linux</a><span class="count">২০টা lesson</span></h2>
+      <p class="desc">DevOps-এর কাজে যতটুকু Linux লাগে: file আর permission, process, systemd, network-এর গোলমাল ধরা, শেষে container-এর নিচের namespace আর cgroup।</p>
+      <div class="acts"><a class="btn go" href="linux/roadmap.html">Roadmap</a><a class="btn" href="linux/documentation/index.html">Docs</a></div>
+    </li>
     <li class="set" style="--c:#8ea2ff;--c2:#b4c1ff;--c-rgb:142 162 255">
       <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v7.5M12 14.5V22M2 12h7.5M14.5 12H22M4.9 4.9l5.3 5.3M13.8 13.8l5.3 5.3M19.1 4.9l-5.3 5.3M10.2 13.8l-5.3 5.3"/></svg></span>
       <h2 class="name"><a href="k8s/roadmap.html">Kubernetes</a><span class="count">৪০টা lesson</span></h2>
@@ -194,13 +200,13 @@
     </li>
   </ul>
 
-  <p class="note"><b>কোথা থেকে শুরু?</b> Docker ভুলে গেলে আগে Docker recap, তারপর Kubernetes। Go আর Database নিজের app-এর জন্য, যেকোনো সময়। কতটা শেষ হলো, সেটা প্রতিটা রোডম্যাপের নিজের পাতায় দেখা যায়।</p>
+  <p class="note"><b>কোথা থেকে শুরু?</b> Terminal নতুন হলে আগে Linux-এর Level 1 আর 2। Docker ভুলে গেলে Docker recap, তারপর Kubernetes। Go আর Database নিজের app-এর জন্য, যেকোনো সময়। কতটা শেষ হলো, সেটা প্রতিটা রোডম্যাপের নিজের পাতায় দেখা যায়।</p>
 </main>
 
 <dialog class="search" id="search" aria-label="সব রোডম্যাপে খোঁজো">
   <div class="sbox">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="যেমন PVC, slice, JOIN, Argo" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <input id="q" type="search" placeholder="যেমন chmod, PVC, slice, JOIN" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
     <button type="button" id="close-search" aria-label="বন্ধ করো"><kbd>Esc</kbd></button>
   </div>
   <p class="sstat" id="sstat" aria-live="polite"></p>
@@ -211,6 +217,7 @@
 <script>
 (() => {
   const SETS = [
+    { id: "linux", name: "Linux", c: "#fb923c", rgb: "251 146 60" },
     { id: "k8s", name: "Kubernetes", c: "#8ea2ff", rgb: "142 162 255" },
     { id: "docker", name: "Docker", c: "#38bdf8", rgb: "56 189 248" },
     { id: "cicd", name: "CI/CD", c: "#e879f9", rgb: "232 121 249" },
@@ -277,11 +284,11 @@
   };
   const paint = () => {
     const text = q.value.trim();
-    if (!INDEX) { stat.textContent = "পাঁচটা রোডম্যাপের index আনছি"; hits.innerHTML = ""; return; }
+    if (!INDEX) { stat.textContent = "ছয়টা রোডম্যাপের index আনছি"; hits.innerHTML = ""; return; }
     if (!text) {
       found = [];
       hits.innerHTML = "";
-      stat.textContent = "যেকোনো topic লেখো: পাঁচটা রোডম্যাপের সব lesson আর তাদের অংশ একসাথে খোঁজা হবে। Banglish-এও চলে, যেমন niyom।";
+      stat.textContent = "যেকোনো topic লেখো: ছয়টা রোডম্যাপের সব lesson আর তাদের অংশ একসাথে খোঁজা হবে। Banglish-এও চলে, যেমন niyom।";
       q.setAttribute("aria-expanded", "false");
       pick(-1);
       return;
